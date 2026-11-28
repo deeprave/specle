@@ -20,6 +20,7 @@ from specle.inventory import (
     LifecycleDiagnostic,
     SkillMetadata,
 )
+from specle.state_enums import SIDECAR_KINDS, ChangeKind, ChangeStatus, ManagedSkill
 
 CONCURRENT_DELIVERY = "with-related-change"
 
@@ -36,29 +37,32 @@ async def next_lifecycle_action(
     record: ChangeRecord, selected_name: str | None
 ) -> str | None:
     """Return the next owning workflow action for one listed durable record."""
-    kind = record.status.get("kind")
-    status = record.status.get("status")
-    if not isinstance(kind, str) or not isinstance(status, str):
+    raw_kind = record.status.get("kind")
+    raw_status = record.status.get("status")
+    if not isinstance(raw_kind, str) or not isinstance(raw_status, str):
         return None
-    if kind not in {"change", "spike", "bugfix", "refactor"} and status in {
-        "defined",
-        "estimated",
-        "designed",
-        "planned",
-    }:
+    kind = ChangeKind.from_string(raw_kind)
+    status = ChangeStatus.from_string(raw_status)
+    if kind is None or status is None:
         return None
-    if kind == "spike" and status == "defined" and record.name == selected_name:
-        return "spike"
-    if kind in {"bugfix", "refactor"}:
-        if status in {"defined", "planned"}:
-            return "activate"
-        if status == "building":
+    if not kind.is_workflow_kind():
+        return None
+    if (
+        kind == ChangeKind.SPIKE
+        and status == ChangeStatus.DEFINED
+        and record.name == selected_name
+    ):
+        return ManagedSkill.SPIKE
+    if kind.is_sidecar():
+        if status in {ChangeStatus.DEFINED, ChangeStatus.PLANNED}:
+            return ManagedSkill.ACTIVATE
+        if status == ChangeStatus.BUILDING:
             try:
                 tasks = await read_regular_text(
                     anyio.Path(record.directory) / "tasks.md"
                 )
             except (OSError, UnicodeDecodeError):
-                return "build"
+                return ManagedSkill.BUILD
             lines = []
             fence: str | None = None
             for line in tasks.splitlines():
@@ -73,26 +77,26 @@ async def next_lifecycle_action(
                 if fence is None and re.match(r"^\s*[-*+]\s+\[", line):
                     lines.append(line)
             if fence is not None:
-                return "build"
+                return ManagedSkill.BUILD
             return (
-                "verify"
+                ManagedSkill.VERIFY
                 if lines
                 and all(re.match(r"^\s*[-*+]\s+\[[xX]\]\s+\S", line) for line in lines)
-                else "build"
+                else ManagedSkill.BUILD
             )
     if (
-        kind == "change"
+        kind == ChangeKind.CHANGE
         and record.name == selected_name
-        and status in {"defined", "estimated", "designed", "planned"}
+        and status.is_preparation()
     ):
         directory = anyio.Path(record.directory)
         estimate = directory / "estimate.md"
         if not await estimate.is_file():
-            return "estimate"
+            return ManagedSkill.ESTIMATE
         try:
             contents = await read_regular_text(estimate)
         except (OSError, UnicodeDecodeError):
-            return "estimate"
+            return ManagedSkill.ESTIMATE
         small = bool(
             re.search(r"(?im)^##\s+T-shirt size\s*\n\s*S\s*$", contents)
             or re.search(
@@ -100,34 +104,28 @@ async def next_lifecycle_action(
             )
         )
         if not small and not await (directory / "design.md").is_file():
-            return "design"
+            return ManagedSkill.DESIGN
         if not await (directory / "tasks.md").is_file():
-            return "tasks"
-        return "build"
+            return ManagedSkill.TASKS
+        return ManagedSkill.BUILD
     if (
-        kind == "change"
+        kind == ChangeKind.CHANGE
         and record.name != selected_name
-        and status
-        in {
-            "defined",
-            "estimated",
-            "designed",
-            "planned",
-        }
+        and status.is_preparation()
     ):
-        return "activate"
+        return ManagedSkill.ACTIVATE
     return {
-        "defined": "activate",
-        "estimated": "design",
-        "designed": "tasks",
-        "planned": "build",
-        "spiking": "spike",
-        "building": "build",
-        "verified": "review",
-        "approved": "commit",
-        "committed": "complete",
-        "review-findings": "triage",
-        "triaged": "resolve",
+        ChangeStatus.DEFINED: ManagedSkill.ACTIVATE,
+        ChangeStatus.ESTIMATED: ManagedSkill.DESIGN,
+        ChangeStatus.DESIGNED: ManagedSkill.TASKS,
+        ChangeStatus.PLANNED: ManagedSkill.BUILD,
+        ChangeStatus.SPIKING: ManagedSkill.SPIKE,
+        ChangeStatus.BUILDING: ManagedSkill.BUILD,
+        ChangeStatus.VERIFIED: ManagedSkill.REVIEW,
+        ChangeStatus.APPROVED: ManagedSkill.COMMIT,
+        ChangeStatus.COMMITTED: ManagedSkill.COMPLETE,
+        ChangeStatus.REVIEW_FINDINGS: ManagedSkill.TRIAGE,
+        ChangeStatus.TRIAGED: ManagedSkill.RESOLVE,
     }.get(status)
 
 
@@ -177,7 +175,7 @@ async def validate_runtime_records(
                     f"{record.directory / 'status.json'}: archived change is not terminal",
                 )
             )
-        if not record.archived and status == "cancelled":
+        if not record.archived and status == ChangeStatus.CANCELLED:
             diagnostics.append(
                 _diagnostic(
                     record.directory / "status.json",
@@ -195,7 +193,7 @@ def _validate_concurrent_relationships(
     for records in (snapshot.active,):
         by_name = {record.name: record for record in records}
         for parent in records:
-            if parent.status.get("kind") != "change":
+            if parent.status.get("kind") != ChangeKind.CHANGE:
                 continue
             relationships = parent.status.get("relationships")
             if not isinstance(relationships, list):
@@ -207,10 +205,7 @@ def _validate_concurrent_relationships(
                     continue
                 name = relationship.get("change")
                 relation_kind = relationship.get("type")
-                if not isinstance(name, str) or relation_kind not in {
-                    "bugfix",
-                    "refactor",
-                }:
+                if not isinstance(name, str) or relation_kind not in SIDECAR_KINDS:
                     diagnostics.append(
                         _sidecar_diagnostic(
                             parent, "invalid-sidecar-relationship", "relationship"
@@ -236,7 +231,7 @@ def _validate_concurrent_relationships(
                     )
         for sidecar in records:
             sidecar_kind = sidecar.status.get("kind")
-            if sidecar_kind not in {"bugfix", "refactor"}:
+            if sidecar_kind not in SIDECAR_KINDS:
                 continue
             relationships = sidecar.status.get("relationships")
             if not isinstance(relationships, list):
@@ -258,7 +253,7 @@ def _validate_concurrent_relationships(
                     )
                     continue
                 parent = by_name.get(parent_name)
-                if parent is None or parent.status.get("kind") != "change":
+                if parent is None or parent.status.get("kind") != ChangeKind.CHANGE:
                     diagnostics.append(
                         _sidecar_diagnostic(
                             sidecar, "missing-reciprocal-parent", parent_name
@@ -297,20 +292,23 @@ async def _validate_record(
     diagnostics: list[LifecycleDiagnostic],
 ) -> None:
     status = record.get("status")
-    kind = record.get("kind", "change")
+    kind = record.get("kind", ChangeKind.CHANGE)
     if not isinstance(kind, str):
         diagnostics.append(_diagnostic(path, "invalid-kind", "kind"))
     if not isinstance(status, str) or status not in statuses:
         diagnostics.append(_diagnostic(path, "invalid-status", "status"))
-    if status == "verified" and _nested_status(record, "verification") != "pass":
+    if (
+        status == ChangeStatus.VERIFIED
+        and _nested_status(record, "verification") != "pass"
+    ):
         diagnostics.append(_diagnostic(path, "missing-evidence", "verification"))
     review_status = _nested_status(record, "review")
-    if status == "approved" and review_status == "resolved":
+    if status == ChangeStatus.APPROVED and review_status == "resolved":
         if not await _has_settled_resolved_review(path.parent / "review-findings.json"):
             diagnostics.append(_diagnostic(path, "missing-evidence", "review"))
-    elif status == "approved" and review_status != "pass":
+    elif status == ChangeStatus.APPROVED and review_status != "pass":
         diagnostics.append(_diagnostic(path, "missing-evidence", "review"))
-    if status == "committed":
+    if status == ChangeStatus.COMMITTED:
         delivery = record.get("delivery")
         branch_delivery = ("reference", "head_branch", "target_branch")
         direct_delivery = ("branch", "commit")
@@ -376,7 +374,7 @@ def _lifecycle_statuses_for_kind(
 ) -> set[str]:
     """Return lifecycle statuses that can apply to one persisted change kind."""
     statuses = _lifecycle_statuses(skills)
-    if kind != "spike":
+    if kind != ChangeKind.SPIKE:
         return statuses
 
     spike_statuses: set[str] = set()
@@ -385,7 +383,7 @@ def _lifecycle_statuses_for_kind(
             continue
         for transition in skill.lifecycle.transitions:
             for state in (transition.source, transition.target):
-                if state.kind == "spike":
+                if state.kind == ChangeKind.SPIKE:
                     spike_statuses.add(state.status)
     terminal_statuses = _terminal_statuses(skills)
     for skill in skills:
@@ -395,8 +393,8 @@ def _lifecycle_statuses_for_kind(
             if (
                 transition.target.status in terminal_statuses
                 and transition.source.status in spike_statuses
-                and transition.source.kind in {None, "spike"}
-                and transition.target.kind in {None, "spike"}
+                and transition.source.kind in {None, ChangeKind.SPIKE}
+                and transition.target.kind in {None, ChangeKind.SPIKE}
             ):
                 spike_statuses.add(transition.target.status)
     return spike_statuses

@@ -1,18 +1,23 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "defined",
-  "progress": {},
+  "status": "approved",
+  "progress": {
+    "tasks_completed": 10,
+    "tasks_total": 10
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass"
   },
   "review": {
-    "status": "not-run"
+    "status": "pass",
+    "findings": 0
   },
   "delivery": null,
   "relationships": [],
   "dependencies": [],
   "created_at": 1795837442,
-  "updated_at": 1795838999,
-  "activated_at": null
+  "updated_at": 1795908046,
+  "activated_at": 1795868084,
+  "revision_note": "Resolved accepted review findings and retained schema 1.0."
 }

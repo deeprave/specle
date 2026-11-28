@@ -147,3 +147,7 @@ Concurrent bugfixes and refactors are explicit, reciprocal delivery members rath
 ## Worktree-local sidecar activity
 
 The Git-ignored `.specle/current-sidecars` registry lists sidecars actively commenced in this worktree. It does not replace durable state or establish a delivery relationship. Activation automatically links eligible concurrent work in either activation order. Completion and an explicit local stop remove the appropriate registry entries; status and changes report stale entries without silently repairing them.
+
+## Managed skill names
+
+Python code represents packaged Specle skill names in `ManagedSkill`; package inventory validation reports names missing from or unexpected in that enum. When adding, removing or renaming a managed skill, update the enum, packaged directory and frontmatter, dependent skill references, and generated indexes together. Existing user-owned skills remain outside the packaged inventory check.

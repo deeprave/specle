@@ -16,6 +16,12 @@ from specle.schema_registry import (
     SchemaRegistryError,
     validate_instance,
 )
+from specle.state_enums import (
+    SIDECAR_KINDS,
+    TERMINAL_STATUSES,
+    ChangeKind,
+    ChangeStatus,
+)
 
 _WINDOWS_RESERVED_NAMES = {
     "con",
@@ -89,8 +95,8 @@ async def read_active_sidecars(
         record = records.get(name)
         if (
             record is None
-            or record.status.get("kind") not in {"bugfix", "refactor"}
-            or record.status.get("status") in {"complete", "cancelled"}
+            or record.status.get("kind") not in SIDECAR_KINDS
+            or record.status.get("status") in TERMINAL_STATUSES
         ):
             issues.append(f"stale sidecar: {name}")
         else:
@@ -209,10 +215,10 @@ async def _read_status(
     ):
         return None, f"{path}: invalid dependencies"
     try:
-        if value.get("$schema") != SCHEMA_IDENTIFIERS["change-status"]:
-            raise SchemaRegistryError(
-                f"expected schema {SCHEMA_IDENTIFIERS['change-status']!r}"
-            )
+        if value.get("$schema") not in {
+            SCHEMA_IDENTIFIERS["change-status"],
+        }:
+            raise SchemaRegistryError("unsupported change-status schema")
         checked = value
         if tolerant_archive_dates:
             checked = {
@@ -220,7 +226,16 @@ async def _read_status(
                 for key, item in value.items()
                 if key not in {"archived_at", "cancelled_at"}
             }
+        kind = value.get("kind")
+        status = value.get("status")
+        if isinstance(kind, str) and ChangeKind.from_string(kind) is None:
+            raise SchemaRegistryError("unsupported kind")
+        if isinstance(status, str) and ChangeStatus.from_string(status) is None:
+            raise SchemaRegistryError("unsupported status")
         await validate_instance(checked)
+        assert isinstance(kind, str) and isinstance(status, str)
+        value["kind"] = ChangeKind.from_string(kind)
+        value["status"] = ChangeStatus.from_string(status)
     except SchemaRegistryError as error:
         return None, f"{path}: invalid contract: {error}"
     return value, None

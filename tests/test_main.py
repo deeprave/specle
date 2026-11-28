@@ -639,7 +639,7 @@ def test_validate_blueprint_mode_requires_no_installed_target(capsys) -> None:
 def test_validate_reports_blueprint_inspection_errors_without_a_traceback(
     monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
-    async def fail_scan(*_args: object) -> None:
+    async def fail_scan(*_args: object, **_kwargs: object) -> None:
         raise SkillMetadataError("invalid packaged blueprint")
 
     monkeypatch.setattr("specle.main.scan_managed_inventory", fail_scan)
@@ -902,3 +902,26 @@ def test_index_force_reports_lifecycle_diagnostics_and_regenerates(
     captured = capsys.readouterr()
     assert "missing-skill" in captured.err
     assert json.loads(index.read_text())["groups"]
+
+
+def test_changes_reports_unsupported_kind_and_status(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    target = tmp_path / "target"
+    for name, kind, status in [
+        ("bad-kind", "unknown", "defined"),
+        ("bad-status", "change", "unknown"),
+    ]:
+        _write_change_status(
+            target / ".specle" / "changes" / name / "status.json",
+            kind=kind,
+            status=status,
+            created_at=0,
+        )
+    monkeypatch.chdir(target)
+    anyio.run(main, ["changes", "--json"])
+    rows = json.loads(capsys.readouterr().out)["changes"]
+    assert [row["diagnostic"] for row in rows] == [
+        "unsupported kind",
+        "unsupported status",
+    ]

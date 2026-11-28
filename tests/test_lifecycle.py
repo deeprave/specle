@@ -288,7 +288,7 @@ async def test_reports_invalid_status_and_archived_non_completion(
         for diagnostic in await validate_runtime_records(target, _runtime_skills())
     }
 
-    assert {"invalid-status", "archived-not-complete"} <= codes
+    assert {"invalid-runtime-state", "archived-not-complete"} <= codes
 
 
 @pytest.mark.anyio

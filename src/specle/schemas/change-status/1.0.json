@@ -17,8 +17,8 @@
   ],
   "properties": {
     "$schema": {"const": "specle://schemas/change-status/1.0"},
-    "kind": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
-    "status": {"type": "string", "minLength": 1},
+    "kind": {"type": "string", "enum": ["change", "bugfix", "refactor", "spike", "docs", "release"]},
+    "status": {"type": "string", "enum": ["defined", "estimated", "designed", "planned", "spiking", "building", "verified", "approved", "committed", "review-findings", "triaged", "complete", "cancelled"]},
     "created_at": {"type": "number"},
     "activated_at": {"type": ["number", "null"]},
     "updated_at": {"type": "number"},

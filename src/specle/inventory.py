@@ -21,6 +21,7 @@ from strictyaml.exceptions import StrictYAMLError
 
 from specle.file_reading import read_regular_bytes, read_regular_text
 from specle.schema_registry import SCHEMA_IDENTIFIERS
+from specle.state_enums import ChangeKind, ChangeStatus, ManagedSkill
 from specle.update_models import (
     ManifestGeneration,
     UpdateAction,
@@ -29,22 +30,8 @@ from specle.update_models import (
 )
 
 _SKILL_NAME = re.compile(r"[a-z][a-z0-9-]*")
-_LIFECYCLE_STATUSES = (
-    "defined",
-    "estimated",
-    "designed",
-    "planned",
-    "spiking",
-    "building",
-    "verified",
-    "approved",
-    "committed",
-    "review-findings",
-    "triaged",
-    "complete",
-    "cancelled",
-)
-_LIFECYCLE_KINDS = ("change", "bugfix", "refactor", "spike")
+_LIFECYCLE_STATUSES = tuple(str(value) for value in ChangeStatus)
+_LIFECYCLE_KINDS = tuple(str(value) for value in ChangeKind if value.is_workflow_kind())
 _LIFECYCLE_SCOPES = ("active", "queued", "committed")
 _LIFECYCLE_STATE_SCHEMA = Str() | Map(
     {
@@ -246,7 +233,7 @@ def _read_skill_metadata(path: Path, contents: str) -> SkillMetadata:
         raise SkillMetadataError(f"{path} has an invalid skill name")
 
     return SkillMetadata(
-        name=name,
+        name=ManagedSkill.from_string(name) or name,
         specle_group=specle_group,
         description=description,
         usage=usage,
@@ -317,28 +304,28 @@ def analyse_lifecycle(skills: tuple[SkillMetadata, ...]) -> LifecycleAnalysis:
                 diagnostics.append(
                     LifecycleDiagnostic(
                         "unaccepted-transition-source",
-                        f"{skill.path}: transition from {source!r} is not declared in accepts",
+                        f"{skill.path}: transition from '{source}' is not declared in accepts",
                     )
                 )
             if transition.next_skill is not None and transition.next_skill not in names:
                 diagnostics.append(
                     LifecycleDiagnostic(
                         "missing-next-skill",
-                        f"{skill.path}: transition from {source!r} names unavailable skill {transition.next_skill!r}",
+                        f"{skill.path}: transition from '{source}' names unavailable skill '{transition.next_skill}'",
                     )
                 )
             if target in terminal and transition.next_skill is not None:
                 diagnostics.append(
                     LifecycleDiagnostic(
                         "terminal-transition-has-next",
-                        f"terminal transition to {target!r} must not name a next skill",
+                        f"terminal transition to '{target}' must not name a next skill",
                     )
                 )
             if target not in terminal and transition.next_skill is None:
                 diagnostics.append(
                     LifecycleDiagnostic(
                         "non-terminal-transition-missing-next",
-                        f"non-terminal transition to {target!r} must name a next skill",
+                        f"non-terminal transition to '{target}' must name a next skill",
                     )
                 )
 
@@ -363,7 +350,7 @@ def analyse_lifecycle(skills: tuple[SkillMetadata, ...]) -> LifecycleAnalysis:
                 LifecycleDiagnostic(
                     "contradictory-transition",
                     "transitions from "
-                    f"{source.status!r} to {target.status!r} name conflicting next skills",
+                    f"'{source.status}' to '{target.status}' name conflicting next skills",
                 )
             )
 
@@ -372,7 +359,7 @@ def analyse_lifecycle(skills: tuple[SkillMetadata, ...]) -> LifecycleAnalysis:
             diagnostics.append(
                 LifecycleDiagnostic(
                     "terminal-has-outgoing-transition",
-                    f"terminal status {status!r} has an outgoing transition",
+                    f"terminal status '{status}' has an outgoing transition",
                 )
             )
 
@@ -381,7 +368,7 @@ def analyse_lifecycle(skills: tuple[SkillMetadata, ...]) -> LifecycleAnalysis:
         diagnostics.append(
             LifecycleDiagnostic(
                 "unreachable-status",
-                f"lifecycle status {status!r} cannot be reached from a created status",
+                f"lifecycle status '{status}' cannot be reached from a created status",
             )
         )
 
@@ -390,14 +377,14 @@ def analyse_lifecycle(skills: tuple[SkillMetadata, ...]) -> LifecycleAnalysis:
             diagnostics.append(
                 LifecycleDiagnostic(
                     "dead-end-status",
-                    f"non-terminal lifecycle status {status!r} has no outgoing transition",
+                    f"non-terminal lifecycle status '{status}' has no outgoing transition",
                 )
             )
         elif not _can_reach_terminal(status, terminal, edges):
             diagnostics.append(
                 LifecycleDiagnostic(
                     "no-terminal-path",
-                    f"non-terminal lifecycle status {status!r} cannot reach a terminal status",
+                    f"non-terminal lifecycle status '{status}' cannot reach a terminal status",
                 )
             )
 
@@ -416,6 +403,8 @@ def analyse_lifecycle(skills: tuple[SkillMetadata, ...]) -> LifecycleAnalysis:
 
 async def scan_managed_inventory(
     distribution_root: Path,
+    *,
+    packaged: bool = False,
 ) -> DistributionInventory:
     """Asynchronously scan one blueprint or installed `.agents` root."""
     root = await anyio.Path(distribution_root).expanduser()
@@ -446,7 +435,7 @@ async def scan_managed_inventory(
             raise SkillMetadataError(f"{skill_file} does not match its directory name")
         if metadata.name in names:
             raise SkillMetadataError(
-                f"{skill_file} duplicates managed skill {metadata.name!r}"
+                f"{skill_file} duplicates managed skill '{metadata.name}'"
             )
         names.add(metadata.name)
         skills.append(
@@ -463,6 +452,11 @@ async def scan_managed_inventory(
     _validate_skill_dependencies(metadata)
     policy_resources, unmanaged_resources = await _scan_managed_policies(root)
     root_path = Path(root)
+    diagnostics = _package_completeness_diagnostics(
+        root_path, tuple(skills), policy_resources
+    )
+    if packaged:
+        diagnostics += await packaged_skill_diagnostics(names)
     return DistributionInventory(
         root_path,
         tuple(skills),
@@ -470,7 +464,19 @@ async def scan_managed_inventory(
         tuple(unmanaged),
         unmanaged_resources,
         analyse_lifecycle(metadata),
-        _package_completeness_diagnostics(root_path, tuple(skills), policy_resources),
+        diagnostics,
+    )
+
+
+async def packaged_skill_diagnostics(names: set[str]) -> tuple[str, ...]:
+    """Report mismatches in the packaged inventory without affecting user skills."""
+    expected = {str(skill) for skill in ManagedSkill}
+    return tuple(
+        [f"packaged managed skill missing: {name}" for name in sorted(expected - names)]
+        + [
+            f"unexpected packaged managed skill: {name}"
+            for name in sorted(names - expected)
+        ]
     )
 
 
@@ -483,7 +489,7 @@ def _package_completeness_diagnostics(
     diagnostics: list[str] = []
     if not skills:
         diagnostics.append("the packaged managed skill inventory is empty")
-    elif not any(record.metadata.name == "specle" for record in skills):
+    elif not any(record.metadata.name == ManagedSkill.SPECLE for record in skills):
         diagnostics.append("the packaged skill inventory has no 'specle' skill")
     if not resources:
         diagnostics.append(f"the policy inventory is empty at {root / 'policies'}")
@@ -618,7 +624,7 @@ async def update_distribution(
             await _clean_up_paths(temporary_paths)
             await _remove_empty_directories(staging_directories)
         raise
-    index_destination = agents_root / "skills" / "specle" / "index.json"
+    index_destination = agents_root / "skills" / ManagedSkill.SPECLE / "index.json"
     removals.append(index_destination)
 
     async def generate_index() -> None:
@@ -669,7 +675,9 @@ def _projected_skill_metadata(
 async def _validate_installed_index(
     target_directory: anyio.Path, installed: DistributionInventory
 ) -> None:
-    index_path = target_directory / ".agents" / "skills" / "specle" / "index.json"
+    index_path = (
+        target_directory / ".agents" / "skills" / ManagedSkill.SPECLE / "index.json"
+    )
     try:
         index = json.loads(await read_regular_text(index_path))
     except (
@@ -698,7 +706,7 @@ async def _checksum_resources(
         relative = prefix / Path(path).relative_to(Path(directory))
         if (
             exclude_generated_index
-            and relative == Path("skills") / "specle" / "index.json"
+            and relative == Path("skills") / ManagedSkill.SPECLE / "index.json"
         ):
             continue
         try:
@@ -786,7 +794,11 @@ def _can_reach_terminal(
 
 
 async def initialise_distribution(
-    source_root: Path, target_directory: Path, *, force: bool = False
+    source_root: Path,
+    target_directory: Path,
+    *,
+    force: bool = False,
+    packaged: bool = False,
 ) -> tuple[Path, ...]:
     """Asynchronously install packaged skills and policy documents."""
     target = await anyio.Path(target_directory).expanduser()
@@ -797,7 +809,7 @@ async def initialise_distribution(
         )
     source = await anyio.Path(source_root).expanduser()
     source = await source.resolve()
-    inventory = await scan_managed_inventory(Path(source))
+    inventory = await scan_managed_inventory(Path(source), packaged=packaged)
     if inventory.package_diagnostics:
         raise SkillMetadataError(inventory.package_diagnostics[0])
     skills = tuple(record.metadata for record in inventory.skills)
@@ -811,7 +823,7 @@ async def initialise_distribution(
         (source / resource.path, agents_root / resource.path)
         for resource in inventory.resources
     ]
-    index_destination = skills_root / "specle" / "index.json"
+    index_destination = skills_root / ManagedSkill.SPECLE / "index.json"
     destinations = [
         *(skills_root / skill.name for skill in skills),
         *(destination for _, destination in policy_destinations),
@@ -879,7 +891,7 @@ async def initialise_distribution(
 def _parse_requires(value: list[str], path: Path) -> tuple[str, ...]:
     if any(not _SKILL_NAME.fullmatch(entry) for entry in value):
         raise SkillMetadataError(f"{path} has an invalid required skill name")
-    return tuple(value)
+    return tuple(ManagedSkill.from_string(item) or item for item in value)
 
 
 def _parse_lifecycle(value: object, path: Path) -> LifecycleDeclaration | None:
@@ -895,7 +907,13 @@ def _parse_lifecycle(value: object, path: Path) -> LifecycleDeclaration | None:
             isinstance(entry, str) for entry in entries
         ):
             raise SkillMetadataError(f"{path} has an invalid lifecycle {name}")
-        return tuple(entries)
+        result = []
+        for entry in entries:
+            status = ChangeStatus.from_string(entry)
+            if status is None:
+                raise SkillMetadataError(f"{path} has an unsupported lifecycle status")
+            result.append(status)
+        return tuple(result)
 
     transitions_value = value.get("transitions", [])
     if not isinstance(transitions_value, list):
@@ -909,6 +927,8 @@ def _parse_lifecycle(value: object, path: Path) -> LifecycleDeclaration | None:
         next_skill = entry.get("next")
         if next_skill is not None and not isinstance(next_skill, str):
             raise SkillMetadataError(f"{path} has invalid lifecycle transitions")
+        if next_skill is not None:
+            next_skill = ManagedSkill.from_string(next_skill) or next_skill
         transitions.append(LifecycleTransition(source, target, next_skill))
     return LifecycleDeclaration(
         accepts=statuses("accepts"),
@@ -933,13 +953,19 @@ def _parse_lifecycle_state(value: object, path: Path) -> LifecycleState:
         ):
             raise SkillMetadataError(f"{path} has invalid lifecycle transitions")
         state = LifecycleState(status, kind, scope)
-    if state.status not in _LIFECYCLE_STATUSES:
+    if ChangeStatus.from_string(state.status) is None:
         raise SkillMetadataError(f"{path} has an unsupported lifecycle status")
-    if state.kind is not None and state.kind not in _LIFECYCLE_KINDS:
-        raise SkillMetadataError(f"{path} has an unsupported lifecycle kind")
+    if state.kind is not None:
+        kind = ChangeKind.from_string(state.kind)
+        if kind is None or not kind.is_workflow_kind():
+            raise SkillMetadataError(f"{path} has an unsupported lifecycle kind")
     if state.scope is not None and state.scope not in _LIFECYCLE_SCOPES:
         raise SkillMetadataError(f"{path} has an unsupported lifecycle scope")
-    return state
+    return replace(
+        state,
+        status=ChangeStatus.from_string(state.status) or state.status,
+        kind=(ChangeKind.from_string(state.kind) or state.kind) if state.kind else None,
+    )
 
 
 def _validate_skill_dependencies(skills: tuple[SkillMetadata, ...]) -> None:
@@ -949,7 +975,7 @@ def _validate_skill_dependencies(skills: tuple[SkillMetadata, ...]) -> None:
         for requirement in skill.requires:
             if requirement not in names:
                 raise SkillMetadataError(
-                    f"{skill.path} requires missing skill {requirement!r}"
+                    f"{skill.path} requires missing skill '{requirement}'"
                 )
 
 
