@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "progress": {
     "tasks_completed": 10,
     "tasks_total": 10
@@ -13,11 +13,17 @@
     "status": "pass",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/59",
+    "head_branch": "feature/consolidate-state-enums",
+    "target_branch": "main",
+    "commit": "67798b041bf83b1592586ee29b475a2d0d779b0c",
+    "event": "pull-request"
+  },
   "relationships": [],
   "dependencies": [],
   "created_at": 1795837442,
-  "updated_at": 1795908046,
+  "updated_at": 1795908392,
   "activated_at": 1795868084,
   "revision_note": "Resolved accepted review findings and retained schema 1.0."
 }
