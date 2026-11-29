@@ -1,0 +1,139 @@
+{
+  "sources": [
+    {
+      "id": "local-review-address-pr60-review-1",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:8160c387c04bd7f9e722fb312507c65271d3710c347942ae5908b5a5e7239da1",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Review performed by implementer; agent-driven skill execution was not exercised."
+    },
+    {
+      "id": "sourcery-pr61-4729711865",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/61#discussion_r4729711865",
+      "revision": "d903389daa846b91a5ac2c4b324739873ed34912"
+    },
+    {
+      "id": "sourcery-pr61-4729711868",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/61#discussion_r4729711868",
+      "revision": "d903389daa846b91a5ac2c4b324739873ed34912"
+    },
+    {
+      "id": "sourcery-pr61-4729711872",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/61#discussion_r4729711872",
+      "revision": "d903389daa846b91a5ac2c4b324739873ed34912"
+    },
+    {
+      "id": "sourcery-pr61-4729711875",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/61#discussion_r4729711875",
+      "revision": "d903389daa846b91a5ac2c4b324739873ed34912"
+    },
+    {
+      "id": "local-review-pr61-corrections",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:633eb32f0c7e5a486386a414541be7f47dc28e741779580d18849e74e8c08d41",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Reviewed by implementer; agent-driven execution not exercised."
+    }
+  ],
+  "items": [
+    {
+      "id": "pr61-1",
+      "severity": "P3",
+      "description": "Staging affected paths can replace staged-only changes",
+      "evidence": "https://github.com/deeprave/specle/pull/61#discussion_r4729711865",
+      "source_ids": [
+        "sourcery-pr61-4729711865"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "analysis": "Staging an affected path can replace pre-existing staged-only content before the index is inspected.",
+      "recommendation": "Inspect affected paths for staged changes before staging and leave their handling to the user.",
+      "rationale": "Preserve existing staged work.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "address-pr60-review"
+      }
+    },
+    {
+      "id": "pr61-2",
+      "severity": "P5",
+      "description": "Concurrent staging after inspection can enter the commit",
+      "evidence": "https://github.com/deeprave/specle/pull/61#discussion_r4729711868",
+      "source_ids": [
+        "sourcery-pr61-4729711868"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "analysis": "Requires concurrent index modification during delivery.",
+      "recommendation": "Decline isolated-index complexity.",
+      "rationale": "Concurrent staging in the same worktree does not justify an isolated index."
+    },
+    {
+      "id": "pr61-3",
+      "severity": "P4",
+      "description": "Lifecycle table implies PR evidence for local completion",
+      "evidence": "https://github.com/deeprave/specle/pull/61#discussion_r4729711872",
+      "source_ids": [
+        "sourcery-pr61-4729711872"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "analysis": "The command table describes PR completion evidence without limiting it to PR delivery.",
+      "recommendation": "Distinguish PR and local branch completion evidence in the table.",
+      "rationale": "Align the lifecycle overview with the delivery model.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "address-pr60-review"
+      }
+    },
+    {
+      "id": "pr61-4",
+      "severity": "P4",
+      "description": "Shared workflow guidance calls commit the delivery event",
+      "evidence": "https://github.com/deeprave/specle/pull/61#discussion_r4729711875",
+      "source_ids": [
+        "sourcery-pr61-4729711875"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "analysis": "Shared guidance labels commit as delivery even when final delivery is the later merge or push.",
+      "recommendation": "Align installed and blueprint shared guidance with the configured final delivery event.",
+      "rationale": "Keep workflow guidance consistent.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "address-pr60-review"
+      }
+    }
+  ]
+}
