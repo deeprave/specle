@@ -904,22 +904,33 @@ def test_index_force_reports_lifecycle_diagnostics_and_regenerates(
     assert json.loads(index.read_text())["groups"]
 
 
-def test_changes_reports_unsupported_kind_and_status(
+@pytest.mark.anyio
+async def test_changes_reports_unsupported_kind_and_status(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
-    target = tmp_path / "target"
+    target = anyio.Path(tmp_path) / "target"
     for name, kind, status in [
         ("bad-kind", "unknown", "defined"),
         ("bad-status", "change", "unknown"),
     ]:
-        _write_change_status(
-            target / ".specle" / "changes" / name / "status.json",
-            kind=kind,
-            status=status,
-            created_at=0,
-        )
-    monkeypatch.chdir(target)
-    anyio.run(main, ["changes", "--json"])
+        directory = target / ".specle" / "changes" / name
+        await directory.mkdir(parents=True)
+        record = {
+            "$schema": "specle://schemas/change-status/1.0",
+            "kind": kind,
+            "status": status,
+            "created_at": 0,
+            "activated_at": None,
+            "progress": {},
+            "verification": {"status": "not-run"},
+            "review": {"status": "not-run"},
+            "delivery": None,
+            "relationships": [],
+            "dependencies": [],
+        }
+        await (directory / "status.json").write_text(json.dumps(record))
+    monkeypatch.chdir(Path(target))
+    await main(["changes", "--json"])
     rows = json.loads(capsys.readouterr().out)["changes"]
     assert [row["diagnostic"] for row in rows] == [
         "unsupported kind",

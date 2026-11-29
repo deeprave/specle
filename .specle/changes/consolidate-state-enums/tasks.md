@@ -10,3 +10,4 @@
 - [x] 8. Format enum-backed lifecycle and skill diagnostics as plain strings, including nested lifecycle states (`src/specle/inventory.py`).
 - [x] 9. Restrict lifecycle selectors to workflow-supported kinds and reject unsupported status values in metadata parsing (`src/specle/inventory.py`, enum groups).
 - [x] 10. Validate schema structure before enum parity and cover the 1.0 schema contract, export, enum drift and CLI diagnostics (`src/specle/schema_registry.py`, schema and CLI tests).
+- [x] 11. Convert newly added enum and schema tests that perform filesystem I/O to async tests using `anyio.Path`, preserving their behavioural coverage (`tests/test_state_enums.py`, `tests/test_schema_registry.py`, `tests/test_main.py`).

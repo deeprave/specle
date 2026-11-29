@@ -1,3 +1,6 @@
+import anyio
+import pytest
+
 from specle.state_enums import ChangeKind, ChangeStatus, ManagedSkill
 
 
@@ -19,7 +22,6 @@ def test_terminal_status_group() -> None:
 
 
 def test_schema_matches_enums_without_version_bump() -> None:
-    import anyio
 
     from specle.schema_registry import load_schema, schema_identifiers
 
@@ -36,15 +38,14 @@ def test_schema_matches_enums_without_version_bump() -> None:
     anyio.run(check)
 
 
-def test_legacy_record_rejects_unsupported_values(tmp_path) -> None:
+@pytest.mark.anyio
+async def test_legacy_record_rejects_unsupported_values(tmp_path) -> None:
     import json
-
-    import anyio
 
     from specle.change_state import read_change_state
 
-    record = tmp_path / ".specle" / "changes" / "example"
-    record.mkdir(parents=True)
+    record = anyio.Path(tmp_path) / ".specle" / "changes" / "example"
+    await record.mkdir(parents=True)
     data = {
         "$schema": "specle://schemas/change-status/1.0",
         "kind": "unknown",
@@ -58,14 +59,13 @@ def test_legacy_record_rejects_unsupported_values(tmp_path) -> None:
         "relationships": [],
         "dependencies": [],
     }
-    (record / "status.json").write_text(json.dumps(data))
-    snapshot = anyio.run(read_change_state, tmp_path)
+    await (record / "status.json").write_text(json.dumps(data))
+    snapshot = await read_change_state(tmp_path)
     assert not snapshot.active
     assert "unsupported kind" in snapshot.active_issues[0].diagnostic
 
 
 def test_packaged_skill_inventory_detects_missing_and_extra() -> None:
-    import anyio
 
     from specle.inventory import packaged_skill_diagnostics
 
@@ -76,14 +76,13 @@ def test_packaged_skill_inventory_detects_missing_and_extra() -> None:
     assert any("unexpected" in issue for issue in issues)
 
 
-def test_current_schema_records_and_unsupported_status(tmp_path) -> None:
+@pytest.mark.anyio
+async def test_current_schema_records_and_unsupported_status(tmp_path) -> None:
     import json
-
-    import anyio
 
     from specle.change_state import read_change_state
 
-    root = tmp_path / ".specle" / "changes"
+    root = anyio.Path(tmp_path) / ".specle" / "changes"
     record = {
         "$schema": "specle://schemas/change-status/1.0",
         "kind": "docs",
@@ -99,12 +98,12 @@ def test_current_schema_records_and_unsupported_status(tmp_path) -> None:
     }
     for name in ("valid", "invalid"):
         directory = root / name
-        directory.mkdir(parents=True)
+        await directory.mkdir(parents=True)
         value = dict(record)
         if name == "invalid":
             value["status"] = "invented"
-        (directory / "status.json").write_text(json.dumps(value))
-    snapshot = anyio.run(read_change_state, tmp_path)
+        await (directory / "status.json").write_text(json.dumps(value))
+    snapshot = await read_change_state(tmp_path)
     assert [r.name for r in snapshot.active] == ["valid"]
     assert snapshot.active[0].status["kind"] is ChangeKind.DOCS
     assert snapshot.active[0].status["status"] is ChangeStatus.DEFINED

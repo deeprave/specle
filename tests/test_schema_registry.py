@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import anyio
 import pytest
 
 from specle.schema_registry import (
@@ -400,9 +401,9 @@ async def test_change_status_schema_rejects_unknown_status_and_kind(
             await validate_instance({**record, key: "unknown"})
     destination = tmp_path / "schemas"
     await export_schemas(destination)
-    registry = json.loads((destination / "registry.json").read_text())
+    registry = json.loads(await (anyio.Path(destination) / "registry.json").read_text())
     assert registry[SCHEMA_IDENTIFIERS["change-status"]] == "change-status/1.0.json"
-    assert (destination / "change-status" / "1.0.json").is_file()
+    assert await (anyio.Path(destination) / "change-status" / "1.0.json").is_file()
 
 
 @pytest.mark.anyio
@@ -411,9 +412,9 @@ async def test_malformed_change_schema_reports_schema_error(
 ) -> None:
     import specle.schema_registry as registry
 
-    root = tmp_path / "schemas" / "change-status"
-    root.mkdir(parents=True)
-    (root / "1.0.json").write_text(
+    root = anyio.Path(tmp_path) / "schemas" / "change-status"
+    await root.mkdir(parents=True)
+    await (root / "1.0.json").write_text(
         json.dumps(
             {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -433,9 +434,9 @@ async def test_change_schema_enum_drift_is_reported(
 ) -> None:
     import specle.schema_registry as registry
 
-    root = tmp_path / "schemas" / "change-status"
-    root.mkdir(parents=True)
-    (root / "1.0.json").write_text(
+    root = anyio.Path(tmp_path) / "schemas" / "change-status"
+    await root.mkdir(parents=True)
+    await (root / "1.0.json").write_text(
         json.dumps(
             {
                 "$schema": "https://json-schema.org/draft/2020-12/schema",

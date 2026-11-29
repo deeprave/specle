@@ -22,6 +22,28 @@
       "revision": "content:45934402baf0e5e032162c8c295c73177801e640f837e5a77b213c559a4a4af4",
       "outcome": "approve",
       "findings": 0
+    },
+    {
+      "id": "sourcery-r4729236527",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/59#discussion_r4729236527",
+      "revision": "pr-head:67798b041bf83b1592586ee29b475a2d0d779b0c"
+    },
+    {
+      "id": "sourcery-r4729236529",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/59#discussion_r4729236529",
+      "revision": "pr-head:67798b041bf83b1592586ee29b475a2d0d779b0c"
+    },
+    {
+      "id": "local-review-consolidate-state-enums-async-tests",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "content:ce315cca1732cabfdce754389186c74c44143a0a6f59ad78e888687b5c5f73ac",
+      "outcome": "approve",
+      "findings": 0
     }
   ],
   "items": [
@@ -162,6 +184,43 @@
         "action": "revise"
       },
       "rationale": "Use the project UK/AU spelling in change documents.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "consolidate-state-enums"
+      }
+    },
+    {
+      "id": "sourcery-r4729236527",
+      "severity": "P3",
+      "description": "Forced update can bypass packaged inventory checks when called directly.",
+      "analysis": "The CLI checks the packaged inventory first, but the direct force-update path calls generic initialisation without the packaged check.",
+      "recommendation": "Ensure packaged drift is checked at the relevant update boundary while preserving generic sources.",
+      "source_ids": [
+        "sourcery-r4729236527"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The production CLI validates packaged inventory before update; generic initialisation intentionally remains independent of packaged-distribution policy."
+    },
+    {
+      "id": "sourcery-r4729236529",
+      "severity": "P4",
+      "description": "New tests use synchronous filesystem operations.",
+      "analysis": "The new enum tests write test records using pathlib; repository guidance requires async filesystem work. Other new schema test writes should be checked too.",
+      "recommendation": "Convert the affected new tests to async AnyIO filesystem operations.",
+      "source_ids": [
+        "sourcery-r4729236529"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "Convert newly added tests that perform filesystem operations to async AnyIO operations.",
       "dispatch": {
         "state": "complete",
         "workflow": "revise",
