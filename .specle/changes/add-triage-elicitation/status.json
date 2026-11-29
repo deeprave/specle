@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "progress": {
     "tasks_completed": 2,
     "tasks_total": 2
@@ -13,10 +13,16 @@
     "status": "pass",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/63",
+    "head_branch": "feature/add-triage-elicitation",
+    "target_branch": "main",
+    "commit": "a6c132dc09a67f80935628cff013d9d9378c764f",
+    "event": "pull-request"
+  },
   "relationships": [],
   "dependencies": [],
   "created_at": 1795263508,
   "activated_at": 1795924538,
-  "updated_at": 1795924644
+  "updated_at": 1795925339
 }
