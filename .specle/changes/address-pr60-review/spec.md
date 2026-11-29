@@ -7,3 +7,5 @@ Follow up the local branch delivery model with three minor updates accepted duri
 - Align the lifecycle overview, status table and diagrams with the configured final delivery event.
 
 The issues are observable in the existing completion instructions and lifecycle documentation. The fix updates both blueprint and installed guidance where applicable. Verification checks the resulting workflow and project quality gates; literal documentation assertions are not appropriate regression tests.
+
+The PR #61 follow-up also protects pre-existing staged changes before affected paths are staged, distinguishes local from PR completion evidence, and aligns shared agent guidance with the final delivery event.
