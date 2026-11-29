@@ -14,6 +14,10 @@ Audit user-facing documentation, all skills and their blueprints, steering, poli
 
 Rename the `specle changes` CLI command to `specle specs` and the `changes` skill to `specs`, updating their references and installed/blueprint inventories. Audit other public identifiers and references without assuming a legacy alias or migration framework is needed. Do not bump any API or schema version without explicit user direction and justification.
 
+## Sidecar definition
+
+Remove the obsolete `prepare` skill. Extend `define` to create bugfix and refactor specs at `defined` without activating or planning them. Named activation completes missing prerequisites and advances the selected sidecar workflow; defining it never displaces a selected normal spec. Review resolution routes sidecar creation through `define`.
+
 ## Verification
 
 Exercise clean installations, the Specle checkout migration, preservation of active and archived records and lifecycle state, and representative CLI and skill workflows. Audit the documented and distributed terminology and run project quality gates.

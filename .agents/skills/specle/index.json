@@ -30,14 +30,14 @@
       "name": "Coordination",
       "skills": [
         {
-          "name": "changes",
-          "description": "List pending and active Specle changes with next stages.",
-          "usage": "Use to inventory unfinished, selected, unselected, or dependent changes and report their recorded next steps; it never changes lifecycle state."
+          "name": "specs",
+          "description": "List pending and active Specle specs with next stages.",
+          "usage": "Use to inventory unfinished, selected, unselected, or dependent specs and report their recorded next steps; it never changes lifecycle state."
         },
         {
           "name": "status",
-          "description": "Report the current Specle change and local worktree state.",
-          "usage": "Use to orient current work: show the selected change, its lifecycle next action, and a compact Git worktree summary without changing anything."
+          "description": "Report the current Specle spec and local worktree state.",
+          "usage": "Use to orient current work: show the selected spec, its lifecycle next action, and a compact Git worktree summary without changing anything."
         }
       ]
     },
@@ -66,8 +66,8 @@
         },
         {
           "name": "define",
-          "description": "Create or refine evidence-led, unselected normal change definitions under `.specle/changes/`.",
-          "usage": "Use when scoping potential normal work: investigate evidence, resolve material uncertainty, and define the change without activating it."
+          "description": "Create or refine evidence-led, unselected change, bugfix, or refactor specs under `.specle/specs/`.",
+          "usage": "Use to define a normal change, bugfix, or refactor without activating or commencing it."
         },
         {
           "name": "design",
@@ -132,7 +132,7 @@
         {
           "name": "cancel",
           "description": "Archive one explicitly named active change as cancelled without claiming delivery.",
-          "usage": "Use with a stable active change name to end it after required dependency and in-flight cleanup decisions."
+          "usage": "Use with a stable active spec name to end it after required dependency and in-flight cleanup decisions."
         },
         {
           "name": "commit",
@@ -158,11 +158,6 @@
           "name": "bugfix",
           "description": "Fix bounded defects with abbreviated test-first work.",
           "usage": "Use for a clear, bounded defect that needs a reproduction and regression test; use change when the work introduces new behaviour or broader scope."
-        },
-        {
-          "name": "prepare",
-          "description": "Prepare non-active bugfixes or refactors for later work.",
-          "usage": "Use to create an explicitly named unselected repair or behaviour-preserving restructure without implementation changes."
         },
         {
           "name": "refactor",

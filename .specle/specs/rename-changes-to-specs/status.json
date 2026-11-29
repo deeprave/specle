@@ -1,21 +1,23 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "planned",
+  "status": "approved",
   "created_at": 1795927158,
   "activated_at": 1795927402,
   "progress": {
-    "tasks_completed": 0,
-    "tasks_total": 5
+    "tasks_completed": 8,
+    "tasks_total": 8
   },
   "verification": {
-    "status": "not-run"
+    "status": "pass"
   },
   "review": {
-    "status": "not-run"
+    "status": "pass",
+    "findings": 0
   },
   "delivery": null,
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1795927402
+  "updated_at": 1795930118,
+  "revision_note": "Expanded scope to remove prepare and define sidecars without planning them."
 }

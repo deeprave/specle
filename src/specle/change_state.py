@@ -112,7 +112,7 @@ async def read_change_state(
     target = await target.resolve()
     diagnostics: list[str] = []
     active, active_issues = await _read_change_collection(
-        target / ".specle" / "changes", False, diagnostics
+        target / ".specle" / "specs", False, diagnostics
     )
     archived, archived_issues = await _read_change_collection(
         target / ".specle" / "archive",
@@ -128,7 +128,7 @@ async def read_change_state(
         record.name for record in (*active, *archived)
     }:
         diagnostics.append(
-            f"{target / '.specle' / 'current-change'}: selected change is not active: {selected_name}"
+            f"{target / '.specle' / 'current-change'}: selected spec is not active: {selected_name}"
         )
     return ChangeStateSnapshot(
         tuple(active),
@@ -150,13 +150,13 @@ def resolve_change(
         if record.name == name
     ]
     if len(all_matches) > 1:
-        raise ChangeStateError(f"duplicate change name: {name!r}")
+        raise ChangeStateError(f"duplicate spec name: {name!r}")
     matches = [
         record for record in all_matches if allow_archived or not record.archived
     ]
     if len(matches) != 1:
         location = "active or archived" if allow_archived else "active"
-        raise ChangeStateError(f"no unique {location} change named {name!r}")
+        raise ChangeStateError(f"no unique {location} spec named {name!r}")
     return matches[0]
 
 
@@ -178,7 +178,7 @@ async def _read_change_collection(
     for directory in sorted(directories, key=lambda path: path.name):
         path = Path(directory)
         if not _is_change_name(directory.name):
-            diagnostic = f"{directory}: invalid change directory name"
+            diagnostic = f"{directory}: invalid spec directory name"
             diagnostics.append(diagnostic)
             continue
         status_path = directory / "status.json"
@@ -251,7 +251,7 @@ async def _read_current_change(path: anyio.Path, diagnostics: list[str]) -> str 
         return None
     lines = contents.splitlines()
     if len(lines) != 1 or not _is_change_name(lines[0]):
-        diagnostics.append(f"{path}: expected one stable change name")
+        diagnostics.append(f"{path}: expected one stable spec name")
         return None
     return lines[0]
 
@@ -283,5 +283,5 @@ def _report_duplicate_names(
     for record in (*active, *archived):
         identity = unicodedata.normalize("NFC", record.name).casefold()
         if identity in seen:
-            diagnostics.append(f"duplicate change name: {record.name}")
+            diagnostics.append(f"duplicate spec name: {record.name}")
         seen.add(identity)

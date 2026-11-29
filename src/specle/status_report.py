@@ -39,9 +39,9 @@ async def report_status(target: Path, *, markdown: bool = False) -> None:
         )
     except FileNotFoundError:
         selected = ""
-    print("### Current change\n" if markdown else "Current change")
+    print("### Current spec\n" if markdown else "Current spec")
     if not selected:
-        print("No change in progress")
+        print("No spec in progress")
     elif selected not in records:
         print(selected)
     else:

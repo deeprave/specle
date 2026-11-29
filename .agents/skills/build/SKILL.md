@@ -32,7 +32,7 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 
 1. Read `.specle/current-change` when present, the selected target's `status.json`, `.agents/policies/lifecycle.md`, applicable `.agents/steering/` overrides, and the relevant authoritative `.agents/project/` documents. Default to the selected normal change. A named non-selected committed normal target, bugfix, or refactor is permitted only when explicitly requested; update only that target and preserve the local selection. For an abbreviated target, require its kind-specific `spec.md` and `tasks.md` and the explicit reciprocal concurrent-delivery relationship if a different parent is selected. Otherwise report missing prerequisites or direct unlinked work to a separate worktree. Reject archived targets: archival records are immutable and cannot be built.
 2. Run a lifecycle preflight before reading or changing `tasks.md`:
-   - `defined` — advise `activate <change-name>` for abbreviated work or `estimate` for normal work.
+   - `defined` — advise `activate <spec-name>` for abbreviated work or `estimate` for normal work.
    - `estimated` — stop and advise `design`.
    - `designed` — stop and advise `tasks`.
    - `planned`, `building`, or `review-findings` — continue only when `tasks.md` exists and has an
@@ -62,7 +62,7 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 
 ## Next
 
-After all tasks complete, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `verify <change-name>`; otherwise report it and wait.
+After all tasks complete, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `verify <spec-name>`; otherwise report it and wait.
 
-- When all tasks are complete: use `verify <change-name>` to confirm the implementation against the change.
+- When all tasks are complete: use `verify <spec-name>` to confirm the implementation against the change.
 - Use `review` for a quality pass on the diff.

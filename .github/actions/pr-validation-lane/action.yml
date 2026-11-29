@@ -34,7 +34,7 @@ runs:
           git fetch --no-tags origin "$BEFORE" "$HEAD" "$BASE"
           if git merge-base --is-ancestor "$BASE" "$BEFORE" && git merge-base --is-ancestor "$BEFORE" "$HEAD"; then
             mapfile -t changed_paths < <(git -c core.quotePath=false diff --name-only "$BEFORE" "$HEAD")
-            if [[ "${#changed_paths[@]}" -gt 0 ]] && printf '%s\n' "${changed_paths[@]}" | grep -Eq '^\.specle/(changes|archive)/' && ! printf '%s\n' "${changed_paths[@]}" | grep -Eqv '^\.specle/(changes|archive)/'; then
+            if [[ "${#changed_paths[@]}" -gt 0 ]] && printf '%s\n' "${changed_paths[@]}" | grep -Eq '^\.specle/(specs|archive)/' && ! printf '%s\n' "${changed_paths[@]}" | grep -Eqv '^\.specle/(specs|archive)/'; then
               if curl --fail-with-body --silent --show-error --retry 3 \
                 -H 'Accept: application/vnd.github+json' \
                 -H "Authorization: Bearer $GH_TOKEN" \

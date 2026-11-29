@@ -71,7 +71,6 @@ async def test_lifecycle_owners_declare_lifecycle_metadata() -> None:
         "complete",
         "design",
         "estimate",
-        "prepare",
         "refactor",
         "resolve",
         "review",
@@ -163,9 +162,9 @@ async def test_pending_change_inventory_excludes_removed_skills() -> None:
         skill["name"] for group in index["groups"] for skill in group["skills"]
     }
 
-    assert "changes" in blueprint_names
-    assert "changes" in installed_names
-    assert "changes" in indexed_names
+    assert "specs" in blueprint_names
+    assert "specs" in installed_names
+    assert "specs" in indexed_names
     assert "changelist" not in blueprint_names | installed_names | indexed_names
     assert "wrapup" not in blueprint_names | installed_names | indexed_names
 

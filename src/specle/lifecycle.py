@@ -172,7 +172,7 @@ async def validate_runtime_records(
             diagnostics.append(
                 LifecycleDiagnostic(
                     "archived-not-complete",
-                    f"{record.directory / 'status.json'}: archived change is not terminal",
+                    f"{record.directory / 'status.json'}: archived spec is not terminal",
                 )
             )
         if not record.archived and status == ChangeStatus.CANCELLED:

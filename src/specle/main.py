@@ -83,23 +83,21 @@ def build_parser() -> argparse.ArgumentParser:
         "target_directory", help="Existing directory containing the Specle deployment."
     )
     status = commands.add_parser(
-        "status", help="Report current change and worktree status."
+        "status", help="Report current spec and worktree status."
     )
     status.add_argument(
         "--markdown", action="store_true", help="Render Markdown source."
     )
-    changes = commands.add_parser(
-        "changes", help="List active or archived Specle changes."
+    specs = commands.add_parser("specs", help="List active or archived Specle specs.")
+    specs.add_argument(
+        "--archive", action="store_true", help="List archived specs instead."
     )
-    changes.add_argument(
-        "--archive", action="store_true", help="List archived changes instead."
-    )
-    formats = changes.add_mutually_exclusive_group()
+    formats = specs.add_mutually_exclusive_group()
     formats.add_argument(
         "--json", action="store_true", help="Render machine-readable JSON."
     )
     formats.add_argument("--csv", action="store_true", help="Render CSV output.")
-    changes.add_argument(
+    specs.add_argument(
         "--pretty", action="store_true", help="Indent JSON output with two spaces."
     )
     update.add_argument(
@@ -173,20 +171,20 @@ async def main(args: list[str] | None = None) -> None:
         await report_status(Path.cwd(), markdown=parsed.markdown)
         return
 
-    if parsed.command in {"changes", "init", "update", "index"} or (
+    if parsed.command in {"specs", "init", "update", "index"} or (
         parsed.command == "validate"
         and not parsed.blueprint
         and parsed.target_directory
     ):
         target = (
-            Path.cwd() if parsed.command == "changes" else Path(parsed.target_directory)
+            Path.cwd() if parsed.command == "specs" else Path(parsed.target_directory)
         )
         await _preflight_project(target)
 
-    if parsed.command == "changes":
+    if parsed.command == "specs":
         if parsed.pretty and not parsed.json:
-            parser.error("changes --pretty requires --json")
-        await _report_changes(
+            parser.error("specs --pretty requires --json")
+        await _report_specs(
             Path.cwd(),
             archived=parsed.archive,
             as_json=parsed.json,
@@ -355,7 +353,7 @@ def _diagnostic(message: str) -> LifecycleDiagnostic:
     return LifecycleDiagnostic("invalid-index", message)
 
 
-async def _report_changes(
+async def _report_specs(
     target: Path,
     *,
     archived: bool,
@@ -371,7 +369,7 @@ async def _report_changes(
     for diagnostic in snapshot.diagnostics:
         if "current-change" in diagnostic and (
             "unreadable selector" in diagnostic
-            or "expected one stable change name" in diagnostic
+            or "expected one stable spec name" in diagnostic
         ):
             raise SystemExit("invalid or unreadable selector")
     records = snapshot.archived if archived else snapshot.active
@@ -413,7 +411,7 @@ async def _report_changes(
         ]
         result: dict[str, object] = {
             "collection": "archive" if archived else "active",
-            "changes": json_rows,
+            "specs": json_rows,
         }
         if has_registry:
             result["active_sidecars"] = active_sidecars
@@ -452,7 +450,7 @@ async def _report_changes(
             writer.writerow(values)
         return
     if not rows:
-        print("no archived changes" if archived else "no active changes")
+        print("no archived specs" if archived else "no active specs")
         return
     headers = ["name", "date", "kind", "status", "dependencies", "next_action"]
     if has_registry:
@@ -481,7 +479,7 @@ async def _report_changes(
 
 async def _preflight_project(target: Path) -> None:
     root = await anyio.Path(target).expanduser()
-    for relative in (".specle/changes", ".specle/archive", ".agents", ".agents/skills"):
+    for relative in (".specle/specs", ".specle/archive", ".agents", ".agents/skills"):
         candidate = root / relative
         if (
             await candidate.exists() or await candidate.is_symlink()
@@ -505,7 +503,7 @@ def _static_diagnostic(value: object) -> str:
     ):
         if reason in message:
             return reason
-    return "invalid change record"
+    return "invalid spec record"
 
 
 def _report_timestamp(
@@ -682,8 +680,8 @@ async def _validate_installed_target(target: Path, *, verbose: bool = False) -> 
     if verbose:
         _report_validation_summary(installed, index_path=index_path)
         selected = runtime.state.selected_name or "none"
-        print(f"validated active changes: {len(runtime.state.active)}")
-        print(f"validated archived changes: {len(runtime.state.archived)}")
+        print(f"validated active specs: {len(runtime.state.active)}")
+        print(f"validated archived specs: {len(runtime.state.archived)}")
         print(f"validated local selection: {selected}")
     print(f"validated {resolved_target}")
 

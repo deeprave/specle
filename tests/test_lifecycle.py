@@ -258,14 +258,14 @@ async def test_reports_non_ascii_dash_in_a_change_name(tmp_path: Path) -> None:
     diagnostics = await validate_runtime_records(target, _runtime_skills())
 
     assert {diagnostic.code for diagnostic in diagnostics} == {"invalid-runtime-state"}
-    assert "invalid change directory name" in diagnostics[0].message
+    assert "invalid spec directory name" in diagnostics[0].message
 
 
 @pytest.mark.anyio
 async def test_reports_noncanonical_durable_timestamp(tmp_path: Path) -> None:
     target = tmp_path / "project"
     _write_status(target, "example", status="defined")
-    status_path = target / ".specle" / "changes" / "example" / "status.json"
+    status_path = target / ".specle" / "specs" / "example" / "status.json"
     status = json.loads(status_path.read_text())
     status["created_at"] = "2026-11-21T20:14:00+11:00"
     status_path.write_text(json.dumps(status))
@@ -371,7 +371,7 @@ async def test_accepts_direct_delivery_evidence_for_a_committed_change(
     branch: str,
 ) -> None:
     target = anyio.Path(tmp_path) / "project"
-    directory = target / ".specle" / "changes" / "example"
+    directory = target / ".specle" / "specs" / "example"
     await directory.mkdir(parents=True)
     status = {
         "$schema": SCHEMA_IDENTIFIERS["change-status"],
@@ -399,7 +399,7 @@ async def test_rejects_unsettled_or_missing_resolved_review_evidence(
     _write_status(target, "unsettled", status="approved", review_status="resolved")
     _write_review_findings(target, "unsettled", [{"decision": None}])
     _write_status(target, "unreadable", status="approved", review_status="resolved")
-    (target / ".specle" / "changes" / "unreadable" / "review-findings.json").mkdir()
+    (target / ".specle" / "specs" / "unreadable" / "review-findings.json").mkdir()
 
     diagnostics = await validate_runtime_records(target, _runtime_skills())
 
@@ -432,7 +432,7 @@ async def test_reports_duplicate_change_names_across_active_and_archive(
     diagnostics = await validate_runtime_records(target, _runtime_skills())
 
     assert {diagnostic.code for diagnostic in diagnostics} == {"invalid-runtime-state"}
-    assert "duplicate change name" in diagnostics[0].message
+    assert "duplicate spec name" in diagnostics[0].message
 
 
 @pytest.mark.anyio
@@ -444,7 +444,7 @@ async def test_reports_case_folded_duplicate_change_names(tmp_path: Path) -> Non
     diagnostics = await validate_runtime_records(target, _runtime_skills())
 
     assert {diagnostic.code for diagnostic in diagnostics} == {"invalid-runtime-state"}
-    assert "duplicate change name" in diagnostics[0].message
+    assert "duplicate spec name" in diagnostics[0].message
 
 
 @pytest.mark.anyio
@@ -460,7 +460,7 @@ async def test_reports_non_nfc_and_windows_reserved_change_names(
     assert {diagnostic.code for diagnostic in diagnostics} == {"invalid-runtime-state"}
     assert len(diagnostics) == 2
     assert all(
-        "invalid change directory name" in diagnostic.message
+        "invalid spec directory name" in diagnostic.message
         for diagnostic in diagnostics
     )
 
@@ -502,7 +502,7 @@ async def test_reports_malformed_status_and_invalid_local_selector(
     tmp_path: Path,
 ) -> None:
     target = tmp_path / "project"
-    directory = target / ".specle" / "changes" / "example"
+    directory = target / ".specle" / "specs" / "example"
     directory.mkdir(parents=True)
     (directory / "status.json").write_text("{")
     (target / ".specle" / "current-change").write_text("not-a-change\nsecond\n")
@@ -518,7 +518,7 @@ async def test_accepts_a_status_symlink_to_a_regular_file(tmp_path: Path) -> Non
     target = tmp_path / "project"
     name = "example"
     _write_status(target, name, status="defined")
-    status_path = target / ".specle" / "changes" / name / "status.json"
+    status_path = target / ".specle" / "specs" / name / "status.json"
     source = tmp_path / "status-source.json"
     source.write_text(status_path.read_text())
     status_path.unlink()
@@ -531,7 +531,7 @@ async def test_accepts_a_status_symlink_to_a_regular_file(tmp_path: Path) -> Non
 async def test_reports_a_non_regular_status_before_reading_it(tmp_path: Path) -> None:
     target = tmp_path / "project"
     name = "example"
-    directory = target / ".specle" / "changes" / name
+    directory = target / ".specle" / "specs" / name
     directory.mkdir(parents=True)
     (directory / "status.json").symlink_to(tmp_path, target_is_directory=True)
 
@@ -707,7 +707,7 @@ def _write_status(
     review_status: str = "not-run",
     relationships: list[dict[str, str]] | None = None,
 ) -> None:
-    root = "archive" if archived else "changes"
+    root = "archive" if archived else "specs"
     directory = target / ".specle" / root / name
     directory.mkdir(parents=True)
     (directory / "status.json").write_text(
@@ -732,7 +732,7 @@ def _write_status(
 def _write_review_findings(
     target: Path, name: str, items: list[dict[str, object]]
 ) -> None:
-    path = target / ".specle" / "changes" / name / "review-findings.json"
+    path = target / ".specle" / "specs" / name / "review-findings.json"
     path.write_text(json.dumps({"sources": [], "items": items}))
 
 

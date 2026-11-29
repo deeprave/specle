@@ -32,7 +32,7 @@ use `bugfix` for that case.
 
 ## Change independence
 
-Changes are independent by default. A queued or future change must not create a dependency through ordering, conceptual overlap, or anticipated functionality. Record a dependency only for an obvious, already-implemented technical prerequisite or an explicit user decision, and make it visible in the affected change artifacts and context. Constraints, features, expectations, and functionality from a future change must not constrain this change until that future change is implemented.
+Specs are independent by default. A queued or future spec must not create a dependency through ordering, conceptual overlap, or anticipated functionality. Record a dependency only for an obvious, already-implemented technical prerequisite or an explicit user decision, and make it visible in the affected change artifacts and context. Constraints, features, expectations, and functionality from a future change must not constrain this change until that future change is implemented.
 
 ## Workflow
 
@@ -70,7 +70,7 @@ Changes are independent by default. A queued or future change must not create a 
   ask for a second confirmation merely to update them.
 - Never create a new change, a separate review-fix change, or replacement design solely to address
   accepted feedback for the target change.
-- Retain the original change directory and its Git history. Keep revision notes concise; link the
+- Retain the original spec directory and its Git history. Keep revision notes concise; link the
   accepted finding or review source when that materially explains the correction.
 - Do not implement code, reply to reviewers, resolve threads, commit, or change external state
   during revision unless the user separately asks.
@@ -78,4 +78,4 @@ Changes are independent by default. A queued or future change must not create a 
 ## Next
 
 - `build` — implement the reconciled active normal plan.
-- `build <change-name>` — resume reconciled abbreviated work.
+- `build <spec-name>` — resume reconciled abbreviated work.

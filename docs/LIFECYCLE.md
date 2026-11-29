@@ -1,16 +1,16 @@
 # Change lifecycle
 
-This is the lifecycle implemented by Specle today. It is a reference for the workflow skills and the per-change state recorded in `.specle/changes/<name>/status.json` or `.specle/archive/<name>/status.json`; `.agents/policies/lifecycle.md` remains the authoritative package policy and project steering may refine it.
+This is the lifecycle implemented by Specle today. It is a reference for the workflow skills and the per-change state recorded in `.specle/specs/<name>/status.json` or `.specle/archive/<name>/status.json`; `.agents/policies/lifecycle.md` remains the authoritative package policy and project steering may refine it.
 
-Local approval, delivery, and archival finalisation are distinct. `approved` records a passing local review; `commit` records the implementation commit and applicable delivery evidence and moves work to `committed`; the configured final delivery event may still be pending; `complete` records completion and archives the durable change record on the same delivery path. For local branch delivery it archives on the recorded branch and merges into the configured local target; the upstream variant then pushes that target. For branch-and-PR delivery it records immutable PR identity on the original PR, requests auto-merge where permitted, and later synchronises after that PR merges. A `<delivery-branch>-complete` PR is recovery only when the original PR merged before archival delivery.
+Local approval, delivery, and archival finalisation are distinct. `approved` records a passing local review; `commit` records the implementation commit and applicable delivery evidence and moves work to `committed`; the configured final delivery event may still be pending; `complete` records completion and archives the durable spec record on the same delivery path. For local branch delivery it archives on the recorded branch and merges into the configured local target; the upstream variant then pushes that target. For branch-and-PR delivery it records immutable PR identity on the original PR, requests auto-merge where permitted, and later synchronises after that PR merges. A `<delivery-branch>-complete` PR is recovery only when the original PR merged before archival delivery.
 
-`cancel <change-name>` is the separate terminal path for ending one explicitly named active change without asserting delivery. It first presents direct dependencies, every explicitly reciprocal concurrent-delivery partner, and in-flight checkout, direct-delivery, or PR consequences. It requires the user's separate confirmation for dependency removal or each reciprocal unlink, and their direction for cleanup before recording `cancelled` and archiving the record.
+`cancel <spec-name>` is the separate terminal path for ending one explicitly named active change without asserting delivery. It first presents direct dependencies, every explicitly reciprocal concurrent-delivery partner, and in-flight checkout, direct-delivery, or PR consequences. It requires the user's separate confirmation for dependency removal or each reciprocal unlink, and their direction for cleanup before recording `cancelled` and archiving the record.
 
 ## Statuses
 
 | Status | Meaning | Usual next workflow command |
 | --- | --- | --- |
-| `defined` | A work artifact exists but work has not begun. | `activate <change-name>` for an unselected normal change, spike, bugfix, or refactor. |
+| `defined` | A work artifact exists but work has not begun. | `activate <spec-name>` for an unselected normal change, spike, bugfix, or refactor. |
 | `estimated` | Complexity has been assessed. | `design` or `tasks` |
 | `designed` | Technical design exists. | `tasks` |
 | `planned` | Tasks exist and implementation has not begun. | `build` for selected normal work; named `activate` for an unselected bugfix or refactor |
@@ -21,7 +21,7 @@ Local approval, delivery, and archival finalisation are distinct. `approved` rec
 | `committed` | The implementation commit and applicable delivery evidence were recorded; final delivery or archival finalisation may remain. | `complete`, or named `triage` for external feedback |
 | `review-findings` | Review has findings that need decisions. | `triage` |
 | `triaged` | Every current finding has a recorded decision and routing is ready. | `resolve` |
-| `complete` | Archival finalisation was recorded on the existing delivery path, or a spike delivered its findings. | None; a named `complete <change-name>` may later synchronise after the original or recovery PR merges. |
+| `complete` | Archival finalisation was recorded on the existing delivery path, or a spike delivered its findings. | None; a named `complete <spec-name>` may later synchronise after the original or recovery PR merges. |
 | `cancelled` | Work intentionally ended without asserting delivery. | None; the archived record is immutable. |
 
 `review.status` is separate from lifecycle status. It is `pass` after local approval and `resolved` when every current finding has a terminal no-action disposition or completed follow-up. Resolve returns a local no-action outcome to `approved` and a previously submitted no-action outcome to `committed`; neither outcome alone completes delivery.
@@ -30,7 +30,7 @@ Local approval, delivery, and archival finalisation are distinct. `approved` rec
 
 | Workflow command | Status transition |
 | --- | --- |
-| `define` | Creates an unselected normal change as `defined`, reports its concise summary, and does not select or commence it. |
+| `define` | Creates an unselected change, bugfix, or refactor as `defined`, reports its concise summary, and does not select, register, plan, or commence it. |
 | `activate` | The sole workflow writer of ignored local `current-change`. It selects a resumable normal change or spike; normal preparation uses estimate → design for M/L/XL → tasks before build. It prepares and builds a named bugfix or refactor without changing the normal selection. |
 | `estimate` | Marks the selected target `estimated`; selected S-sized normal work continues to tasks and M/L/XL work continues to design, while a named unselected target writes only its advisory estimate and remains unselected. |
 | `design` | Marks the selected normal change `designed`; a named unselected target writes only its design and remains unselected. |
@@ -44,11 +44,10 @@ Local approval, delivery, and archival finalisation are distinct. `approved` rec
 | `triage` | Sets a fully decided active target `triaged`. Archived records are immutable and do not enter triage. |
 | `resolve` | Reconciles previously dispatched accepted work, then dispatches any pending accepted follow-up. It reports `resolve <target>` as the later reconciliation step for incomplete follow-ups. A local no-action outcome returns to `approved`; a previously committed no-action outcome returns to `committed`. |
 | `revise` | Reconciles accepted feedback and returns eligible active work to the earliest viable planning state. Archived records are immutable; a later defect requires independent work. |
-| `prepare` | Creates an unselected bugfix or refactor as `planned` with next `activate`. |
 | `bugfix` / `refactor` | Prepare the named abbreviated contract and hand implementation to named `build`; preparation-only calls do not execute tasks. |
-| `spike` | Creates an unselected spike or, when invoked by `activate`, moves it through `defined` → `spiking` → `complete` while recording durable findings and a stable outcome-change name. |
+| `spike` | Creates an unselected spike or, when invoked by `activate`, moves it through `defined` → `spiking` → `complete` while recording durable findings and a stable outcome-spec name. |
 
-`analyse`, `specle`, `changes`, `status`, `summary`, and `track` do not themselves transition lifecycle status. `changes` inventories pending and dependency-context work, while `status` reports the selected active or archived change and compact local worktree state. `summary` requires a completed target but does not alter it.
+`analyse`, `specle`, `specs`, `status`, `summary`, and `track` do not themselves transition lifecycle status. `specs` inventories pending and dependency-context work, while `status` reports the selected active or archived change and compact local worktree state. `summary` requires a completed target but does not alter it.
 
 ## Transition audit
 
@@ -56,7 +55,7 @@ Every non-terminal state has an owning workflow command and a valid next transit
 
 | State | Valid exit or terminal outcome | Audit result |
 | --- | --- | --- |
-| `defined` | `activate <change-name>` commences an unselected normal change, spike, bugfix, or refactor. | Has an exit. |
+| `defined` | `activate <spec-name>` commences an unselected normal change, spike, bugfix, or refactor. | Has an exit. |
 | `estimated` | `design` or, for sufficiently small understood work, `tasks`. | Has an exit. |
 | `designed` | `tasks`. | Has an exit. |
 | `planned` | `build` for selected normal work or named `activate` for unselected abbreviated work. | Has an exit. |
@@ -144,7 +143,7 @@ flowchart TB
 
 Resolve preserves `.specle/current-change` for every explicitly named non-selected target. `complete` archives a branch-delivery target on its original open PR and retains its selector until a later `complete` confirms that PR merged and synchronises the delivery branch. External feedback is settled through the normal committed-work triage loop before archival finalisation. Once archived, the record is immutable; a later defect requires independent work.
 
-At any active non-terminal status, `cancel <change-name>` is available as an explicit alternative. It never infers the target from the selector. Existing worktree content is always presented as user-owned and unattributed; no reset, stash, branch action, commit, push, or PR action occurs without explicit user direction.
+At any active non-terminal status, `cancel <spec-name>` is available as an explicit alternative. It never infers the target from the selector. Existing worktree content is always presented as user-owned and unattributed; no reset, stash, branch action, commit, push, or PR action occurs without explicit user direction.
 
 ## Concurrent sidecars
 
@@ -152,7 +151,7 @@ Concurrent bugfixes and refactors are explicit, reciprocal delivery members rath
 
 ## Worktree-local sidecar activity
 
-The Git-ignored `.specle/current-sidecars` registry lists sidecars actively commenced in this worktree. It does not replace durable state or establish a delivery relationship. Activation automatically links eligible concurrent work in either activation order. Completion and an explicit local stop remove the appropriate registry entries; status and changes report stale entries without silently repairing them.
+The Git-ignored `.specle/current-sidecars` registry lists sidecars actively commenced in this worktree. It does not replace durable state or establish a delivery relationship. Activation automatically links eligible concurrent work in either activation order. Completion and an explicit local stop remove the appropriate registry entries; status and specs report stale entries without silently repairing them.
 
 ## Managed skill names
 

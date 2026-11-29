@@ -44,7 +44,7 @@ async def test_legacy_record_rejects_unsupported_values(tmp_path) -> None:
 
     from specle.change_state import read_change_state
 
-    record = anyio.Path(tmp_path) / ".specle" / "changes" / "example"
+    record = anyio.Path(tmp_path) / ".specle" / "specs" / "example"
     await record.mkdir(parents=True)
     data = {
         "$schema": "specle://schemas/change-status/1.0",
@@ -82,7 +82,7 @@ async def test_current_schema_records_and_unsupported_status(tmp_path) -> None:
 
     from specle.change_state import read_change_state
 
-    root = anyio.Path(tmp_path) / ".specle" / "changes"
+    root = anyio.Path(tmp_path) / ".specle" / "specs"
     record = {
         "$schema": "specle://schemas/change-status/1.0",
         "kind": "docs",

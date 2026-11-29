@@ -1,4 +1,5 @@
 import json
+import re
 import stat
 from pathlib import Path
 
@@ -108,6 +109,23 @@ def test_update_yes_applies_a_reported_conflict(tmp_path: Path, capsys) -> None:
     assert policy.read_text() != "---\nspecle_policy: true\n---\n\n# Locally modified\n"
 
 
+def test_update_replaces_obsolete_changes_skill_with_specs(tmp_path: Path) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    skills = target / ".agents" / "skills"
+    legacy = skills / "changes"
+    (skills / "specs").rename(legacy)
+    skill = legacy / "SKILL.md"
+    skill.write_text(skill.read_text().replace("name: specs\n", "name: changes\n"))
+    anyio.run(main, ["index", str(target)])
+
+    anyio.run(main, ["update", str(target), "--yes"])
+
+    assert not legacy.exists()
+    assert (skills / "specs" / "SKILL.md").is_file()
+
+
 def test_parser_accepts_an_explicit_validate_target() -> None:
     args = build_parser().parse_args(["validate", "/work/example", "--verbose"])
 
@@ -117,9 +135,9 @@ def test_parser_accepts_an_explicit_validate_target() -> None:
 
 
 def test_parser_accepts_changes_json_and_archive() -> None:
-    args = build_parser().parse_args(["changes", "--archive", "--json", "--pretty"])
+    args = build_parser().parse_args(["specs", "--archive", "--json", "--pretty"])
 
-    assert args.command == "changes"
+    assert args.command == "specs"
     assert args.archive is True
     assert args.json is True
     assert args.pretty is True
@@ -134,18 +152,18 @@ def test_changes_json_reports_active_records(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    change = target / ".specle" / "changes" / "example"
+    change = target / ".specle" / "specs" / "example"
     change.mkdir(parents=True)
     change.joinpath("status.json").write_text(
         """{"$schema":"specle://schemas/change-status/1.0","kind":"change","status":"defined","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["changes", "--json"])
+    anyio.run(main, ["specs", "--json"])
 
     result = json.loads(capsys.readouterr().out)
     assert result["collection"] == "active"
-    assert result["changes"] == [
+    assert result["specs"] == [
         {
             "name": "example",
             "kind": "change",
@@ -162,11 +180,9 @@ def test_changes_pretty_json_uses_two_space_indentation(
 ) -> None:
     monkeypatch.chdir(tmp_path)
 
-    anyio.run(main, ["changes", "--json", "--pretty"])
+    anyio.run(main, ["specs", "--json", "--pretty"])
 
-    assert (
-        capsys.readouterr().out == '{\n  "collection": "active",\n  "changes": []\n}\n'
-    )
+    assert capsys.readouterr().out == '{\n  "collection": "active",\n  "specs": []\n}\n'
 
 
 def test_changes_text_and_csv_use_headered_dates(
@@ -174,7 +190,7 @@ def test_changes_text_and_csv_use_headered_dates(
 ) -> None:
     target = tmp_path / "target"
     _write_change_status(
-        target / ".specle" / "changes" / "active" / "status.json",
+        target / ".specle" / "specs" / "active" / "status.json",
         kind="change",
         status="defined",
         created_at=0,
@@ -188,18 +204,18 @@ def test_changes_text_and_csv_use_headered_dates(
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["changes"])
+    anyio.run(main, ["specs"])
 
     assert capsys.readouterr().out == (
         "name\tdate\tkind\tstatus\tdependencies\tnext_action\n"
         "active\t1970-01-01\tchange\tdefined\t—\tactivate\n"
     )
 
-    anyio.run(main, ["changes", "--archive", "--json"])
+    anyio.run(main, ["specs", "--archive", "--json"])
 
     assert json.loads(capsys.readouterr().out) == {
         "collection": "archive",
-        "changes": [
+        "specs": [
             {
                 "name": "archived",
                 "kind": "change",
@@ -211,7 +227,7 @@ def test_changes_text_and_csv_use_headered_dates(
         ],
     }
 
-    anyio.run(main, ["changes", "--archive", "--csv"])
+    anyio.run(main, ["specs", "--archive", "--csv"])
 
     assert capsys.readouterr().out == (
         "name,date,kind,status,dependencies,next_action\r\n"
@@ -224,34 +240,34 @@ def test_changes_reports_spiking_next_action(
 ) -> None:
     target = tmp_path / "target"
     _write_change_status(
-        target / ".specle" / "changes" / "investigate" / "status.json",
+        target / ".specle" / "specs" / "investigate" / "status.json",
         kind="spike",
         status="spiking",
         created_at=0,
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["changes", "--json"])
+    anyio.run(main, ["specs", "--json"])
 
-    assert json.loads(capsys.readouterr().out)["changes"][0]["next_action"] == "spike"
+    assert json.loads(capsys.readouterr().out)["specs"][0]["next_action"] == "spike"
 
 
 def test_changes_reports_local_sidecars_and_stale_registry(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     _write_change_status(
-        tmp_path / ".specle/changes/repair/status.json",
+        tmp_path / ".specle/specs/repair/status.json",
         kind="bugfix",
         status="building",
         created_at=0,
     )
     (tmp_path / ".specle/current-sidecars").write_text("repair\nmissing\n")
     monkeypatch.chdir(tmp_path)
-    anyio.run(main, ["changes", "--json"])
+    anyio.run(main, ["specs", "--json"])
     result = json.loads(capsys.readouterr().out)
     assert result["active_sidecars"] == ["repair"]
     assert result["sidecar_diagnostics"] == ["stale sidecar: missing"]
-    anyio.run(main, ["changes", "--csv"])
+    anyio.run(main, ["specs", "--csv"])
     output = capsys.readouterr()
     assert "local_active" in output.out
     assert "stale sidecar: missing" in output.err
@@ -263,26 +279,26 @@ def test_changes_rejects_invalid_registry_entries_without_echoing_them(
     (tmp_path / ".specle").mkdir()
     (tmp_path / ".specle/current-sidecars").write_text("bad\tname\n")
     monkeypatch.chdir(tmp_path)
-    anyio.run(main, ["changes", "--json"])
+    anyio.run(main, ["specs", "--json"])
     result = json.loads(capsys.readouterr().out)
     assert result["active_sidecars"] == []
     assert result["sidecar_diagnostics"] == ["invalid sidecar registry entry"]
 
 
-def test_changes_reports_activation_for_prepared_sidecar(
-    tmp_path: Path, monkeypatch, capsys
+@pytest.mark.parametrize("kind", ["bugfix", "refactor"])
+@pytest.mark.parametrize("status", ["defined", "planned"])
+def test_specs_report_activation_for_unstarted_sidecar(
+    tmp_path: Path, monkeypatch, capsys, kind: str, status: str
 ) -> None:
     _write_change_status(
-        tmp_path / ".specle/changes/repair/status.json",
-        kind="bugfix",
-        status="planned",
+        tmp_path / ".specle/specs/repair/status.json",
+        kind=kind,
+        status=status,
         created_at=0,
     )
     monkeypatch.chdir(tmp_path)
-    anyio.run(main, ["changes", "--json"])
-    assert (
-        json.loads(capsys.readouterr().out)["changes"][0]["next_action"] == "activate"
-    )
+    anyio.run(main, ["specs", "--json"])
+    assert json.loads(capsys.readouterr().out)["specs"][0]["next_action"] == "activate"
 
 
 def test_changes_rejects_archive_records_without_archived_at(
@@ -298,16 +314,16 @@ def test_changes_rejects_archive_records_without_archived_at(
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["changes", "--archive", "--json"])
+    anyio.run(main, ["specs", "--archive", "--json"])
 
-    assert json.loads(capsys.readouterr().out)["changes"][0]["timestamp"] is None
+    assert json.loads(capsys.readouterr().out)["specs"][0]["timestamp"] is None
 
 
 def test_changes_does_not_modify_durable_state(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    status_path = target / ".specle" / "changes" / "example" / "status.json"
+    status_path = target / ".specle" / "specs" / "example" / "status.json"
     _write_change_status(
         status_path,
         kind="change",
@@ -317,7 +333,7 @@ def test_changes_does_not_modify_durable_state(
     before = status_path.read_text()
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["changes", "--csv"])
+    anyio.run(main, ["specs", "--csv"])
 
     capsys.readouterr()
     assert status_path.read_text() == before
@@ -325,7 +341,7 @@ def test_changes_does_not_modify_durable_state(
 
 def test_changes_rejects_combined_csv_and_json() -> None:
     with pytest.raises(SystemExit):
-        build_parser().parse_args(["changes", "--csv", "--json"])
+        build_parser().parse_args(["specs", "--csv", "--json"])
 
 
 def test_changes_excludes_complete_records_and_orders_dependencies(
@@ -333,27 +349,27 @@ def test_changes_excludes_complete_records_and_orders_dependencies(
 ) -> None:
     target = tmp_path / "target"
     _write_change_status(
-        target / ".specle" / "changes" / "zeta" / "status.json",
+        target / ".specle" / "specs" / "zeta" / "status.json",
         kind="change",
         status="defined",
         created_at=0,
         dependencies=["first", "second"],
     )
     _write_change_status(
-        target / ".specle" / "changes" / "alpha" / "status.json",
+        target / ".specle" / "specs" / "alpha" / "status.json",
         kind="change",
         status="defined",
         created_at=0,
     )
     _write_change_status(
-        target / ".specle" / "changes" / "complete" / "status.json",
+        target / ".specle" / "specs" / "complete" / "status.json",
         kind="change",
         status="complete",
         created_at=0,
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["changes"])
+    anyio.run(main, ["specs"])
 
     assert capsys.readouterr().out.splitlines() == [
         "name\tdate\tkind\tstatus\tdependencies\tnext_action",
@@ -367,11 +383,11 @@ def test_changes_reports_empty_text_and_header_only_csv(
 ) -> None:
     monkeypatch.chdir(tmp_path)
 
-    anyio.run(main, ["changes"])
+    anyio.run(main, ["specs"])
 
-    assert capsys.readouterr().out == "no active changes\n"
+    assert capsys.readouterr().out == "no active specs\n"
 
-    anyio.run(main, ["changes", "--archive", "--csv"])
+    anyio.run(main, ["specs", "--archive", "--csv"])
 
     assert (
         capsys.readouterr().out == "name,date,kind,status,dependencies,next_action\r\n"
@@ -391,7 +407,7 @@ def test_changes_uses_cancelled_at_when_available(
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["changes", "--archive", "--csv"])
+    anyio.run(main, ["specs", "--archive", "--csv"])
 
     assert capsys.readouterr().out.endswith(
         "cancelled,1970-01-02,change,cancelled,,\r\n"
@@ -402,7 +418,7 @@ def test_changes_reports_non_finite_timestamps_as_diagnostics(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    status_path = target / ".specle" / "changes" / "bad" / "status.json"
+    status_path = target / ".specle" / "specs" / "bad" / "status.json"
     _write_change_status(
         status_path,
         kind="change",
@@ -411,7 +427,7 @@ def test_changes_reports_non_finite_timestamps_as_diagnostics(
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["changes", "--csv"])
+    anyio.run(main, ["specs", "--csv"])
 
     assert capsys.readouterr().out.endswith(
         "bad,,change,defined,,activate,invalid created_at\r\n"
@@ -423,19 +439,19 @@ def test_changes_reports_malformed_records_alongside_valid_rows(
 ) -> None:
     target = tmp_path / "target"
     _write_change_status(
-        target / ".specle" / "changes" / "valid" / "status.json",
+        target / ".specle" / "specs" / "valid" / "status.json",
         kind="change",
         status="defined",
         created_at=0,
     )
-    invalid_path = target / ".specle" / "changes" / "invalid" / "status.json"
+    invalid_path = target / ".specle" / "specs" / "invalid" / "status.json"
     invalid_path.parent.mkdir(parents=True)
     invalid_path.write_text("{")
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["changes", "--json"])
+    anyio.run(main, ["specs", "--json"])
 
-    rows = json.loads(capsys.readouterr().out)["changes"]
+    rows = json.loads(capsys.readouterr().out)["specs"]
     assert [row["name"] for row in rows] == ["invalid", "valid"]
     assert rows[0]["diagnostic"] == "malformed JSON"
     assert "diagnostic" not in rows[1]
@@ -446,19 +462,19 @@ def test_changes_reports_schema_invalid_records_alongside_valid_rows(
 ) -> None:
     target = tmp_path / "target"
     _write_change_status(
-        target / ".specle" / "changes" / "valid" / "status.json",
+        target / ".specle" / "specs" / "valid" / "status.json",
         kind="change",
         status="defined",
         created_at=0,
     )
-    invalid_path = target / ".specle" / "changes" / "invalid" / "status.json"
+    invalid_path = target / ".specle" / "specs" / "invalid" / "status.json"
     invalid_path.parent.mkdir(parents=True)
     invalid_path.write_text('{"$schema":"specle://schemas/change-status/1.0"}')
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["changes", "--json"])
+    anyio.run(main, ["specs", "--json"])
 
-    rows = json.loads(capsys.readouterr().out)["changes"]
+    rows = json.loads(capsys.readouterr().out)["specs"]
     assert [row["name"] for row in rows] == ["invalid", "valid"]
     assert rows[0]["diagnostic"] == "invalid contract"
     assert "diagnostic" not in rows[1]
@@ -468,7 +484,7 @@ def test_changes_reports_unrenderable_timestamps_as_diagnostic_rows(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    status_path = target / ".specle" / "changes" / "oversized" / "status.json"
+    status_path = target / ".specle" / "specs" / "oversized" / "status.json"
     _write_change_status(
         status_path,
         kind="change",
@@ -477,9 +493,9 @@ def test_changes_reports_unrenderable_timestamps_as_diagnostic_rows(
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["changes", "--json"])
+    anyio.run(main, ["specs", "--json"])
 
-    row = json.loads(capsys.readouterr().out)["changes"][0]
+    row = json.loads(capsys.readouterr().out)["specs"][0]
     assert row["timestamp"] is None
     assert row["diagnostic"] == "invalid created_at"
 
@@ -492,9 +508,11 @@ def test_index_regenerates_only_the_installed_index(tmp_path: Path, capsys) -> N
     index = target / ".agents" / "skills" / "specle" / "index.json"
     skill = target / ".agents" / "skills" / "define" / "SKILL.md"
     skill.write_text(
-        skill.read_text().replace(
-            "  Create or refine evidence-led, unselected normal change definitions under `.specle/changes/`.",
-            "  Local description for this installation.",
+        re.sub(
+            r"(?m)^description: >-\n(?:  .*\n)+",
+            "description: >-\n  Local description for this installation.\n",
+            skill.read_text(),
+            count=1,
         )
     )
     original_skill = skill.read_text()
@@ -792,20 +810,20 @@ def test_changes_excludes_invalid_names_and_rejects_invalid_dependencies(
 ) -> None:
     target = tmp_path / "target"
     _write_change_status(
-        target / ".specle/changes/bad\tname/status.json",
+        target / ".specle/specs/bad\tname/status.json",
         kind="change",
         status="defined",
         created_at=0,
     )
     _write_change_status(
-        target / ".specle/changes/valid/status.json",
+        target / ".specle/specs/valid/status.json",
         kind="change",
         status="defined",
         created_at=0,
         dependencies=["bad\tdependency"],
     )
     monkeypatch.chdir(target)
-    anyio.run(main, ["changes"])
+    anyio.run(main, ["specs"])
     output = capsys.readouterr().out
     assert "bad\tname" not in output
     assert "bad\tdependency" not in output
@@ -815,7 +833,7 @@ def test_changes_excludes_invalid_names_and_rejects_invalid_dependencies(
 
 
 @pytest.mark.parametrize(
-    "relative", [".specle/changes", ".specle/archive", ".agents", ".agents/skills"]
+    "relative", [".specle/specs", ".specle/archive", ".agents", ".agents/skills"]
 )
 def test_changes_preflight_rejects_non_directory(
     tmp_path: Path, monkeypatch, relative: str
@@ -825,7 +843,7 @@ def test_changes_preflight_rejects_non_directory(
     bad.write_text("not a directory")
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit, match="expected a directory"):
-        anyio.run(main, ["changes"])
+        anyio.run(main, ["specs"])
 
 
 def test_changes_reports_invalid_selector(tmp_path: Path, monkeypatch) -> None:
@@ -834,13 +852,13 @@ def test_changes_reports_invalid_selector(tmp_path: Path, monkeypatch) -> None:
     selector.write_text("invalid/name\n")
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit, match="selector"):
-        anyio.run(main, ["changes"])
+        anyio.run(main, ["specs"])
 
 
 def test_selected_change_next_action_uses_preparation_artifacts(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
-    directory = tmp_path / ".specle/changes/example"
+    directory = tmp_path / ".specle/specs/example"
     _write_change_status(
         directory / "status.json", kind="change", status="defined", created_at=0
     )
@@ -853,9 +871,9 @@ def test_selected_change_next_action_uses_preparation_artifacts(
     ]:
         if filename:
             (directory / filename).write_text(contents)
-        anyio.run(main, ["changes", "--json"])
+        anyio.run(main, ["specs", "--json"])
         assert (
-            json.loads(capsys.readouterr().out)["changes"][0]["next_action"] == expected
+            json.loads(capsys.readouterr().out)["specs"][0]["next_action"] == expected
         )
 
 
@@ -876,8 +894,8 @@ def test_archive_invalid_or_inapplicable_dates_are_empty(
     record[field] = value
     status_path.write_text(json.dumps(record))
     monkeypatch.chdir(tmp_path)
-    anyio.run(main, ["changes", "--archive", "--json"])
-    row = json.loads(capsys.readouterr().out)["changes"][0]
+    anyio.run(main, ["specs", "--archive", "--json"])
+    row = json.loads(capsys.readouterr().out)["specs"][0]
     assert row["timestamp"] is None
     assert "diagnostic" not in row
 
@@ -913,7 +931,7 @@ async def test_changes_reports_unsupported_kind_and_status(
         ("bad-kind", "unknown", "defined"),
         ("bad-status", "change", "unknown"),
     ]:
-        directory = target / ".specle" / "changes" / name
+        directory = target / ".specle" / "specs" / name
         await directory.mkdir(parents=True)
         record = {
             "$schema": "specle://schemas/change-status/1.0",
@@ -930,8 +948,8 @@ async def test_changes_reports_unsupported_kind_and_status(
         }
         await (directory / "status.json").write_text(json.dumps(record))
     monkeypatch.chdir(Path(target))
-    await main(["changes", "--json"])
-    rows = json.loads(capsys.readouterr().out)["changes"]
+    await main(["specs", "--json"])
+    rows = json.loads(capsys.readouterr().out)["specs"]
     assert [row["diagnostic"] for row in rows] == [
         "unsupported kind",
         "unsupported status",

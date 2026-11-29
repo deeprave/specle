@@ -47,7 +47,7 @@ Create or refresh `.agents/project/`. These repository-local Markdown documents 
 
 - Do not invent standards, external integrations, or tracker configuration.
 - Do not alter application code, dependencies, CI, or project configuration as part of onboarding.
-- Project guidance documents describe durable repository facts; individual feature requirements belong in `.specle/changes/`.
+- Project guidance documents describe durable repository facts; individual feature requirements belong in `.specle/specs/`.
 - Preserve supported local content when refreshing an existing overlay. Do not replace established facts with generic template text.
 
 ## Next

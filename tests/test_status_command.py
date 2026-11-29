@@ -33,7 +33,7 @@ def test_status_reports_context_and_git_without_paths(
     monkeypatch.chdir(tmp_path)
     anyio.run(main, ["status"])
     output = capsys.readouterr().out
-    assert "No change in progress" in output
+    assert "No spec in progress" in output
     assert "2026-11-28" in output and "12:30" not in output
     assert "Milestone subject" in output and "x" * 60 not in output
     assert "do something" in output and "idea" in output
@@ -73,7 +73,7 @@ def test_status_reports_selected_change_and_sidecar(
         ),
         ("fix-example", "bugfix", "building", []),
     ]:
-        directory = root / "changes" / name
+        directory = root / "specs" / name
         directory.mkdir(parents=True)
         (directory / "status.json").write_text(
             json.dumps(
@@ -225,7 +225,7 @@ def test_status_uses_registry_without_requiring_a_link(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = tmp_path / ".specle"
-    sidecar = root / "changes" / "fix-alone"
+    sidecar = root / "specs" / "fix-alone"
     sidecar.mkdir(parents=True)
     (sidecar / "status.json").write_text(
         json.dumps(
@@ -282,7 +282,7 @@ def test_status_markdown_outputs_headings_and_context_bullets(
     monkeypatch.chdir(tmp_path)
     anyio.run(main, ["status", "--markdown"])
     output = capsys.readouterr().out
-    assert "### Current change" in output
+    assert "### Current spec" in output
     assert "### Worktree" in output
     assert "### Milestones" in output
     assert "**2026-11-28**" in output
@@ -362,7 +362,7 @@ def test_status_shows_sidecar_dates_on_one_line(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = tmp_path / ".specle"
-    sidecar = root / "changes" / "fix-one"
+    sidecar = root / "specs" / "fix-one"
     sidecar.mkdir(parents=True)
     (sidecar / "status.json").write_text(
         json.dumps(

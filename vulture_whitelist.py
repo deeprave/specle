@@ -8,11 +8,10 @@ ChangeKind.DOCS
 ChangeKind.RELEASE
 ManagedSkill.ANALYSE
 ManagedSkill.CANCEL
-ManagedSkill.CHANGES
+ManagedSkill.SPECS
 ManagedSkill.DEFINE
 ManagedSkill.EXPLAIN
 ManagedSkill.ONBOARD
-ManagedSkill.PREPARE
 ManagedSkill.REVISE
 ManagedSkill.STATUS
 ManagedSkill.SUMMARY

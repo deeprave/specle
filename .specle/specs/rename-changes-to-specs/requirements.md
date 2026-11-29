@@ -35,13 +35,24 @@
 5. Existing schema and API versions SHALL NOT be bumped without explicit user authorisation and justification.
 6. This change SHALL preserve unrelated work and existing workflow behaviour unless the user explicitly approves a difference.
 
-### 4. Verify migration and behaviour
+### 4. Replace the prepare skill with sidecar definition
+
+**User story:** As a developer, I want to define a bugfix or refactor for later activation without starting or prematurely planning it.
+
+1. Specle SHALL remove the `prepare` skill from installed and distributed inventories and update references and routing accordingly.
+2. `define` SHALL support creating named bugfix and refactor specs as well as normal change specs, recording each requested kind with `status: defined`.
+3. Defining a sidecar SHALL NOT automatically transition it to `planned`, activate it, register it as locally active, execute its tasks, or replace the selected normal spec.
+4. Later named activation SHALL prepare any missing kind-specific prerequisites, advance the sidecar as required and invoke its applicable build workflow, preserving existing selection and concurrent-delivery rules.
+5. Review resolution and other callers SHALL route preparation of new sidecars through `define`, without assuming the removed skill exists.
+
+### 5. Verify migration and behaviour
 
 **User story:** As a maintainer, I want evidence that both new and existing projects work, so the terminology migration does not break active work.
 
 1. Verification SHALL cover new installations and the Specle checkout migration with active and archived records.
 2. Verification SHALL cover preservation of selections, relationships and dependencies.
 3. Verification SHALL exercise representative CLI and lifecycle workflows against the resulting store and confirm distributed guidance is aligned.
+4. Verification SHALL cover defined bugfix and refactor creation and their subsequent activation without premature planning or execution.
 
 ## Boundaries and open decisions
 
