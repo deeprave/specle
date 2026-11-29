@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1795930316,
   "activated_at": 1795931981,
   "progress": {
@@ -15,9 +15,15 @@
     "status": "resolved",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/65",
+    "head_branch": "feature/allow-define-spike",
+    "target_branch": "main",
+    "commit": "2eb5f8e25daf0dc09feba5040622ae8186c35128",
+    "event": "pull-request"
+  },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1795942838,
+  "updated_at": 1795942912,
   "revision_note": "Check the selector in the chosen worktree and make standard branch prefixes flexible."
 }
