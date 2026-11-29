@@ -1,0 +1,14 @@
+{
+  "sources": [
+    {
+      "id": "local-review-enhance-triage-findings-1",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "diff:6fd217d8156e3390e625529d1d3c32946e377a9edfb007ccc6d77507cfc60d6d",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Reviewed by implementer; agent-driven skill execution was not exercised."
+    }
+  ],
+  "items": []
+}

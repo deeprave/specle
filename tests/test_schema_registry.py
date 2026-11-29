@@ -5,6 +5,7 @@ from pathlib import Path
 
 import anyio
 import pytest
+from jsonschema import Draft202012Validator
 
 from specle.schema_registry import (
     SCHEMA_IDENTIFIERS,
@@ -13,6 +14,62 @@ from specle.schema_registry import (
     load_schema,
     validate_instance,
 )
+
+
+@pytest.mark.anyio
+async def test_review_findings_contract_and_export(tmp_path: Path) -> None:
+    identifier = "specle://schemas/review-findings/1.0"
+    minimal = {"$schema": identifier, "sources": [], "items": []}
+    assert await validate_instance(minimal) == identifier
+    schema = await load_schema(identifier)
+    Draft202012Validator(schema).validate({"sources": [{"id": "old"}], "items": []})
+    detailed = {
+        **minimal,
+        "sources": [
+            {
+                "id": "s1",
+                "reviewed_at": 1,
+                "review_phase": "pr",
+                "implementation_revision": "abc",
+            }
+        ],
+        "items": [
+            {
+                "id": "i1",
+                "category": "correctness",
+                "missed_by": ["review"],
+                "cause": "missing check",
+                "affected_areas": ["delivery"],
+                "outcome": "fixed",
+            }
+        ],
+        "resolutions": [
+            {
+                "outcome": "resolved",
+                "resolved_at": 2,
+                "source_ids": ["s1"],
+                "item_ids": ["i1"],
+                "counts": {
+                    "total": 1,
+                    "accepted": 1,
+                    "varied": 0,
+                    "no_action": 0,
+                    "dispatched": 1,
+                    "completed": 1,
+                    "pending": 0,
+                    "failed": 0,
+                },
+            }
+        ],
+        "extension": {"retained": True},
+    }
+    assert await validate_instance(detailed) == identifier
+    destination = tmp_path / "schemas"
+    await export_schemas(destination)
+    assert await (anyio.Path(destination) / "review-findings" / "1.0.json").is_file()
+    detailed["resolutions"][0]["counts"]["total"] = -1
+    with pytest.raises(SchemaRegistryError):
+        await validate_instance(detailed)
 
 
 @pytest.mark.anyio
