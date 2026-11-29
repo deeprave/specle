@@ -1,8 +1,13 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "defined",
-  "progress": {},
+  "status": "cancelled",
+  "created_at": 1795521408,
+  "activated_at": null,
+  "progress": {
+    "tasks_completed": 0,
+    "tasks_total": 0
+  },
   "verification": {
     "status": "not-run"
   },
@@ -12,6 +17,6 @@
   "delivery": null,
   "relationships": [],
   "dependencies": [],
-  "created_at": 1795263508,
-  "activated_at": null
+  "updated_at": 1795924367,
+  "cancelled_at": 1795924367
 }

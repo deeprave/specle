@@ -32,13 +32,21 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 4. Record each source with a stable `id`, `system`, `kind`, canonical `url` when available, and `revision` or content fingerprint. Do not create a new finding for an unchanged source item already recorded.
 5. Consolidate source items into findings. Merge only clear duplicates, retain every source ID, and mark uncertain matches as possible duplicates for user judgement. Each finding records its P1–P6 severity, description, evidence, analysis, recommendation, state, decision, and route.
 6. Present findings using project review guidance and the policy layouts:
-   - **One at a time:** use the policy item/source/analysis/recommendation format and ask the user to accept, decline, skip, defer, or discuss each finding.
+   - **One at a time:** use the policy item/source/analysis/recommendation format, then request a decision as described under Decision elicitation.
    - **Batch:** present all findings in severity order and record the user's decisions.
    - **Automatic:** record automatic decisions only where project policy permits; present any decision or open question using the one-at-a-time format.
 7. Record decisions in `review-findings.json`. Accepted and varied findings must have a proposed route; their decisions remain distinct even when they share a downstream workflow. Declined, skipped, deferred, and duplicate findings retain their rationale and source history. Do not implement anything.
 8. When the triage target is a pull request, for each unresolved review thread with a recorded accept, vary, decline, defer, or duplicate decision, reply to the thread with the decision and concise rationale or planned route, then resolve the thread. For deferred work, say it will be addressed in a future change. Distinguish planned work from changes already implemented. Apply recorded decisions to previously triaged threads as well; do not ask for the same decision again. Leave skipped or undecided threads open. Avoid duplicate replies on retry, and report any reply or resolution that fails so it can be retried.
 9. When every current finding has a decision, set the active target to `triaged` and write current Unix-second `updated_at`.
 10. Present a complete decision-and-route summary: every current finding's severity, decision, recorded rationale, and proposed route. Stop and wait for explicit `resolve` or a user-requested decision revision, including in decision-gated progression mode.
+
+## Decision elicitation
+
+For each finding that needs a decision, present the finding, source, analysis, and recommendation before requesting a response. Offer `accept`, `decline`, `defer`, and `other`. Use a structured question capability exposed by the current host when it is available and appropriate for this decision. Choose its options and recommendation according to the host's actual interface; do not assume a particular tool, syntax, or skill-invocation protocol. If the host supplies its own free-text or Other choice, use that instead of duplicating it. The decision request must be self-contained, and a preselected option is not an answer.
+
+If structured elicitation is unavailable or cannot be used, ask in conversation: `Would you like to accept, decline, defer, or other (vary/discuss)?` Accept direct conversational decisions regardless of the presentation method, including `skip` or `discuss` under review policy. Treat `other` as a request for the user's variation, discussion, or other explicit disposition; if the response does not already state it, ask for clarification. Never treat `other`, a default, silence, or elapsed time as acceptance. When the user asks to discuss a finding, answer or explore the question and leave the finding undecided. After addressing the discussion, present the decision choices again unless the user has already given an explicit disposition; continue the discussion if they ask another question. Wait for an actual submitted response: a question tool returning without one is not an answer. If its interface cannot reliably obtain a response, use the conversational fallback. Record the user's explicit decision and route only when known; continue the triage workflow with that response.
+
+The question, options, and returned user response are host-neutral interaction semantics that other skills can reuse. The calling workflow owns interpretation and subsequent action; this does not assume a universal callable skill interface or return mechanism.
 
 ## Optional review analysis
 

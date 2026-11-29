@@ -31,6 +31,7 @@ Triage currently presents each review finding as free-form text followed by a te
 1. IF the current client exposes an elicitation capability, THEN triage SHALL use it for a per-finding triage decision.
 2. IF elicitation is unavailable or cannot be used, THEN triage SHALL present the fallback prompt without failing or blocking the workflow.
 3. Client-specific elicitation syntax SHALL remain outside the portable decision semantics; the recorded disposition format remains unchanged.
+4. Triage SHALL wait for an actual submitted user response; tool completion, a preselected option, silence, or elapsed time SHALL NOT constitute a decision. If a structured interface cannot reliably obtain the response, use the conversational fallback.
 
 ### Requirement 3: Preserve decision-gated triage flow
 
@@ -41,6 +42,7 @@ Triage currently presents each review finding as free-form text followed by a te
 1. Triage SHALL continue to present findings one at a time by default, in the configured severity order and with the existing source, analysis, and recommendation fields.
 2. Triage SHALL record a decision and route only after the user has supplied one, including an explicit interpretation of an `other` response.
 3. Triage SHALL retain its final decision-and-route summary and wait for explicit `resolve`.
+4. Discussion SHALL leave the finding undecided. After addressing the discussion, triage SHALL present the choices again unless the user has already given an explicit disposition.
 
 ## Non-Functional Requirements
 
