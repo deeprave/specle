@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1795927158,
   "activated_at": 1795927402,
   "progress": {
@@ -20,10 +20,16 @@
     "head_branch": "feature/rename-changes-to-specs",
     "target_branch": "main",
     "commit": "c5453736f284314be149d14f36c0c16bf82c3639",
-    "event": "pull-request"
+    "event": "pull-request",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/64",
+      "head_branch": "feature/rename-changes-to-specs",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
   "updated_at": 1795931449,
-  "revision_note": "Reconciled PR #64 decisions and planned remaining prepare guidance audit."
+  "revision_note": "Reconciled PR #64 decisions and planned remaining prepare guidance audit.",
+  "archived_at": 1795931619
 }
