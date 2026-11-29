@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1795927158,
   "activated_at": 1795927402,
   "progress": {
@@ -15,9 +15,15 @@
     "status": "pass",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/64",
+    "head_branch": "feature/rename-changes-to-specs",
+    "target_branch": "main",
+    "commit": "c5453736f284314be149d14f36c0c16bf82c3639",
+    "event": "pull-request"
+  },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1795930118,
+  "updated_at": 1795930470,
   "revision_note": "Expanded scope to remove prepare and define sidecars without planning them."
 }
