@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "progress": {
     "tasks_completed": 3,
     "tasks_total": 3
@@ -18,12 +18,18 @@
     "head_branch": "feature/add-triage-elicitation",
     "target_branch": "main",
     "commit": "a6c132dc09a67f80935628cff013d9d9378c764f",
-    "event": "pull-request"
+    "event": "pull-request",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/63",
+      "head_branch": "feature/add-triage-elicitation",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
   "created_at": 1795263508,
   "activated_at": 1795924538,
   "updated_at": 1795926292,
-  "revision_note": "Reconciled PR #63 discussion and response-handling feedback."
+  "revision_note": "Reconciled PR #63 discussion and response-handling feedback.",
+  "archived_at": 1795926358
 }
