@@ -1,0 +1,14 @@
+{
+  "sources": [
+    {
+      "id": "local-review-address-pr60-review-1",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:8160c387c04bd7f9e722fb312507c65271d3710c347942ae5908b5a5e7239da1",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Review performed by implementer; agent-driven skill execution was not exercised."
+    }
+  ],
+  "items": []
+}

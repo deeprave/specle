@@ -2,7 +2,7 @@
 
 This is the lifecycle implemented by Specle today. It is a reference for the workflow skills and the per-change state recorded in `.specle/changes/<name>/status.json` or `.specle/archive/<name>/status.json`; `.agents/policies/lifecycle.md` remains the authoritative package policy and project steering may refine it.
 
-Local approval, delivery, and archival finalisation are distinct. `approved` records a passing local review; `commit` records the applicable delivery event and moves work to `committed`; `complete` records completion and archives the durable change record on the same delivery path. For local branch delivery it archives on the recorded branch and merges into the configured local target; the upstream variant then pushes that target. For branch-and-PR delivery it records immutable PR identity on the original PR, requests auto-merge where permitted, and later synchronises after that PR merges. A `<delivery-branch>-complete` PR is recovery only when the original PR merged before archival delivery.
+Local approval, delivery, and archival finalisation are distinct. `approved` records a passing local review; `commit` records the implementation commit and applicable delivery evidence and moves work to `committed`; the configured final delivery event may still be pending; `complete` records completion and archives the durable change record on the same delivery path. For local branch delivery it archives on the recorded branch and merges into the configured local target; the upstream variant then pushes that target. For branch-and-PR delivery it records immutable PR identity on the original PR, requests auto-merge where permitted, and later synchronises after that PR merges. A `<delivery-branch>-complete` PR is recovery only when the original PR merged before archival delivery.
 
 `cancel <change-name>` is the separate terminal path for ending one explicitly named active change without asserting delivery. It first presents direct dependencies, every explicitly reciprocal concurrent-delivery partner, and in-flight checkout, direct-delivery, or PR consequences. It requires the user's separate confirmation for dependency removal or each reciprocal unlink, and their direction for cleanup before recording `cancelled` and archiving the record.
 
@@ -18,7 +18,7 @@ Local approval, delivery, and archival finalisation are distinct. `approved` rec
 | `spiking` | A read-only investigation is in progress. | `spike` |
 | `verified` | Current implementation and required quality gates passed. | `review` |
 | `approved` | Local review passed; external delivery is not necessarily complete. | `commit` |
-| `committed` | A delivery event was recorded and archival finalisation remains. | `complete`, or named `triage` for external feedback |
+| `committed` | The implementation commit and applicable delivery evidence were recorded; final delivery or archival finalisation may remain. | `complete`, or named `triage` for external feedback |
 | `review-findings` | Review has findings that need decisions. | `triage` |
 | `triaged` | Every current finding has a recorded decision and routing is ready. | `resolve` |
 | `complete` | Archival finalisation was recorded on the existing delivery path, or a spike delivered its findings. | None; a named `complete <change-name>` may later synchronise after the original or recovery PR merges. |
@@ -38,7 +38,7 @@ Local approval, delivery, and archival finalisation are distinct. `approved` rec
 | `build` | For a planned normal change, first presents a specification alignment summary and requires explicit confirmation before implementation, including in decision-gated progression. It then marks the selected normal change `building` while completing its tasks. A named committed normal target or abbreviated bugfix/refactor may be built in place without replacing the local selection. |
 | `verify` | Sets a passing target `verified`; a failed target is `building`. A named committed normal target or unselected abbreviated target changes only its own record. |
 | `review` | On approval, sets the selected target `approved` with next `commit`. On findings, sets the selected target `review-findings`. |
-| `commit` | Applies the selected delivery model, records its delivery event and `updated_at`, and moves every delivered member to `committed`. A normal parent may include only sidecars it declares with concurrent delivery and that reciprocally agree and are ready; it never infers them from a reverse scan. |
+| `commit` | Applies the selected delivery model, records the implementation commit, applicable delivery evidence and `updated_at`, and moves every delivered member to `committed`. A normal parent may include only sidecars it declares with concurrent delivery and that reciprocally agree and are ready; it never infers them from a reverse scan. |
 | `complete` | Removes the delivered parent and eligible reciprocal sidecars from matching explicit dependency arrays in other active records, generates the parent summary, writes `complete`, `archived_at`, and immutable `delivery.completion` PR identity, then performs recoverable archival finalisation. For branch delivery it pushes this mutation to the original PR and requests auto-merge; only an original PR already merged before archival delivery creates a recovery PR. A later `complete` synchronises after merge. Direct delivery writes no completion object, pushes the archival finalisation, and clears the matching selector. |
 | `cancel` | Requires an explicit active target name. It presents direct dependents, explicitly reciprocal concurrent-delivery partners, and user-owned in-flight work; requires separate confirmation before removing direct dependency entries or unlinking each partner; then writes `cancelled` and `cancelled_at`, archives the named record, and clears only a matching selector. It does not perform cleanup, delivery, or external actions without separate direction and authorisation. |
 | `triage` | Sets a fully decided active target `triaged`. Archived records are immutable and do not enter triage. |
@@ -86,7 +86,7 @@ flowchart TB
   building -->|verify passes| verified
   building -->|verify fails| building
   verified -->|review approves| approved
-  approved -->|commit: delivery event| committed
+  approved -->|commit: implementation recorded| committed
   committed -->|complete: archival finalisation on delivery path| complete
   committed -->|external feedback| review_findings
   verified -->|review finds issues| review_findings[review-findings]
@@ -119,7 +119,7 @@ flowchart TB
   building -->|named verify passes| verified
   building -->|named verify fails| building
   verified -->|named review approves| approved
-  approved -->|named commit: delivery event| committed
+  approved -->|named commit: implementation recorded| committed
   committed -->|named complete: archival finalisation| complete
   committed -->|external feedback| review_findings
   verified -->|named review finds issues| review_findings[review-findings]
