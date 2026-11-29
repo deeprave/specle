@@ -23,7 +23,7 @@
 2. The contract SHALL recognise a top-level schema identifier, a `sources` collection, and an `items` collection while permitting future additional properties.
 3. Source entries SHALL support optional `reviewed_at`, `review_phase`, and `implementation_revision` fields alongside existing source identity, kind, outcome, and revision information.
 4. Item entries SHALL support optional `category`, `missed_by`, `cause`, `affected_areas`, and `outcome` fields alongside existing evidence, analysis, recommendation, decision, route, and dispatch information.
-5. Every new analytical field SHALL be optional so historical and minimal review records remain valid.
+5. Every new analytical field SHALL be optional so historical and minimal review records remain valid. Historical ISO-8601 `reviewed_at` strings and Unix-second values SHALL both be accepted.
 
 ### Requirement 2: Preserve the external-input boundary
 
@@ -56,11 +56,11 @@
 1. The contract SHALL support an optional top-level `resolutions` list of append-only resolution entries.
 2. Resolution statistics SHALL support counts for total current items, accepted and varied decisions, terminal no-action decisions, and dispatched, completed, pending, or failed follow-up work.
 3. Each resolution entry SHALL identify its final outcome, resolution timestamp, contributing source IDs, and scoped item IDs.
-4. The portable and installed `resolve` skills SHALL append a resolution entry only after reconciling every item in that entry's scope, using durable item decisions and dispatch states rather than an external review's claims.
+4. The portable and installed `resolve` skills SHALL append a resolution entry after reconciling every item in that entry's scope and before the final lifecycle transition, using durable item decisions and dispatch states rather than an external review's claims.
 5. A resolution entry SHALL preserve source history and per-item decisions; it SHALL be a compact aggregate, not a replacement for the consolidated items or an earlier resolution entry.
 
 ## Boundaries
 
-- This change adds the review-findings contract and triage and resolve guidance only.
-- It does not change the `review` workflow, lifecycle transitions, review-record runtime validation, or archived records.
+- This change adds the review-findings contract, triage and resolve guidance, and the identifier for newly created review records.
+- It does not otherwise change the `review` workflow, lifecycle transitions, review-record runtime validation, or archived records.
 - It does not make analytical classification mandatory and does not add recurring workflow-simulation tests.

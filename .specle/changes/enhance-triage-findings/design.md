@@ -17,3 +17,7 @@ Existing registry validation handles invalid schema instances. This change adds 
 ## Verification
 
 Exercise registration and validation with minimal historical-compatible records and records containing all new optional fields and resolution counts. Confirm installed and blueprint skill guidance match and preserve source boundaries. Run project quality gates; do not add recurring agent workflow simulations or tests asserting literal document text.
+
+## Accepted review corrections
+
+Accept historical `reviewed_at` strings alongside numeric timestamps. Resolve writes a reconciled summary before its final lifecycle transition, using retry deduplication. The review skill identifies the schema in newly created records while preserving historical records without migration.

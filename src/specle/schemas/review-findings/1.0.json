@@ -6,7 +6,7 @@
     "$schema": {"const": "specle://schemas/review-findings/1.0"},
     "sources": {"type": "array", "items": {"type": "object", "properties": {
       "id": {"type": "string"}, "system": {"type": "string"}, "kind": {"type": "string"},
-      "reviewed_at": {"type": "number"}, "review_phase": {"type": "string"}, "implementation_revision": {"type": "string"}
+      "reviewed_at": {"type": ["number", "string"]}, "review_phase": {"type": "string"}, "implementation_revision": {"type": "string"}
     }}},
     "items": {"type": "array", "items": {"type": "object", "properties": {
       "id": {"type": "string"}, "category": {"type": "string"}, "missed_by": {"type": "array", "items": {"type": "string"}},

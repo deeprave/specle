@@ -23,6 +23,12 @@ async def test_review_findings_contract_and_export(tmp_path: Path) -> None:
     assert await validate_instance(minimal) == identifier
     schema = await load_schema(identifier)
     Draft202012Validator(schema).validate({"sources": [{"id": "old"}], "items": []})
+    Draft202012Validator(schema).validate(
+        {
+            "sources": [{"id": "old", "reviewed_at": "2026-11-21T21:18:00+11:00"}],
+            "items": [],
+        }
+    )
     detailed = {
         **minimal,
         "sources": [
