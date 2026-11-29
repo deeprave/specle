@@ -90,10 +90,11 @@ async def test_spike_delivery_state_is_valid_and_reports_next_action(
         review_status="not-applicable",
     )
     status_file = target / ".specle" / "specs" / "investigate" / "status.json"
-    record = json.loads(status_file.read_text())
+    record = json.loads(await anyio.Path(status_file).read_text())
+    record["verification"] = {"status": "not-applicable"}
     if status == "committed":
         record["delivery"] = {"branch": "feature/investigate", "commit": "abc123"}
-        status_file.write_text(json.dumps(record))
+    await anyio.Path(status_file).write_text(json.dumps(record))
     root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
     inventory = await scan_managed_inventory(root)
     skills = tuple(skill.metadata for skill in inventory.skills)
@@ -108,12 +109,95 @@ async def test_spike_delivery_state_is_valid_and_reports_next_action(
 
 
 @pytest.mark.anyio
+async def test_paused_spike_reports_activate_and_validates(tmp_path: Path) -> None:
+    target = tmp_path / "project"
+    _write_status(
+        target,
+        "investigate",
+        status="paused",
+        kind="spike",
+        review_status="not-applicable",
+    )
+    status_file = anyio.Path(
+        target / ".specle" / "specs" / "investigate" / "status.json"
+    )
+    record = json.loads(await status_file.read_text())
+    record.update(
+        paused_at=3,
+        resumed_at=2,
+        spike_activity=[
+            {"started_at": 1, "stopped_at": 3, "branch": "spike/investigate/wip"}
+        ],
+    )
+    await status_file.write_text(json.dumps(record))
+    root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
+    inventory = await scan_managed_inventory(root)
+    assert (
+        await validate_runtime_records(
+            target, tuple(skill.metadata for skill in inventory.skills)
+        )
+        == ()
+    )
+    assert (
+        await next_lifecycle_action(
+            ChangeRecord("investigate", Path(str(status_file.parent)), record, False),
+            None,
+        )
+        == "activate"
+    )
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("kind", ["change", "bugfix", "refactor"])
+async def test_paused_status_is_reserved_for_spikes(tmp_path: Path, kind: str) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "example", status="paused", kind=kind)
+    directory = target / ".specle" / "specs" / "example"
+    record = json.loads(await (anyio.Path(directory) / "status.json").read_text())
+    root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
+    inventory = await scan_managed_inventory(root)
+    diagnostics = await validate_runtime_records(
+        target, tuple(skill.metadata for skill in inventory.skills)
+    )
+    assert any(item.code == "invalid-status" for item in diagnostics)
+    assert (
+        await next_lifecycle_action(
+            ChangeRecord("example", directory, record, False), "example"
+        )
+        is None
+    )
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("kind", ["docs", "release", "unknown-kind"])
 async def test_unsupported_kind_does_not_offer_activation(kind: str) -> None:
     record = ChangeRecord(
         "example", Path("example"), {"kind": kind, "status": "defined"}, False
     )
     assert await next_lifecycle_action(record, None) is None
+
+
+@pytest.mark.anyio
+async def test_paused_spike_delivery_lifecycle_allows_completion_and_resume() -> None:
+    root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
+    inventory = await scan_managed_inventory(root)
+    skills = {item.metadata.name: item.metadata for item in inventory.skills}
+    activate = skills["activate"].lifecycle
+    complete = skills["complete"].lifecycle
+    assert activate is not None and complete is not None
+    assert "paused" in complete.accepts
+    assert any(
+        t.source == LifecycleState("paused", kind="spike")
+        and t.target == LifecycleState("paused", kind="spike")
+        and t.next_skill == "activate"
+        for t in complete.transitions
+    )
+    assert any(
+        t.source == LifecycleState("paused", kind="spike")
+        and t.target == LifecycleState("spiking", kind="spike")
+        for t in activate.transitions
+    )
+    assert "spiking" not in activate.accepts
 
 
 @pytest.mark.anyio

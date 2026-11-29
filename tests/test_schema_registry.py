@@ -79,6 +79,35 @@ async def test_review_findings_contract_and_export(tmp_path: Path) -> None:
 
 
 @pytest.mark.anyio
+async def test_spike_activity_preserves_periods_and_extension_context() -> None:
+    record = _change_status(created_at=1)
+    record.update(
+        kind="spike",
+        status="paused",
+        paused_at=3,
+        resumed_at=2,
+        spike_activity=[
+            {
+                "started_at": 1,
+                "stopped_at": 3,
+                "branch": "spike/example/wip",
+                "specs": ["add-example"],
+            }
+        ],
+    )
+    assert await validate_instance(record) == SCHEMA_IDENTIFIERS["change-status"]
+    record["spike_base_commit"] = "abc123"
+    assert await validate_instance(record) == SCHEMA_IDENTIFIERS["change-status"]
+    record["spike_base_commit"] = ""
+    with pytest.raises(SchemaRegistryError):
+        await validate_instance(record)
+    record["spike_base_commit"] = "abc123"
+    record["spike_activity"] = [{"started_at": "yesterday", "stopped_at": 3}]
+    with pytest.raises(SchemaRegistryError):
+        await validate_instance(record)
+
+
+@pytest.mark.anyio
 async def test_loads_packaged_change_status_schema() -> None:
     schema = await load_schema(SCHEMA_IDENTIFIERS["change-status"])
 

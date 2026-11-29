@@ -5,25 +5,24 @@
   "created_at": 1795930316,
   "activated_at": 1795931981,
   "progress": {
-    "tasks_completed": 10,
-    "tasks_total": 10
+    "tasks_completed": 25,
+    "tasks_total": 25
   },
   "verification": {
     "status": "pass"
   },
   "review": {
-    "status": "resolved",
-    "findings": 0
+    "status": "pass"
   },
   "delivery": {
     "reference": "https://github.com/deeprave/specle/pull/65",
     "head_branch": "feature/allow-define-spike",
     "target_branch": "main",
     "commit": "2eb5f8e25daf0dc09feba5040622ae8186c35128",
-    "event": "pull-request"
+    "event": "pull-request-update"
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1795942912,
-  "revision_note": "Check the selector in the chosen worktree and make standard branch prefixes flexible."
+  "updated_at": 1795955058,
+  "revision_note": "Order WIP rebase before tracked updates and use the captured target commit for progress branches."
 }

@@ -48,6 +48,70 @@
       "reviewed_at": 1795942674,
       "review_phase": "local",
       "implementation_revision": "base:3b2f04d092205d299eb5962c7df9bc3ccc955b8c"
+    },
+    {
+      "id": "pr65-sourcery",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/65",
+      "reviewed_at": 1795944697,
+      "review_phase": "pr",
+      "implementation_revision": "2eb5f8e25daf0dc09feba5040622ae8186c35128"
+    },
+    {
+      "id": "user-spike-pause",
+      "system": "user",
+      "kind": "triage",
+      "reviewed_at": 1795946360,
+      "review_phase": "pr"
+    },
+    {
+      "id": "independent-pause-review",
+      "system": "codex",
+      "kind": "local-review",
+      "reviewed_at": 1795949061,
+      "review_phase": "local",
+      "implementation_revision": "sha256:e420919154f4a8f52a61be1f04fdd05fe1cdad4366128f97588e9ccd6231398c"
+    },
+    {
+      "id": "clean-spike-review",
+      "system": "codex",
+      "kind": "local-review",
+      "reviewed_at": 1795950248,
+      "review_phase": "local",
+      "implementation_revision": "sha256:b7ef6e08372761cae1507f214efe1fb5e42273efd9ff05b48a31e6bcfb5bb073"
+    },
+    {
+      "id": "progress-delivery-review",
+      "system": "codex",
+      "kind": "local-review",
+      "reviewed_at": 1795951043,
+      "review_phase": "local",
+      "implementation_revision": "sha256:b3e5908858d37ebb4c5d8247c5215f196f044969bad70edd25e9303f24c67bc3"
+    },
+    {
+      "id": "user-spike-branch-validation",
+      "system": "user",
+      "kind": "triage",
+      "reviewed_at": 1795952553,
+      "review_phase": "local"
+    },
+    {
+      "id": "uuid-worktree-review",
+      "system": "codex",
+      "kind": "local-review",
+      "reviewed_at": 1795952830,
+      "review_phase": "local",
+      "implementation_revision": "sha256:a9799e22037adcb63e82e03929a83b0db052865edc322e6d9f21522d204a98e5"
+    },
+    {
+      "id": "captured-base-review",
+      "system": "codex",
+      "kind": "local-review",
+      "reviewed_at": 1795954963,
+      "review_phase": "local",
+      "implementation_revision": "sha256:fbb1f159157351e0a4179292025315eeb319f87aff710bdc1d6f59cd14fce2b9",
+      "outcome": "approve"
     }
   ],
   "items": [
@@ -82,7 +146,7 @@
       "description": "A clean spike may lack the experimental disposition required by commit.",
       "evidence": "src/specle/blueprints/skills/activate/SKILL.md:103; src/specle/blueprints/skills/commit/SKILL.md:36",
       "analysis": "Activation records a disposition when experiments exist but does not explicitly record that none exist; commit asks for a recorded disposition in all cases.",
-      "recommendation": "Record the clean result in outcome.md or make commit\u2019s disposition precondition conditional.",
+      "recommendation": "Record the clean result in outcome.md or make commit’s disposition precondition conditional.",
       "state": "decided",
       "decision": "accept",
       "route": "revise",
@@ -144,7 +208,7 @@
         "independent-review-3"
       ],
       "severity": "P2",
-      "description": "The suggested spike branch prefix is not established in this project\u2019s delivery policy.",
+      "description": "The suggested spike branch prefix is not established in this project’s delivery policy.",
       "evidence": "src/specle/blueprints/skills/activate/SKILL.md:101; .agents/project/delivery.md:10",
       "analysis": "The skill suggests spike/<spec-name>, while project delivery guidance establishes feature, chore and bugfix branch types.",
       "recommendation": "Use a project-supported branch convention or explicitly establish a spike branch type.",
@@ -163,7 +227,8 @@
     {
       "id": "legacy-spike-brief-compatibility",
       "source_ids": [
-        "requested-review-main"
+        "requested-review-main",
+        "pr65-sourcery"
       ],
       "severity": "P2",
       "description": "Legacy defined or active spikes may not have the new spec.md brief.",
@@ -174,23 +239,464 @@
       "decision": "decline",
       "route": null,
       "rationale": "Unreleased product; no local active or archived spike specs require migration.",
-      "outcome": "Declined; no compatibility migration is required."
+      "outcome": "Declined; no compatibility migration is required.",
+      "pr_thread_id": "PRRT_kwDOVw8giM69MoJ8",
+      "pr_thread_resolution": "declined and resolved"
     },
     {
       "id": "legacy-findings-schema-compatibility",
       "source_ids": [
-        "requested-review-main"
+        "requested-review-main",
+        "pr65-sourcery"
       ],
       "severity": "P2",
       "description": "Legacy findings without outcome do not validate under the revised findings/1.0 schema.",
       "evidence": "src/specle/schemas/findings/1.0.json:9",
       "analysis": "The unreleased schema retains its identifier but requires a result field that older spike findings did not have. No existing spike records were found in this checkout.",
-      "recommendation": "Decline backward compatibility and a version bump, consistent with the user\u2019s explicit schema and unreleased-product decisions.",
+      "recommendation": "Decline backward compatibility and a version bump, consistent with the user’s explicit schema and unreleased-product decisions.",
       "state": "decided",
       "decision": "decline",
       "route": null,
       "rationale": "Backward compatibility is unnecessary for the unreleased schema; no local spike records are affected.",
-      "outcome": "Declined; no compatibility migration is required."
+      "outcome": "Declined; no compatibility migration is required.",
+      "pr_thread_id": "PRRT_kwDOVw8giM69MoJ8",
+      "pr_thread_resolution": "declined and resolved"
+    },
+    {
+      "id": "pr65-incomplete-spike",
+      "source_ids": [
+        "pr65-sourcery"
+      ],
+      "severity": "P2",
+      "description": "Approved spike lacks investigation artifacts",
+      "evidence": "src/specle/lifecycle.py:306",
+      "analysis": "Validation accepts approved spikes without checking findings and outcome; commit already instructs the agent to read them.",
+      "recommendation": "Consider whether validation should enforce artifact completeness.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM69MoJ_",
+      "comment_id": 4730755331,
+      "url": "https://github.com/deeprave/specle/pull/65#discussion_r4730755331",
+      "rationale": "Artifact completeness is checked by the commit workflow; runtime validation does not generally require spec artifacts."
+    },
+    {
+      "id": "pr65-verification-status",
+      "source_ids": [
+        "pr65-sourcery"
+      ],
+      "severity": "P2",
+      "description": "Spike verification status not-applicable is not enforced",
+      "evidence": "src/specle/lifecycle.py:306",
+      "analysis": "An approved or committed spike with verification not-run currently validates, although spike guidance uses not-applicable.",
+      "recommendation": "Consider whether to validate this field or simply correct test data.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "bugfix",
+      "thread_id": "PRRT_kwDOVw8giM69MoKD",
+      "comment_id": 4730755336,
+      "url": "https://github.com/deeprave/specle/pull/65#discussion_r4730755336",
+      "execution": "execute",
+      "rationale": "Correct the test fixture to use not-applicable without introducing a new runtime validation rule.",
+      "dispatch": {
+        "workflow": "bugfix",
+        "state": "complete",
+        "execution": "execute",
+        "resulting_spec": "allow-define-spike",
+        "reason": "Included as task 15 in the revised in-flight change; implementation follows build confirmation."
+      },
+      "outcome": "Corrected the existing spike lifecycle test fixture and async filesystem operations."
+    },
+    {
+      "id": "pr65-baseline-ignored",
+      "source_ids": [
+        "pr65-sourcery"
+      ],
+      "severity": "P2",
+      "description": "Ignored or partially captured baseline files",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:105",
+      "analysis": "The reviewer suggests snapshotting ignored files and detecting partial captures.",
+      "recommendation": "Assess whether ignored-file snapshots and durable checkpoints are warranted.",
+      "state": "decided",
+      "decision": "defer",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM69MoKE",
+      "comment_id": 4730755338,
+      "url": "https://github.com/deeprave/specle/pull/65#discussion_r4730755338",
+      "rationale": "Prefer isolation in a separate worktree rather than snapshotting ignored files; broader worktree activation is future work."
+    },
+    {
+      "id": "pr65-retained-experiments",
+      "source_ids": [
+        "pr65-sourcery"
+      ],
+      "severity": "P2",
+      "description": "Retained experimental changes may enter spike delivery",
+      "evidence": "src/specle/blueprints/skills/commit/SKILL.md:36",
+      "analysis": "The general commit boundary excludes unrelated files but spike-specific wording does not explicitly mention retained experiments.",
+      "recommendation": "Clarify that retained experiments are not part of spike record delivery unless explicitly included.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM69MoKI",
+      "comment_id": 4730755343,
+      "url": "https://github.com/deeprave/specle/pull/65#discussion_r4730755343",
+      "rationale": "Spike record delivery excludes retained experimental code unless explicitly authorised. A spike may also retain experimental commits on a branch without a PR, produce a new spec delivered separately, or both; the branch and outcome must remain discoverable.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      }
+    },
+    {
+      "id": "pr65-resume-findings",
+      "source_ids": [
+        "pr65-sourcery"
+      ],
+      "severity": "P2",
+      "description": "Resuming investigation may overwrite existing findings",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:107",
+      "analysis": "The guidance does not explicitly tell agents to read and preserve existing partial results on resume.",
+      "recommendation": "Consider adding preservation guidance for existing results.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM69MoKL",
+      "comment_id": 4730755346,
+      "url": "https://github.com/deeprave/specle/pull/65#discussion_r4730755346",
+      "rationale": "On resume, inspect and preserve existing findings and outcome rather than overwriting partial work.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      }
+    },
+    {
+      "id": "pr65-concurrent-spikes",
+      "source_ids": [
+        "pr65-sourcery"
+      ],
+      "severity": "P2",
+      "description": "Concurrent activation of the same spike",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:105",
+      "analysis": "Concurrent activation in one worktree could write the same records.",
+      "recommendation": "Assess concurrency against the project’s stated scope.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM69MoKO",
+      "comment_id": 4730755349,
+      "url": "https://github.com/deeprave/specle/pull/65#discussion_r4730755349",
+      "rationale": "Concurrent ownership locking is too complex; spikes may be shared, so the handoff workflow should address coordination."
+    },
+    {
+      "id": "pr65-estimate-metadata",
+      "source_ids": [
+        "pr65-sourcery"
+      ],
+      "severity": "P2",
+      "description": "Generic estimate transition also appears applicable to spikes",
+      "evidence": "src/specle/blueprints/skills/estimate/SKILL.md:11",
+      "analysis": "The generic lifecycle transition from defined to estimated is not kind-qualified while the prose says spikes retain their state.",
+      "recommendation": "Restrict the planning transition to normal changes.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM69MoKQ",
+      "comment_id": 4730755351,
+      "url": "https://github.com/deeprave/specle/pull/65#discussion_r4730755351",
+      "rationale": "Qualify the normal planning transition for kind change; spike estimation retains its status and sidecars bypass estimate.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      }
+    },
+    {
+      "id": "pr65-estimate-breakdown",
+      "source_ids": [
+        "pr65-sourcery"
+      ],
+      "severity": "P2",
+      "description": "Spike estimate breakdown wording may conflict",
+      "evidence": "src/specle/blueprints/skills/estimate/SKILL.md:40",
+      "analysis": "Spike-specific directions avoid implementation counts but the generic breakdown lists them.",
+      "recommendation": "Make the breakdown explicitly kind-specific.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM69MoKS",
+      "comment_id": 4730755353,
+      "url": "https://github.com/deeprave/specle/pull/65#discussion_r4730755353",
+      "rationale": "Separate spike research effort and risks from normal-change implementation counts.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      }
+    },
+    {
+      "id": "pr65-async-test",
+      "source_ids": [
+        "pr65-sourcery"
+      ],
+      "severity": "P3",
+      "description": "Synchronous file operations in async test",
+      "evidence": "tests/test_lifecycle.py:93",
+      "analysis": "The new async lifecycle test reads and writes using pathlib rather than awaited AnyIO paths.",
+      "recommendation": "Use awaited AnyIO filesystem operations in the test.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "bugfix",
+      "thread_id": "PRRT_kwDOVw8giM69MoKV",
+      "comment_id": 4730755356,
+      "url": "https://github.com/deeprave/specle/pull/65#discussion_r4730755356",
+      "execution": "execute",
+      "rationale": "Use awaited AnyIO filesystem operations in the new async test.",
+      "dispatch": {
+        "workflow": "bugfix",
+        "state": "complete",
+        "execution": "execute",
+        "resulting_spec": "allow-define-spike",
+        "reason": "Included as task 15 in the revised in-flight change; implementation follows build confirmation."
+      },
+      "outcome": "Corrected the existing spike lifecycle test fixture and async filesystem operations."
+    },
+    {
+      "id": "spike-pause-handoff",
+      "source_ids": [
+        "user-spike-pause"
+      ],
+      "severity": "P2",
+      "description": "Support pausing a spike and committing investigation progress for handoff without completion.",
+      "analysis": "Resumption currently covers interruptions in the same worktree; durable handoff may require sharing the investigation state without marking the spike complete.",
+      "recommendation": "Define an explicit pause and progress-commit path preserving spiking lifecycle state, without conflating it with completed delivery.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Support paused spikes and progress commits for handoff; commit and optionally push experimental WIP separately first, record its branch and commit, then commit in-progress spike and related spec records. Use paused_at and resumed_at for the latest events and append start/stop entries to spike_activity, allowing associated branch or created-spec metadata. Resume with activate; progress commits are not final delivery. Handoff should address coordination when a spike is shared among contributors, without introducing a concurrency locking system.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      }
+    },
+    {
+      "id": "pause-progress-retry",
+      "source_ids": [
+        "independent-pause-review"
+      ],
+      "severity": "P1",
+      "description": "Failed pause commits cannot be retried",
+      "evidence": "src/specle/blueprints/skills/commit/SKILL.md:69",
+      "analysis": "The spike is marked paused before its progress commit, but commit does not accept paused status, blocking recovery from a failed commit or push.",
+      "recommendation": "Allow the paused progress operation to resume without reopening the investigation or duplicating history.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Allow commit for spiking or paused spikes; paused retries complete missing progress delivery without reopening or duplicating the activity period.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      }
+    },
+    {
+      "id": "pause-baseline-retention",
+      "source_ids": [
+        "independent-pause-review"
+      ],
+      "severity": "P2",
+      "description": "Same-worktree resume can lose the original experimental baseline",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:106",
+      "analysis": "Guidance says both to reuse the original baseline on resume and remove it after disposition; a pause with retained experiments needs that baseline.",
+      "recommendation": "Keep the original baseline across pauses until investigation finally ends.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Remove baseline snapshots. Spike activation requires a clean worktree with no tracked uncommitted or untracked files. Start from clean origin/main; on resumption rebase the recorded spike WIP branch onto origin/main, preserving WIP and resolving any conflicts before continuing. Other spec kinds have no new clean-worktree requirement; never automatically stash or discard user work.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      }
+    },
+    {
+      "id": "pause-non-spike-status",
+      "source_ids": [
+        "independent-pause-review"
+      ],
+      "severity": "P2",
+      "description": "Non-spike records validate and report paused",
+      "evidence": "src/specle/lifecycle.py:117",
+      "analysis": "The new status is admitted for normal and sidecar kinds and next-action mapping suggests activate, but activation only supports paused spikes.",
+      "recommendation": "Restrict paused to spikes and return no action for other kinds.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Restrict paused to spikes and do not suggest activation for invalid non-spike paused states.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      }
+    },
+    {
+      "id": "spike-wip-record-recovery",
+      "source_ids": [
+        "clean-spike-review"
+      ],
+      "severity": "P1",
+      "description": "The rebased WIP branch may not contain the paused progress record.",
+      "evidence": "src/specle/blueprints/skills/commit/SKILL.md:77; src/specle/blueprints/skills/activate/SKILL.md:106",
+      "analysis": "WIP commits are created before the separate progress-record commit; rebasing WIP onto main only recovers progress if the record commit has reached main.",
+      "recommendation": "Specify how to recover the progress records alongside rebased WIP without including experimental commits in record delivery.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Use complete with special paused-spike handling: deliver isolated progress record changes through the configured model, merge locally or use the isolated PR and request auto-merge for PR delivery, without archive or terminal completion. Preserve separation from experimental WIP and ensure the progress record reaches main for subsequent WIP rebase. Branch names must not rely on a reusable static slug: prior local and remote spike or WIP branches may persist after delivery, so choose collision-free names and record the actual branch identities. Use a compact UUID consistently for new branch suffixes, without requiring local or remote collision checks; record actual previous WIP branch identity for resumption and reuse the recorded delivery identity on retries. Rebase and resolve WIP onto the target using a fresh UUID-named WIP branch, then retire the prior WIP branch after the replacement is safely available and its identity recorded; do not overwrite the previous shared branch or require force-push.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      }
+    },
+    {
+      "id": "spiking-interruption-clean-check",
+      "source_ids": [
+        "clean-spike-review"
+      ],
+      "severity": "P2",
+      "description": "The clean-worktree rule blocks continuation after an interrupted investigation.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:85",
+      "analysis": "An already spiking investigation may have modified its own records or experiments, so a clean check can prevent resuming an interrupted session.",
+      "recommendation": "Clarify whether interrupted ongoing work can continue without a clean activation, while retaining clean requirements for a new or paused checkout.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "A spiking spike is already active and should be continued as active work, not resumed via activate. Activation is for a defined or paused spike; maintain its clean-worktree requirement.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      }
+    },
+    {
+      "id": "local-spike-resume-ref",
+      "source_ids": [
+        "progress-delivery-review"
+      ],
+      "severity": "P2",
+      "description": "Paused spike resume requires origin/main even for local-only delivery.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:105; src/specle/blueprints/skills/complete/SKILL.md:61",
+      "analysis": "Local delivery can lack origin/main, making the prescribed resume reference unavailable.",
+      "recommendation": "Use the configured delivery target for local models or explicitly restrict spike resume to upstream models.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use the configured default branch for local delivery, which need not be main and has no origin; use the configured upstream target where applicable.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      }
+    },
+    {
+      "id": "pause-delivery-wip-optional",
+      "source_ids": [
+        "progress-delivery-review"
+      ],
+      "severity": "P2",
+      "description": "Paused progress delivery requires WIP evidence even when no WIP branch exists.",
+      "evidence": "src/specle/blueprints/skills/complete/SKILL.md:57",
+      "analysis": "The WIP branch is optional when a spike produced no retained experiments, but paused delivery requires its commit and branch.",
+      "recommendation": "Require WIP evidence only when a WIP branch is selected or recorded.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Require WIP evidence only when WIP exists; recommend spike/<spec-name> as the spike branch and use spike-wip/<spec-name> for a separate experimental branch, avoiding a Git ref naming conflict. On final spike completion, remove the local spike branch when it has no commits of its own relative to its configured base; do not treat pause as completion.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      }
+    },
+    {
+      "id": "exercise-spike-git-strategy",
+      "source_ids": [
+        "user-spike-branch-validation"
+      ],
+      "severity": "P2",
+      "description": "Exercise spike pause, delivery, rebase, handoff and branch cleanup in a disposable Git repository.",
+      "analysis": "A preliminary local Git trial confirmed that record delivery and WIP commits can be separated and old refs explicitly deleted. It also exposed that a paused record still points at the old WIP commit after rebase: deleting the old branch before publishing the replacement identity leaves a stale handoff reference.",
+      "recommendation": "Exercise complete multi-cycle handoff on a disposable repo, including the durable replacement WIP reference, interrupted cleanup, local and remote refs, and explicit safe deletion without relying on fsck.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User explicitly requested a real dummy-repository exercise as part of verification and review.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      },
+      "outcome": "Ran two pause/resume cycles in disposable Git with local and bare upstream, delivered WIP references before deleting old refs, and exercised a conflicting rebase; no unexpected refs remained."
+    },
+    {
+      "id": "activation-dirty-before-rebase",
+      "source_ids": [
+        "uuid-worktree-review"
+      ],
+      "severity": "P1",
+      "description": "Activation updates tracked status before rebasing WIP, making the clean checkout dirty.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:85",
+      "analysis": "Updating the status file before the rebase makes Git refuse the rebase when changes are unstaged.",
+      "recommendation": "Perform the checkout and WIP rebase before writing lifecycle timestamps or tracked records.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Create the replacement WIP branch from recorded WIP and rebase before updating tracked status; capture the exact configured-target commit used for the rebase for the later isolated progress branch. Respect target-branch ownership across worktrees when delivering locally.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      },
+      "outcome": "Rebase and authoritative record synchronisation precede tracked updates; the captured target commit seeds the progress branch."
+    },
+    {
+      "id": "wip-identity-before-sync",
+      "source_ids": [
+        "uuid-worktree-review"
+      ],
+      "severity": "P2",
+      "description": "Recording replacement WIP identity before synchronisation conflicts with the clean-record guard.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:107",
+      "analysis": "Writing the new identity dirties the status record, while subsequent synchronisation stops on uncommitted record edits.",
+      "recommendation": "Synchronise authoritative records first, then record the replacement WIP identity and transition to spiking.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Synchronise authoritative records before writing the new WIP identity and transitioning to spiking.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      },
+      "outcome": "Rebase and authoritative record synchronisation precede tracked updates; the captured target commit seeds the progress branch."
     }
   ],
   "resolutions": [
@@ -238,6 +744,51 @@
         "no_action": 2,
         "dispatched": 0,
         "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1795954963,
+      "source_ids": [
+        "pr65-sourcery",
+        "user-spike-pause",
+        "independent-pause-review",
+        "clean-spike-review",
+        "progress-delivery-review",
+        "user-spike-branch-validation",
+        "uuid-worktree-review"
+      ],
+      "item_ids": [
+        "pr65-incomplete-spike",
+        "pr65-verification-status",
+        "pr65-baseline-ignored",
+        "pr65-retained-experiments",
+        "pr65-resume-findings",
+        "pr65-concurrent-spikes",
+        "pr65-estimate-metadata",
+        "pr65-estimate-breakdown",
+        "pr65-async-test",
+        "spike-pause-handoff",
+        "pause-progress-retry",
+        "pause-baseline-retention",
+        "pause-non-spike-status",
+        "spike-wip-record-recovery",
+        "spiking-interruption-clean-check",
+        "local-spike-resume-ref",
+        "pause-delivery-wip-optional",
+        "exercise-spike-git-strategy",
+        "activation-dirty-before-rebase",
+        "wip-identity-before-sync"
+      ],
+      "counts": {
+        "total": 20,
+        "accepted": 13,
+        "varied": 4,
+        "no_action": 3,
+        "dispatched": 17,
+        "completed": 17,
         "pending": 0,
         "failed": 0
       }

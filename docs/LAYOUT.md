@@ -117,7 +117,7 @@ A spike is a `kind: "spike"` spec for a bounded investigation. Its `spec.md` des
 }
 ```
 
-`outcome_change` is the stable name of a resulting spec when one exists. `outcome.md` summarises the investigation and records how experimental worktree changes were handled. The spike’s own record-keeping is separate from experiments; its records follow commit and archival finalisation.
+Paused spikes record their latest `paused_at` and `resumed_at` and append `spike_activity` periods with `started_at` and `stopped_at`; periods may include additional hand-off context. A separately retained WIP branch and commit are recorded in the spike record. `outcome_change` is the stable name of a resulting spec when one exists. `outcome.md` summarises the investigation and records how experimental worktree changes were handled. The spike’s own record-keeping is separate from experiments; its records follow commit and archival finalisation.
 
 ## Completed-work summaries
 

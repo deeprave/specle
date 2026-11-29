@@ -45,7 +45,9 @@ async def next_lifecycle_action(
     status = ChangeStatus.from_string(raw_status)
     if kind is None or status is None:
         return None
-    if not kind.is_workflow_kind():
+    if not kind.is_workflow_kind() or (
+        status == ChangeStatus.PAUSED and kind != ChangeKind.SPIKE
+    ):
         return None
     if kind.is_sidecar():
         if status in {ChangeStatus.DEFINED, ChangeStatus.PLANNED}:
@@ -113,7 +115,8 @@ async def next_lifecycle_action(
         ChangeStatus.ESTIMATED: ManagedSkill.DESIGN,
         ChangeStatus.DESIGNED: ManagedSkill.TASKS,
         ChangeStatus.PLANNED: ManagedSkill.BUILD,
-        ChangeStatus.SPIKING: ManagedSkill.ACTIVATE,
+        ChangeStatus.SPIKING: ManagedSkill.COMMIT,
+        ChangeStatus.PAUSED: ManagedSkill.ACTIVATE,
         ChangeStatus.BUILDING: ManagedSkill.BUILD,
         ChangeStatus.VERIFIED: ManagedSkill.REVIEW,
         ChangeStatus.APPROVED: ManagedSkill.COMMIT,
@@ -373,6 +376,7 @@ def _lifecycle_statuses_for_kind(
     """Return lifecycle statuses that can apply to one persisted change kind."""
     statuses = _lifecycle_statuses(skills)
     if kind != ChangeKind.SPIKE:
+        statuses.discard(ChangeStatus.PAUSED)
         return statuses
 
     spike_statuses: set[str] = set()

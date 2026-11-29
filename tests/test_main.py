@@ -232,7 +232,7 @@ def test_changes_reports_spiking_next_action(
 
     anyio.run(main, ["specs", "--json"])
 
-    assert json.loads(capsys.readouterr().out)["specs"][0]["next_action"] == "activate"
+    assert json.loads(capsys.readouterr().out)["specs"][0]["next_action"] == "commit"
 
 
 def test_changes_reports_local_sidecars_and_stale_registry(

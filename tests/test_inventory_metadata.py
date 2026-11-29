@@ -109,6 +109,7 @@ async def test_cancel_skill_transitions_every_active_state_to_cancelled() -> Non
         "designed",
         "planned",
         "spiking",
+        "paused",
         "building",
         "verified",
         "approved",

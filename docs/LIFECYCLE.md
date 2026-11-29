@@ -15,7 +15,8 @@ Local approval, delivery, and archival finalisation are distinct. `approved` rec
 | `designed` | Technical design exists. | `tasks` |
 | `planned` | Tasks exist and implementation has not begun. | `build` for selected normal work; named `activate` for an unselected bugfix or refactor |
 | `building` | Implementation is in progress or incomplete. | `build`, then `verify` |
-| `spiking` | A bounded investigation is in progress. | `activate` |
+| `spiking` | A bounded investigation is active. | Continue investigating; `commit` pauses or delivers |
+| `paused` | A spike is paused for later resumption or hand-off. | `complete` delivers progress records; `activate` resumes after delivery |
 | `verified` | Current implementation and required quality gates passed. | `review` |
 | `approved` | Local review passed or a spike investigation is ready; external delivery is not necessarily complete. | `commit` |
 | `committed` | The implementation commit and applicable delivery evidence were recorded; final delivery or archival finalisation may remain. | `complete`, or named `triage` for external feedback |
@@ -139,7 +140,10 @@ flowchart TB
 ```mermaid
 flowchart TB
   defined -->|activate| spiking
-  spiking -->|activate records findings and disposition| approved
+  spiking -->|commit pauses progress| paused
+  paused -->|complete delivers progress records| paused
+  paused -->|activate resumes after progress reaches main| spiking
+  spiking -->|commit confirms final outcome| approved
   approved -->|commit delivers records| committed
   committed -->|complete archives records| complete
 ```

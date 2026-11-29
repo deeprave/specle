@@ -10,8 +10,12 @@ lifecycle:
     - defined
     - spiking
   transitions:
-    - from: defined
-      to: estimated
+    - from:
+        status: defined
+        kind: change
+      to:
+        status: estimated
+        kind: change
       next: design
 ---
 
@@ -40,9 +44,9 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 Write `estimate.md` in the spec folder with the following. For a spike, size the bounded investigation effort, not a delivery estimate or deadline; describe the research scope and risks rather than implementation file and task counts:
 
 - **T-shirt size**: S / M / L / XL
-- **Breakdown**: new files (~N), modified files (~N), estimated tasks (~N), key risks.
+- **Breakdown**: for a normal change, new files (~N), modified files (~N), estimated tasks (~N), and key risks; for a spike, research scope, effort and risks.
 - **Confidence**: High / Medium / Low
-- **Recommendation**: describe the planning risks and any reason to split the work. S-sized normal work proceeds to tasks; M/L/XL work proceeds to design.
+- **Recommendation**: for a normal change, describe planning risks and any reason to split the work; S-sized work proceeds to tasks and M/L/XL to design. For a spike, describe the bounded investigation and research risks.
 - **Similar past work**: reference relevant memory/changes.
 
 If estimating the selected normal change, update its lifecycle status to `estimated` and write `updated_at` as current Unix seconds. For a spike, retain its existing `defined` or `spiking` status and update `updated_at`; never advance it through normal planning states. A named unselected

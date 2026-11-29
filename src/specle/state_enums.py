@@ -21,6 +21,7 @@ class ChangeStatus(SpecleValue):
     DESIGNED = auto()
     PLANNED = auto()
     SPIKING = auto()
+    PAUSED = auto()
     BUILDING = auto()
     VERIFIED = auto()
     APPROVED = auto()
