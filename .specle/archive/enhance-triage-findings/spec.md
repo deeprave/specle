@@ -16,8 +16,12 @@ The portable blueprint and installed `triage` skills will explain that analysis 
 
 ## Boundaries
 
-This is deliberately limited to the review-findings schema and triage and resolve guidance. It does not add runtime validation of review records, alter the review workflow or lifecycle transitions, rewrite archived history, or add recurring workflow-simulation tests.
+This is deliberately limited to the review-findings schema and triage and resolve guidance. It also adds the schema identifier when the review skill creates a new record. It does not add runtime validation of review records, otherwise alter the review workflow or lifecycle transitions, rewrite archived history, or add recurring workflow-simulation tests.
 
 ## Verification
 
 Validate the new schema through the registry with minimal historical-compatible records and records containing every optional analytical field and a resolution summary. Confirm that both triage and resolve skill copies remain identical and that their guidance preserves the external-input boundary.
+
+## Accepted PR review corrections
+
+Allow historical `reviewed_at` date strings, persist reconciled resolution summaries before the final lifecycle transition, and identify the schema in records newly created by the review skill.

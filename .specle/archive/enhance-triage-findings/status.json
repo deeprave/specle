@@ -1,0 +1,35 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "complete",
+  "created_at": 1795736016,
+  "activated_at": 1795919925,
+  "progress": {
+    "tasks_completed": 6,
+    "tasks_total": 6
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "pass",
+    "findings": 0
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/62",
+    "head_branch": "feature/enhance-triage-findings",
+    "target_branch": "main",
+    "commit": "ca7f75de46653c6c84ee21fb6412e5fd508721bc",
+    "event": "pull-request",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/62",
+      "head_branch": "feature/enhance-triage-findings",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "updated_at": 1795922940,
+  "revision_note": "Reconciled accepted PR #62 review feedback.",
+  "archived_at": 1795923052
+}

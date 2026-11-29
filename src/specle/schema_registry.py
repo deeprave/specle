@@ -21,6 +21,7 @@ SCHEMA_IDENTIFIERS = {
     "change-status": f"{SCHEMA_BASE_URI}/change-status/1.0",
     "context": f"{SCHEMA_BASE_URI}/context/1.0",
     "findings": f"{SCHEMA_BASE_URI}/findings/1.0",
+    "review-findings": f"{SCHEMA_BASE_URI}/review-findings/1.0",
     "tracker-links": f"{SCHEMA_BASE_URI}/tracker-links/1.0",
     "skill-index": f"{SCHEMA_BASE_URI}/skill-index/1.0",
 }

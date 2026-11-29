@@ -1,0 +1,221 @@
+{
+  "sources": [
+    {
+      "id": "local-review-enhance-triage-findings-1",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "diff:6fd217d8156e3390e625529d1d3c32946e377a9edfb007ccc6d77507cfc60d6d",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Reviewed by implementer; agent-driven skill execution was not exercised."
+    },
+    {
+      "id": "sourcery-pr62-4729839335",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/62#discussion_r4729839335",
+      "revision": "ca7f75de46653c6c84ee21fb6412e5fd508721bc"
+    },
+    {
+      "id": "sourcery-pr62-4729839337",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/62#discussion_r4729839337",
+      "revision": "ca7f75de46653c6c84ee21fb6412e5fd508721bc"
+    },
+    {
+      "id": "sourcery-pr62-4729839343",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/62#discussion_r4729839343",
+      "revision": "ca7f75de46653c6c84ee21fb6412e5fd508721bc"
+    },
+    {
+      "id": "sourcery-pr62-4729839345",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/62#discussion_r4729839345",
+      "revision": "ca7f75de46653c6c84ee21fb6412e5fd508721bc"
+    },
+    {
+      "id": "sourcery-pr62-4729839351",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/62#discussion_r4729839351",
+      "revision": "ca7f75de46653c6c84ee21fb6412e5fd508721bc"
+    },
+    {
+      "id": "sourcery-pr62-4729839354",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/62#discussion_r4729839354",
+      "revision": "ca7f75de46653c6c84ee21fb6412e5fd508721bc"
+    },
+    {
+      "id": "local-review-pr62-corrections",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "diff:6b4b2d2ef7bd0581c8acded30e353388983bcae7a78b6bee13da1698b4a72773",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Reviewed by implementer; agent-driven execution not exercised."
+    }
+  ],
+  "items": [
+    {
+      "id": "pr62-1",
+      "severity": "P5",
+      "description": "Concurrent edits lose findings",
+      "evidence": "https://github.com/deeprave/specle/pull/62#discussion_r4729839335",
+      "source_ids": [
+        "sourcery-pr62-4729839335"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "analysis": "Concurrent sessions modifying one record could overwrite updates.",
+      "recommendation": "Decline concurrency machinery.",
+      "rationale": "Separate worktrees provide the intended isolation.",
+      "outcome": "Declined"
+    },
+    {
+      "id": "pr62-2",
+      "severity": "P3",
+      "description": "Resolved reviews lack summaries",
+      "evidence": "https://github.com/deeprave/specle/pull/62#discussion_r4729839337",
+      "source_ids": [
+        "sourcery-pr62-4729839337"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "analysis": "A lifecycle transition before summary persistence can make retry unavailable.",
+      "recommendation": "Append the reconciled summary before the final lifecycle transition.",
+      "rationale": "Ensure the summary is persisted before leaving triaged state.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "enhance-triage-findings"
+      },
+      "outcome": "Implemented and verified"
+    },
+    {
+      "id": "pr62-3",
+      "severity": "P3",
+      "description": "Historical timestamps invalidate records",
+      "evidence": "https://github.com/deeprave/specle/pull/62#discussion_r4729839343",
+      "source_ids": [
+        "sourcery-pr62-4729839343"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "analysis": "Existing archived records contain ISO-8601 reviewed_at strings, rejected by the new numeric-only schema.",
+      "recommendation": "Allow existing date strings and Unix seconds, retaining numeric guidance for new entries.",
+      "rationale": "Preserve historical compatibility.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "enhance-triage-findings"
+      },
+      "outcome": "Implemented and verified"
+    },
+    {
+      "id": "pr62-4",
+      "severity": "P4",
+      "description": "Fresh reviews fail contract validation",
+      "evidence": "https://github.com/deeprave/specle/pull/62#discussion_r4729839345",
+      "source_ids": [
+        "sourcery-pr62-4729839345"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "analysis": "Review-created approved records may lack the identifier required by validate_instance.",
+      "recommendation": "Set the schema identifier when review creates a new record, preserving existing records.",
+      "rationale": "Ensure newly created review records identify the new contract.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "enhance-triage-findings"
+      },
+      "outcome": "Implemented and verified"
+    },
+    {
+      "id": "pr62-5",
+      "severity": "P5",
+      "description": "Exported schema accepts unmarked records",
+      "evidence": "https://github.com/deeprave/specle/pull/62#discussion_r4729839351",
+      "source_ids": [
+        "sourcery-pr62-4729839351"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "analysis": "A direct validator has already selected the schema, unlike validate_instance.",
+      "recommendation": "Keep the identifier optional for historical direct validation.",
+      "rationale": "Direct validation of unmarked historical records is intentional.",
+      "outcome": "Declined"
+    },
+    {
+      "id": "pr62-6",
+      "severity": "P5",
+      "description": "Invalid schema exports pass",
+      "evidence": "https://github.com/deeprave/specle/pull/62#discussion_r4729839354",
+      "source_ids": [
+        "sourcery-pr62-4729839354"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "analysis": "The test loads the packaged schema and checks the generic exporter creates its file.",
+      "recommendation": "Do not add a schema-specific content comparison.",
+      "rationale": "It would largely duplicate coverage of the generic exporter.",
+      "outcome": "Declined"
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1795922688,
+      "source_ids": [
+        "sourcery-pr62-4729839335",
+        "sourcery-pr62-4729839337",
+        "sourcery-pr62-4729839343",
+        "sourcery-pr62-4729839345",
+        "sourcery-pr62-4729839351",
+        "sourcery-pr62-4729839354"
+      ],
+      "item_ids": [
+        "pr62-1",
+        "pr62-2",
+        "pr62-3",
+        "pr62-4",
+        "pr62-5",
+        "pr62-6"
+      ],
+      "counts": {
+        "total": 6,
+        "accepted": 3,
+        "varied": 0,
+        "no_action": 3,
+        "dispatched": 3,
+        "completed": 3,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}
