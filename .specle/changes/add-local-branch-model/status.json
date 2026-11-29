@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1795566832,
   "activated_at": 1795912512,
   "progress": {
@@ -15,9 +15,15 @@
     "status": "pass",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/60",
+    "head_branch": "feature/add-local-branch-model",
+    "target_branch": "main",
+    "commit": "111820d17784b190c5ae1961a8450e8fe9575549",
+    "event": "pull-request"
+  },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1795914724,
+  "updated_at": 1795914809,
   "revision_note": "Resolved review feedback and clarified selector cleanup."
 }
