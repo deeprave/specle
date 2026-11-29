@@ -409,21 +409,16 @@ async def test_accepts_agent_meaningful_tracker_locators(tmp_path: Path) -> None
         == SCHEMA_IDENTIFIERS["tracker-links"]
     )
 
-    with pytest.raises(SchemaRegistryError, match="failed enum"):
-        await validate_instance(
-            {
-                "$schema": SCHEMA_IDENTIFIERS["findings"],
-                "question": "q",
-                "hypothesis": "h",
-                "effort": "S",
-                "scope": "s",
-                "status": "bad",
-                "findings": [],
-                "recommendations": [],
-                "risks": [],
-                "outcome_change": None,
-            }
-        )
+    findings = {
+        "$schema": SCHEMA_IDENTIFIERS["findings"],
+        "findings": ["Evidence"],
+        "recommendations": ["Proceed"],
+        "outcome": "Question answered",
+        "outcome_change": None,
+    }
+    assert await validate_instance(findings) == SCHEMA_IDENTIFIERS["findings"]
+    with pytest.raises(SchemaRegistryError, match="failed type"):
+        await validate_instance({**findings, "outcome": []})
     destination = tmp_path / "schemas"
     await export_schemas(destination)
     assert (

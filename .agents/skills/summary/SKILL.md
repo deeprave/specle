@@ -18,7 +18,7 @@ Produce `summary.md` as a concise human account of completed work. It is a commu
 3. Read the target's evidence in full:
    - For normal work, read its requirements, design, task plan, verification evidence, review outcome, and the relevant implementation.
    - For a bugfix or refactor, read its abbreviated `spec.md`, task plan, verification evidence, review outcome, and the relevant implementation.
-   - For a spike, read `findings.json`, including recommendations, risks, and `outcome_change`.
+   - For a spike, read `spec.md`, `estimate.md`, `findings.json` and `outcome.md` when present, including recommendations, outcome, experimental disposition, and `outcome_change`.
 4. Write `summary.md` inside the target's resolved active or archived directory. Make it stand on its own for people who have not followed the workflow. Use this concise structure, omitting sections that do not apply:
 
    ```md

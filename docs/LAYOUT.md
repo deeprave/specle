@@ -77,7 +77,7 @@ Use JSON for operational state that agents must update, query, compare, or valid
 - `metrics.json` for measurements.
 - `status.json` for a spec's durable kind, lifecycle state, progress, verification, review, delivery evidence, stable-name dependencies, and relationships.
 - `estimate.json` only when estimates feed automated scheduling or prioritisation.
-- `findings.json` for a spike's time-boxed investigation question, effort budget, findings, risks, recommendations, and optional outcome change.
+- `findings.json` for a spike's findings, recommendations, outcome, and optional outcome spec.
 - `review-findings.json` for source-aware review findings, triage decisions, and routes.
 - `tracker-links.json` for external work-source links and the optional delivery destination for that change.
 - A sidecar may include `relationships` with its origin stable spec name, relationship type, and delivery mode. This is required before executing it alongside a selected origin. For concurrent delivery, both records declare `delivery: "with-related-change"`: the parent names the sidecar with `type: "bugfix"` or `"refactor"`, and the sidecar names the parent with `type: "origin"`. The optional `delivery` property is a non-empty string in the change-status schemas. Only this reciprocal pair permits the parent to deliver and archive the sidecar with it.
@@ -105,24 +105,19 @@ Sources may be imported or checked for updates. Only the configured destination 
 
 ## Spike findings
 
-An active spike is a `kind: "spike"` work item that records a bounded investigation rather than an implementation plan. Its spec directory contains `findings.json`:
+A spike is a `kind: "spike"` spec for a bounded investigation. Its `spec.md` describes the question or discovery objective, assumptions, optional hypothesis and risks. `estimate.md` records the S/M/L/XL research effort, and `status.json` tracks the lifecycle. Investigation produces `outcome.md` and `findings.json`:
 
 ```json
 {
   "$schema": "specle://schemas/findings/1.0",
-  "question": "Should the installer support user-level skill directories?",
-  "hypothesis": "A user-level installation can coexist with project-owned state.",
-  "effort": "M",
-  "scope": "Investigate installation layouts and client compatibility without implementation.",
-  "status": "complete",
   "findings": [],
   "recommendations": [],
-  "risks": [],
+  "outcome": "The investigation answered the question.",
   "outcome_change": null
 }
 ```
 
-`effort` is an S/M/L/XL research budget, not a delivery estimate or due date. `outcome_change` is the stable name of a resulting normal change, bugfix, or refactor when one exists.
+`outcome_change` is the stable name of a resulting spec when one exists. `outcome.md` summarises the investigation and records how experimental worktree changes were handled. The spike’s own record-keeping is separate from experiments; its records follow commit and archival finalisation.
 
 ## Completed-work summaries
 

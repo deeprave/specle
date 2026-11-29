@@ -48,11 +48,6 @@
           "name": "analyse",
           "description": "Analyse codebases for guidance drift, technical debt, and risk.",
           "usage": "Use when a developer asks to understand a codebase, audit risks or technical debt, or refresh project guidance from implementation evidence."
-        },
-        {
-          "name": "spike",
-          "description": "Investigate a question within a time-box, without implementation.",
-          "usage": "Use before committing to a solution when a bounded investigation is needed; produce findings and recommendations, not production changes."
         }
       ]
     },
@@ -66,8 +61,8 @@
         },
         {
           "name": "define",
-          "description": "Create or refine evidence-led, unselected change, bugfix, or refactor specs under `.specle/specs/`.",
-          "usage": "Use to define a normal change, bugfix, or refactor without activating or commencing it."
+          "description": "Create or refine evidence-led, unselected change, bugfix, refactor, or spike specs under `.specle/specs/`.",
+          "usage": "Use to define a normal change, bugfix, refactor, or spike without activating or commencing it."
         },
         {
           "name": "design",
@@ -137,7 +132,7 @@
         {
           "name": "commit",
           "description": "Deliver approved Specle work according to project policy.",
-          "usage": "Use after local review approves a change, bugfix, or refactor to prepare or perform its configured commit, push, and pull-request delivery actions."
+          "usage": "Use after local review approves a change, bugfix, or refactor, or after a spike investigation is ready for delivery, to perform its configured commit, push, and pull-request delivery actions."
         },
         {
           "name": "complete",

@@ -75,7 +75,6 @@ async def test_lifecycle_owners_declare_lifecycle_metadata() -> None:
         "review",
         "revise",
         "define",
-        "spike",
         "tasks",
         "triage",
         "verify",

@@ -6,13 +6,20 @@ requires:
 description: >-
   Deliver approved Specle work according to project policy.
 usage: >-
-  Use after local review approves a change, bugfix, or refactor to prepare or perform its configured commit, push, and pull-request delivery actions.
+  Use after local review approves a change, bugfix, or refactor, or after a spike investigation is ready for delivery, to perform its configured commit, push, and pull-request delivery actions.
 lifecycle:
   accepts:
     - approved
   transitions:
     - from: approved
       to: committed
+      next: complete
+    - from:
+        status: approved
+        kind: spike
+      to:
+        status: committed
+        kind: spike
       next: complete
 ---
 
@@ -26,8 +33,8 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 
 1. Read `.specle/current-change` when present, the selected target's `status.json`, `.agents/policies/{lifecycle,delivery,testing,context}.md`, applicable `.agents/steering/` overrides, and `.agents/project/{delivery,security,testing,context}.md`. Context remains optional and never blocks delivery.
 2. Select the locally selected approved target by default. A non-selected ordinary target must be explicitly named, have `status: "approved"`, and must not replace `.specle/current-change`. Stop if delivery policy is missing or incomplete; direct the user to `onboard`.
-3. Read the target's tasks, review evidence, and, where present, its `delivery` field in its `status.json`. Do not infer a delivery reference from a branch or pull request.
-4. For a normal parent target, derive candidate sidecars only from its own `relationships` entries with `delivery: "with-related-change"`. Validate each candidate as an active bugfix or refactor with matching kind and exactly one reciprocal declaration. Include ready linked sidecars by default unless the user chooses separate delivery; leave unready or separately delivered linked work in place for completion to unlink if necessary. A committed sidecar included in this delivery must have matching delivery evidence. Do not audit which code the user chose to include or infer additional work. Run project-required pre-delivery checks, including any configured secret check.
+3. For a change, bugfix, or refactor, read the target’s tasks and review evidence. For a spike, read its `spec.md`, `estimate.md`, `findings.json` and `outcome.md` and confirm that the investigation and experimental disposition are recorded; implementation tasks, verification and review are not applicable. For either, read its `delivery` field in `status.json` when present. Do not infer a delivery reference from a branch or pull request.
+4. For a normal parent target, derive candidate sidecars only from its own `relationships` entries with `delivery: "with-related-change"`. Validate each candidate as an active bugfix or refactor with matching kind and exactly one reciprocal declaration. Include ready linked sidecars by default unless the user chooses separate delivery; leave unready or separately delivered linked work in place for completion to unlink if necessary. A committed sidecar included in this delivery must have matching delivery evidence. Do not audit which code the user chose to include or infer additional work. Run applicable project-required pre-delivery checks, including any configured secret check.
 5. Explain the exact planned action and obtain explicit user authorisation before any external write. If authority or policy is absent, provide exact instructions and leave the target approved.
 6. Apply the selected model:
    - **Local-only Git:** create the authorised local implementation commit, record its commit and applicable branch evidence with current Unix-second `updated_at` on the parent and each validated sidecar, and move every delivered member to `committed` for joint archive finalisation.

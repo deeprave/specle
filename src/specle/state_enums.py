@@ -86,7 +86,6 @@ class ManagedSkill(SpecleValue):
     REVIEW = auto()
     REVISE = auto()
     SPECLE = auto()
-    SPIKE = auto()
     STATUS = auto()
     SUMMARY = auto()
     TASKS = auto()

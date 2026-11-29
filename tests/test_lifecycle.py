@@ -71,7 +71,40 @@ async def test_defined_spike_next_action_depends_on_selection() -> None:
         False,
     )
     assert await next_lifecycle_action(spike, None) == "activate"
-    assert await next_lifecycle_action(spike, "investigate") == "spike"
+    assert await next_lifecycle_action(spike, "investigate") == "activate"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "status,action", [("approved", "commit"), ("committed", "complete")]
+)
+async def test_spike_delivery_state_is_valid_and_reports_next_action(
+    tmp_path: Path, status: str, action: str
+) -> None:
+    target = tmp_path / "project"
+    _write_status(
+        target,
+        "investigate",
+        status=status,
+        kind="spike",
+        review_status="not-applicable",
+    )
+    status_file = target / ".specle" / "specs" / "investigate" / "status.json"
+    record = json.loads(status_file.read_text())
+    if status == "committed":
+        record["delivery"] = {"branch": "feature/investigate", "commit": "abc123"}
+        status_file.write_text(json.dumps(record))
+    root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
+    inventory = await scan_managed_inventory(root)
+    skills = tuple(skill.metadata for skill in inventory.skills)
+    assert await validate_runtime_records(target, skills) == ()
+    assert (
+        await next_lifecycle_action(
+            ChangeRecord("investigate", status_file.parent, record, False),
+            "investigate",
+        )
+        == action
+    )
 
 
 @pytest.mark.anyio

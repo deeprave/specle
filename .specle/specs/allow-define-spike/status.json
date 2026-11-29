@@ -1,17 +1,23 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "defined",
+  "status": "approved",
   "created_at": 1795930316,
-  "activated_at": null,
-  "progress": {},
+  "activated_at": 1795931981,
+  "progress": {
+    "tasks_completed": 10,
+    "tasks_total": 10
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass"
   },
   "review": {
-    "status": "not-run"
+    "status": "resolved",
+    "findings": 0
   },
   "delivery": null,
   "relationships": [],
-  "dependencies": []
+  "dependencies": [],
+  "updated_at": 1795942838,
+  "revision_note": "Check the selector in the chosen worktree and make standard branch prefixes flexible."
 }

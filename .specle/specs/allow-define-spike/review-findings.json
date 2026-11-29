@@ -1,0 +1,246 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-review-1",
+      "system": "codex",
+      "kind": "local-review",
+      "reviewed_at": 1795936590,
+      "review_phase": "local",
+      "implementation_revision": "sha256:28abc6c7163f4ff9bed97c1898f1fb219f66d1ed425b98fa77b72c7df07a9d1c"
+    },
+    {
+      "id": "independent-review-2",
+      "system": "codex",
+      "kind": "local-review",
+      "reviewed_at": 1795937105,
+      "review_phase": "local",
+      "implementation_revision": "sha256:d54ad997c82ee72170b729ad74d3f9ffebf848f7ab578460525e95f91f94a263"
+    },
+    {
+      "id": "user-spike-worktree",
+      "system": "user",
+      "kind": "triage",
+      "reviewed_at": 1795938162,
+      "review_phase": "local"
+    },
+    {
+      "id": "independent-review-3",
+      "system": "codex",
+      "kind": "local-review",
+      "reviewed_at": 1795939081,
+      "review_phase": "local",
+      "implementation_revision": "sha256:29b628e2516b0b7cf9b65e674824e7b28a34b531af5a2c5539ebb3deff593039"
+    },
+    {
+      "id": "independent-review-4",
+      "system": "codex",
+      "kind": "local-review",
+      "reviewed_at": 1795939299,
+      "review_phase": "local",
+      "implementation_revision": "sha256:dddb92ee6c84b97c5cb8d6c6885a9c166bfb3aca1fbe156d1eab13263fcbdc97",
+      "outcome": "approve"
+    },
+    {
+      "id": "requested-review-main",
+      "system": "codex",
+      "kind": "local-review",
+      "reviewed_at": 1795942674,
+      "review_phase": "local",
+      "implementation_revision": "base:3b2f04d092205d299eb5962c7df9bc3ccc955b8c"
+    }
+  ],
+  "items": [
+    {
+      "id": "spike-output-comparison",
+      "source_ids": [
+        "independent-review-1"
+      ],
+      "severity": "P2",
+      "description": "Spike workflow artifacts can be mistaken for experimental changes.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:98-102",
+      "analysis": "The worktree baseline precedes status updates and creation of findings and outcome, so the comparison includes required workflow artifacts even without experiments.",
+      "recommendation": "Exclude workflow-owned updates from the experimental comparison while preserving pre-existing changes.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Specle record-keeping changes are not experiments; spike records must follow commit, completion, archival and finalisation delivery.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      },
+      "outcome": "Revised and implemented record separation and spike delivery."
+    },
+    {
+      "id": "clean-spike-disposition",
+      "source_ids": [
+        "independent-review-2"
+      ],
+      "severity": "P2",
+      "description": "A clean spike may lack the experimental disposition required by commit.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:103; src/specle/blueprints/skills/commit/SKILL.md:36",
+      "analysis": "Activation records a disposition when experiments exist but does not explicitly record that none exist; commit asks for a recorded disposition in all cases.",
+      "recommendation": "Record the clean result in outcome.md or make commit\u2019s disposition precondition conditional.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Record when investigation produces no experimental changes so commit has a clear disposition.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      },
+      "outcome": "Clean investigations record that no experimental changes were made."
+    },
+    {
+      "id": "isolated-spike-worktree",
+      "source_ids": [
+        "user-spike-worktree"
+      ],
+      "severity": "P2",
+      "description": "Recommend a separate worktree for spike investigations and check whether the spike definition has been committed and merged into main before isolated activation.",
+      "analysis": "A worktree isolates tracked and untracked experiments, but a fresh worktree cannot see an uncommitted or unmerged spike definition.",
+      "recommendation": "Recommend an isolated worktree; check that the spike is committed and merged into main before using it, and ask whether to continue if that condition is not met.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User requested the worktree recommendation and explicit continuation decision when the definition is not committed and merged into main.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      },
+      "outcome": "Activation offers isolated worktree selection and checks the committed main-branch prerequisite."
+    },
+    {
+      "id": "spike-isolation-selector",
+      "source_ids": [
+        "independent-review-3"
+      ],
+      "severity": "P2",
+      "description": "An existing selected spec blocks a spike before isolated worktree activation is offered.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:84-85",
+      "analysis": "The original worktree selector is checked before the isolated worktree option, preventing a spike from running separately while another spec is active.",
+      "recommendation": "Offer isolation first and check selection in the chosen worktree, preserving the original selection.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Choose the worktree before checking its selector; preserve the original worktree selection.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      },
+      "outcome": "Activation checks selection in the chosen worktree and preserves the original selection."
+    },
+    {
+      "id": "spike-worktree-branch-convention",
+      "source_ids": [
+        "independent-review-3"
+      ],
+      "severity": "P2",
+      "description": "The suggested spike branch prefix is not established in this project\u2019s delivery policy.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:101; .agents/project/delivery.md:10",
+      "analysis": "The skill suggests spike/<spec-name>, while project delivery guidance establishes feature, chore and bugfix branch types.",
+      "recommendation": "Use a project-supported branch convention or explicitly establish a spike branch type.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Make branch-prefix guidance flexible while explicitly including spike, docs and release as standard prefixes.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "revision",
+        "resulting_spec": "allow-define-spike"
+      },
+      "outcome": "Project branch conventions are flexible and include spike, docs and release."
+    },
+    {
+      "id": "legacy-spike-brief-compatibility",
+      "source_ids": [
+        "requested-review-main"
+      ],
+      "severity": "P2",
+      "description": "Legacy defined or active spikes may not have the new spec.md brief.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:105",
+      "analysis": "Previously created spike records used findings.json for definition inputs; the new activation flow expects spec.md. No existing spike records were found in this checkout.",
+      "recommendation": "Decline compatibility migration for this unreleased product, consistent with the stated no-external-users boundary.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Unreleased product; no local active or archived spike specs require migration.",
+      "outcome": "Declined; no compatibility migration is required."
+    },
+    {
+      "id": "legacy-findings-schema-compatibility",
+      "source_ids": [
+        "requested-review-main"
+      ],
+      "severity": "P2",
+      "description": "Legacy findings without outcome do not validate under the revised findings/1.0 schema.",
+      "evidence": "src/specle/schemas/findings/1.0.json:9",
+      "analysis": "The unreleased schema retains its identifier but requires a result field that older spike findings did not have. No existing spike records were found in this checkout.",
+      "recommendation": "Decline backward compatibility and a version bump, consistent with the user\u2019s explicit schema and unreleased-product decisions.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Backward compatibility is unnecessary for the unreleased schema; no local spike records are affected.",
+      "outcome": "Declined; no compatibility migration is required."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1795939299,
+      "source_ids": [
+        "independent-review-1",
+        "independent-review-2",
+        "user-spike-worktree",
+        "independent-review-3"
+      ],
+      "item_ids": [
+        "spike-output-comparison",
+        "clean-spike-disposition",
+        "isolated-spike-worktree",
+        "spike-isolation-selector",
+        "spike-worktree-branch-convention"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 5,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 5,
+        "completed": 5,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1795942838,
+      "source_ids": [
+        "requested-review-main"
+      ],
+      "item_ids": [
+        "legacy-spike-brief-compatibility",
+        "legacy-findings-schema-compatibility"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 2,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

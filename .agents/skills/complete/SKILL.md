@@ -16,6 +16,12 @@ lifecycle:
   transitions:
     - from: committed
       to: complete
+    - from:
+        status: committed
+        kind: spike
+      to:
+        status: complete
+        kind: spike
   terminal:
     - complete
 ---
@@ -29,7 +35,7 @@ lifecycle:
 Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
 
 1. Read `.specle/current-change` when present, `.agents/policies/{lifecycle,delivery,context}.md`, applicable `.agents/steering/` overrides, `.agents/project/{delivery,context}.md`, and the target's current `status.json` delivery evidence. Context remains optional and never blocks completion. Re-read every state file immediately before changing its precise fields.
-2. Select a locally selected or explicitly named target. An active target must be `committed`; an explicitly named independently delivered bugfix or refactor may be completed without changing the normal selection. An archived target must have `status: "complete"` and the evidence required by its configured resumable delivery model. A named non-selected target never replaces `.specle/current-change`. Archived PR sidecars and direct-delivery archives are not resumable; local-branch deliveries may resume as described below. For an active normal parent, derive linked sidecars only from its reciprocal concurrent-delivery declarations. Include only sidecars that are `committed` with the same delivery evidence; linked work not committed on that delivery remains active and cannot be completed.
+2. Select a locally selected or explicitly named target. An active target, including a spike, must be `committed`; an explicitly named independently delivered bugfix or refactor may be completed without changing the normal selection. An archived target must have `status: "complete"` and the evidence required by its configured resumable delivery model. A named non-selected target never replaces `.specle/current-change`. Archived PR sidecars and direct-delivery archives are not resumable; local-branch deliveries may resume as described below. For an active normal parent, derive linked sidecars only from its reciprocal concurrent-delivery declarations. Include only sidecars that are `committed` with the same delivery evidence; linked work not committed on that delivery remains active and cannot be completed.
 3. Determine the delivery model and current phase. For either local-branch model, follow the local branch delivery section below; do not apply PR-specific steps. For other models, a branch target uses its recorded original PR and head branch until recovery begins; a recovery target uses its recorded `<delivery-branch>-complete` branch and PR. Require the checkout to equal that phase branch. On mismatch, report the current and expected branches and stop; do not stash, switch, or infer why the branches differ. If the original PR is closed without merge, stop and report that it cannot be finalised on that delivery path. Confirm every current external finding is terminally resolved before archive finalisation.
 4. For an active direct delivery, retain the implementation commit and branch already recorded by `commit`. Form the delivered-name set, re-read every other active `status.json`, remove only matching explicit dependencies and reciprocal links between completed members and surviving active siblings from both records before archival, retain links between members completed together, generate the target summary, set `status: "complete"` and `archived_at`, and archive the delivery set as one recoverable mutation. Do not add `delivery.completion` or fabricate PR evidence. Stage only those archive files and the changed, Git-tracked dependency and surviving-sibling relationship records, then commit and push the finalisation before clearing the matching selector. At the complete event, remove only actually completed sidecars from the local registry, independent of archive location. Report and resume any failed cleanup.
 5. For an active branch delivery whose original PR is open, form the delivered-name set, re-read every other active `status.json`, remove only matching explicit dependencies, generate the target summary, add `delivery.completion` containing only the original PR `reference`, `head_branch`, and `target_branch`, set `status: "complete"` and `archived_at`, and archive the delivery set as one recoverable mutation. Preserve `updated_at` and unrelated fields. At the complete event, remove only actually completed sidecars from the local registry, independent of archive location; if cleanup fails, report it and retry without modifying archived records. Stage only those archive files and the changed, Git-tracked dependency and surviving-sibling relationship records, then commit and push this archival update to the same PR. The original delivery authority covers that update. Do not write an archival commit SHA or completion event.
@@ -37,6 +43,10 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 7. For PR delivery, after an archival update reaches its current PR, request auto-merge when the repository permits it. If CI, review, merge eligibility, or auto-merge enablement is outstanding, report that exact condition and retain the selector. Do not poll or subscribe for external updates.
 8. For PR delivery, on explicit resumption, retry any outstanding completion-triggered local registry cleanup without changing archived records, then determine and perform only the first missing phase: archive mutation, archival commit, push, PR update or recovery PR, auto-merge request, merge confirmation, or target synchronisation. After the relevant original or recovery PR merges, synchronise its target branch without reset or force operations and remove only the matching selector. Do not change the archive during synchronisation.
 9. A named non-selected target remains non-selected throughout.
+
+## Local-only delivery
+
+For a local-only target, generate its summary, perform completion and archive the delivery set with the same dependency and relationship cleanup as direct delivery, and commit the archival finalisation locally. Clear only the matching selector after that commit succeeds. Do not push or create PR evidence.
 
 ## Local branch delivery
 

@@ -26,7 +26,7 @@ A clean verification result is `verified`, not `complete`; a subsequent passing 
 
 `cancel <spec-name>` is an explicit alternative for ending any active non-terminal change without delivery. It never infers the selected target, and it requires user-directed handling of dependencies and in-flight work before archiving the record as `cancelled`.
 
-Alternative paths are `bugfix` for a bounded defect, `refactor` for behaviour-preserving work, and `spike` for an investigation that does not implement changes. `activate <spec-name>` prepares and commences a named bugfix or refactor without changing the local selection.
+Alternative paths are `bugfix` for a bounded defect, `refactor` for behaviour-preserving work, and `define` followed by `activate` for a bounded spike investigation. `activate <spec-name>` prepares and commences a named bugfix or refactor without changing the local selection.
 
 When each step ends, suggest the next step and any alternatives, if they exist. When the user explicitly says `next`, automatically invoke the previously suggested next step; do not require them to restate its command.
 

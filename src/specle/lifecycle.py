@@ -47,12 +47,6 @@ async def next_lifecycle_action(
         return None
     if not kind.is_workflow_kind():
         return None
-    if (
-        kind == ChangeKind.SPIKE
-        and status == ChangeStatus.DEFINED
-        and record.name == selected_name
-    ):
-        return ManagedSkill.SPIKE
     if kind.is_sidecar():
         if status in {ChangeStatus.DEFINED, ChangeStatus.PLANNED}:
             return ManagedSkill.ACTIVATE
@@ -119,7 +113,7 @@ async def next_lifecycle_action(
         ChangeStatus.ESTIMATED: ManagedSkill.DESIGN,
         ChangeStatus.DESIGNED: ManagedSkill.TASKS,
         ChangeStatus.PLANNED: ManagedSkill.BUILD,
-        ChangeStatus.SPIKING: ManagedSkill.SPIKE,
+        ChangeStatus.SPIKING: ManagedSkill.ACTIVATE,
         ChangeStatus.BUILDING: ManagedSkill.BUILD,
         ChangeStatus.VERIFIED: ManagedSkill.REVIEW,
         ChangeStatus.APPROVED: ManagedSkill.COMMIT,
@@ -306,7 +300,11 @@ async def _validate_record(
     if status == ChangeStatus.APPROVED and review_status == "resolved":
         if not await _has_settled_resolved_review(path.parent / "review-findings.json"):
             diagnostics.append(_diagnostic(path, "missing-evidence", "review"))
-    elif status == ChangeStatus.APPROVED and review_status != "pass":
+    elif (
+        status == ChangeStatus.APPROVED
+        and review_status != "pass"
+        and not (kind == ChangeKind.SPIKE and review_status == "not-applicable")
+    ):
         diagnostics.append(_diagnostic(path, "missing-evidence", "review"))
     if status == ChangeStatus.COMMITTED:
         delivery = record.get("delivery")
