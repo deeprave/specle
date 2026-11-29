@@ -14,7 +14,7 @@ Specle is a set of AI-agent skills for lightweight, change-driven development. I
 
 ## Approach
 
-Specle keeps changes small and purposeful. A change should give people and agents enough shared context to make a change safely, while remaining easy to read, discuss, and maintain.
+Specle keeps specs small and purposeful. A spec gives people and agents enough shared context to carry out a change, bugfix, refactor or spike while remaining easy to read, discuss, and maintain.
 
 The project is intended to support development workflows where documentation and agent instructions are first-class, rather than an afterthought.
 

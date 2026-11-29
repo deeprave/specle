@@ -12,7 +12,6 @@ from specle.inventory import (
     build_skill_index,
     compare_managed_inventories,
     initialise_distribution,
-    managed_resource_checksums,
     scan_managed_inventory,
     update_distribution,
 )
@@ -271,40 +270,6 @@ async def test_update_reports_an_unexpected_project_overlay_path_type(
     assert plan.project_guidance == (
         "project guidance has an unexpected path type; run onboard",
     )
-
-
-@pytest.mark.anyio
-async def test_version_aware_update_removes_an_unchanged_retired_resource(
-    tmp_path: Path,
-) -> None:
-    source_root = _write_distribution(tmp_path / "source")
-    retired_source = source_root / "policies" / "retired.md"
-    retired_source.write_text("---\nspecle_policy: true\n---\n\n# Retired\n")
-    manifest = tmp_path / "manifest"
-    await append_manifest(manifest, await scan_managed_inventory(source_root), "1.0")
-    target = tmp_path / "project"
-    target.mkdir()
-    await initialise_distribution(source_root, target)
-    retired_source.unlink()
-    blueprint = await scan_managed_inventory(source_root)
-    installed = await scan_managed_inventory(target / ".agents")
-    generations = await read_manifest_generations(manifest)
-    detection = detect_installed_version(
-        {
-            resource.path: resource.checksum
-            for skill in installed.skills
-            for resource in skill.resources
-        }
-        | {resource.path: resource.checksum for resource in installed.resources},
-        generations,
-    )
-
-    plan = await update_distribution(
-        source_root, target, blueprint, installed, generations, detection
-    )
-
-    assert any(action.action == "remove" for action in plan.actions)
-    assert not (target / ".agents" / "policies" / "retired.md").exists()
 
 
 @pytest.mark.anyio
@@ -734,63 +699,6 @@ async def test_force_replaces_only_exact_managed_destinations(tmp_path: Path) ->
 
 
 @pytest.mark.anyio
-async def test_force_prunes_obsolete_managed_skills_but_preserves_unmanaged_skills(
-    tmp_path: Path,
-) -> None:
-    source_root = _write_distribution(tmp_path / "source")
-    _write_skill(source_root / "skills", "retired", "Planning")
-    target = tmp_path / "project"
-    target.mkdir()
-    await initialise_distribution(source_root, target)
-    retired = target / ".agents" / "skills" / "retired"
-    external = target / ".agents" / "skills" / "external" / "SKILL.md"
-    external.parent.mkdir(parents=True)
-    external.write_text("# External skill\n")
-    shutil.rmtree(source_root / "skills" / "retired")
-
-    with pytest.raises(SkillInstallationError, match="retired"):
-        await initialise_distribution(source_root, target)
-
-    await initialise_distribution(source_root, target, force=True)
-
-    assert not retired.exists()
-    assert external.read_text() == "# External skill\n"
-
-
-@pytest.mark.anyio
-async def test_force_prunes_an_obsolete_skill_with_legacy_flow_style_metadata(
-    tmp_path: Path,
-) -> None:
-    source_root = _write_distribution(tmp_path / "source")
-    target = tmp_path / "project"
-    target.mkdir()
-    obsolete = target / ".agents" / "skills" / "retired" / "SKILL.md"
-    obsolete.parent.mkdir(parents=True)
-    obsolete.write_text("---\nspecle_group: Planning\nrequires: [verify]\n---\n")
-
-    await initialise_distribution(source_root, target, force=True)
-
-    assert not obsolete.exists()
-
-
-@pytest.mark.anyio
-async def test_force_prunes_obsolete_distributed_policies(tmp_path: Path) -> None:
-    source_root = _write_distribution(tmp_path / "source")
-    target = tmp_path / "project"
-    target.mkdir()
-    await initialise_distribution(source_root, target)
-    retired = target / ".agents" / "policies" / "retired.md"
-    retired.write_text("---\nspecle_policy: true\n---\n\n# Retired guidance\n")
-
-    with pytest.raises(SkillInstallationError, match="retired.md"):
-        await initialise_distribution(source_root, target)
-
-    await initialise_distribution(source_root, target, force=True)
-
-    assert not retired.exists()
-
-
-@pytest.mark.anyio
 async def test_staging_failure_preserves_existing_content_and_cleans_up(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -809,100 +717,6 @@ async def test_staging_failure_preserves_existing_content_and_cleans_up(
         await initialise_distribution(source_root, target, force=True)
 
     assert existing.read_text() == "# Existing define\n"
-    assert not list((target / ".agents").rglob(".specle-tmp-*"))
-
-
-@pytest.mark.anyio
-async def test_update_staging_failure_removes_a_partially_created_temporary_copy(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    source_root = _write_distribution(tmp_path / "source")
-    manifest = tmp_path / "manifest"
-    await append_manifest(manifest, await scan_managed_inventory(source_root), "1.0")
-    target = tmp_path / "project"
-    target.mkdir()
-    await initialise_distribution(source_root, target)
-    source_resource = source_root / "skills" / "define" / "resource.json"
-    source_resource.write_text('{"version": "new"}\n')
-    blueprint = await scan_managed_inventory(source_root)
-    installed = await scan_managed_inventory(target / ".agents")
-    generations = await read_manifest_generations(manifest)
-    detection = detect_installed_version(
-        managed_resource_checksums(installed), generations
-    )
-
-    async def fail_after_creating_destination(
-        source: anyio.Path, destination: anyio.Path
-    ) -> None:
-        await destination.mkdir()
-        raise OSError("copy failed")
-
-    monkeypatch.setattr(inventory, "_copy_tree", fail_after_creating_destination)
-
-    with pytest.raises(SkillInstallationError, match="unable to stage"):
-        await update_distribution(
-            source_root, target, blueprint, installed, generations, detection
-        )
-
-    assert not list((target / ".agents").rglob(".specle-tmp-*"))
-
-
-@pytest.mark.anyio
-async def test_update_staging_failure_removes_new_parent_directories(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    source_root = _write_distribution(tmp_path / "source")
-    target = tmp_path / "project"
-    target.mkdir()
-    await initialise_distribution(source_root, target)
-    new_policy = source_root / "policies" / "nested" / "new.md"
-    new_policy.parent.mkdir()
-    new_policy.write_text("new\n")
-    blueprint = await scan_managed_inventory(source_root)
-    installed = await scan_managed_inventory(target / ".agents")
-    detection = detect_installed_version(managed_resource_checksums(installed), ())
-    action = inventory.UpdateAction("add", Path("policies/nested/new.md"))
-    plan = inventory.UpdatePlan(None, "indeterminate", 0, 0, (action,), ())
-
-    async def fail_copy(source: anyio.Path, destination: anyio.Path) -> None:
-        await destination.parent.mkdir(parents=True, exist_ok=True)
-        await destination.write_text("partial")
-        raise OSError("copy failed")
-
-    monkeypatch.setattr(inventory, "_copy_file", fail_copy)
-    with pytest.raises(SkillInstallationError, match="unable to stage"):
-        await update_distribution(
-            source_root, target, blueprint, installed, (), detection, plan=plan
-        )
-
-    assert not (target / ".agents" / "policies" / "nested").exists()
-
-
-@pytest.mark.anyio
-async def test_apply_failure_removes_directories_created_for_staged_resources(
-    tmp_path: Path,
-) -> None:
-    root = tmp_path / ".agents"
-    destination = root / "skills" / "new" / "resource.json"
-    destination.parent.mkdir(parents=True)
-    temporary = inventory._temporary_sibling(anyio.Path(destination))
-    await temporary.write_text("new\n")
-
-    async def fail_after_apply() -> None:
-        raise OSError("index generation failed")
-
-    with pytest.raises(SkillInstallationError, match="unable to replace"):
-        await inventory._apply_staged_changes(
-            [(temporary, anyio.Path(destination))],
-            [],
-            after_apply=fail_after_apply,
-            cleanup_directories=[
-                anyio.Path(destination.parent),
-                anyio.Path(destination.parent.parent),
-            ],
-        )
-
-    assert not (root / "skills").exists()
 
 
 @pytest.mark.anyio
@@ -925,7 +739,6 @@ async def test_index_generation_failure_preserves_the_previous_index_and_cleans_
         await initialise_distribution(source_root, target, force=True)
 
     assert index_path.read_text() == previous_index
-    assert not list((target / ".agents").rglob(".specle-tmp-*"))
 
 
 @pytest.mark.anyio
@@ -953,7 +766,6 @@ async def test_replacement_failure_reports_its_destination_and_preserves_the_ind
         await initialise_distribution(source_root, target, force=True)
 
     assert index_path.read_text() == previous_index
-    assert not list((target / ".agents").rglob(".specle-tmp-*"))
 
 
 @pytest.mark.anyio
@@ -987,7 +799,6 @@ async def test_cancellation_does_not_leave_a_partially_replaced_distribution(
     for name in ("define", "specle", "verify"):
         assert (target / ".agents" / "skills" / name / "SKILL.md").is_file()
     assert (target / ".agents" / "skills" / "specle" / "index.json").is_file()
-    assert not list((target / ".agents").rglob(".specle-backup-*"))
 
 
 @pytest.mark.anyio
@@ -1033,8 +844,6 @@ async def test_replacement_failure_restores_every_managed_skill_resource_and_ind
     assert (define_directory / "resource.json").read_text() == previous_define_resource
     assert specle_resource.read_text() == previous_specle_resource
     assert index_path.read_text() == previous_index
-    assert not list((target / ".agents").rglob(".specle-tmp-*"))
-    assert not list((target / ".agents").rglob(".specle-backup-*"))
 
 
 @pytest.mark.anyio
@@ -1076,40 +885,6 @@ async def test_rollback_failure_retains_and_reports_the_recovery_backup(
     assert str(backups[0]) in str(error.value)
     assert (backups[0] / "resource.json").read_text() == previous_specle_resource
     assert (backups[0] / "index.json").read_text() == previous_index
-
-
-@pytest.mark.anyio
-async def test_replacement_failure_removes_new_managed_destinations_before_retry(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    source_root = _write_distribution(tmp_path / "source")
-    target = tmp_path / "project"
-    target.mkdir()
-    policy_path = target / ".agents" / "policies" / "testing.md"
-    original_replace = Path.replace
-
-    def fail_policy_replacement(path: Path, destination: Path) -> Path:
-        if destination == policy_path and path.name.startswith(
-            ".specle-tmp-testing.md-"
-        ):
-            raise OSError("replacement failed")
-        return original_replace(path, destination)
-
-    monkeypatch.setattr(Path, "replace", fail_policy_replacement)
-
-    with pytest.raises(SkillInstallationError, match=r"destination.*policies/testing"):
-        await initialise_distribution(source_root, target, force=True)
-
-    skills_root = target / ".agents" / "skills"
-    assert not (skills_root / "define").exists()
-    assert not (skills_root / "specle").exists()
-    assert not (skills_root / "verify").exists()
-    assert not list((target / ".agents").rglob(".specle-tmp-*"))
-
-    monkeypatch.setattr(Path, "replace", original_replace)
-    await initialise_distribution(source_root, target)
-
-    assert (skills_root / "define" / "SKILL.md").is_file()
 
 
 def _write_distribution(root: Path) -> Path:

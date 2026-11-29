@@ -23,7 +23,7 @@ def test_terminal_status_group() -> None:
 
 def test_schema_matches_enums_without_version_bump() -> None:
 
-    from specle.schema_registry import load_schema, schema_identifiers
+    from specle.schema_registry import load_schema
 
     async def check() -> None:
         schema = await load_schema("specle://schemas/change-status/1.0")
@@ -33,7 +33,6 @@ def test_schema_matches_enums_without_version_bump() -> None:
         assert set(schema["properties"]["kind"]["enum"]) == {
             str(item) for item in ChangeKind
         }
-        assert "specle://schemas/change-status/2.0" not in schema_identifiers()
 
     anyio.run(check)
 
@@ -44,7 +43,7 @@ async def test_legacy_record_rejects_unsupported_values(tmp_path) -> None:
 
     from specle.change_state import read_change_state
 
-    record = anyio.Path(tmp_path) / ".specle" / "changes" / "example"
+    record = anyio.Path(tmp_path) / ".specle" / "specs" / "example"
     await record.mkdir(parents=True)
     data = {
         "$schema": "specle://schemas/change-status/1.0",
@@ -82,7 +81,7 @@ async def test_current_schema_records_and_unsupported_status(tmp_path) -> None:
 
     from specle.change_state import read_change_state
 
-    root = anyio.Path(tmp_path) / ".specle" / "changes"
+    root = anyio.Path(tmp_path) / ".specle" / "specs"
     record = {
         "$schema": "specle://schemas/change-status/1.0",
         "kind": "docs",

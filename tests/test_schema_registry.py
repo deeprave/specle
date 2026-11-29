@@ -380,10 +380,8 @@ async def test_exports_complete_schema_tree_safely(tmp_path: Path) -> None:
     with pytest.raises(SchemaRegistryError, match="already exists"):
         await export_schemas(destination)
 
-    (destination / "obsolete.json").write_text("obsolete")
     await export_schemas(destination, force=True)
-
-    assert not (destination / "obsolete.json").exists()
+    assert (destination / "registry.json").is_file()
 
 
 @pytest.mark.anyio

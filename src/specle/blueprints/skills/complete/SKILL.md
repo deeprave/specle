@@ -57,5 +57,5 @@ Use this path only when project delivery policy explicitly selects local branch 
 
 ## Next
 
-- `complete <change-name>` — resume only the missing finalisation phase, including a local merge or upstream push, or synchronise after the relevant PR merges.
-- `triage <change-name>` — when external feedback arrives before archive finalisation.
+- `complete <spec-name>` — resume only the missing finalisation phase, including a local merge or upstream push, or synchronise after the relevant PR merges.
+- `triage <spec-name>` — when external feedback arrives before archive finalisation.

@@ -17,11 +17,11 @@ lifecycle:
 # Create a technical design
 
 Turn a normal change's requirements into an actionable technical design, matching the `design.md`
-files already in `.specle/changes/`.
+files already in `.specle/specs/`.
 
 ## Change independence
 
-Changes are independent by default. A queued or future change must not create a dependency through ordering, conceptual overlap, or anticipated functionality. Record a dependency only for an obvious, already-implemented technical prerequisite or an explicit user decision, and make it visible in the affected design and change artifacts. Constraints, features, expectations, and functionality from a future change must not constrain this change until that future change is implemented.
+Specs are independent by default. A queued or future spec must not create a dependency through ordering, conceptual overlap, or anticipated functionality. Record a dependency only for an obvious, already-implemented technical prerequisite or an explicit user decision, and make it visible in the affected design and change artifacts. Constraints, features, expectations, and functionality from a future change must not constrain this change until that future change is implemented.
 
 ## Workflow
 
@@ -31,7 +31,7 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 2. Read `requirements.md` and `spec.md` from that folder.
 3. Read `.agents/policies/*.md`, `.agents/steering/*.md`, and the authoritative `.agents/project/` documents relevant to the change so the design
    follows the repository's architecture, API, security, and testing conventions.
-4. Write `design.md` in the change folder with:
+4. Write `design.md` in the spec folder with:
    - **Overview** — what changes, at a glance.
    - **Architecture** — component/call flow (a text diagram is fine).
    - **API / data** — applicable endpoints, result keys, and record shapes.
@@ -44,7 +44,7 @@ Keep the design faithful to every requirement — `verify` later checks design c
 
 ## Next
 
-After recording a successful design for the selected target, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `tasks <change-name>` unless a material design decision remains; otherwise report it and wait. For a named unselected target, stop and report `activate <change-name>`.
+After recording a successful design for the selected target, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `tasks <spec-name>` unless a material design decision remains; otherwise report it and wait. For a named unselected target, stop and report `activate <spec-name>`.
 
 - `tasks` — generate the implementation tasks from this design.
 - `verify` — confirm the design covers all requirements before building.

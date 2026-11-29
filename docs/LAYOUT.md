@@ -11,12 +11,12 @@ Specle separates stable, human-maintained guidance from agent-managed runtime st
 
 .specle/
   .gitignore                       # Ignores worktree-local runtime selection/cache
-  current-change                     # Ignored one-line selected change name
+  current-change                     # Ignored one-line selected spec name
   context.json                       # Optional ignored local hand-off document
-  changes/
-    <change-slug>/                   # Active or queued self-contained change
+  specs/
+    <spec-slug>/                   # Active or queued self-contained spec
   archive/
-    <change-slug>/                   # Terminal completed or cancelled change
+    <spec-slug>/                   # Terminal completed or cancelled spec
 ```
 
 The Specle distribution inventory lives in `src/specle/blueprints/skills/` and
@@ -38,7 +38,7 @@ Guidance in `.agents/` is Markdown and remains human-maintained. The generated `
 
 `.specle/` is the agent-managed runtime workspace. It can use a distinct commit, permission, or ignore policy from `.agents/`.
 
-Every change directory owns a versioned `status.json`. It records its `kind` separately from lifecycle status. The initial kinds are `change`, `bugfix`, `refactor`, `spike`, `docs`, and `release`; unsupported kinds are reported as invalid change state. Directory name is the stable identity; active versus archived location is the durable classification.
+Every spec directory owns a versioned `status.json`. It records its `kind` separately from lifecycle status. The initial kinds are `change`, `bugfix`, `refactor`, `spike`, `docs`, and `release`; unsupported kinds are reported as invalid spec state. Directory name is the stable identity; active versus archived location is the durable classification.
 
 `.specle/current-change` is an ignored, one-line worktree-local selector. It is absent in a fresh clone until `activate` selects a normal change or spike. It is never committed, copied, or synchronised between worktrees.
 
@@ -50,14 +50,14 @@ Specle does not read or validate this optional document. A missing, malformed, o
 
 ## JSON contracts
 
-Agent-managed records that cross skill or external-system boundaries identify their versioned contract through a top-level `$schema` URI. Specle packages Draft 2020-12 schemas for change status, hand-off context, spike findings, tracker links, and the generated skill index. Their stable identifiers follow `specle://schemas/<contract>/<version>`; the package registry loads and validates them locally without assuming a source checkout or network retrieval. Change records use `specle://schemas/change-status/1.0`, which enumerates supported kind and lifecycle status values. Existing records keep their schema identifiers and are not rewritten.
+Agent-managed records that cross skill or external-system boundaries identify their versioned contract through a top-level `$schema` URI. Specle packages Draft 2020-12 schemas for change status, hand-off context, spike findings, tracker links, and the generated skill index. Their stable identifiers follow `specle://schemas/<contract>/<version>`; the package registry loads and validates them locally without assuming a source checkout or network retrieval. Spec records use `specle://schemas/change-status/1.0`, which enumerates supported kind and lifecycle status values. Existing records keep their schema identifiers and are not rewritten.
 
 Use `specle schemas export <destination>` to create a portable copy of every schema resource. The command refuses to replace an existing destination unless `--force` is explicit, stages the complete export first, and preserves the existing destination if replacement fails.
 The exported `registry.json` maps each stable schema URI to its relative resource path; offline consumers can register those resources under the listed URIs before validating schemas with internal `$ref` values.
 
-Active changes live in `.specle/changes/`; durably terminal changes live in `.specle/archive/`. An archive record is either completed delivery or cancelled work; its `status.json` states which. Each change has a self-contained directory named with its unique kebab-case slug. The slug is its stable identity.
+Active specs live in `.specle/specs/`; durably terminal specs live in `.specle/archive/`. An archive record is either completed delivery or cancelled work; its `status.json` states which. Each spec has a self-contained directory named with its unique kebab-case slug. The slug is its stable identity.
 
-Artifacts belonging to a change stay in that change's directory rather than in a top-level artifacts directory.
+Artifacts belonging to a spec stay in that spec's directory rather than in a top-level artifacts directory.
 
 ## Specification documents
 
@@ -75,16 +75,16 @@ Keep narrative authority in Markdown:
 Use JSON for operational state that agents must update, query, compare, or validate mechanically:
 
 - `metrics.json` for measurements.
-- `status.json` for a change's durable kind, lifecycle state, progress, verification, review, delivery evidence, stable-name dependencies, and relationships.
+- `status.json` for a spec's durable kind, lifecycle state, progress, verification, review, delivery evidence, stable-name dependencies, and relationships.
 - `estimate.json` only when estimates feed automated scheduling or prioritisation.
 - `findings.json` for a spike's time-boxed investigation question, effort budget, findings, risks, recommendations, and optional outcome change.
 - `review-findings.json` for source-aware review findings, triage decisions, and routes.
 - `tracker-links.json` for external work-source links and the optional delivery destination for that change.
-- A sidecar may include `relationships` with its origin stable change name, relationship type, and delivery mode. This is required before executing it alongside a selected origin. For concurrent delivery, both records declare `delivery: "with-related-change"`: the parent names the sidecar with `type: "bugfix"` or `"refactor"`, and the sidecar names the parent with `type: "origin"`. The optional `delivery` property is a non-empty string in the change-status schemas. Only this reciprocal pair permits the parent to deliver and archive the sidecar with it.
+- A sidecar may include `relationships` with its origin stable spec name, relationship type, and delivery mode. This is required before executing it alongside a selected origin. For concurrent delivery, both records declare `delivery: "with-related-change"`: the parent names the sidecar with `type: "bugfix"` or `"refactor"`, and the sidecar names the parent with `type: "origin"`. The optional `delivery` property is a non-empty string in the change-status schemas. Only this reciprocal pair permits the parent to deliver and archive the sidecar with it.
 
 ## External work links
 
-Project policy in `.agents/project/tracking.md` declares zero or more read sources and zero or one publish destination. The per-change operational record is `.specle/changes/<change-slug>/tracker-links.json`:
+Project policy in `.agents/project/tracking.md` declares zero or more read sources and zero or one publish destination. The per-change operational record is `.specle/specs/<spec-slug>/tracker-links.json`:
 
 ```json
 {
@@ -105,7 +105,7 @@ Sources may be imported or checked for updates. Only the configured destination 
 
 ## Spike findings
 
-An active spike is a `kind: "spike"` work item that records a bounded investigation rather than an implementation plan. Its change directory contains `findings.json`:
+An active spike is a `kind: "spike"` work item that records a bounded investigation rather than an implementation plan. Its spec directory contains `findings.json`:
 
 ```json
 {
@@ -126,8 +126,8 @@ An active spike is a `kind: "spike"` work item that records a bounded investigat
 
 ## Completed-work summaries
 
-`summary.md` is a Markdown artifact within the completed change directory. It is deliberately human-facing, unlike a spike's agent-managed `findings.json`. It describes the outcome, evidenced verification and review where applicable, key decisions and limits, follow-up recommendations, and a concise update that can be adapted for an external system. Creating it does not change lifecycle state or publish anything externally.
+`summary.md` is a Markdown artifact within the completed spec directory. It is deliberately human-facing, unlike a spike's agent-managed `findings.json`. It describes the outcome, evidenced verification and review where applicable, key decisions and limits, follow-up recommendations, and a concise update that can be adapted for an external system. Creating it does not change lifecycle state or publish anything externally.
 
 ## Review findings
 
-`review-findings.json` belongs to the reviewed change directory. It retains source identity and revision data so triage can avoid re-recording unchanged review items while preserving their history. It contains a `sources` array and consolidated `items`; each item carries source references, evidence, P1–P6 severity, analysis, recommendation, duplicate relationship when applicable, and the eventual decision, route, execution mode, and dispatch result.
+`review-findings.json` belongs to the reviewed spec directory. It retains source identity and revision data so triage can avoid re-recording unchanged review items while preserving their history. It contains a `sources` array and consolidated `items`; each item carries source references, evidence, P1–P6 severity, analysis, recommendation, duplicate relationship when applicable, and the eventual decision, route, execution mode, and dispatch result.

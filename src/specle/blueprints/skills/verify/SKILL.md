@@ -29,7 +29,7 @@ Use the project's documented command runner for every command.
 
 Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
 
-1. Read `.specle/current-change` when present and discover active changes by their `status.json`. Unless the user names an abbreviated change, verify the locally selected change. If the selected target has `kind: "spike"`, stop: spikes complete from recorded findings and do not enter verification.
+1. Read `.specle/current-change` when present and discover active specs by their `status.json`. Unless the user names an abbreviated change, verify the locally selected change. If the selected target has `kind: "spike"`, stop: spikes complete from recorded findings and do not enter verification.
 2. Locate the target change and read its documents in full:
    - A normal selected change has `requirements.md`, whose **acceptance criteria** (`SHALL` clauses) and optional `## Contract` `checks[]` array are the conformance checklist. Read its `design.md`, `tasks.md`, and `spec.md` when present.
    - A named `bugfix` may omit `requirements.md` and `design.md`. Its `spec.md` must state the bug, expected and actual behaviour, reproduction when inferable, root cause, fix approach, and regression-test evidence.
@@ -100,4 +100,4 @@ After reporting, update only the target `status.json` according to `lifecycle.md
 Keep evidence concrete (cite files, lines, and test names). Do not report PASS on a criterion whose
 only support is a checked task box or a claim in `spec.md`.
 
-On PASS, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `review <change-name>`; on FAIL, stop with the required remediation.
+On PASS, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `review <spec-name>`; on FAIL, stop with the required remediation.

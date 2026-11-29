@@ -1,0 +1,253 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "local-review-rename-changes-to-specs-1",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "diff:d830cdf462c7b871192650efa2bcc140c043bdbb4a3c435eb47928658fae1052",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Reviewed by implementer; full agent-driven lifecycle execution not exercised."
+    },
+    {
+      "id": "workflow-classifier-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "worktree:classifier-update",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Reviewed by implementer; GitHub-hosted workflow not run locally."
+    },
+    {
+      "id": "local-review-sidecar-definition",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "diff:797645c73071f798250d9e0377e47fe568c015fd5f091209ea8879fc113ef48a",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Reviewed by implementer; end-to-end agent execution not exercised."
+    },
+    {
+      "id": "sourcery-pr64-4730198773",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/64#discussion_r4730198773",
+      "revision": "c5453736f284314be149d14f36c0c16bf82c3639"
+    },
+    {
+      "id": "sourcery-pr64-4730198777",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/64#discussion_r4730198777",
+      "revision": "c5453736f284314be149d14f36c0c16bf82c3639"
+    },
+    {
+      "id": "sourcery-pr64-4730198781",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/64#discussion_r4730198781",
+      "revision": "c5453736f284314be149d14f36c0c16bf82c3639"
+    },
+    {
+      "id": "sourcery-pr64-4730198786",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/64#discussion_r4730198786",
+      "revision": "c5453736f284314be149d14f36c0c16bf82c3639"
+    },
+    {
+      "id": "sourcery-pr64-4730198788",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/64#discussion_r4730198788",
+      "revision": "c5453736f284314be149d14f36c0c16bf82c3639"
+    },
+    {
+      "id": "sourcery-pr64-4730198790",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/64#discussion_r4730198790",
+      "revision": "c5453736f284314be149d14f36c0c16bf82c3639"
+    },
+    {
+      "id": "sourcery-pr64-4730198792",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/64#discussion_r4730198792",
+      "revision": "c5453736f284314be149d14f36c0c16bf82c3639"
+    },
+    {
+      "id": "local-review-pr64-corrections",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "diff:70629e001e3ea709c53fdfbbb0040505ed87581ba578739fa1b980b108d03a5a",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Reviewed by implementer; agent-driven workflow not exercised."
+    }
+  ],
+  "items": [
+    {
+      "id": "pr64-1",
+      "severity": "P5",
+      "description": "Existing work under the old path is not migrated",
+      "evidence": "https://github.com/deeprave/specle/pull/64#discussion_r4730198773",
+      "source_ids": [
+        "sourcery-pr64-4730198773"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "analysis": "Legacy stores are not read by the new implementation.",
+      "recommendation": "Do not add general migration or a legacy-path reader.",
+      "rationale": "Specle is unreleased with no external users; breaking changes are allowed and the user will migrate ghbot separately."
+    },
+    {
+      "id": "pr64-2",
+      "severity": "P5",
+      "description": "Concurrent definitions may overwrite each other",
+      "evidence": "https://github.com/deeprave/specle/pull/64#discussion_r4730198777",
+      "source_ids": [
+        "sourcery-pr64-4730198777"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "analysis": "Concurrent same-name definition in one worktree could collide.",
+      "recommendation": "Do not add concurrency controls.",
+      "rationale": "Concurrency is not part of the product promise."
+    },
+    {
+      "id": "pr64-3",
+      "severity": "P5",
+      "description": "Interrupted definition can lack a status record",
+      "evidence": "https://github.com/deeprave/specle/pull/64#discussion_r4730198781",
+      "source_ids": [
+        "sourcery-pr64-4730198781"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "analysis": "An interrupted definition may leave an incomplete directory.",
+      "recommendation": "Do not add a publication protocol.",
+      "rationale": "The incomplete record is trivially repaired if it occurs."
+    },
+    {
+      "id": "pr64-4",
+      "severity": "P4",
+      "description": "Removed prepare workflow is unavailable",
+      "evidence": "https://github.com/deeprave/specle/pull/64#discussion_r4730198786",
+      "source_ids": [
+        "sourcery-pr64-4730198786"
+      ],
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "analysis": "Removing prepare is intentional; remaining references may still direct users to the removed skill.",
+      "recommendation": "Audit and update docs and skills that refer to the removed workflow.",
+      "rationale": "Retain the removal while correcting remaining guidance.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "rename-changes-to-specs"
+      },
+      "outcome": "Audited remaining references and corrected the lifecycle chart."
+    },
+    {
+      "id": "pr64-5",
+      "severity": "P4",
+      "description": "Lifecycle chart references removed prepare workflow",
+      "evidence": "https://github.com/deeprave/specle/pull/64#discussion_r4730198788",
+      "source_ids": [
+        "sourcery-pr64-4730198788"
+      ],
+      "state": "decided",
+      "decision": "duplicate",
+      "route": null,
+      "analysis": "The lifecycle chart refers to the removed prepare workflow.",
+      "recommendation": "Update the chart to use define and the defined state.",
+      "rationale": "Covered by the accepted audit and correction of remaining prepare references in item 4.",
+      "duplicate_of": "pr64-4"
+    },
+    {
+      "id": "pr64-6",
+      "severity": "P4",
+      "description": "Migration test does not check installed skill metadata",
+      "evidence": "https://github.com/deeprave/specle/pull/64#discussion_r4730198790",
+      "source_ids": [
+        "sourcery-pr64-4730198790"
+      ],
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "analysis": "The migration test asserts removal of the old skill directory.",
+      "recommendation": "Remove that test and audit the suite for tests whose purpose is to assert an item no longer exists.",
+      "rationale": "User directs removal of tests of absence of deleted or renamed items.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "user-directed",
+        "execution": "execute",
+        "resulting_change": "rename-changes-to-specs"
+      },
+      "outcome": "Removed the test and other absence-of-removed-item checks; project gates passed."
+    },
+    {
+      "id": "pr64-7",
+      "severity": "P5",
+      "description": "New test uses synchronous filesystem operations",
+      "evidence": "https://github.com/deeprave/specle/pull/64#discussion_r4730198792",
+      "source_ids": [
+        "sourcery-pr64-4730198792"
+      ],
+      "state": "decided",
+      "decision": "duplicate",
+      "route": null,
+      "analysis": "The reported synchronous I/O occurs in the test removed under item 6.",
+      "recommendation": "No conversion is needed after removing the test.",
+      "rationale": "The cited test was removed under the user-directed test audit.",
+      "duplicate_of": "pr64-6"
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1795931263,
+      "source_ids": [
+        "sourcery-pr64-4730198773",
+        "sourcery-pr64-4730198777",
+        "sourcery-pr64-4730198781",
+        "sourcery-pr64-4730198786",
+        "sourcery-pr64-4730198788",
+        "sourcery-pr64-4730198790",
+        "sourcery-pr64-4730198792"
+      ],
+      "item_ids": [
+        "pr64-1",
+        "pr64-2",
+        "pr64-3",
+        "pr64-4",
+        "pr64-5",
+        "pr64-6",
+        "pr64-7"
+      ],
+      "counts": {
+        "total": 7,
+        "accepted": 0,
+        "varied": 2,
+        "no_action": 5,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

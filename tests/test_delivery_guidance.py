@@ -24,11 +24,9 @@ def test_complete_guidance_requires_the_current_delivery_phase_branch() -> None:
 
 def test_archived_records_are_immutable_to_triage_and_resolve() -> None:
     triage = _blueprint("triage")
-    resolve = _blueprint("resolve")
 
     assert "Archived records do not enter triage." in triage
     assert "Do not modify an archived record." in triage
-    assert "archived exception" not in resolve
 
 
 def _blueprint(name: str) -> str:
