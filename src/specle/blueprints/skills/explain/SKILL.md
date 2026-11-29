@@ -17,7 +17,7 @@ Give a concise, evidence-based explanation of one Specle work item. This is a di
 2. Read the target `status.json`, relevant `.agents/policies/lifecycle.md`, applicable steering and project guidance, and every available artifact that defines the target:
    - normal change — `requirements.md`, `spec.md`, and `design.md` when present;
    - bugfix or refactor — `spec.md` and `tasks.md` when present;
-   - spike — `findings.json` and its `outcome_change` when present.
+   - spike — `spec.md`, `estimate.md`, and `findings.json` and `outcome.md` when present, including any `outcome_change`.
 3. State only what the recorded artifacts support. Identify missing, incomplete, or conflicting artifacts as uncertainty; do not invent requirements, implementation details, dependencies, or delivery evidence.
 4. Explain the change in a format suited to the question. Normally cover:
    - **Purpose** — the problem, motivation, and intended outcome;

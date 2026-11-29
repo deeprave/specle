@@ -16,47 +16,127 @@
     "dependencies"
   ],
   "properties": {
-    "$schema": {"const": "specle://schemas/change-status/1.0"},
-    "kind": {"type": "string", "enum": ["change", "bugfix", "refactor", "spike", "docs", "release"]},
-    "status": {"type": "string", "enum": ["defined", "estimated", "designed", "planned", "spiking", "building", "verified", "approved", "committed", "review-findings", "triaged", "complete", "cancelled"]},
-    "created_at": {"type": "number"},
-    "activated_at": {"type": ["number", "null"]},
-    "updated_at": {"type": "number"},
-    "archived_at": {"type": "number"},
-    "cancelled_at": {"type": "number"},
+    "$schema": {
+      "const": "specle://schemas/change-status/1.0"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "change",
+        "bugfix",
+        "refactor",
+        "spike",
+        "docs",
+        "release"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "defined",
+        "estimated",
+        "designed",
+        "planned",
+        "spiking",
+        "paused",
+        "building",
+        "verified",
+        "approved",
+        "committed",
+        "review-findings",
+        "triaged",
+        "complete",
+        "cancelled"
+      ]
+    },
+    "created_at": {
+      "type": "number"
+    },
+    "activated_at": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "updated_at": {
+      "type": "number"
+    },
+    "archived_at": {
+      "type": "number"
+    },
+    "cancelled_at": {
+      "type": "number"
+    },
     "progress": {
       "type": "object",
       "properties": {
-        "tasks_completed": {"type": "integer", "minimum": 0},
-        "tasks_total": {"type": "integer", "minimum": 0}
+        "tasks_completed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tasks_total": {
+          "type": "integer",
+          "minimum": 0
+        }
       },
       "additionalProperties": true
     },
     "verification": {
       "type": "object",
-      "required": ["status"],
-      "properties": {"status": {"type": "string", "minLength": 1}},
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
       "additionalProperties": true
     },
     "review": {
       "type": "object",
-      "required": ["status"],
+      "required": [
+        "status"
+      ],
       "properties": {
-        "status": {"type": "string", "minLength": 1},
-        "findings": {"type": "integer", "minimum": 0}
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "findings": {
+          "type": "integer",
+          "minimum": 0
+        }
       },
       "additionalProperties": true
     },
     "delivery": {
-      "type": ["object", "null"],
+      "type": [
+        "object",
+        "null"
+      ],
       "properties": {
         "completion": {
           "type": "object",
-          "required": ["reference", "head_branch", "target_branch"],
+          "required": [
+            "reference",
+            "head_branch",
+            "target_branch"
+          ],
           "properties": {
-            "reference": {"type": "string", "minLength": 1},
-            "head_branch": {"type": "string", "minLength": 1},
-            "target_branch": {"type": "string", "minLength": 1}
+            "reference": {
+              "type": "string",
+              "minLength": 1
+            },
+            "head_branch": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target_branch": {
+              "type": "string",
+              "minLength": 1
+            }
           },
           "additionalProperties": false
         }
@@ -67,19 +147,63 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["change", "type"],
+        "required": [
+          "change",
+          "type"
+        ],
         "properties": {
-          "change": {"type": "string", "minLength": 1},
-          "type": {"type": "string", "minLength": 1},
-          "delivery": {"type": "string", "minLength": 1}
+          "change": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "delivery": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "additionalProperties": true
       }
     },
     "dependencies": {
       "type": "array",
-      "items": {"type": "string", "minLength": 1},
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
       "uniqueItems": true
+    },
+    "paused_at": {
+      "type": "number"
+    },
+    "resumed_at": {
+      "type": "number"
+    },
+    "spike_activity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "started_at",
+          "stopped_at"
+        ],
+        "properties": {
+          "started_at": {
+            "type": "number"
+          },
+          "stopped_at": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "spike_base_commit": {
+      "type": "string",
+      "minLength": 1
     }
   },
   "additionalProperties": true

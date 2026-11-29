@@ -1,0 +1,27 @@
+# Tasks
+
+- [x] 1. Update the findings schema and its consumers to represent spike outputs without definition inputs or duplicate lifecycle status.
+- [x] 2. Extend `define` to create an unselected spike brief at `defined`.
+- [x] 3. Extend `estimate` to record spike effort in the standard T-shirt format without normal-change planning transitions.
+- [x] 4. Extend `activate` to investigate the existing spike, distinguish record-keeping from experimental changes, write findings and a prose outcome, and retire the standalone `spike` skill.
+- [x] 5. Align lifecycle metadata and next-action reporting, summary, explain, documentation and skill inventories with the revised workflow.
+- [x] 6. Support spike record delivery through commit and complete, including archival and the finalisation commit, without a build or implementation verification phase.
+- [x] 7. Record a clean experimental outcome when the spike produces no experimental worktree changes.
+- [x] 8. Recommend an isolated spike worktree, check whether the existing spike definition is committed and merged into the configured main branch, and ask whether to continue if it is not.
+- [x] 9. Offer spike isolation before checking the selector of the chosen worktree and preserve an existing selection in the original worktree.
+- [x] 10. Make project branch-prefix guidance flexible and explicitly include `spike`, `docs` and `release` as standard options.
+- [x] 11. Separate experimental WIP branch commits from spike-record delivery and preserve prior investigation results on resume.
+- [x] 12. Implement paused spike status, latest pause/resume timestamps and extensible `spike_activity` history in existing status contracts, lifecycle metadata and reporting.
+- [x] 13. Extend commit and activate to pause, share and resume spike progress, including WIP-first handoff and contributor coordination.
+- [x] 14. Restrict normal estimate lifecycle metadata to changes and tailor the spike estimate breakdown to research work.
+- [x] 15. Correct the spike lifecycle test fixture and use awaited AnyIO filesystem operations in the new async test.
+- [x] 16. Allow paused spike progress commits and pushes to resume after failure without reopening or duplicating the activity period.
+- [x] 17. Replace baseline snapshots with a clean spike worktree requirement and rebase WIP onto origin/main on resume, stopping for conflicts; leave other spec activation unchanged.
+- [x] 18. Restrict paused status and its next action to spike specs.
+- [x] 19. Extend complete to commit and deliver isolated paused spike progress records through the configured model without archival or terminal completion, and resume incomplete delivery.
+- [x] 20. Start or resume spikes through activate only from defined or paused, continue already spiking work directly, and ensure WIP resume waits for progress records on origin/main.
+- [x] 21. Use the configured delivery target for spike activation and resumption across local and upstream delivery models.
+- [x] 22. Make WIP optional, use UUID-suffixed spike and WIP branches, record actual identities and reuse them on retry.
+- [x] 23. Replace rebased WIP safely, publish its recorded identity before retiring old refs, and clean up an empty spike branch on final completion.
+- [x] 24. Order WIP checkout, rebase and record synchronisation before tracked status updates, and capture the exact target commit used for the rebase.
+- [x] 25. Create progress-record branches from the captured target commit and respect target-branch ownership across worktrees during local delivery.

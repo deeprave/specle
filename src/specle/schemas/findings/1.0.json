@@ -2,18 +2,32 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "specle://schemas/findings/1.0",
   "type": "object",
-  "required": ["$schema", "question", "hypothesis", "effort", "scope", "status", "findings", "recommendations", "risks", "outcome_change"],
+  "required": [
+    "$schema",
+    "findings",
+    "recommendations",
+    "outcome",
+    "outcome_change"
+  ],
   "properties": {
-    "$schema": {"const": "specle://schemas/findings/1.0"},
-    "question": {"type": "string"},
-    "hypothesis": {"type": "string"},
-    "effort": {"enum": ["S", "M", "L", "XL"]},
-    "scope": {"type": "string"},
-    "status": {"enum": ["defined", "spiking", "complete"]},
-    "findings": {"type": "array"},
-    "recommendations": {"type": "array"},
-    "risks": {"type": "array"},
-    "outcome_change": {"type": ["string", "null"]}
+    "$schema": {
+      "const": "specle://schemas/findings/1.0"
+    },
+    "findings": {
+      "type": "array"
+    },
+    "recommendations": {
+      "type": "array"
+    },
+    "outcome_change": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "outcome": {
+      "type": "string"
+    }
   },
   "additionalProperties": true
 }

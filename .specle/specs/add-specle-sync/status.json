@@ -2,7 +2,7 @@
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
   "status": "defined",
-  "created_at": 1795930316,
+  "created_at": 1795938514,
   "activated_at": null,
   "progress": {},
   "verification": {
@@ -13,5 +13,6 @@
   },
   "delivery": null,
   "relationships": [],
-  "dependencies": []
+  "dependencies": [],
+  "updated_at": 1795938768
 }

@@ -12,6 +12,7 @@ lifecycle:
     - designed
     - planned
     - spiking
+    - paused
     - building
     - verified
     - approved
@@ -28,6 +29,8 @@ lifecycle:
     - from: planned
       to: cancelled
     - from: spiking
+      to: cancelled
+    - from: paused
       to: cancelled
     - from: building
       to: cancelled

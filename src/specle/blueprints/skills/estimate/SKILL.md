@@ -8,9 +8,14 @@ usage: >-
 lifecycle:
   accepts:
     - defined
+    - spiking
   transitions:
-    - from: defined
-      to: estimated
+    - from:
+        status: defined
+        kind: change
+      to:
+        status: estimated
+        kind: change
       next: design
 ---
 
@@ -27,7 +32,7 @@ Specs are independent by default. A queued or future spec must not create a depe
 
 Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
 
-1. Read `.specle/current-change` when present and the target's `status.json`. Default to the selected normal change. A named unselected normal change is valid for advisory estimation only; it must remain unselected.
+1. Read `.specle/current-change` when present and the target's `status.json`. Default to the selected normal change. A named unselected normal change or spike is valid for advisory estimation only; it must remain unselected. A spike may be estimated at `defined` or `spiking`.
 2. Read `requirements.md` (or `spec.md`) thoroughly.
 3. Read the relevant authoritative `.agents/project/` documents and the codebase to understand the
    current state, project constraints, and blast radius.
@@ -36,19 +41,19 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 
 ## Output
 
-Write `estimate.md` in the spec folder with:
+Write `estimate.md` in the spec folder with the following. For a spike, size the bounded investigation effort, not a delivery estimate or deadline; describe the research scope and risks rather than implementation file and task counts:
 
 - **T-shirt size**: S / M / L / XL
-- **Breakdown**: new files (~N), modified files (~N), estimated tasks (~N), key risks.
+- **Breakdown**: for a normal change, new files (~N), modified files (~N), estimated tasks (~N), and key risks; for a spike, research scope, effort and risks.
 - **Confidence**: High / Medium / Low
-- **Recommendation**: describe the planning risks and any reason to split the work. S-sized normal work proceeds to tasks; M/L/XL work proceeds to design.
+- **Recommendation**: for a normal change, describe planning risks and any reason to split the work; S-sized work proceeds to tasks and M/L/XL to design. For a spike, describe the bounded investigation and research risks.
 - **Similar past work**: reference relevant memory/changes.
 
-If estimating the selected change, update its lifecycle status to `estimated` and write `updated_at` as current Unix seconds. A named unselected
+If estimating the selected normal change, update its lifecycle status to `estimated` and write `updated_at` as current Unix seconds. For a spike, retain its existing `defined` or `spiking` status and update `updated_at`; never advance it through normal planning states. A named unselected
 estimate records only that change's artifact; it does not change `.specle/current-change`.
 
 ## Next
 
-After recording a successful estimate for the selected change, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `tasks <spec-name>` for S-sized work or `design <spec-name>` for M/L/XL work; otherwise report it and wait. For a named unselected change, stop and report `activate <spec-name>` regardless of progression policy.
+After estimating a spike, return to the invoking `activate` workflow if activation requested the estimate; otherwise report `activate <spec-name>` as its next action. After recording a successful estimate for the selected normal change, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `tasks <spec-name>` for S-sized work or `design <spec-name>` for M/L/XL work; otherwise report it and wait. For a named unselected change, stop and report `activate <spec-name>` regardless of progression policy.
 
 - `tasks` for S-sized work, or `design` for M/L/XL work.

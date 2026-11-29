@@ -45,14 +45,10 @@ async def next_lifecycle_action(
     status = ChangeStatus.from_string(raw_status)
     if kind is None or status is None:
         return None
-    if not kind.is_workflow_kind():
-        return None
-    if (
-        kind == ChangeKind.SPIKE
-        and status == ChangeStatus.DEFINED
-        and record.name == selected_name
+    if not kind.is_workflow_kind() or (
+        status == ChangeStatus.PAUSED and kind != ChangeKind.SPIKE
     ):
-        return ManagedSkill.SPIKE
+        return None
     if kind.is_sidecar():
         if status in {ChangeStatus.DEFINED, ChangeStatus.PLANNED}:
             return ManagedSkill.ACTIVATE
@@ -119,7 +115,8 @@ async def next_lifecycle_action(
         ChangeStatus.ESTIMATED: ManagedSkill.DESIGN,
         ChangeStatus.DESIGNED: ManagedSkill.TASKS,
         ChangeStatus.PLANNED: ManagedSkill.BUILD,
-        ChangeStatus.SPIKING: ManagedSkill.SPIKE,
+        ChangeStatus.SPIKING: ManagedSkill.COMMIT,
+        ChangeStatus.PAUSED: ManagedSkill.ACTIVATE,
         ChangeStatus.BUILDING: ManagedSkill.BUILD,
         ChangeStatus.VERIFIED: ManagedSkill.REVIEW,
         ChangeStatus.APPROVED: ManagedSkill.COMMIT,
@@ -306,7 +303,11 @@ async def _validate_record(
     if status == ChangeStatus.APPROVED and review_status == "resolved":
         if not await _has_settled_resolved_review(path.parent / "review-findings.json"):
             diagnostics.append(_diagnostic(path, "missing-evidence", "review"))
-    elif status == ChangeStatus.APPROVED and review_status != "pass":
+    elif (
+        status == ChangeStatus.APPROVED
+        and review_status != "pass"
+        and not (kind == ChangeKind.SPIKE and review_status == "not-applicable")
+    ):
         diagnostics.append(_diagnostic(path, "missing-evidence", "review"))
     if status == ChangeStatus.COMMITTED:
         delivery = record.get("delivery")
@@ -375,6 +376,7 @@ def _lifecycle_statuses_for_kind(
     """Return lifecycle statuses that can apply to one persisted change kind."""
     statuses = _lifecycle_statuses(skills)
     if kind != ChangeKind.SPIKE:
+        statuses.discard(ChangeStatus.PAUSED)
         return statuses
 
     spike_statuses: set[str] = set()
