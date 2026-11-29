@@ -32,8 +32,8 @@ As a developer ready to finish local branch work, I want `complete` to archive f
 
 1. `complete` SHALL require explicit delivery authority, verify that the checkout is on the recorded local delivery branch, archive the delivery set and matching dependency updates on that branch, and merge it into configured local `main`.
 2. If local `main` has advanced, the workflow SHALL use normal Git merge behaviour and stop safely on a conflict; it SHALL not reset, force, or silently discard work.
-3. Before a branch switch or merge that could disturb tracked staged or unstaged work, the workflow SHALL preserve that work recoverably and restore it to its originating branch after successful synchronisation.
-4. After the local merge succeeds, the workflow SHALL clear only the matching selector. It SHALL not delete the delivery branch unless a project explicitly establishes that policy.
+3. The workflow SHALL follow the existing branch-and-PR practice for unrelated tracked work: allow a safe Git switch when possible, and stop without changing or stashing work when a switch or merge would disturb it. The user decides whether to include, stash or revert that work.
+4. After the local merge succeeds for the local-branch model, or after the upstream push succeeds for the upstream variant, the workflow SHALL clear only the matching selector. It SHALL not delete the delivery branch unless a project explicitly establishes that policy.
 5. Local-branch completion evidence SHALL use the recorded implementation commit and branch identity. It SHALL not invent PR reference, PR event, or PR completion fields.
 
 ### 3. Support an explicit post-merge upstream push

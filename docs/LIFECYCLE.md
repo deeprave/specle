@@ -2,7 +2,7 @@
 
 This is the lifecycle implemented by Specle today. It is a reference for the workflow skills and the per-change state recorded in `.specle/changes/<name>/status.json` or `.specle/archive/<name>/status.json`; `.agents/policies/lifecycle.md` remains the authoritative package policy and project steering may refine it.
 
-Local approval, delivery, and archival finalisation are distinct. `approved` records a passing local review; `commit` records the applicable delivery event and moves work to `committed`; `complete` records completion and archives the durable change record on the same delivery path. For branch delivery it records immutable PR identity on the original PR, requests auto-merge where permitted, and later synchronises after that PR merges. A `<delivery-branch>-complete` PR is recovery only when the original PR merged before archival delivery.
+Local approval, delivery, and archival finalisation are distinct. `approved` records a passing local review; `commit` records the applicable delivery event and moves work to `committed`; `complete` records completion and archives the durable change record on the same delivery path. For local branch delivery it archives on the recorded branch and merges into the configured local target; the upstream variant then pushes that target. For branch-and-PR delivery it records immutable PR identity on the original PR, requests auto-merge where permitted, and later synchronises after that PR merges. A `<delivery-branch>-complete` PR is recovery only when the original PR merged before archival delivery.
 
 `cancel <change-name>` is the separate terminal path for ending one explicitly named active change without asserting delivery. It first presents direct dependencies, every explicitly reciprocal concurrent-delivery partner, and in-flight checkout, direct-delivery, or PR consequences. It requires the user's separate confirmation for dependency removal or each reciprocal unlink, and their direction for cleanup before recording `cancelled` and archiving the record.
 
@@ -67,7 +67,7 @@ Every non-terminal state has an owning workflow command and a valid next transit
 | `committed` | `complete` archives delivery, or named `triage` handles external feedback. | Has an exit. |
 | `review-findings` | `triage` records decisions. | Has an exit. |
 | `triaged` | `resolve` dispatches pending actions, waits for incomplete follow-ups, creates unselected independent work where required, restores a local no-action result to `approved`, or restores a submitted no-action result to `committed`. | Has an exit; no-action review and hand-off do not bypass delivery. |
-| `complete` | Terminal. A later named `complete` may inspect the original or recovery PR and synchronise after merge. | Intentional terminal state. |
+| `complete` | Terminal. A later named `complete` may resume an outstanding local merge or push, or inspect the original or recovery PR and synchronise after merge. | Intentional terminal state. |
 | `cancelled` | Terminal. | Intentional terminal state; it does not assert delivery. |
 
 ## Current flows
@@ -87,7 +87,7 @@ flowchart TB
   building -->|verify fails| building
   verified -->|review approves| approved
   approved -->|commit: delivery event| committed
-  committed -->|complete: archival finalisation on original PR| complete
+  committed -->|complete: archival finalisation on delivery path| complete
   committed -->|external feedback| review_findings
   verified -->|review finds issues| review_findings[review-findings]
   review_findings -->|triage| triaged
@@ -101,7 +101,13 @@ flowchart TB
   triaged -.->|creates unselected normal work| unselected_defined[defined: independent change]
 ```
 
-Branch archival finalisation stays on the original delivery PR and is pushed before final merge, so the state graph needs no second completion command. If that PR was already merged before archival delivery, completion stops its normal path and uses a recoverable `<delivery-branch>-complete` PR instead. Completion requires the checkout to be on the current original or recovery phase branch; it reports a mismatch rather than switching or stashing automatically.
+Branch-and-PR archival finalisation stays on the original delivery PR and is pushed before final merge, so the state graph needs no second completion command. If that PR was already merged before archival delivery, completion stops its normal path and uses a recoverable `<delivery-branch>-complete` PR instead. Completion requires the checkout to be on the current original or recovery phase branch; it reports a mismatch rather than switching or stashing automatically.
+
+### Local branch delivery
+
+A project may select local branch delivery without a pull request. `commit` records the local implementation branch and commit. `complete` archives and commits finalisation on that branch, switches to the configured target and performs a normal Git merge. If tracked work obstructs the switch or merge, it stops and leaves the work untouched for the user to handle. Conflicts remain in Git for the user to resolve.
+
+A separate local-branch-with-upstream model pushes the merged target after the local merge. A failed push leaves the selector in place; an explicit `complete` resumption verifies the recorded archival commit is already in the target before retrying the missing push. It does not re-merge, rewrite archived records, force operations or automatically delete branches. The local model clears the matching selector after the merge; the upstream variant clears it after the push.
 
 ### Unselected abbreviated work: bugfix or refactor
 

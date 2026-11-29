@@ -8,3 +8,5 @@ Every accepted change must run the project's required quality gates:
 - `ty`
 
 Run these tools through `uv` using the repository's configured invocations. Use test-first development for behaviour changes in accordance with the shared testing steering.
+
+Tests use pytest and live under `tests/`; CI runs them on Python 3.13, 3.14 and 3.15. No numerical coverage threshold is established.

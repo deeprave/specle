@@ -31,11 +31,12 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 5. Explain the exact planned action and obtain explicit user authorisation before any external write. If authority or policy is absent, provide exact instructions and leave the target approved.
 6. Apply the selected model:
    - **Local-only Git:** create the authorised local implementation commit, record its commit and applicable branch evidence with current Unix-second `updated_at` on the parent and each validated sidecar, and move every delivered member to `committed` for joint archive finalisation.
+   - **Local branch / local branch with upstream:** require the configured delivery branch and verify the checkout matches it. Create the authorised implementation commit on that branch and record its branch and commit in each delivered record with current Unix-second `updated_at`, moving them to `committed`. Preserve existing correction loops on the same branch. Do not create, query or require a PR or push as part of this commit.
    - **Direct shared upstream:** create the authorised delivery-branch implementation commit and push it. Record its commit and applicable branch evidence with current Unix-second `updated_at` on every delivered member, then move them to `committed` for joint archive finalisation. Do not create `delivery.completion`; that object is branch-PR identity only.
    - **Branch and pull request:** create or update the approved branch delivery, push it, and create or update the reviewable change request. Record its delivery reference, head branch, target branch, current delivery event, and Unix-second `updated_at` in each delivered member's `status.json`, then move every delivered member to `committed`.
 7. Preserve `.specle/current-change` whenever the selected target is non-selected. Report the delivery members, evidence recorded, and next delivery action. For branch-and-pull-request delivery, state: `Next: complete` to finalise on the existing PR, or `triage <change-name>` to address external reviews.
 
-When a local-only or direct-delivery operation completes an included abbreviated sidecar, retain its relationship and delivery evidence in its own status before completion finalisation archives it.
+When a local-only, local-branch or direct-delivery operation completes an included abbreviated sidecar, retain its relationship and delivery evidence in its own status before completion finalisation archives it.
 
 ## Boundaries
 
@@ -47,5 +48,5 @@ When a local-only or direct-delivery operation completes an included abbreviated
 ## Next
 
 - `complete` — to archive a committed branch-and-pull-request delivery on its original PR and request auto-merge.
-- `complete` — after a recorded final local-only or direct-delivery event, to archive the completed change.
+- `complete` — archive and finalise local-only, local-branch or direct-delivery work according to the configured model.
 - `triage <change-name>` — when external review feedback arrives for a committed target.

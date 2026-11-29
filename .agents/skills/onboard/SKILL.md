@@ -28,7 +28,7 @@ Create or refresh `.agents/project/`. These repository-local Markdown documents 
    - logging format, destinations, levels, PII, redaction, and retention; and
    - inbound and outbound APIs, authentication, validation, pagination, rate limits, retries, error policy, and data handling; and
    - review-finding presentation mode, any override of the policy presentation layouts, and whether any finding classes may be accepted or addressed automatically.
-   - selected delivery model, delivery branch, branch naming, commit title and message format, required checks, secret scanning, pull-request format or templates, final delivery event, and authority for agent-performed external writes.
+   - selected delivery model, delivery branch, target branch and configured upstream when applicable, branch naming, commit title and message format, required checks, secret scanning, pull-request format or templates where applicable, final delivery event, and authority for agent-performed external writes. Offer the delivery models in `delivery.md`, including local-only Git, local branch, local branch with upstream, direct shared-upstream delivery, and branch-and-pull-request delivery; do not infer the project selection.
    - workflow progression mode (`manual` or `decision-gated`) and any supported local exceptions.
    - whether to maintain the optional `.specle/context.json` hand-off document and whether reviewing agents may update it.
    Do not create or modify `.agents/project/` while collecting answers. Continue until every

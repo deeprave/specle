@@ -10,8 +10,8 @@ Define local-branch delivery, where work is committed and reviewed on a recorded
 
 ## Direction
 
-Extend delivery policy, lifecycle guidance, commit and complete instructions, runtime validation, schema only where a constrained record contract needs it, documentation, and tests. Preserve explicit branch identity, normal Git merge/conflict behaviour, recoverable handling of unrelated tracked work, and narrow selector cleanup. Do not infer branches, create PRs, or delete branches.
+Extend delivery policy, lifecycle guidance, commit and complete instructions, runtime validation, schema only where a constrained record contract needs it, documentation, and tests. Preserve explicit branch identity, normal Git merge/conflict behaviour, the existing branch-and-PR handling of unrelated tracked work, leaving inclusion, stashing or reversion to the user, and narrow selector cleanup. Do not infer branches, create PRs, or delete branches.
 
 ## Verification
 
-Cover model selection, recorded branch evidence, branch-only correction loops, archive-before-local-merge ordering, changed-local-main conflict handling, selector cleanup, and the upstream-push failure/resumption path. Run the project quality gates and installed/blueprint validation.
+Automated coverage checks branch-and-commit evidence. Local merge, conflict and push-retry mechanics were exercised in disposable Git repositories; the agent-driven workflow has not been exercised end to end. Project quality gates and installed/blueprint validation apply.
