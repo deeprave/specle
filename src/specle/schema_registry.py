@@ -14,6 +14,8 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, ValidationError
 from referencing import Registry, Resource
 
+from specle.state_enums import ChangeKind, ChangeStatus
+
 SCHEMA_BASE_URI = "specle://schemas"
 SCHEMA_IDENTIFIERS = {
     "change-status": f"{SCHEMA_BASE_URI}/change-status/1.0",
@@ -36,7 +38,7 @@ class SchemaRegistryError(ValueError):
 
 def schema_identifiers() -> tuple[str, ...]:
     """Return the public contract identifiers in stable order."""
-    return tuple(SCHEMA_IDENTIFIERS.values())
+    return tuple(_RESOURCE_PATHS)
 
 
 async def load_schema(identifier: str) -> dict[str, Any]:
@@ -68,6 +70,22 @@ async def load_schema(identifier: str) -> dict[str, Any]:
         raise SchemaRegistryError(
             f"schema resource is invalid for {identifier!r}"
         ) from error
+    if identifier == SCHEMA_IDENTIFIERS["change-status"]:
+        properties = value.get("properties")
+        if not isinstance(properties, dict):
+            raise SchemaRegistryError("change-status schema values disagree with enums")
+        for field, enum in (("kind", ChangeKind), ("status", ChangeStatus)):
+            definition = properties.get(field)
+            values = definition.get("enum") if isinstance(definition, dict) else None
+            if (
+                not isinstance(values, list)
+                or not all(isinstance(item, str) for item in values)
+                or len(values) != len(enum)
+                or set(values) != {str(item) for item in enum}
+            ):
+                raise SchemaRegistryError(
+                    "change-status schema values disagree with enums"
+                )
     return value
 
 

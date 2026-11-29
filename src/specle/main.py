@@ -52,6 +52,7 @@ from specle.schema_registry import (
     export_schemas,
     validate_instance,
 )
+from specle.state_enums import ChangeStatus, ManagedSkill
 from specle.status_report import report_status
 from specle.update_models import UpdatePlan
 
@@ -202,14 +203,16 @@ async def main(args: list[str] | None = None) -> None:
             await _regenerate_index(target, force=parsed.force)
         except (OSError, SkillMetadataError) as error:
             raise SystemExit(str(error)) from error
-        print(target / ".agents" / "skills" / "specle" / "index.json")
+        print(target / ".agents" / "skills" / ManagedSkill.SPECLE / "index.json")
         return
 
     if parsed.command == "manifest":
         try:
             version = __version__
             with as_file(await packaged_distribution_root()) as source_root:
-                inventory = await scan_managed_inventory(source_root)
+                inventory = await scan_managed_inventory(source_root, packaged=True)
+                if inventory.package_diagnostics:
+                    raise SkillMetadataError(inventory.package_diagnostics[0])
                 appended = await append_manifest(
                     Path(parsed.output), inventory, version
                 )
@@ -226,7 +229,7 @@ async def main(args: list[str] | None = None) -> None:
         if parsed.blueprint:
             try:
                 with as_file(await packaged_distribution_root()) as source_root:
-                    inventory = await scan_managed_inventory(source_root)
+                    inventory = await scan_managed_inventory(source_root, packaged=True)
                     skills = tuple(record.metadata for record in inventory.skills)
                     diagnostics = list(inventory.lifecycle.diagnostics)
                     diagnostics.extend(
@@ -267,7 +270,7 @@ async def main(args: list[str] | None = None) -> None:
         )
         try:
             with as_file(await packaged_distribution_root()) as source_root:
-                blueprint = await scan_managed_inventory(source_root)
+                blueprint = await scan_managed_inventory(source_root, packaged=True)
                 if blueprint.package_diagnostics:
                     raise SkillMetadataError(blueprint.package_diagnostics[0])
                 if blueprint.lifecycle.diagnostics:
@@ -339,6 +342,7 @@ async def main(args: list[str] | None = None) -> None:
                 source_root,
                 Path(parsed.target_directory),
                 force=parsed.force,
+                packaged=True,
             )
     except (SkillInstallationError, SkillMetadataError) as error:
         raise SystemExit(str(error)) from error
@@ -394,7 +398,7 @@ async def _report_changes(
         rows = [
             row
             for row in rows
-            if row["diagnostic"] is not None or row["status"] != "complete"
+            if row["diagnostic"] is not None or row["status"] != ChangeStatus.COMPLETE
         ]
     rows.sort(key=lambda row: str(row["name"]))
     include_diagnostics = any(row["diagnostic"] is not None for row in rows)
@@ -489,6 +493,8 @@ def _static_diagnostic(value: object) -> str:
     """Return a stable text-report cause without embedded source data."""
     message = str(value)
     for reason in (
+        "unsupported kind",
+        "unsupported status",
         "invalid dependencies",
         "malformed JSON",
         "unreadable JSON",
@@ -509,11 +515,13 @@ def _report_timestamp(
     field = "created_at"
     optional = False
     if archived:
-        if record.status.get("status") not in {"complete", "cancelled"}:
+        status = record.status.get("status")
+        status = ChangeStatus.from_string(status) if isinstance(status, str) else None
+        if status is None or not status.is_terminal():
             return None, None, None
         field = (
             "cancelled_at"
-            if record.status.get("status") == "cancelled"
+            if record.status.get("status") == ChangeStatus.CANCELLED
             else "archived_at"
         )
         optional = True
@@ -572,11 +580,15 @@ async def _regenerate_index(target: Path, *, force: bool = False) -> None:
             print(diagnostic.message, file=sys.stderr)
         if not force:
             raise SkillMetadataError("lifecycle diagnostics prevent index regeneration")
-    if not any(record.metadata.name == "specle" for record in inventory.skills):
+    if not any(
+        record.metadata.name == ManagedSkill.SPECLE for record in inventory.skills
+    ):
         raise SkillMetadataError(
             "the installed managed skill inventory has no valid 'specle' skill"
         )
-    destination = anyio.Path(target / ".agents" / "skills" / "specle" / "index.json")
+    destination = anyio.Path(
+        target / ".agents" / "skills" / ManagedSkill.SPECLE / "index.json"
+    )
     if not await destination.parent.is_dir():
         raise SkillMetadataError(
             f"installed skill index directory is unavailable: {destination.parent}"
@@ -622,7 +634,7 @@ async def _validate_installed_target(target: Path, *, verbose: bool = False) -> 
     diagnostics: list[LifecycleDiagnostic] = []
     with as_file(await packaged_distribution_root()) as source_root:
         try:
-            blueprint = await scan_managed_inventory(source_root)
+            blueprint = await scan_managed_inventory(source_root, packaged=True)
             installed = await scan_managed_inventory(resolved_target / ".agents")
         except SkillMetadataError as error:
             diagnostics.append(_diagnostic(str(error)))
@@ -631,6 +643,9 @@ async def _validate_installed_target(target: Path, *, verbose: bool = False) -> 
             skills = tuple(record.metadata for record in installed.skills)
             diagnostics.extend(installed.lifecycle.diagnostics)
             diagnostics.extend(
+                _diagnostic(message) for message in blueprint.package_diagnostics
+            )
+            diagnostics.extend(
                 _diagnostic(message)
                 for message in compare_managed_inventories(blueprint, installed)
             )
@@ -638,7 +653,9 @@ async def _validate_installed_target(target: Path, *, verbose: bool = False) -> 
             diagnostics.extend(
                 await validate_runtime_records(resolved_target, skills, runtime)
             )
-    index_path = resolved_target / ".agents" / "skills" / "specle" / "index.json"
+    index_path = (
+        resolved_target / ".agents" / "skills" / ManagedSkill.SPECLE / "index.json"
+    )
     try:
         index = await _read_index(index_path)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:

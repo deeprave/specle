@@ -38,7 +38,7 @@ Guidance in `.agents/` is Markdown and remains human-maintained. The generated `
 
 `.specle/` is the agent-managed runtime workspace. It can use a distinct commit, permission, or ignore policy from `.agents/`.
 
-Every change directory owns a versioned `status.json`. It records its `kind` separately from lifecycle status. The initial kinds are `change`, `bugfix`, `refactor`, `spike`, `docs`, and `release`; unknown non-empty kebab-case kinds are preserved. Directory name is the stable identity; active versus archived location is the durable classification.
+Every change directory owns a versioned `status.json`. It records its `kind` separately from lifecycle status. The initial kinds are `change`, `bugfix`, `refactor`, `spike`, `docs`, and `release`; unsupported kinds are reported as invalid change state. Directory name is the stable identity; active versus archived location is the durable classification.
 
 `.specle/current-change` is an ignored, one-line worktree-local selector. It is absent in a fresh clone until `activate` selects a normal change or spike. It is never committed, copied, or synchronised between worktrees.
 
@@ -50,7 +50,7 @@ Specle does not read or validate this optional document. A missing, malformed, o
 
 ## JSON contracts
 
-Agent-managed records that cross skill or external-system boundaries identify their versioned contract through a top-level `$schema` URI. Specle packages Draft 2020-12 schemas for change status, hand-off context, spike findings, tracker links, and the generated skill index. Their stable identifiers follow `specle://schemas/<contract>/1.0`; the package registry loads and validates them locally without assuming a source checkout or network retrieval.
+Agent-managed records that cross skill or external-system boundaries identify their versioned contract through a top-level `$schema` URI. Specle packages Draft 2020-12 schemas for change status, hand-off context, spike findings, tracker links, and the generated skill index. Their stable identifiers follow `specle://schemas/<contract>/<version>`; the package registry loads and validates them locally without assuming a source checkout or network retrieval. Change records use `specle://schemas/change-status/1.0`, which enumerates supported kind and lifecycle status values. Existing records keep their schema identifiers and are not rewritten.
 
 Use `specle schemas export <destination>` to create a portable copy of every schema resource. The command refuses to replace an existing destination unless `--force` is explicit, stages the complete export first, and preserves the existing destination if replacement fails.
 The exported `registry.json` maps each stable schema URI to its relative resource path; offline consumers can register those resources under the listed URIs before validating schemas with internal `$ref` values.
@@ -80,7 +80,7 @@ Use JSON for operational state that agents must update, query, compare, or valid
 - `findings.json` for a spike's time-boxed investigation question, effort budget, findings, risks, recommendations, and optional outcome change.
 - `review-findings.json` for source-aware review findings, triage decisions, and routes.
 - `tracker-links.json` for external work-source links and the optional delivery destination for that change.
-- A sidecar may include `relationships` with its origin stable change name, relationship type, and delivery mode. This is required before executing it alongside a selected origin. For concurrent delivery, both records declare `delivery: "with-related-change"`: the parent names the sidecar with `type: "bugfix"` or `"refactor"`, and the sidecar names the parent with `type: "origin"`. The optional `delivery` property is a non-empty string in the `change-status/1.0` schema. Only this reciprocal pair permits the parent to deliver and archive the sidecar with it.
+- A sidecar may include `relationships` with its origin stable change name, relationship type, and delivery mode. This is required before executing it alongside a selected origin. For concurrent delivery, both records declare `delivery: "with-related-change"`: the parent names the sidecar with `type: "bugfix"` or `"refactor"`, and the sidecar names the parent with `type: "origin"`. The optional `delivery` property is a non-empty string in the change-status schemas. Only this reciprocal pair permits the parent to deliver and archive the sidecar with it.
 
 ## External work links
 

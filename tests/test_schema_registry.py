@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import anyio
 import pytest
 
 from specle.schema_registry import (
@@ -374,3 +375,80 @@ async def test_accepts_agent_meaningful_tracker_locators(tmp_path: Path) -> None
     file_destination.write_text("old")
     await export_schemas(file_destination, force=True)
     assert (file_destination / "registry.json").is_file()
+
+
+@pytest.mark.anyio
+async def test_change_status_schema_rejects_unknown_status_and_kind(
+    tmp_path: Path,
+) -> None:
+    from specle.schema_registry import export_schemas
+
+    record = {
+        "$schema": SCHEMA_IDENTIFIERS["change-status"],
+        "kind": "change",
+        "status": "defined",
+        "created_at": 1,
+        "activated_at": None,
+        "progress": {},
+        "verification": {"status": "not-run"},
+        "review": {"status": "not-run"},
+        "delivery": None,
+        "relationships": [],
+        "dependencies": [],
+    }
+    for key in ("kind", "status"):
+        with pytest.raises(SchemaRegistryError):
+            await validate_instance({**record, key: "unknown"})
+    destination = tmp_path / "schemas"
+    await export_schemas(destination)
+    registry = json.loads(await (anyio.Path(destination) / "registry.json").read_text())
+    assert registry[SCHEMA_IDENTIFIERS["change-status"]] == "change-status/1.0.json"
+    assert await (anyio.Path(destination) / "change-status" / "1.0.json").is_file()
+
+
+@pytest.mark.anyio
+async def test_malformed_change_schema_reports_schema_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import specle.schema_registry as registry
+
+    root = anyio.Path(tmp_path) / "schemas" / "change-status"
+    await root.mkdir(parents=True)
+    await (root / "1.0.json").write_text(
+        json.dumps(
+            {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": SCHEMA_IDENTIFIERS["change-status"],
+                "properties": "not-an-object",
+            }
+        )
+    )
+    monkeypatch.setattr(registry, "files", lambda package: tmp_path)
+    with pytest.raises(SchemaRegistryError, match="schema resource is invalid"):
+        await load_schema(SCHEMA_IDENTIFIERS["change-status"])
+
+
+@pytest.mark.anyio
+async def test_change_schema_enum_drift_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import specle.schema_registry as registry
+
+    root = anyio.Path(tmp_path) / "schemas" / "change-status"
+    await root.mkdir(parents=True)
+    await (root / "1.0.json").write_text(
+        json.dumps(
+            {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": SCHEMA_IDENTIFIERS["change-status"],
+                "type": "object",
+                "properties": {
+                    "kind": {"enum": ["change"]},
+                    "status": {"enum": ["defined"]},
+                },
+            }
+        )
+    )
+    monkeypatch.setattr(registry, "files", lambda package: tmp_path)
+    with pytest.raises(SchemaRegistryError, match="disagree with enums"):
+        await load_schema(SCHEMA_IDENTIFIERS["change-status"])

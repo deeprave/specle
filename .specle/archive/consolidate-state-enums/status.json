@@ -1,0 +1,35 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "complete",
+  "progress": {
+    "tasks_completed": 11,
+    "tasks_total": 11
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "pass",
+    "findings": 0
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/59",
+    "head_branch": "feature/consolidate-state-enums",
+    "target_branch": "main",
+    "commit": "03101b6c8e3ac432add029b8e31eb7686cca87c9",
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/59",
+      "head_branch": "feature/consolidate-state-enums",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "created_at": 1795837442,
+  "updated_at": 1795910813,
+  "activated_at": 1795868084,
+  "revision_note": "Converted newly added test filesystem operations to async AnyIO.",
+  "archived_at": 1795911625
+}

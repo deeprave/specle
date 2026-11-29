@@ -12,10 +12,12 @@ Specle also discovers its managed skills from packaged frontmatter and directory
 
 - Covers the top-level change `status` and `kind` fields and the corresponding lifecycle and skill-frontmatter consumers.
 - Covers an enum for all skills managed in the packaged Specle distribution and the relevant inventory, installation, update, and skill-name consumers. Packaged skill metadata, directory names, and references must remain consistent with it.
+- Use the enum definitions throughout Python code for parsing and output of their represented values, preserving existing serialised strings.
+- Blueprint templating to derive textual skill and policy values from enums is a future consideration and is not required here. Keep blueprint content aligned with current values.
 - Keep current skill names and installation paths unchanged. A prefix, a skill rename, and any associated migration are future possibilities, not requirements of this change. Preserve existing handling of unrelated skills and collisions.
 - The current lifecycle status vocabulary is the set declared in the lifecycle policy. The documented initial kind vocabulary is `change`, `bugfix`, `refactor`, `spike`, `docs`, and `release`; lifecycle transitions may apply only to a subset of kinds.
 - Tightening kind validation changes the currently documented behaviour that preserves unknown kebab-case kinds. Tightening status validation changes the current schema's acceptance of arbitrary non-empty statuses.
-- Existing valid active and archived records retain their string values. Determine and document an appropriate schema compatibility and versioning approach before implementation; do not rewrite immutable archives merely to make the new implementation work.
+- Existing valid active and archived records retain their string values. Specle is unreleased: tighten the existing schema in place without changing its version or rewriting immutable archives.
 - Delivery `event` values, their historical variants, and other JSON keys and nested status fields are out of scope.
 - This change is independent of the in-flight changes-listing work. It must not impose a dependency on that change or assume it has been delivered.
 
@@ -27,9 +29,10 @@ Specle also discovers its managed skills from packaged frontmatter and directory
 
 1. THE implementation SHALL define a string-valued enum for change lifecycle statuses containing each currently supported lifecycle state.
 2. THE implementation SHALL define a string-valued enum for change kinds containing the documented initial kinds: `change`, `bugfix`, `refactor`, `spike`, `docs`, and `release`.
-3. EACH enum SHALL own the checking and conversion of its individual values, including rejecting unsupported values and converting supported strings to enum members and back to their durable string representation.
-4. Lifecycle and skill-frontmatter consumers SHALL use these enum definitions instead of maintaining competing lists of supported status or kind strings.
-5. Kind-specific lifecycle validity SHALL remain a separate semantic check from whether an individual status or kind is a recognised enum value.
+3. EACH enum SHALL provide a class method `from_string(value: str)` returning the matching enum member for a supported string and `None` for an unsupported string; enum values retain their durable string representation.
+4. Enum-defined groupings SHALL hold useful intrinsic classifications separately from individual enum values, with member methods for querying membership where appropriate. Identify applicable classifications from the actual domain, such as where a status is used, conditions, placeholders and defaults; `is_terminal()` and a terminal group are examples, not the only classification. Do not invent categories or extend the supported vocabulary merely to populate an example.
+5. Python consumers SHALL use these enum definitions throughout parsing, checking, and printing or serialisation of their represented values instead of maintaining competing lists or hard-coded value definitions; preserve the existing string wire format.
+6. Kind-specific lifecycle validity SHALL remain a separate semantic check from whether an individual status or kind is a recognised enum value.
 
 ### 2. Align durable contracts and validation
 
@@ -39,7 +42,7 @@ Specle also discovers its managed skills from packaged frontmatter and directory
 2. WHEN a change record contains an unsupported top-level `status` or `kind`, THE change-state validation path SHALL report an actionable invalid-contract diagnostic rather than treating the value as a supported state.
 3. WHEN a record contains supported values, THE reader, lifecycle validation, reporting, and serialisation paths SHALL preserve their existing durable string values and applicable lifecycle semantics.
 4. THE schema contract, Python enum values, and lifecycle metadata validation SHALL agree on the recognised individual values, without duplicating independent runtime value definitions.
-5. THE change SHALL identify and address compatibility for current active and archived records and for exported versioned schemas; any necessary schema-version or migration decision SHALL be made explicitly in design.
+5. THE change SHALL identify and address compatibility for current active and archived records and for exported versioned schemas; the existing 1.0 identifier SHALL be retained without migration.
 
 ### 3. Consolidate managed skill names
 

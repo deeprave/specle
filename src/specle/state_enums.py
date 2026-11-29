@@ -1,0 +1,96 @@
+"""Authoritative names for change states, kinds and packaged skills."""
+
+from enum import StrEnum, auto
+from typing import Self
+
+
+class SpecleValue(StrEnum):
+    """A string value with non-raising conversion."""
+
+    @classmethod
+    def from_string(cls, value: str) -> Self | None:
+        for member in cls:
+            if member == value:
+                return member
+        return None
+
+
+class ChangeStatus(SpecleValue):
+    DEFINED = auto()
+    ESTIMATED = auto()
+    DESIGNED = auto()
+    PLANNED = auto()
+    SPIKING = auto()
+    BUILDING = auto()
+    VERIFIED = auto()
+    APPROVED = auto()
+    COMMITTED = auto()
+    REVIEW_FINDINGS = "review-findings"
+    TRIAGED = auto()
+    COMPLETE = auto()
+    CANCELLED = auto()
+
+    def is_terminal(self) -> bool:
+        return self in TERMINAL_STATUSES
+
+    def is_preparation(self) -> bool:
+        return self in PREPARATION_STATUSES
+
+
+TERMINAL_STATUSES = frozenset((ChangeStatus.COMPLETE, ChangeStatus.CANCELLED))
+PREPARATION_STATUSES = frozenset(
+    (
+        ChangeStatus.DEFINED,
+        ChangeStatus.ESTIMATED,
+        ChangeStatus.DESIGNED,
+        ChangeStatus.PLANNED,
+    )
+)
+
+
+class ChangeKind(SpecleValue):
+    CHANGE = auto()
+    BUGFIX = auto()
+    REFACTOR = auto()
+    SPIKE = auto()
+    DOCS = auto()
+    RELEASE = auto()
+
+    def is_sidecar(self) -> bool:
+        return self in SIDECAR_KINDS
+
+    def is_workflow_kind(self) -> bool:
+        return self in WORKFLOW_KINDS
+
+
+SIDECAR_KINDS = frozenset((ChangeKind.BUGFIX, ChangeKind.REFACTOR))
+WORKFLOW_KINDS = frozenset((ChangeKind.CHANGE, ChangeKind.SPIKE, *SIDECAR_KINDS))
+
+
+class ManagedSkill(SpecleValue):
+    ACTIVATE = auto()
+    ANALYSE = auto()
+    BUGFIX = auto()
+    BUILD = auto()
+    CANCEL = auto()
+    CHANGES = auto()
+    COMMIT = auto()
+    COMPLETE = auto()
+    DEFINE = auto()
+    DESIGN = auto()
+    ESTIMATE = auto()
+    EXPLAIN = auto()
+    ONBOARD = auto()
+    PREPARE = auto()
+    REFACTOR = auto()
+    RESOLVE = auto()
+    REVIEW = auto()
+    REVISE = auto()
+    SPECLE = auto()
+    SPIKE = auto()
+    STATUS = auto()
+    SUMMARY = auto()
+    TASKS = auto()
+    TRACK = auto()
+    TRIAGE = auto()
+    VERIFY = auto()

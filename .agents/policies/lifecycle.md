@@ -6,7 +6,7 @@ specle_policy: true
 
 This document is the authoritative lifecycle policy for all changes. Each change's versioned
 `.specle/changes/<name>/status.json` (or archived equivalent) records its durable instance state;
-skills apply these transitions and must not replace them with local rules.
+skills apply these transitions and must not replace them with local rules. Change status records use `specle://schemas/change-status/1.0`.
 
 ## Change names
 

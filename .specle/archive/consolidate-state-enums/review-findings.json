@@ -1,0 +1,232 @@
+{
+  "sources": [
+    {
+      "id": "local-review-consolidate-state-enums-1",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "content:ef63a1c4974ceb9aa7a2e5e2b147063068df0973bba0de88007216cf12dbaedd",
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "antigravity-abf04d48f679033a",
+      "system": "antigravity",
+      "kind": "provided-review",
+      "revision": "sha256:abf04d48f679033a7b109a2f810d29664e7f2d5d44438efca878ea573e46a0f8",
+      "path": ".specle/agy-review.json"
+    },
+    {
+      "id": "local-review-consolidate-state-enums-followup",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "content:45934402baf0e5e032162c8c295c73177801e640f837e5a77b213c559a4a4af4",
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "sourcery-r4729236527",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/59#discussion_r4729236527",
+      "revision": "pr-head:67798b041bf83b1592586ee29b475a2d0d779b0c"
+    },
+    {
+      "id": "sourcery-r4729236529",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/59#discussion_r4729236529",
+      "revision": "pr-head:67798b041bf83b1592586ee29b475a2d0d779b0c"
+    },
+    {
+      "id": "local-review-consolidate-state-enums-async-tests",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "content:ce315cca1732cabfdce754389186c74c44143a0a6f59ad78e888687b5c5f73ac",
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": [
+    {
+      "id": "antigravity-1",
+      "severity": "P2",
+      "description": "The repository's configured `vulture` pre-commit hook fails with exit code 3 on `src/specle/state_enums.py`, blocking commit delivery.",
+      "evidence": "src/specle/state_enums.py:36",
+      "analysis": "`.pre-commit-config.yaml` (lines 22-27) runs `vulture --min-confidence 60 src tests` on commit. Running `uvx vulture@2.16 --min-confidence 60 src tests` against the working tree exits with code 3 and reports 14 unused definitions in `src/specle/state_enums.py`: unused methods `is_initial` (line 36) and `is_sidecar` (line 52), `ChangeKind.RELEASE` (line 50), and 11 `ManagedSkill` members (`ANALYSE`, `CANCEL`, `CHANGES`, `DEFINE`, `EXPLAIN`, `ONBOARD`, `PREPARE`, `REVISE`, `STATUS`, `SUMMARY`, `TRACK` across lines 61-83). `is_initial` and `is_sidecar` have no callers in `src/` or `tests/`, and Vulture inspects static attribute accesses rather than dynamic `Enum` iteration (`for value in ChangeKind`, `for skill in ManagedSkill`), so unreferenced enum members fail the pre-commit gate.",
+      "recommendation": "Wire or remove unused enum predicates (see `antigravity-3`) and ensure `vulture --min-confidence 60 src tests` exits 0, either by asserting explicit member-to-string mappings across `ChangeStatus`, `ChangeKind`, and `ManagedSkill` in `tests/test_state_enums.py` or by adding a targeted Vulture whitelist.",
+      "source_ids": [
+        "antigravity-abf04d48f679033a"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "Use real production group predicates and a narrowly justified Vulture whitelist for dynamically used enum members; do not use tests to satisfy the scanner.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "consolidate-state-enums"
+      }
+    },
+    {
+      "id": "antigravity-2",
+      "severity": "P3",
+      "description": "Formatting `StrEnum`-backed skill metadata with `!r` leaks internal Python enum representations (`<ChangeStatus.DEFINED: 'defined'>`, `<ManagedSkill.VERIFY: 'verify'>`) into CLI lifecycle and dependency diagnostics.",
+      "evidence": "src/specle/inventory.py:307",
+      "analysis": "`_read_skill_metadata`, `_parse_requires`, `_parse_lifecycle`, and `_parse_lifecycle_state` now populate `SkillMetadata` and `LifecycleDeclaration` fields with `ManagedSkill` and `ChangeStatus` instances. Although `str(member)` and `{member}` yield the plain wire string, `{member!r}` calls `Enum.__repr__` and formats values as `<ChangeStatus.DEFINED: 'defined'>` and `<ManagedSkill.VERIFY: 'verify'>`. Consequently, diagnostic format strings in `analyse_lifecycle` (lines 307, 314, 321, 328, 353, 362, 371, 380, 387), `scan_managed_inventory` (line 438), and `_validate_skill_dependencies` (line 970) expose internal enum representations in `specle validate`, `specle index`, `specle init`, and `specle update` output whenever a parsed status or managed skill is involved (for example, `transition from <ChangeStatus.DEFINED: 'defined'> names unavailable skill ...` in the `specle index` path or `requires missing skill <ManagedSkill.VERIFY: 'verify'>` when a managed skill directory is absent), violating Requirement 1.5, Design ('converting to the existing string form at presentation and serialization boundaries'; 'Preserve the existing CLI and serialized string shapes'), and `.agents/project/logging.md`.",
+      "recommendation": "Convert enum-backed values to `str` before `!r` formatting (e.g. `f\"{str(value)!r}\"` or `f\"'{value}'\"`) across `analyse_lifecycle` (lines 307-389), `scan_managed_inventory` (line 438), and `_validate_skill_dependencies` (line 970), and add a test verifying diagnostics from parsed `SKILL.md` frontmatter emit `'defined'` and `'verify'` rather than `<ChangeStatus...>` or `<ManagedSkill...>`.",
+      "source_ids": [
+        "antigravity-abf04d48f679033a"
+      ],
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "Use StrEnum string formatting for enum-backed values and explicitly format lifecycle state fields; retain normal enum repr for debugging.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "consolidate-state-enums"
+      }
+    },
+    {
+      "id": "antigravity-3",
+      "severity": "P3",
+      "description": "Intrinsic enum groups and member predicates in `state_enums.py` have zero production callers while runtime modules continue to duplicate inline status and kind sets.",
+      "evidence": "src/specle/state_enums.py:33",
+      "analysis": "Requirements 1.4 and 1.5 and Design ('Architecture') require identifying intrinsic classifications from actual domain uses without inventing unused categories, and using the enum definitions across Python checking rather than maintaining competing inline value sets. `src/specle/state_enums.py` defines `TERMINAL_STATUSES` / `ChangeStatus.is_terminal()`, `INITIAL_STATUSES` / `ChangeStatus.is_initial()`, and `SIDECAR_KINDS` / `ChangeKind.is_sidecar()`, yet none of them are referenced anywhere in `src/specle/`: `change_state.py:94-96` and `main.py:518-521` still inline `{ChangeStatus.COMPLETE, ChangeStatus.CANCELLED}`; `change_state.py:94` and `lifecycle.py:61,225-228,254` repeat `{ChangeKind.BUGFIX, ChangeKind.REFACTOR}` four times; `lifecycle.py` duplicates normal-change preparation statuses `{ChangeStatus.DEFINED, ChangeStatus.ESTIMATED, ChangeStatus.DESIGNED, ChangeStatus.PLANNED}` (`lifecycle.py:96-101,127-132`) and workflow-eligible kinds (`lifecycle.py:48-53`); and `INITIAL_STATUSES` / `is_initial()` has neither a runtime caller nor a test.",
+      "recommendation": "Replace repeated inline status and kind sets in `src/specle/change_state.py`, `src/specle/lifecycle.py`, and `src/specle/main.py` with shared groups/predicates in `src/specle/state_enums.py` (including actual domain classifications such as normal preparation statuses and workflow-eligible kinds), remove `INITIAL_STATUSES` / `is_initial()` unless grounded in a real consumer, and cover all retained groups and predicates in `tests/test_state_enums.py`.",
+      "source_ids": [
+        "antigravity-abf04d48f679033a"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "Use intrinsic groups and predicates for real repeated checks; remove unused initial group and add groups only for actual classifications.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "consolidate-state-enums"
+      }
+    },
+    {
+      "id": "antigravity-4",
+      "severity": "P4",
+      "description": "Skill-frontmatter lifecycle validation now accepts non-workflow kinds (`docs` and `release`) in nested transition selectors, contradicting `docs/FRONTMATTER.md` and Requirement 1.6, while `_parse_lifecycle` retains a silent fallback for unknown statuses.",
+      "evidence": "src/specle/inventory.py:34",
+      "analysis": "Previously `_LIFECYCLE_KINDS` was `('change', 'bugfix', 'refactor', 'spike')`, matching `docs/FRONTMATTER.md:59` ('Nested selectors may use the kinds `change`, `bugfix`, `refactor`, and `spike`') and `src/specle/lifecycle.py:48-54` (which excludes `docs` and `release` from workflow transitions). Replacing `_LIFECYCLE_KINDS` with `tuple(str(value) for value in ChangeKind)` (`inventory.py:34`) and validating with `ChangeKind.from_string` (`inventory.py:952`) silently permits `kind: docs` and `kind: release` in skill `lifecycle.transitions` frontmatter while leaving `docs/FRONTMATTER.md:59` out of sync and blurring Requirement 1.6's separation between recognised `ChangeKind` values and kind-specific lifecycle eligibility. Additionally, `_parse_lifecycle`'s `statuses()` helper (`inventory.py:904-910`) returns `ChangeStatus.from_string(entry) or entry`, silently preserving unsupported status strings if called directly instead of raising `SkillMetadataError` as `_parse_lifecycle_state` (`inventory.py:950-951`) does.",
+      "recommendation": "Constrain `_LIFECYCLE_KINDS` and `_parse_lifecycle_state` to the workflow-eligible `ChangeKind` subset (`change`, `bugfix`, `refactor`, `spike`) — or, if `docs` and `release` are intentionally permitted in frontmatter transition selectors, update `docs/FRONTMATTER.md:59` accordingly — and make `_parse_lifecycle`'s `statuses()` raise `SkillMetadataError` on unsupported statuses instead of falling back to `or entry`.",
+      "source_ids": [
+        "antigravity-abf04d48f679033a"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "Restrict lifecycle transition selectors to supported workflow kinds and reject unknown statuses in metadata parsing.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "consolidate-state-enums"
+      }
+    },
+    {
+      "id": "antigravity-5",
+      "severity": "P4",
+      "description": "Schema 2.0 instance validation, schema export, schema-enum drift detection, CLI `changes` diagnostics, and repository corpus compatibility lack direct test coverage, and `load_schema` checks enum parity before validating schema structure.",
+      "evidence": "tests/test_state_enums.py:21",
+      "analysis": "First, in `src/specle/change_state.py:229-233`, `_read_status` raises `SchemaRegistryError('unsupported status')` / `'unsupported kind'` before calling `validate_instance(checked)`, so `test_current_schema_records_and_unsupported_status` (`tests/test_state_enums.py:80-114`) never reaches `validate_instance` with an invalid `change-status/2.0` status or kind. Second, no test verifies that `export_schemas` writes `change-status/2.0.json` and includes `specle://schemas/change-status/2.0` in `registry.json`, or exercises `load_schema`'s `'change-status schema values disagree with enums'` check (`src/specle/schema_registry.py:71-78`) — where calling `.get(...)` on `properties` before `Draft202012Validator.check_schema(value)` would also raise `AttributeError` rather than `SchemaRegistryError` on non-mapping `properties`/`kind`/`status` subschemas and `set(...)` ignores duplicate enum entries. Third, neither `specle changes` CLI diagnostics for `'unsupported kind'` / `'unsupported status'` (`src/specle/main.py:496-497`) nor `read_change_state` over the repository's `.specle/changes/` and `.specle/archive/` corpus is exercised in pytest, despite both being specified in `requirements.md` ('Verification direction') and `design.md` ('Verification').",
+      "recommendation": "Validate the schema with `Draft202012Validator.check_schema(value)` before checking `CHANGE_STATUS_CURRENT` enum agreement in `src/specle/schema_registry.py:71-84` (guarding `dict`/`list` shapes and duplicate enum entries), and add tests covering `validate_instance` rejection on `change-status/2.0`, `export_schemas` output for `2.0`, `load_schema` enum-drift failure, `specle changes` output for unsupported `kind`/`status`, and `read_change_state` across the repository's active and archived records.",
+      "source_ids": [
+        "antigravity-abf04d48f679033a"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "Validate schema structure before enum parity checks and add focused behavioural coverage of the existing 1.0 schema, export, drift and CLI diagnostics; do not test repository production records.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "consolidate-state-enums"
+      }
+    },
+    {
+      "id": "antigravity-6",
+      "severity": "P5",
+      "description": "Change artefacts under `.specle/changes/consolidate-state-enums/` contain US spellings (`behavior`, `serialized`, `serialization`) contrary to project language guidance.",
+      "evidence": ".specle/changes/consolidate-state-enums/estimate.md:8",
+      "analysis": "`.agents/project/tech.md` and `.agents/project/language.md` mandate UK/AU spelling across human-facing repository content (`cspell.json` sets `\"language\": \"en-GB\"`). Running `cspell` on `.specle/changes/consolidate-state-enums/*.md` fails with exit code 1 on `estimate.md:8` (`behavior`), and `requirements.md:15,34` and `design.md:9,21` use US `serialized` / `serialization` alongside UK `serialisation` (`requirements.md:43`).",
+      "recommendation": "Replace `behavior` with `behaviour` in `.specle/changes/consolidate-state-enums/estimate.md:8` and `serialized` / `serialization` with `serialised` / `serialisation` in `.specle/changes/consolidate-state-enums/requirements.md:15,34` and `design.md:9,21`.",
+      "source_ids": [
+        "antigravity-abf04d48f679033a"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "Use the project UK/AU spelling in change documents.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "consolidate-state-enums"
+      }
+    },
+    {
+      "id": "sourcery-r4729236527",
+      "severity": "P3",
+      "description": "Forced update can bypass packaged inventory checks when called directly.",
+      "analysis": "The CLI checks the packaged inventory first, but the direct force-update path calls generic initialisation without the packaged check.",
+      "recommendation": "Ensure packaged drift is checked at the relevant update boundary while preserving generic sources.",
+      "source_ids": [
+        "sourcery-r4729236527"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The production CLI validates packaged inventory before update; generic initialisation intentionally remains independent of packaged-distribution policy."
+    },
+    {
+      "id": "sourcery-r4729236529",
+      "severity": "P4",
+      "description": "New tests use synchronous filesystem operations.",
+      "analysis": "The new enum tests write test records using pathlib; repository guidance requires async filesystem work. Other new schema test writes should be checked too.",
+      "recommendation": "Convert the affected new tests to async AnyIO filesystem operations.",
+      "source_ids": [
+        "sourcery-r4729236529"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "Convert newly added tests that perform filesystem operations to async AnyIO operations.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "consolidate-state-enums"
+      }
+    }
+  ]
+}
