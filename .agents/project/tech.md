@@ -4,6 +4,10 @@ Specle is a Python project requiring Python 3.13 or later. Python scripts are as
 
 Use `uv` for Python environment and package management. Specle may be published to PyPI or distributed directly from GitHub.
 
-The project uses a `src/` layout. The `specle` command is a small `argparse`-based management CLI for installing and updating the skill inventory.
+The project uses a `src/` layout. The `specle` command is a small `argparse`-based management CLI for distribution management and change reporting.
 
 Use UK/AU spelling except for established software-industry exceptions such as `license`, `artifact`, and `color`. Do not hard-wrap Markdown prose paragraphs.
+
+The package uses AnyIO, jsonschema, python-dateutil and strictyaml as runtime dependencies, and `uv_build` as its build backend. No application framework beyond the documented Python libraries is established.
+
+Architectural decisions require the user’s direction; do not make them unilaterally.

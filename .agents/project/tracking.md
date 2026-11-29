@@ -13,3 +13,7 @@ This project has no external delivery destination. Do not create, update, synchr
 ## Pull requests
 
 When a pull request directly resolves a GitHub Issue linked as a source, its description must include `Close #<issue>`. Do not add a closing reference for an issue that the pull request merely mentions or partially relates to.
+
+## Scope and access
+
+The source repository is `deeprave/specle`; GitHub issue numbers and canonical issue links identify imported reports. A specific connector and authentication mechanism for tracking are not established.

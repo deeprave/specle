@@ -6,7 +6,7 @@ Use a shared upstream with branch-and-pull-request peer review.
 
 ## Conventions
 
-- Delivery branch: `main`.
+- Delivery target branch: `main`; the configured Git remote is `origin`.
 - Branch naming: `<type>/<slug>`. Current types are `feature`, `chore`, and `bugfix`; use a slug that usually matches the current change. Additional types are not yet established.
 - Commit title and message format: `<type>: <short description of the change>`.
 - Required pre-delivery checks: every project test must pass and local Specle review must approve the change.

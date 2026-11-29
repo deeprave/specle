@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import anyio
 import pytest
 
 from specle.change_state import ChangeRecord, read_change_state, resolve_change
@@ -364,17 +365,29 @@ async def test_accepts_resolved_review_evidence_for_an_approved_change(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("branch", ["main", "feature/example"])
 async def test_accepts_direct_delivery_evidence_for_a_committed_change(
     tmp_path: Path,
+    branch: str,
 ) -> None:
-    target = tmp_path / "project"
-    _write_status(target, "example", status="committed")
-    status_path = target / ".specle" / "changes" / "example" / "status.json"
-    status = json.loads(status_path.read_text())
-    status["delivery"] = {"branch": "main", "commit": "abcdef0"}
-    status_path.write_text(json.dumps(status))
-
-    assert await validate_runtime_records(target, _runtime_skills()) == ()
+    target = anyio.Path(tmp_path) / "project"
+    directory = target / ".specle" / "changes" / "example"
+    await directory.mkdir(parents=True)
+    status = {
+        "$schema": SCHEMA_IDENTIFIERS["change-status"],
+        "kind": "change",
+        "status": "committed",
+        "created_at": 1795252440,
+        "activated_at": None,
+        "progress": {},
+        "verification": {"status": "not-run"},
+        "review": {"status": "not-run"},
+        "delivery": {"branch": branch, "commit": "abcdef0"},
+        "relationships": [],
+        "dependencies": [],
+    }
+    await (directory / "status.json").write_text(json.dumps(status))
+    assert await validate_runtime_records(Path(target), _runtime_skills()) == ()
 
 
 @pytest.mark.anyio

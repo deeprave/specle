@@ -9,3 +9,5 @@ Batch triage presents the consolidated findings with recommendations so the user
 Automatic triage may apply findings without individual confirmation unless the finding requires a decision or presents an open question.
 
 Severity definitions are in `.agents/policies/review.md`.
+
+No specific finding classes are established for automatic acceptance or action.

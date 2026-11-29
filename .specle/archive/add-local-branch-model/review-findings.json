@@ -1,0 +1,127 @@
+{
+  "sources": [
+    {
+      "id": "local-review-add-local-branch-model-1",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "content:0bfd7ef9340dac5a48d82d3b11a69a7e0d135d5b648882d767cdf56d53f31eb8",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Git merge and retry mechanics exercised in disposable repositories; agent-driven end-to-end skill execution not exercised."
+    },
+    {
+      "id": "local-review-add-local-branch-onboarding",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "content:f06f8bc3988df444cf0ef068dbd06c58763f2e6d7e24133d87682f0fb4446e42",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Onboarding documents were audited; user-dependent facts remain explicitly unestablished."
+    },
+    {
+      "id": "claude-addc82ce496109ec",
+      "system": "claude",
+      "kind": "provided-review",
+      "revision": "sha256:addc82ce496109ecb53032f96f5cdc332b8ff8d3ea6e2ed451fa81cd6123b4bf",
+      "path": ".specle/claude-local-branch.json"
+    },
+    {
+      "id": "local-review-add-local-branch-selector",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "content:1e684b4a1b0198af334207e29a8c6a7c4984fb6a8012d9e6e6193ee22c6fcfbd",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Agent-driven end-to-end delivery has not been exercised."
+    }
+  ],
+  "items": [
+    {
+      "id": "claude-1",
+      "severity": "P2",
+      "description": "Test coverage does not exercise any of the new local-branch-model behaviour and overstates what is verified.",
+      "evidence": "tests/test_lifecycle.py:365",
+      "analysis": "The only test change is parametrizing `test_accepts_direct_delivery_evidence_for_a_committed_change` over `branch in [\"main\", \"feature/example\"]`. This re-confirms the existing, unchanged `validate_runtime_records` schema check (which already accepts any non-empty `branch`/`commit` string pair via the `direct_delivery = (\"branch\", \"commit\")` shape in `lifecycle.py:312-320`) still passes for a feature-branch name. It does not exercise, and cannot exercise in Python, any of the acceptance criteria that matter: model selection, archive-before-merge ordering, merge-conflict handling, selector-clearing timing, or upstream-push failure/resumption, because none of that logic lives in testable code; it is all agent-instruction prose in `.agents/skills/complete/SKILL.md`. Despite this, `spec.md`'s Verification section and `tasks.md` imply these behavioural scenarios are covered/verified, when in fact only the runtime-validation schema shape gained a second parametrized branch name.",
+      "recommendation": "Either add a test that specifically exercises `validate_runtime_records` for any new evidence-shape distinctions this change introduces, or adjust the verification language in `spec.md` / `tasks.md` to state plainly that behavioural verification for this change is prose-only (skill-level review), not automated, since there is no code path to test.",
+      "source_ids": [
+        "claude-addc82ce496109ec"
+      ],
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "Clarify in spec and design that runtime evidence is automated, Git mechanics were exercised separately, and the agent-driven workflow was not tested end to end; do not test skill document text.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "add-local-branch-model"
+      }
+    },
+    {
+      "id": "claude-2",
+      "severity": "P5",
+      "description": "Selector-cleanup wording drift: \"post-merge\" no longer precisely describes the upstream variant's clearing trigger.",
+      "evidence": ".agents/skills/activate/SKILL.md:72",
+      "analysis": "Step 4 states: \"Activation is the sole selector writer except for complete's matching post-merge cleanup and cancel's matching terminal cleanup.\" For the local-branch-with-upstream model, `complete/SKILL.md:47` clears the selector only after the push succeeds, not merely after the merge. The phrase is not incorrect (a push happens after a merge) but is imprecise compared to the careful merge-vs-push distinction made elsewhere in this diff.",
+      "recommendation": "Tighten the wording to cover both triggers explicitly, e.g. \"complete's matching post-merge or post-push cleanup\", for consistency with `complete/SKILL.md`.",
+      "source_ids": [
+        "claude-addc82ce496109ec"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "Clarify selector cleanup after merge or, for the upstream model, after push.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "add-local-branch-model"
+      }
+    },
+    {
+      "id": "claude-3",
+      "severity": "P4",
+      "description": "Requirement 2.3 was edited mid-implementation, weakening a stash/recovery guarantee, within the same uncommitted diff that implements the new wording.",
+      "evidence": ".specle/changes/add-local-branch-model/requirements.md:35",
+      "analysis": "The criterion changed from preserving disturbed work recoverably and restoring it after successful synchronisation, to following existing branch-and-PR practice: stop without changing or stashing work, leaving the decision to the user. This matches the final `spec.md`, `design.md`, and skill text, and matches the stated boundary against automatic stashing, so it is not a defect in delivered behaviour. However, editing an accepted requirement after the fact, in the same diff as the implementation satisfying the new wording, removes the paper trail for whether this was an intentional pivot or a silent weakening to match whatever got implemented.",
+      "recommendation": "Confirm with whoever approves this change that the requirements edit was an intentional, authorised pivot, and consider noting the rationale in `design.md`'s assumptions/boundaries rather than only in a silently rewritten requirement.",
+      "source_ids": [
+        "claude-addc82ce496109ec"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "Record the user-directed alignment with existing branch-and-PR tracked-work handling in the design.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "add-local-branch-model"
+      }
+    },
+    {
+      "id": "claude-4",
+      "severity": "P6",
+      "description": "Stray curly apostrophe inconsistent with the plain-style punctuation used elsewhere in the diff.",
+      "evidence": ".agents/project/tech.md:11",
+      "analysis": "\"Architectural decisions require the user's direction; do not make them unilaterally.\" uses a curly apostrophe (’) where other touched files use plain style. Cosmetic only.",
+      "recommendation": "Replace with a plain apostrophe for consistency; no functional impact.",
+      "source_ids": [
+        "claude-addc82ce496109ec"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Cosmetic punctuation change is unnecessary."
+    }
+  ]
+}
