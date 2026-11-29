@@ -15,3 +15,7 @@ Keep triage's one-at-a-time decision flow and durable finding records unchanged.
 ## Verification
 
 Check the blueprint and installed triage guidance for the same structured-choice and fallback contract, validate lifecycle metadata, and run the repository quality gates.
+
+## Reuse and portability
+
+The interaction must be agent agnostic: use a host-provided structured question capability where available and otherwise ask in conversation. Design the question and response semantics so other skills can reuse them later. A shared `ask-user` skill is a possible follow-up if this approach proves useful; no host-independent function-call or return-value mechanism is assumed. The calling skill remains responsible for interpreting the user response and continuing its workflow.

@@ -1,0 +1,15 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "local-review-add-triage-elicitation-1",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "diff:a5d8095b3c524df6574cbda83a1f97400417e6c6fe44b007e1cc66bc9c82404f",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Reviewed by implementer; agent-driven elicitation and cross-host behaviour not exercised."
+    }
+  ],
+  "items": []
+}
