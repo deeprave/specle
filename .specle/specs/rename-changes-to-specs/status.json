@@ -5,8 +5,8 @@
   "created_at": 1795927158,
   "activated_at": 1795927402,
   "progress": {
-    "tasks_completed": 8,
-    "tasks_total": 8
+    "tasks_completed": 10,
+    "tasks_total": 10
   },
   "verification": {
     "status": "pass"
@@ -24,6 +24,6 @@
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1795930470,
-  "revision_note": "Expanded scope to remove prepare and define sidecars without planning them."
+  "updated_at": 1795931449,
+  "revision_note": "Reconciled PR #64 decisions and planned remaining prepare guidance audit."
 }

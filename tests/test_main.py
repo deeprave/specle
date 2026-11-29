@@ -109,23 +109,6 @@ def test_update_yes_applies_a_reported_conflict(tmp_path: Path, capsys) -> None:
     assert policy.read_text() != "---\nspecle_policy: true\n---\n\n# Locally modified\n"
 
 
-def test_update_replaces_obsolete_changes_skill_with_specs(tmp_path: Path) -> None:
-    target = tmp_path / "target"
-    target.mkdir()
-    anyio.run(main, ["init", str(target)])
-    skills = target / ".agents" / "skills"
-    legacy = skills / "changes"
-    (skills / "specs").rename(legacy)
-    skill = legacy / "SKILL.md"
-    skill.write_text(skill.read_text().replace("name: specs\n", "name: changes\n"))
-    anyio.run(main, ["index", str(target)])
-
-    anyio.run(main, ["update", str(target), "--yes"])
-
-    assert not legacy.exists()
-    assert (skills / "specs" / "SKILL.md").is_file()
-
-
 def test_parser_accepts_an_explicit_validate_target() -> None:
     args = build_parser().parse_args(["validate", "/work/example", "--verbose"])
 

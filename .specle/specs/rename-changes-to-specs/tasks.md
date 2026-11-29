@@ -8,3 +8,5 @@
 - [x] 6. Update the PR validation classifier to recognise `.specle/specs/` metadata.
 - [x] 7. Remove the obsolete `prepare` skill and reconcile inventory and lifecycle references.
 - [x] 8. Extend `define` to create unselected bugfix and refactor specs at `defined`, and route sidecar creation through it.
+- [x] 9. Audit documentation and skills for references to the removed prepare workflow and correct the lifecycle chart.
+- [x] 10. Remove tests and assertions whose purpose is to check removed or renamed items no longer exist.

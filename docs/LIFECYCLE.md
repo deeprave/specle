@@ -112,7 +112,8 @@ A separate local-branch-with-upstream model pushes the merged target after the l
 
 ```mermaid
 flowchart TB
-  requested -->|prepare| planned
+  requested -->|define bugfix or refactor| defined
+  defined -->|activate prepares prerequisites| planned
   requested -->|bugfix or refactor prepares| planned
   planned -->|activate then named build| building
   building -->|named verify passes| verified

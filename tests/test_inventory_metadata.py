@@ -1,4 +1,3 @@
-import json
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -141,32 +140,6 @@ async def test_active_managed_skill_metadata_matches_its_blueprint() -> None:
     )
 
     assert active == source
-
-
-@pytest.mark.anyio
-async def test_pending_change_inventory_excludes_removed_skills() -> None:
-    project_root = Path(__file__).parents[1]
-    blueprint_root = project_root / "src" / "specle" / "blueprints" / "skills"
-    installed_root = project_root / ".agents" / "skills"
-
-    blueprint_names = {
-        _metadata(path).name for path in blueprint_root.glob("*/SKILL.md")
-    }
-    installed_names = {
-        _metadata(path).name
-        for path in installed_root.glob("*/SKILL.md")
-        if inventory._has_specle_group_text(path.read_text())
-    }
-    index = json.loads((installed_root / "specle" / "index.json").read_text())
-    indexed_names = {
-        skill["name"] for group in index["groups"] for skill in group["skills"]
-    }
-
-    assert "specs" in blueprint_names
-    assert "specs" in installed_names
-    assert "specs" in indexed_names
-    assert "changelist" not in blueprint_names | installed_names | indexed_names
-    assert "wrapup" not in blueprint_names | installed_names | indexed_names
 
 
 @pytest.mark.anyio

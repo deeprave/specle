@@ -23,7 +23,7 @@ def test_terminal_status_group() -> None:
 
 def test_schema_matches_enums_without_version_bump() -> None:
 
-    from specle.schema_registry import load_schema, schema_identifiers
+    from specle.schema_registry import load_schema
 
     async def check() -> None:
         schema = await load_schema("specle://schemas/change-status/1.0")
@@ -33,7 +33,6 @@ def test_schema_matches_enums_without_version_bump() -> None:
         assert set(schema["properties"]["kind"]["enum"]) == {
             str(item) for item in ChangeKind
         }
-        assert "specle://schemas/change-status/2.0" not in schema_identifiers()
 
     anyio.run(check)
 

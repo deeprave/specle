@@ -91,7 +91,6 @@ async def test_archived_delivery_allows_only_completion_resumption() -> None:
         for record in (await scan_managed_inventory(root.parent)).skills
     }
 
-    assert "wrapup" not in skills
     lifecycle = skills["complete"].lifecycle
     assert lifecycle is not None
     assert "complete" in lifecycle.accepts
