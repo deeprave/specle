@@ -9,7 +9,71 @@
       "outcome": "approve",
       "findings": 0,
       "limitations": "Reviewed by implementer; agent-driven elicitation and cross-host behaviour not exercised."
+    },
+    {
+      "id": "sourcery-pr63-4729981101",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/63#discussion_r4729981101",
+      "revision": "a6c132dc09a67f80935628cff013d9d9378c764f"
+    },
+    {
+      "id": "local-review-pr63-correction",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "diff:4eb72a0f22b780b7cca2e34a0039a2d0285b0fb133764d0e240c6a3ec391ea9e",
+      "outcome": "approve",
+      "findings": 0,
+      "limitations": "Reviewed by implementer; host interaction not exercised."
     }
   ],
-  "items": []
+  "items": [
+    {
+      "id": "pr63-1",
+      "severity": "P4",
+      "description": "Discussion may end without an explicit triage decision",
+      "evidence": "https://github.com/deeprave/specle/pull/63#discussion_r4729981101",
+      "analysis": "Discussion is not a disposition. A structured question may return before a user submits an answer.",
+      "recommendation": "Resume decision elicitation after discussion if no disposition was given; wait for an actual submitted response and fall back to conversation if necessary.",
+      "source_ids": [
+        "sourcery-pr63-4729981101"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "Keep the finding undecided during discussion and never infer a response from tool completion.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "add-triage-elicitation"
+      },
+      "outcome": "Implemented and verified"
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1795926275,
+      "source_ids": [
+        "sourcery-pr63-4729981101"
+      ],
+      "item_ids": [
+        "pr63-1"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
 }
