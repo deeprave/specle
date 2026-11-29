@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1795930316,
   "activated_at": 1795931981,
   "progress": {
@@ -19,10 +19,16 @@
     "head_branch": "feature/allow-define-spike",
     "target_branch": "main",
     "commit": "2eb5f8e25daf0dc09feba5040622ae8186c35128",
-    "event": "pull-request-update"
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/65",
+      "head_branch": "feature/allow-define-spike",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
   "updated_at": 1795955058,
-  "revision_note": "Order WIP rebase before tracked updates and use the captured target commit for progress branches."
+  "revision_note": "Order WIP rebase before tracked updates and use the captured target commit for progress branches.",
+  "archived_at": 1795955850
 }
