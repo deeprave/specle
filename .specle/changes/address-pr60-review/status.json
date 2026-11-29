@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "bugfix",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1795915374,
   "activated_at": 1795915374,
-  "updated_at": 1795918782,
+  "updated_at": 1795918842,
   "progress": {
     "tasks_completed": 3,
     "tasks_total": 3
@@ -16,7 +16,13 @@
     "status": "pass",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/61",
+    "head_branch": "bugfix/address-pr60-review",
+    "target_branch": "main",
+    "commit": "9a0cb4ff9a1971287b39190e20533c5c663de33c",
+    "event": "pull-request"
+  },
   "relationships": [],
   "dependencies": []
 }
