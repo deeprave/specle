@@ -7,8 +7,13 @@ from pathlib import Path
 import anyio
 from dateutil.parser import parse
 
-from specle.change_state import read_active_sidecars, read_change_state
-from specle.lifecycle import next_lifecycle_action
+from specle.change_state import (
+    ChangeStateError,
+    read_active_sidecars,
+    refresh_record,
+)
+from specle.lifecycle import Lifecycle
+from specle.spec_record import SpecRecord
 
 
 def _text(value: object) -> str:
@@ -29,7 +34,8 @@ async def _git(target: Path, *args: str) -> bytes | None:
 
 async def report_status(target: Path, *, markdown: bool = False) -> None:
     """Display current work, local sidecars, Git state and optional context."""
-    snapshot = await read_change_state(target)
+    snapshot = await SpecRecord.snapshot(target)
+    lifecycle = await Lifecycle.load(target)
     records = {record.name: record for record in (*snapshot.active, *snapshot.archived)}
     try:
         selected = _text(
@@ -45,26 +51,32 @@ async def report_status(target: Path, *, markdown: bool = False) -> None:
     elif selected not in records:
         print(selected)
     else:
-        record = records[selected]
-        action = await next_lifecycle_action(record, snapshot.selected_name)
+        try:
+            record = await refresh_record(records[selected])
+        except ChangeStateError as error:
+            raise SystemExit(str(error)) from error
+        action = await record.next_action(snapshot.selected_name, lifecycle)
         print(f"`{record.name}`  " if markdown else record.name)
         print(
-            f"kind: {_text(record.status.get('kind'))} | status: {_text(record.status.get('status'))} | next: {action or '—'}"
+            f"kind: {_text(((await record.status())[0] or {}).get('kind'))} | status: {_text(((await record.status())[0] or {}).get('status'))} | next: {action or '—'}"
             + ("  " if markdown else "")
         )
-        await _dates(record.status, markdown=markdown)
+        await _dates((await record.status())[0] or {}, markdown=markdown)
     _, names, diagnostics = await read_active_sidecars(target, snapshot)
     if names or diagnostics:
         print("\n### Sidecars\n" if markdown else "\nSidecars")
     for name in names:
-        record = records[name]
-        action = await next_lifecycle_action(record, snapshot.selected_name)
+        try:
+            record = await refresh_record(records[name])
+        except ChangeStateError as error:
+            raise SystemExit(str(error)) from error
+        action = await record.next_action(snapshot.selected_name, lifecycle)
         print(f"`{name}`  " if markdown else name)
         print(
-            f"kind: {_text(record.status.get('kind'))} | status: {_text(record.status.get('status'))} | next: {action or '—'}"
+            f"kind: {_text(((await record.status())[0] or {}).get('kind'))} | status: {_text(((await record.status())[0] or {}).get('status'))} | next: {action or '—'}"
             + ("  " if markdown else "")
         )
-        await _dates(record.status, markdown=markdown)
+        await _dates((await record.status())[0] or {}, markdown=markdown)
     for diagnostic in diagnostics:
         print(_text(diagnostic))
     print("\n### Worktree\n" if markdown else "\nWorktree")

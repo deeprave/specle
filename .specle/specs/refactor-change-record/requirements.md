@@ -4,11 +4,11 @@
 
 Specle already represents each discovered change as a `ChangeRecord`, but the current object contains only its name, directory, parsed `status.json`, and archive flag. `read_change_state` constructs a snapshot from those records, while lifecycle code separately derives a next action from the record and selection. There is no shared API for reading or interpreting a change's task plan, estimate, requirements, or specification. Consumers that need those artifacts must rediscover and parse them independently.
 
-Provide a reusable asynchronous change-record module and a common cache-managed interface. A record should load basic state initially, load additional artifacts only when requested, and provide the next logical action using the relevant lifecycle and artifact evidence. The cache must be bounded by least-recently-used eviction, and consumers must be able to invalidate a change after its files are modified.
+Provide a reusable asynchronous spec-record module and a common cache-managed interface. A newly obtained record contains no file content; status and all other artifacts are loaded only when requested. The cache must be bounded, expire entries by TTL, check filesystem freshness and support explicit invalidation.
 
 ## Scope and boundaries
 
-- Refactor the existing change-state reader and lifecycle consumers into a shared module and `ChangeRecord` interface, rather than introducing an unrelated parallel representation.
+- Refactor the existing change-state reader and lifecycle consumers into a shared module and `SpecRecord` interface, renaming the current `ChangeRecord` rather than introducing an unrelated parallel representation.
 - Support status, tasks, estimate, requirements, and spec through the common record interface; include design and other existing change artifacts where needed by actual consumers. Keep narrative artifacts as text unless a consumer needs a parsed interpretation.
 - Preserve the existing validation, selection, active/archive discovery, and diagnostic contracts except where the requested artifact-aware next action deliberately makes the result more precise.
 - Cache state is process-local and disposable. Durable change artifacts and lifecycle policy remain authoritative; a cache is not a new state store or a reason to infer that work is verified or complete.
@@ -21,9 +21,9 @@ Provide a reusable asynchronous change-record module and a common cache-managed 
 
 **User story:** As a Specle consumer, I want one representation of a change so I can access its artifacts without implementing another change reader.
 
-1. THE system SHALL provide a reusable module and `ChangeRecord` class representing a change's stable name, project and active-or-archived location, and basic durable state.
-2. WHEN a record is initially obtained, THE reader SHALL load and validate the basic durable state needed to identify the change without eagerly reading its optional narrative and planning artifacts.
-3. WHEN a consumer requests tasks, estimate, requirements, or spec, THE record SHALL load that artifact asynchronously on demand and reuse the loaded result until it is invalidated or the record is evicted.
+1. THE system SHALL provide a reusable module and `SpecRecord` class representing a spec's stable name, project and active-or-archived location.
+2. WHEN a record is initially obtained, THE record SHALL contain no file content, including status. Consumers that need validated status SHALL load and validate it lazily.
+3. WHEN a consumer requests status, tasks, estimate, requirements, or spec, THE record SHALL load that artifact asynchronously on demand and record its filesystem modification time after reading. Reuse successful, nonempty and valid results until invalidated, expired or evicted; do not cache missing, empty, malformed or unreadable outcomes, so the next access retries the read.
 4. THE interface SHALL support the other existing change artifacts needed by its consumers without requiring each consumer to implement its own filesystem reader.
 5. THE record SHALL distinguish an absent artifact, an unreadable or malformed artifact, and an artifact that exists but is empty. An unreadable or malformed artifact SHALL provide an actionable failure or diagnostic rather than being silently treated as empty or missing.
 6. WHEN consumers read changes, THE shared interface SHALL preserve safe change-name validation, duplicate-name detection, explicit selection, and the existing distinction between active and archived records.
@@ -34,19 +34,20 @@ Provide a reusable asynchronous change-record module and a common cache-managed 
 
 1. THE module SHALL expose a common interface for obtaining change records and managing the record cache.
 2. WHEN the same change is requested again while its entry is retained and valid, THE cache SHALL reuse its record and its previously loaded artifacts.
-3. THE cache SHALL have a bounded capacity and SHALL evict least-recently-used entries when capacity is exceeded. Capacity and its default SHALL be selected during design.
+3. THE cache SHALL have an internal bounded capacity and SHALL evict least-recently-used entries when capacity is exceeded. Capacity SHALL NOT be a user-facing configuration option. Cache entries SHALL expire after an internal TTL.
 4. THE cache SHALL distinguish records from different project roots and active or archived locations so a lookup cannot return another project's or location's state.
 5. THE interface SHALL support invalidating a specific change and clearing the cache. WHEN a consumer reports that a change's status or artifacts were created, edited, deleted, or moved, subsequent access SHALL not silently return the invalidated cached state.
 6. THE design SHALL specify how a previously obtained record handle behaves after invalidation or eviction, including how it avoids silently presenting invalidated artifacts as current.
-7. Cache management SHALL document what callers must do after their own writes and how callers refresh after external changes. Do not assume cross-process notifications or a filesystem watcher without an explicit design decision.
+7. WHEN fetching a cached record, THE cache SHALL check the spec directory modification time and the modification times of previously accessed files. If an observed value changed, appeared, or disappeared, THE cache SHALL invalidate the record and return a fresh, fully lazy record. An unset timestamp alone SHALL NOT be treated as a change. The TTL SHALL also expire cached records even when modification times appear unchanged.
+8. Cache management SHALL document explicit invalidation after caller writes and the automatic lookup freshness and TTL behaviour for external changes. Do not assume cross-process notifications or a filesystem watcher.
 
 ### 3. Derive the next action from the record and relevant artifacts
 
 **User story:** As a developer, I want a change record to provide its next logical step so that listing and other consumers use one consistent interpretation.
 
-1. THE `ChangeRecord` interface SHALL provide a next-action operation that uses recorded lifecycle status, kind, selection context, and relevant lazily loaded artifacts.
+1. THE `SpecRecord` interface SHALL provide a next-action operation that uses recorded lifecycle status, kind, selection context, and relevant lazily loaded artifacts.
 2. WHEN a normal change is `building` and an existing readable task plan contains no unfinished tasks, THE next action SHALL be `verify`; WHEN the plan contains unfinished tasks, it SHALL be `build`.
-3. WHEN the relevant task plan is missing, unreadable, malformed, or empty, THE next-action operation SHALL distinguish that condition and SHALL NOT silently treat it as a completed plan.
+3. WHEN the relevant task plan is missing, unreadable, malformed, or empty, THE record SHALL distinguish that condition and SHALL NOT treat it as a completed plan. The next-action operation continues to return the action string without an additional reason.
 4. WHEN estimating or preparation artifacts affect the applicable next action, THE operation SHALL obtain only the artifacts needed for that decision and follow the lifecycle policy in force when the change is implemented.
 5. THE next-action operation SHALL preserve the owning workflow for spikes, bugfixes, and refactors and the distinction between selected and unselected normal changes.
 6. THE operation SHALL NOT infer `verified`, `approved`, or `complete` lifecycle status from task checkboxes and SHALL NOT mutate change state.
@@ -55,4 +56,14 @@ Provide a reusable asynchronous change-record module and a common cache-managed 
 
 ## Verification direction
 
-Exercise lazy loading and reuse; missing, unreadable, malformed, and empty artifacts; project and active/archive cache isolation; LRU eviction; explicit per-change and whole-cache invalidation; held-record behaviour after invalidation; and lifecycle next actions for complete and incomplete task plans. Verify existing discovery, diagnostics, and CLI output remain compatible, aside from the requested next-action correction. Run the project's documented quality gates.
+Exercise fully lazy status and artifact loading, TTL expiry, directory and accessed-file modification detection including creation and deletion, cache reuse, missing/unreadable/malformed/empty artifacts, isolation, LRU eviction, explicit invalidation and held-record behaviour, and lifecycle next actions. Verify existing discovery, diagnostics, and CLI output remain compatible, aside from the requested next-action correction. Run the project's documented quality gates.
+
+## Review-driven architecture and behaviour
+
+1. `SpecRecord` SHALL own spec discovery through a class or static method, status parsing and spec-related operations, including a centrally resolved root accessible to consumers. The root abstraction SHALL avoid assuming that a future external Specle root is the worktree root.
+2. Status access SHALL be an asynchronous, lazy record method that handles read and parse errors internally; records start unloaded. Artifact outcomes SHALL use a string enum.
+3. A `Lifecycle` class SHALL encapsulate the lifecycle graph behind an API that does not require callers to know its representation. It SHALL resolve next actions for valid reachable states, kind, selection and relevant artifacts.
+4. Listing and status SHALL respect valid installed lifecycle customisations without requiring unrelated inventory validation; packaged lifecycle declarations provide defaults when installed declarations are unavailable. Reload failures SHALL follow each command’s established error handling.
+5. An unknown or unset file modification time SHALL NOT by itself invalidate a record. Failed artifact reads SHALL remain uncached and be retried on access.
+
+For a selected normal change in `planned`, a valid, nonempty task plan with no unfinished tasks SHALL yield `verify`, matching the build preflight; incomplete, missing, empty, unreadable or malformed plans SHALL NOT be treated as completed.

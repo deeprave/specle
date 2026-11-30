@@ -1,18 +1,22 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "defined",
-  "progress": {},
+  "status": "approved",
+  "progress": {
+    "tasks_completed": 13,
+    "tasks_total": 13
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass"
   },
   "review": {
-    "status": "not-run"
+    "status": "pass"
   },
   "delivery": null,
   "relationships": [],
   "dependencies": [],
   "created_at": 1795838646,
-  "activated_at": null,
-  "updated_at": 1795850677
+  "activated_at": 1796024842,
+  "updated_at": 1796065866,
+  "revision_note": "Align planned next action with build preflight."
 }

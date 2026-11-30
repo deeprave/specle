@@ -17,9 +17,10 @@ import anyio
 from specle import __version__
 from specle.change_state import (
     ChangeIssue,
-    ChangeRecord,
+    ChangeStateError,
+    SpecRecord,
     read_active_sidecars,
-    read_change_state,
+    refresh_record,
 )
 from specle.file_reading import read_regular_text
 from specle.file_writing import replace_text
@@ -36,8 +37,8 @@ from specle.inventory import (
     update_distribution,
 )
 from specle.lifecycle import (
+    Lifecycle,
     LifecycleDiagnostic,
-    next_lifecycle_action,
     read_runtime_snapshot,
     validate_runtime_records,
 )
@@ -423,7 +424,8 @@ async def _report_specs(
     pretty: bool = False,
 ) -> None:
     """Render one read-only deterministic view of durable change records."""
-    snapshot = await read_change_state(target, tolerant_archive_dates=True)
+    snapshot = await SpecRecord.snapshot(target, tolerant_archive_dates=True)
+    lifecycle = await Lifecycle.load(target)
     has_registry, active_sidecars, sidecar_diagnostics = await read_active_sidecars(
         target, snapshot
     )
@@ -437,17 +439,30 @@ async def _report_specs(
     issues = snapshot.archived_issues if archived else snapshot.active_issues
     rows = []
     for record in records:
-        timestamp, date, diagnostic = _report_timestamp(record, archived=archived)
+        try:
+            record = await refresh_record(record)
+        except ChangeStateError as error:
+            rows.append(
+                _issue_row(
+                    ChangeIssue(
+                        record.name, record.directory, record.archived, str(error)
+                    )
+                )
+            )
+            continue
+        timestamp, date, diagnostic = await _report_timestamp(record, archived=archived)
         rows.append(
             {
                 "name": record.name,
-                "kind": record.status.get("kind"),
-                "status": record.status.get("status"),
-                "dependencies": record.status.get("dependencies", []),
+                "kind": ((await record.status())[0] or {}).get("kind"),
+                "status": ((await record.status())[0] or {}).get("status"),
+                "dependencies": ((await record.status())[0] or {}).get(
+                    "dependencies", []
+                ),
                 "timestamp": timestamp,
                 "date": date,
-                "next_action": await next_lifecycle_action(
-                    record, snapshot.selected_name
+                "next_action": await record.next_action(
+                    snapshot.selected_name, lifecycle
                 ),
                 "diagnostic": _static_diagnostic(diagnostic) if diagnostic else None,
             }
@@ -567,24 +582,25 @@ def _static_diagnostic(value: object) -> str:
     return "invalid spec record"
 
 
-def _report_timestamp(
-    record: ChangeRecord, *, archived: bool
+async def _report_timestamp(
+    record: SpecRecord, *, archived: bool
 ) -> tuple[int | float | None, str | None, str | None]:
     """Validate one report timestamp before emitting output in any format."""
     field = "created_at"
     optional = False
     if archived:
-        status = record.status.get("status")
+        status = ((await record.status())[0] or {}).get("status")
         status = ChangeStatus.from_string(status) if isinstance(status, str) else None
         if status is None or not status.is_terminal():
             return None, None, None
         field = (
             "cancelled_at"
-            if record.status.get("status") == ChangeStatus.CANCELLED
+            if ((await record.status())[0] or {}).get("status")
+            == ChangeStatus.CANCELLED
             else "archived_at"
         )
         optional = True
-    timestamp = record.status.get(field)
+    timestamp = ((await record.status())[0] or {}).get(field)
     if timestamp is None and optional:
         return None, None, None
     if not isinstance(timestamp, (int, float)) or isinstance(timestamp, bool):
@@ -606,7 +622,7 @@ def _report_timestamp(
         return None, None, None if optional else _timestamp_diagnostic(record, field)
 
 
-def _timestamp_diagnostic(record: ChangeRecord, field: str) -> str:
+def _timestamp_diagnostic(record: SpecRecord, field: str) -> str:
     return f"{record.directory / 'status.json'}: invalid {field}"
 
 

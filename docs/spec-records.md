@@ -1,0 +1,9 @@
+# Spec records
+
+`SpecRecord` is the shared, asynchronous interface for reading a spec. Obtain records through `record_cache.get(project_root, name, archived=False)`. A newly obtained record contains no file content. Use `await record.status()` for validated status, `await record.artifact("spec.md")` for an artifact, and `await record.next_action(selected_name)` for its lifecycle action. Artifact results distinguish available, empty, missing, unreadable and malformed data. Only successful, non-empty, valid results are cached; other outcomes are read again on the next access.
+
+The process-local cache keeps at most 128 records and expires them after 60 seconds. On each lookup it checks the spec directory and known modification times of previously accessed files for modification, creation or deletion; an unknown timestamp alone does not invalidate a record. A changed or expired entry is replaced with a fresh lazy record. Modification timestamps are filesystem evidence rather than a watcher: changes with indistinguishable metadata may remain cached until the TTL expires.
+
+After writing, moving or deleting a spec's files, call `await record_cache.invalidate(project_root, name)` before reacquiring the record. Call `await record_cache.clear()` to invalidate all cached records. A held record invalidated through either operation, evicted or replaced by a later lookup raises `StaleSpecRecord` when accessed; reacquire it from the cache. Snapshot consumers can use `await record.reacquire()` to obtain an evicted record; this is necessary when a listing exceeds the cache capacity. Cache state is not shared across processes.
+
+`SpecRecord.discover()` owns discovery, and its `root` property supplies the centrally resolved Specle workspace root. `Lifecycle` owns lifecycle graph queries, while `SpecRecord.next_action()` provides the record-facing operation.

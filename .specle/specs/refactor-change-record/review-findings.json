@@ -1,0 +1,398 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-spec-record-review",
+      "system": "specle",
+      "kind": "independent-review",
+      "reviewed_at": 1796026171
+    },
+    {
+      "id": "independent-retry-review",
+      "system": "specle",
+      "kind": "independent-review",
+      "reviewed_at": 1796027783,
+      "outcome": "approve"
+    },
+    {
+      "id": "claude-refactor-a06cedbcb586",
+      "system": "claude",
+      "kind": "review-file",
+      "path": ".specle/claude-refactor-change-record.json",
+      "revision": "a06cedbcb5864cea02da14b9abd3546fea045b0abce1dc0d21422f138b6dd392"
+    },
+    {
+      "id": "independent-post-revision-review",
+      "system": "specle",
+      "kind": "independent-review",
+      "reviewed_at": 1796030919
+    },
+    {
+      "id": "independent-final-record-review",
+      "system": "specle",
+      "kind": "independent-review",
+      "reviewed_at": 1796065866,
+      "outcome": "approve"
+    }
+  ],
+  "items": [
+    {
+      "id": "mtime-read-race",
+      "source_ids": [
+        "independent-spec-record-review"
+      ],
+      "severity": "P2",
+      "description": "File contents can be paired with a later modification time",
+      "evidence": "src/specle/spec_record.py:82",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "Record the modification time after reading; do not add a pre-read mtime check, discard or retry."
+    },
+    {
+      "id": "ordered-task-items",
+      "source_ids": [
+        "independent-spec-record-review"
+      ],
+      "severity": "P3",
+      "description": "Ordered Markdown task items can be ignored",
+      "evidence": "src/specle/spec_record.py:138",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "Preserve the existing task format and parser conventions; Specle writes unordered checkbox items with numbered task text, not ordered Markdown list items."
+    },
+    {
+      "id": "next-action-diagnostics",
+      "source_ids": [
+        "independent-spec-record-review"
+      ],
+      "severity": "P3",
+      "description": "Next-action result does not expose task plan failures",
+      "evidence": "src/specle/lifecycle.py:62",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Keep next_action returning the action without an added reason. Do not cache missing, empty, malformed or unreadable artifacts; retry reading them on the next access.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "refactor-change-record"
+      }
+    },
+    {
+      "id": "resolve-evicted-record",
+      "source_ids": [
+        "independent-spec-record-review"
+      ],
+      "severity": "P3",
+      "description": "Record resolution can return an evicted handle",
+      "evidence": "src/specle/change_state.py:156",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Reacquire an evicted record asynchronously from the cache; its replacement has the same identity and no file content until requested.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "refactor-change-record"
+      }
+    },
+    {
+      "id": "claude-refactor-1",
+      "source_ids": [
+        "claude-refactor-a06cedbcb586"
+      ],
+      "severity": "P2",
+      "description": "Read-only `specs` and `status` now depend on a full installed-inventory scan: they crash on any malformed installed skill and silently return a null next action when `.agents/skills` has no managed skills",
+      "evidence": "src/specle/lifecycle.py:107",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Preserve valid installed lifecycle customisations while avoiding full inventory validation as a prerequisite for reporting; use packaged defaults when installed declarations are unavailable.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planning",
+        "resulting_spec": "refactor-change-record"
+      },
+      "outcome": "Reconciled into the existing spec, design and task plan; implementation remains pending."
+    },
+    {
+      "id": "claude-refactor-2",
+      "source_ids": [
+        "claude-refactor-a06cedbcb586"
+      ],
+      "severity": "P2",
+      "description": "`refresh_record` raises an uncaught `ChangeStateError` where every other reader in this module produces a diagnostic instead, and marking evicted records stale forces this re-read path everywhere, including under cache thrash once specs exceed capacity",
+      "evidence": "src/specle/change_state.py:106",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Keep the agreed eviction and reload behaviour; handle reload failures consistently with each command\u2019s existing error handling.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planning",
+        "resulting_spec": "refactor-change-record"
+      },
+      "outcome": "Reconciled into the existing spec, design and task plan; implementation remains pending."
+    },
+    {
+      "id": "claude-refactor-3",
+      "source_ids": [
+        "claude-refactor-a06cedbcb586"
+      ],
+      "severity": "P3",
+      "description": "Freshness relies solely on `st_mtime_ns`, making cache tests that rewrite a file immediately timing-dependent and missing same-tick edits on coarse-timestamp filesystems",
+      "evidence": "src/specle/spec_record.py:35",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Set distinct modification times explicitly in cache tests; retain mtime-based freshness and TTL.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planning",
+        "resulting_spec": "refactor-change-record"
+      },
+      "outcome": "Reconciled into the existing spec, design and task plan; implementation remains pending."
+    },
+    {
+      "id": "claude-refactor-4",
+      "source_ids": [
+        "claude-refactor-a06cedbcb586"
+      ],
+      "severity": "P4",
+      "description": "`spec_record` imports private helpers from `change_state`/`lifecycle` through function-local imports to dodge a circular dependency, inverting the intended module layering",
+      "evidence": "src/specle/spec_record.py:102",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "SpecRecord owns all spec-related operations, including discovery via a static or class method and status.json parsing. Introduce a Lifecycle class that encapsulates the lifecycle graph and exposes an API requiring no caller knowledge of graph internals.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planning",
+        "resulting_spec": "refactor-change-record"
+      },
+      "outcome": "Reconciled into the existing spec, design and task plan; implementation remains pending."
+    },
+    {
+      "id": "claude-refactor-5",
+      "source_ids": [
+        "claude-refactor-a06cedbcb586"
+      ],
+      "severity": "P4",
+      "description": "Project root is recomputed via `record.directory.parent.parent.parent` at multiple call sites instead of being stored on the record, duplicating an on-disk depth assumption and silently breaking for non-cache-built records",
+      "evidence": "src/specle/change_state.py:106",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Expose the root through SpecRecord and centralise root resolution and record reacquisition so future external SPECLE_DIR or SPECLE_ROOT support does not require scattered layout assumptions.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planning",
+        "resulting_spec": "refactor-change-record"
+      },
+      "outcome": "Reconciled into the existing spec, design and task plan; implementation remains pending."
+    },
+    {
+      "id": "claude-refactor-6",
+      "source_ids": [
+        "claude-refactor-a06cedbcb586"
+      ],
+      "severity": "P4",
+      "description": "New test helper sets SpecRecord's private `_status` attribute directly, bypassing the public loading path, and the wider sync/lifecycle test suite has related internals-coupling and duplication problems",
+      "evidence": "tests/test_lifecycle.py:18",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Apply pytest-maintenance to affected tests: exercise observable behaviour via public interfaces, not implementation or internal state; consolidate setup and isolate shared cache as appropriate.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planning",
+        "resulting_spec": "refactor-change-record"
+      },
+      "outcome": "Reconciled into the existing spec, design and task plan; implementation remains pending."
+    },
+    {
+      "id": "claude-refactor-7",
+      "source_ids": [
+        "claude-refactor-a06cedbcb586"
+      ],
+      "severity": "P5",
+      "description": "Artifact outcome is a free-form string compared by literal across modules, contrary to the project's state-enum pattern",
+      "evidence": "src/specle/spec_record.py:26",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use a string enum for artifact states consistently with existing project enums.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planning",
+        "resulting_spec": "refactor-change-record"
+      },
+      "outcome": "Reconciled into the existing spec, design and task plan; implementation remains pending."
+    },
+    {
+      "id": "claude-refactor-8",
+      "source_ids": [
+        "claude-refactor-a06cedbcb586"
+      ],
+      "severity": "P5",
+      "description": "`status` is a synchronous property that raises a bare `RuntimeError` unless `load_status()` was awaited first, and `resolve_change` returns such unloaded records",
+      "evidence": "src/specle/spec_record.py:64",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Replace the synchronous status property with an async method that loads status lazily and handles errors internally; fresh records remain unloaded.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planning",
+        "resulting_spec": "refactor-change-record"
+      },
+      "outcome": "Reconciled into the existing spec, design and task plan; implementation remains pending."
+    },
+    {
+      "id": "claude-refactor-9",
+      "source_ids": [
+        "claude-refactor-a06cedbcb586"
+      ],
+      "severity": "P5",
+      "description": "Unreadable-but-existing artifacts are stamped as `None`, so any record that touched one is never cache-fresh again",
+      "evidence": "src/specle/spec_record.py:90",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Replace a record for a modification-time change only when a change has actually been observed; an unset timestamp alone, regardless of reason, is not a change. Do not cache unreadable artifacts; retry on access.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planning",
+        "resulting_spec": "refactor-change-record"
+      },
+      "outcome": "Reconciled into the existing spec, design and task plan; implementation remains pending."
+    },
+    {
+      "id": "claude-refactor-10",
+      "source_ids": [
+        "claude-refactor-a06cedbcb586"
+      ],
+      "severity": "P5",
+      "description": "Metadata-derived next action uses an ad-hoc tie-break and silently returns null on ambiguity, changing results for some kind/status combinations versus HEAD",
+      "evidence": "src/specle/lifecycle.py:85",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Lifecycle encapsulates graph-based next-action resolution for valid reachable states and selection context; test behaviour without adding status-display diagnostics.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planning",
+        "resulting_spec": "refactor-change-record"
+      },
+      "outcome": "Reconciled into the existing spec, design and task plan; implementation remains pending."
+    },
+    {
+      "id": "planned-completed-tasks-next-action",
+      "source_ids": [
+        "independent-post-revision-review"
+      ],
+      "severity": "P2",
+      "description": "Selected planned changes report build even when their task plan is complete.",
+      "evidence": "src/specle/lifecycle.py:89; src/specle/blueprints/skills/build/SKILL.md:38",
+      "analysis": "Build directs a planned change with no unfinished tasks to verify, but next-action resolution currently returns build for this case.",
+      "recommendation": "Determine the next action from valid task completion for planned changes while preserving incomplete or invalid task handling.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Report verify for a planned selected change with a valid completed task plan, matching the build workflow; retain existing handling for incomplete or invalid plans.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planning",
+        "resulting_spec": "refactor-change-record"
+      },
+      "outcome": "Implemented and verified the planned task completion next action."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "revised",
+      "resolved_at": 1796027654,
+      "source_ids": [
+        "independent-spec-record-review"
+      ],
+      "item_ids": [
+        "mtime-read-race",
+        "ordered-task-items",
+        "next-action-diagnostics",
+        "resolve-evicted-record"
+      ],
+      "counts": {
+        "total": 4,
+        "accepted": 1,
+        "varied": 1,
+        "no_action": 2,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "revised",
+      "resolved_at": 1796030881,
+      "source_ids": [
+        "claude-refactor-a06cedbcb586"
+      ],
+      "item_ids": [
+        "claude-refactor-1",
+        "claude-refactor-2",
+        "claude-refactor-3",
+        "claude-refactor-4",
+        "claude-refactor-5",
+        "claude-refactor-6",
+        "claude-refactor-7",
+        "claude-refactor-8",
+        "claude-refactor-9",
+        "claude-refactor-10"
+      ],
+      "counts": {
+        "total": 10,
+        "accepted": 4,
+        "varied": 6,
+        "no_action": 0,
+        "dispatched": 10,
+        "completed": 10,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "revised",
+      "resolved_at": 1796065854,
+      "source_ids": [
+        "independent-post-revision-review"
+      ],
+      "item_ids": [
+        "planned-completed-tasks-next-action"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

@@ -402,6 +402,26 @@ def analyse_lifecycle(skills: tuple[SkillMetadata, ...]) -> LifecycleAnalysis:
     )
 
 
+async def read_installed_lifecycle(root: Path) -> tuple[SkillMetadata, ...]:
+    """Read usable lifecycle declarations without validating unrelated inventory."""
+    directory = anyio.Path(root) / "skills"
+    if not await directory.is_dir():
+        return ()
+    result: list[SkillMetadata] = []
+    async for entry in directory.iterdir():
+        skill_file = entry / "SKILL.md"
+        try:
+            contents = await read_regular_text(skill_file)
+            if not _has_specle_group_text(contents):
+                continue
+            metadata = _read_skill_metadata(Path(skill_file), contents)
+            if metadata.name == entry.name and metadata.lifecycle is not None:
+                result.append(metadata)
+        except (OSError, UnicodeDecodeError, SkillMetadataError):
+            continue
+    return tuple(result)
+
+
 async def scan_managed_inventory(
     distribution_root: Path,
     *,
