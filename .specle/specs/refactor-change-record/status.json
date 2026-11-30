@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "progress": {
     "tasks_completed": 13,
     "tasks_total": 13
@@ -12,11 +12,17 @@
   "review": {
     "status": "pass"
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/68",
+    "head_branch": "feature/refactor-change-record",
+    "target_branch": "main",
+    "commit": "be154e0d466a081afc52eb34e07e817ce3d982b4",
+    "event": "pull-request"
+  },
   "relationships": [],
   "dependencies": [],
   "created_at": 1795838646,
   "activated_at": 1796024842,
-  "updated_at": 1796065866,
+  "updated_at": 1796067427,
   "revision_note": "Align planned next action with build preflight."
 }
