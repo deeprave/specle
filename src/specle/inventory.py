@@ -20,6 +20,7 @@ from strictyaml import Enum, Map, Optional, Seq, Str, load
 from strictyaml.exceptions import StrictYAMLError
 
 from specle.file_reading import read_regular_bytes, read_regular_text
+from specle.file_writing import replace_text
 from specle.schema_registry import SCHEMA_IDENTIFIERS
 from specle.state_enums import ChangeKind, ChangeStatus, ManagedSkill
 from specle.update_models import (
@@ -629,14 +630,15 @@ async def update_distribution(
 
     async def generate_index() -> None:
         await index_destination.parent.mkdir(parents=True, exist_ok=True)
-        await index_destination.write_text(
+        await replace_text(
+            index_destination,
             json.dumps(
                 build_skill_index(
                     tuple(index_skills[name] for name in sorted(index_skills))
                 ),
                 indent=2,
             )
-            + "\n"
+            + "\n",
         )
 
     with anyio.CancelScope(shield=True):

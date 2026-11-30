@@ -19,3 +19,5 @@
 - [x] 17. Make the configured target branch non-optional, remove redundant validation, and report Git conflicts before staged/unstaged overlap.
 - [x] 18. Align worktree-root and lifecycle guidance with the agreed sync and cancellation behaviour.
 - [x] 19. Consolidate sync test setup and fixtures, isolate Git configuration, and add parametrized CLI argument coverage using pytest-maintenance guidance.
+- [x] 20. Use the shared atomic replacement helper consistently for applicable final-file writes, including the PR record and runtime ignore file.
+- [x] 21. Remove `sync --resume` and associated recovery code, messages and documentation; leave pre-PR failures to manual recovery.

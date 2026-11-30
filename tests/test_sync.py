@@ -218,8 +218,6 @@ async def test_local_branch_sync_delivers_archive_move(tmp_path: Path) -> None:
             ["git", "-C", str(tmp_path), "branch", "--show-current"]
         )
     ).stdout.decode().strip() == "trunk"
-    from specle.sync import resume_delivery
-
     names = await anyio.run_process(
         ["git", "-C", str(tmp_path), "branch", "--format=%(refname:short)"]
     )
@@ -229,16 +227,6 @@ async def test_local_branch_sync_delivers_archive_move(tmp_path: Path) -> None:
         if name.startswith("sync/specle-sync-")
     )
     assert len(branch.removeprefix("sync/specle-sync-")) == 32
-    before = (
-        await anyio.run_process(["git", "-C", str(tmp_path), "rev-parse", "HEAD"])
-    ).stdout
-    assert "Merged" in await resume_delivery(
-        tmp_path, DeliveryConfig("local-branch", "trunk", None, False), branch
-    )
-    after = (
-        await anyio.run_process(["git", "-C", str(tmp_path), "rev-parse", "HEAD"])
-    ).stdout
-    assert before == after
 
 
 @pytest.mark.anyio
@@ -402,10 +390,9 @@ async def test_branch_delivery_pushes_isolated_inventory_and_opens_pr(
     [
         ["sync", "--check", "--dry-run"],
         ["sync", "--check", "--spec", "example"],
-        ["sync", "--check", "--resume", "sync/example"],
-        ["sync", "--resume", "sync/example", "--dry-run"],
-        ["sync", "--resume", "sync/example", "--spec", "example"],
+        ["sync", "--check", "--spec", ""],
         ["sync", "--spec", "example"],
+        ["sync", "--spec", ""],
     ],
 )
 async def test_sync_rejects_invalid_argument_combinations(args: list[str]) -> None:
@@ -519,11 +506,11 @@ async def test_local_branch_can_push_merged_target(tmp_path: Path) -> None:
 
 
 @pytest.mark.anyio
-async def test_branch_delivery_resumes_after_pr_creation_failure(
+async def test_branch_delivery_preserves_commit_after_pr_creation_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
 
-    from specle.sync import perform_sync, resume_delivery
+    from specle.sync import perform_sync
 
     remote = tmp_path / "remote.git"
     repo = tmp_path / "repo"
@@ -560,14 +547,10 @@ fi
         .stdout.decode()
         .strip()
     )
-    before = (
-        await anyio.run_process(["git", "-C", str(repo), "rev-parse", "HEAD"])
-    ).stdout
-    assert "auto-merge requested" in await resume_delivery(repo, config, branch)
-    after = (
-        await anyio.run_process(["git", "-C", str(repo), "rev-parse", "HEAD"])
-    ).stdout
-    assert before == after
+    result = await anyio.run_process(
+        ["git", "-C", str(repo), "show", "--pretty=format:", "--name-only", branch]
+    )
+    assert result.stdout.decode().strip() == ".specle/specs/feature-one/status.json"
 
 
 @pytest.mark.anyio
@@ -662,6 +645,33 @@ async def test_sync_check_blocks_active_spec_before_pr_inspection(
     await (root / "current-change").write_text("active\n")
     with pytest.raises(SyncError, match="active"):
         await check_delivery(tmp_path)
+
+
+@pytest.mark.anyio
+async def test_pr_record_write_preserves_existing_record_on_replace_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle.sync import _record_pr
+
+    specle = anyio.Path(tmp_path) / ".specle"
+    await specle.mkdir()
+    await (specle / ".gitignore").write_text("/sync.json\n")
+    record = specle / "sync.json"
+    await record.write_text('{"existing": true}\n')
+
+    async def fail_replace(self: anyio.Path, target: object) -> None:
+        raise OSError("replacement failed")
+
+    monkeypatch.setattr(anyio.Path, "replace", fail_replace)
+    with pytest.raises(OSError, match="replacement failed"):
+        await _record_pr(
+            tmp_path,
+            DeliveryConfig("upstream-branch", "trunk", "origin", False),
+            "sync/example",
+            "https://example.test/1",
+            "example/repo",
+        )
+    assert await record.read_text() == '{"existing": true}\n'
 
 
 @pytest.mark.anyio

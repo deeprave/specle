@@ -16,7 +16,7 @@ Begin sync delivery only from the configured default branch. Refuse delivery fro
 
 Use the configured Git remote's first effective push URL to identify the PR repository. For PR delivery, record its credential-free identity, the remote name, sync branch and PR details in ignored worktree-local `.specle/sync.json`; do not copy credentials. Remain on the sync branch after opening the PR. `specle sync --check` requires no selected spec or active sidecars, reports the PR state and, after merge, resolves the remote's push URL, verifies the repository identity, updates the local default branch and removes the record only once finalisation succeeds. Local and shared delivery finalise immediately after their merge or push. Return to the default branch and preserve existing work, using stash and restore when needed for branch switching.
 
-If the PR closes without merging, remove the local sync record without auditing the closure. If writing the record fails after PR creation, surface the error and traceback; recovery is manual.
+If the PR closes without merging, remove the local sync record without auditing the closure. Use the shared atomic replacement helper for the PR record and runtime ignore file. If writing the record fails after PR creation, surface the error and traceback; recovery is manual. Failures before PR tracking exists also require manual recovery; there is no `sync --resume` workflow.
 
 For actual sync and sync check, remove and report sidecar registry entries whose corresponding spec directory no longer exists; remaining entries block sync. Dry runs are read-only. Cancellation and any workflow moving a sidecar out of the active spec directory clean up its matching selector and registry entry.
 

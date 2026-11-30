@@ -309,7 +309,7 @@ async def perform_sync(root: Path, config: DeliveryConfig) -> str:
             await _git(root, "push", config.remote, f"HEAD:{config.target_branch}")
         except SyncError as error:
             raise SyncError(
-                f"{error}; inventory committed on {branch}; retry with specle sync --resume {branch}"
+                f"{error}; inventory committed on {branch}; manual recovery is required"
             ) from error
         return _report(
             notice,
@@ -323,7 +323,7 @@ async def perform_sync(root: Path, config: DeliveryConfig) -> str:
                 await _git(root, "push", config.remote, config.target_branch)
         except SyncError as error:
             raise SyncError(
-                f"{error}; inventory committed on {branch}; retry with specle sync --resume {branch}"
+                f"{error}; inventory committed on {branch}; manual recovery is required"
             ) from error
         return _report(notice, f"Merged spec inventory into {config.target_branch}.")
     assert config.remote
@@ -332,7 +332,7 @@ async def perform_sync(root: Path, config: DeliveryConfig) -> str:
         await _git(root, "push", "-u", config.remote, branch)
     except SyncError as error:
         raise SyncError(
-            f"{error}; inventory committed on {branch}; retry with specle sync --resume {branch}"
+            f"{error}; inventory committed on {branch}; manual recovery is required"
         ) from error
     try:
         result = await anyio.run_process(
@@ -360,7 +360,7 @@ async def perform_sync(root: Path, config: DeliveryConfig) -> str:
         ) from error
     if result.returncode:
         raise SyncError(
-            f"Branch {branch} was pushed, but PR creation failed: {result.stderr.decode(errors='replace').strip()}; retry with specle sync --resume {branch}"
+            f"Branch {branch} was pushed, but PR creation failed: {result.stderr.decode(errors='replace').strip()}; manual recovery is required"
         )
     pr = result.stdout.decode(errors="replace").strip()
     await _record_pr(root, config, branch, pr, repo)
@@ -425,12 +425,14 @@ async def _record_pr(
         "/sync.json" not in contents.splitlines()
         and "/*.json" not in contents.splitlines()
     ):
-        await ignore.write_text(
+        await replace_text(
+            ignore,
             contents
             + ("\n" if contents and not contents.endswith("\n") else "")
-            + "/sync.json\n"
+            + "/sync.json\n",
         )
-    await path.write_text(
+    await replace_text(
+        path,
         json.dumps(
             {
                 "branch": branch,
@@ -441,7 +443,7 @@ async def _record_pr(
             },
             indent=2,
         )
-        + "\n"
+        + "\n",
     )
 
 
@@ -513,110 +515,6 @@ async def _merge_with_work_preserved(
             raise SyncError(
                 f"{error}; work remains in git stash for recovery"
             ) from error
-
-
-async def resume_delivery(root: Path, config: DeliveryConfig, branch: str) -> str:
-    """Retry delivery of a previously committed inventory branch."""
-    notice = await _require_idle(root, cleanup=True)
-    shared_target = config.model == "upstream-shared" and branch == config.target_branch
-    expected_prefix = f"{config.branch_prefix}/specle-sync-"
-    if not shared_target and (
-        not branch.startswith(expected_prefix)
-        or not branch[len(expected_prefix) :].isalnum()
-    ):
-        raise SyncError("Not a recognised spec inventory branch")
-    ref = f"refs/heads/{branch}"
-    await _git(root, "rev-parse", "--verify", ref)
-    subject = (await _git(root, "show", "-s", "--format=%s", ref)).decode().strip()
-    if subject != "chore: synchronise spec inventory":
-        raise SyncError("Branch does not contain a recognised inventory commit")
-    paths = (
-        (
-            await _git(
-                root, "diff-tree", "--root", "--no-commit-id", "--name-only", "-r", ref
-            )
-        )
-        .decode()
-        .splitlines()
-    )
-    if not paths or any(
-        not p.startswith((".specle/specs/", ".specle/archive/")) for p in paths
-    ):
-        raise SyncError("Inventory commit contains unexpected paths")
-    current = (await _git(root, "branch", "--show-current")).decode().strip()
-    if config.model == "upstream-shared":
-        if current != branch:
-            raise SyncError("Switch to the configured target branch to resume")
-        assert config.remote
-        await _git(root, "push", config.remote, f"HEAD:{config.target_branch}")
-        return _report(
-            notice, f"Pushed spec inventory to {config.remote}/{config.target_branch}."
-        )
-    if config.model == "local-branch":
-        if current == branch:
-            await _git(root, "switch", config.target_branch)
-            current = config.target_branch
-        if current != config.target_branch:
-            raise SyncError(
-                "Switch to the recorded sync branch or configured target to resume"
-            )
-        await _git(root, "merge", "--ff-only", branch)
-        if config.push_after_merge:
-            assert config.remote
-            await _git(root, "push", config.remote, config.target_branch)
-        return _report(notice, f"Merged spec inventory into {config.target_branch}.")
-    if config.model != "upstream-branch" or current != branch:
-        raise SyncError(
-            "The selected branch and delivery model cannot be resumed this way"
-        )
-    assert config.remote
-    await _git(root, "push", "-u", config.remote, branch)
-    repo = await _remote_repository(root, config.remote)
-    try:
-        pr = (
-            (
-                await _github(
-                    root,
-                    "pr",
-                    "view",
-                    branch,
-                    "--repo",
-                    repo,
-                    "--json",
-                    "url",
-                    "--jq",
-                    ".url",
-                )
-            )
-            .decode()
-            .strip()
-        )
-    except SyncError as error:
-        if "no pull requests found" not in str(error).lower():
-            raise
-        pr = (
-            (
-                await _github(
-                    root,
-                    "pr",
-                    "create",
-                    "--repo",
-                    repo,
-                    "--base",
-                    config.target_branch,
-                    "--head",
-                    branch,
-                    "--title",
-                    "chore: synchronise spec inventory",
-                    "--body",
-                    "## Summary\n\nSynchronise pending Specle inventory records.\n\n## Changes\n\nDeliver the selected spec and archive records.\n\n## Impact\n\nUpdate the shared spec inventory.",
-                )
-            )
-            .decode()
-            .strip()
-        )
-    await _record_pr(root, config, branch, pr, repo)
-    return _report(notice, await _request_auto_merge(root, config, pr))
 
 
 async def _request_auto_merge(root: Path, config: DeliveryConfig, pr: str) -> str:

@@ -61,7 +61,6 @@ from specle.sync import (
     discover_inventory,
     perform_sync,
     read_delivery_config,
-    resume_delivery,
 )
 from specle.update_models import UpdatePlan
 
@@ -105,11 +104,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sync.add_argument(
         "--spec", help="Show inventory changes for one spec in a dry run."
-    )
-    sync.add_argument(
-        "--resume",
-        metavar="BRANCH",
-        help="Resume delivery of a committed inventory branch.",
     )
     sync.add_argument(
         "--check", action="store_true", help="Check and finalise the recorded sync PR."
@@ -193,20 +187,14 @@ async def main(args: list[str] | None = None) -> None:
     parsed = parser.parse_args(args)
 
     if parsed.command == "sync":
-        if parsed.check and (parsed.resume or parsed.dry_run or parsed.spec):
+        if parsed.check and (parsed.dry_run or parsed.spec is not None):
             parser.error("sync --check cannot be combined with other sync options")
-        if parsed.resume and (parsed.dry_run or parsed.spec):
-            parser.error("sync --resume cannot be combined with --dry-run or --spec")
-        if parsed.spec and not parsed.dry_run:
+        if parsed.spec is not None and not parsed.dry_run:
             parser.error("sync --spec requires --dry-run")
         await _preflight_project(Path.cwd())
         try:
             if parsed.check:
                 print(await check_delivery(Path.cwd()))
-                return
-            if parsed.resume:
-                config = await read_delivery_config(Path.cwd())
-                print(await resume_delivery(Path.cwd(), config, parsed.resume))
                 return
             changes = await discover_inventory(Path.cwd(), name=parsed.spec)
             print("Pending spec inventory:")

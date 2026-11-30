@@ -72,6 +72,134 @@
       "reviewed_at": 1796019634,
       "outcome": "request-changes",
       "note": "Repeated closed-PR recovery suggestion already declined by explicit user decision in claude-sync-2; no other findings."
+    },
+    {
+      "id": "source-pr66-1",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840853",
+      "thread_id": "PRRT_kwDOVw8giM69YjCu",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-2",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840860",
+      "thread_id": "PRRT_kwDOVw8giM69YjCz",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-3",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840867",
+      "thread_id": "PRRT_kwDOVw8giM69YjC2",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-4",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840877",
+      "thread_id": "PRRT_kwDOVw8giM69YjC-",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-5",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840880",
+      "thread_id": "PRRT_kwDOVw8giM69YjDA",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-6",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840883",
+      "thread_id": "PRRT_kwDOVw8giM69YjDC",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-7",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840889",
+      "thread_id": "PRRT_kwDOVw8giM69YjDH",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-8",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840897",
+      "thread_id": "PRRT_kwDOVw8giM69YjDL",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-9",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840903",
+      "thread_id": "PRRT_kwDOVw8giM69YjDP",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-10",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840908",
+      "thread_id": "PRRT_kwDOVw8giM69YjDV",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-11",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840921",
+      "thread_id": "PRRT_kwDOVw8giM69YjDe",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-12",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840925",
+      "thread_id": "PRRT_kwDOVw8giM69YjDh",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-13",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840933",
+      "thread_id": "PRRT_kwDOVw8giM69YjDn",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-14",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840937",
+      "thread_id": "PRRT_kwDOVw8giM69YjDq",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "source-pr66-15",
+      "system": "github",
+      "kind": "pull-request-thread",
+      "url": "https://github.com/deeprave/specle/pull/66#discussion_r4735840941",
+      "thread_id": "PRRT_kwDOVw8giM69YjDt",
+      "revision": "fcc6eeedd6cfd239be01ec706fd8cf8b0b603a59"
+    },
+    {
+      "id": "review-pr66-corrections",
+      "system": "specle",
+      "kind": "independent-review",
+      "reviewed_at": 1796024023,
+      "outcome": "request-changes",
+      "note": "The only finding repeats the explicitly varied claude-sync-4 decision: surface the traceback and leave recovery manual."
     }
   ],
   "items": [
@@ -579,6 +707,231 @@
         "state": "completed",
         "result": "add-specle-sync"
       }
+    },
+    {
+      "id": "pr66-1",
+      "source_ids": [
+        "source-pr66-1"
+      ],
+      "severity": "P2",
+      "description": "High  Sync files can be corrupted or overwritten",
+      "evidence": "src/specle/sync.py:428",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use the existing unified atomic replacement helper consistently for applicable final-file writes, including sync.json and .specle/.gitignore; preserve staging/transaction semantics.",
+      "thread_resolution": "resolved",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "pr66-2",
+      "source_ids": [
+        "source-pr66-2"
+      ],
+      "severity": "P2",
+      "description": "High  Unrelated commits get delivered",
+      "evidence": "src/specle/sync.py:276",
+      "state": "decided",
+      "decision": "duplicate",
+      "route": "none",
+      "duplicate_of": "local-branch-extra-commits",
+      "rationale": "User previously declined divergence and unrelated-commit checks for sync.",
+      "thread_resolution": "resolved"
+    },
+    {
+      "id": "pr66-3",
+      "source_ids": [
+        "source-pr66-3"
+      ],
+      "severity": "P2",
+      "description": "High  Merged PRs lose finalization records",
+      "evidence": "src/specle/sync.py:464",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "GitHub CLI reports MERGED for a merged PR, verified against PR 65; sync deliberately finalises that state and handles CLOSED separately.",
+      "thread_resolution": "resolved"
+    },
+    {
+      "id": "pr66-4",
+      "source_ids": [
+        "source-pr66-4"
+      ],
+      "severity": "P4",
+      "description": "Medium  Resuming loses the recorded PR",
+      "evidence": "src/specle/sync.py:618",
+      "state": "decided",
+      "decision": "duplicate",
+      "route": "none",
+      "duplicate_of": "pr66-15",
+      "rationale": "The user directed removal of sync --resume; failures are handled manually.",
+      "thread_resolution": "resolved"
+    },
+    {
+      "id": "pr66-5",
+      "source_ids": [
+        "source-pr66-5"
+      ],
+      "severity": "P4",
+      "description": "Medium  PR targets the wrong repository",
+      "evidence": "src/specle/sync.py:398",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "git remote get-url --push without --all returns the first effective push URL, as verified; selecting that destination was explicitly agreed.",
+      "thread_resolution": "resolved"
+    },
+    {
+      "id": "pr66-6",
+      "source_ids": [
+        "source-pr66-6"
+      ],
+      "severity": "P4",
+      "description": "Medium  Stale sidecars block sync",
+      "evidence": "src/specle/sync.py:203",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "An unexpected file at a spec path is abnormal and should remain blocked for manual correction, not be automatically worked around.",
+      "thread_resolution": "resolved"
+    },
+    {
+      "id": "pr66-7",
+      "source_ids": [
+        "source-pr66-7"
+      ],
+      "severity": "P4",
+      "description": "Medium  Stale registrations remain behind",
+      "evidence": "src/specle/sync.py:186",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "A selected spec blocks sync immediately; stale sidecars should not occur in normal operation and sync cleanup is only a fallback.",
+      "thread_resolution": "resolved"
+    },
+    {
+      "id": "pr66-8",
+      "source_ids": [
+        "source-pr66-8"
+      ],
+      "severity": "P4",
+      "description": "Medium  Local work blocks resuming",
+      "evidence": "src/specle/sync.py:563",
+      "state": "decided",
+      "decision": "duplicate",
+      "route": "none",
+      "duplicate_of": "pr66-15",
+      "rationale": "The user directed removal of sync --resume; failures are handled manually.",
+      "thread_resolution": "resolved"
+    },
+    {
+      "id": "pr66-9",
+      "source_ids": [
+        "source-pr66-9"
+      ],
+      "severity": "P4",
+      "description": "Medium  Push retries stay behind upstream",
+      "evidence": "src/specle/sync.py:551",
+      "state": "decided",
+      "decision": "duplicate",
+      "route": "none",
+      "duplicate_of": "pr66-15",
+      "rationale": "The user directed removal of sync --resume; failures are handled manually.",
+      "thread_resolution": "resolved"
+    },
+    {
+      "id": "pr66-10",
+      "source_ids": [
+        "source-pr66-10"
+      ],
+      "severity": "P4",
+      "description": "Medium  Sync finalizes stale destination",
+      "evidence": "src/specle/sync.py:455",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "Finalise the PR against its recorded delivery destination rather than switching to a later configuration.",
+      "thread_resolution": "resolved"
+    },
+    {
+      "id": "pr66-11",
+      "source_ids": [
+        "source-pr66-11"
+      ],
+      "severity": "P4",
+      "description": "Medium  Non-GitHub PR delivery fails",
+      "evidence": "src/specle/sync.py:340",
+      "state": "decided",
+      "decision": "defer",
+      "route": "none",
+      "rationale": "Provider-neutral delivery is desirable but is outside this change; the present PR workflow is GitHub-specific.",
+      "thread_resolution": "resolved"
+    },
+    {
+      "id": "pr66-12",
+      "source_ids": [
+        "source-pr66-12"
+      ],
+      "severity": "P4",
+      "description": "Medium  Sync can hang indefinitely",
+      "evidence": "src/specle/sync.py:89",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "No additional network subprocess deadline is required for this change.",
+      "thread_resolution": "resolved"
+    },
+    {
+      "id": "pr66-13",
+      "source_ids": [
+        "source-pr66-13"
+      ],
+      "severity": "P4",
+      "description": "Medium  Large inventories exceed argument limits",
+      "evidence": "src/specle/sync.py:298",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "No special handling for extraordinarily large argument lists is required.",
+      "thread_resolution": "resolved"
+    },
+    {
+      "id": "pr66-14",
+      "source_ids": [
+        "source-pr66-14"
+      ],
+      "severity": "P4",
+      "description": "Medium  Finalisation pops another actors stash",
+      "evidence": "src/specle/sync.py:497",
+      "state": "decided",
+      "decision": "duplicate",
+      "route": "none",
+      "duplicate_of": "recheck-stash",
+      "rationale": "User previously declined concurrent Git-operation handling and authorised stash and restore.",
+      "thread_resolution": "resolved"
+    },
+    {
+      "id": "pr66-15",
+      "source_ids": [
+        "source-pr66-15"
+      ],
+      "severity": "P2",
+      "description": "High  Empty options start a new delivery",
+      "evidence": "src/specle/main.py:200",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Remove the unrequested sync --resume option and its implementation; use manual recovery for failures before PR tracking exists.",
+      "thread_resolution": "resolved",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
     }
   ],
   "resolutions": [
@@ -740,6 +1093,54 @@
         "no_action": 4,
         "dispatched": 11,
         "completed": 11,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "pr66-revised",
+      "resolved_at": 1796023785,
+      "source_ids": [
+        "source-pr66-1",
+        "source-pr66-2",
+        "source-pr66-3",
+        "source-pr66-4",
+        "source-pr66-5",
+        "source-pr66-6",
+        "source-pr66-7",
+        "source-pr66-8",
+        "source-pr66-9",
+        "source-pr66-10",
+        "source-pr66-11",
+        "source-pr66-12",
+        "source-pr66-13",
+        "source-pr66-14",
+        "source-pr66-15"
+      ],
+      "item_ids": [
+        "pr66-1",
+        "pr66-2",
+        "pr66-3",
+        "pr66-4",
+        "pr66-5",
+        "pr66-6",
+        "pr66-7",
+        "pr66-8",
+        "pr66-9",
+        "pr66-10",
+        "pr66-11",
+        "pr66-12",
+        "pr66-13",
+        "pr66-14",
+        "pr66-15"
+      ],
+      "counts": {
+        "total": 15,
+        "accepted": 1,
+        "varied": 1,
+        "no_action": 13,
+        "dispatched": 2,
+        "completed": 2,
         "pending": 0,
         "failed": 0
       }
