@@ -73,9 +73,8 @@ async def read_active_sidecars(
     target_directory: Path, snapshot: ChangeStateSnapshot
 ) -> tuple[bool, tuple[str, ...], tuple[str, ...]]:
     """Read worktree-local sidecars without interpreting membership as delivery."""
-    path = anyio.Path(target_directory) / ".specle" / "current-sidecars"
     try:
-        contents = await read_regular_text(path)
+        contents = await read_sidecar_registry(target_directory)
     except FileNotFoundError:
         return False, (), ()
     except (OSError, UnicodeDecodeError):
@@ -85,7 +84,7 @@ async def read_active_sidecars(
     issues: list[str] = []
     seen: set[str] = set()
     for name in contents.splitlines():
-        if not _is_change_name(name):
+        if not is_change_name(name):
             issues.append("invalid sidecar registry entry")
             continue
         if name in seen:
@@ -102,6 +101,13 @@ async def read_active_sidecars(
         else:
             names.append(name)
     return True, tuple(sorted(names)), tuple(issues)
+
+
+async def read_sidecar_registry(target_directory: Path) -> str:
+    """Read the worktree-local sidecar registry as a regular text file."""
+    return await read_regular_text(
+        anyio.Path(target_directory) / ".specle" / "current-sidecars"
+    )
 
 
 async def read_change_state(
@@ -177,7 +183,7 @@ async def _read_change_collection(
     directories = [path async for path in root.iterdir() if await path.is_dir()]
     for directory in sorted(directories, key=lambda path: path.name):
         path = Path(directory)
-        if not _is_change_name(directory.name):
+        if not is_change_name(directory.name):
             diagnostic = f"{directory}: invalid spec directory name"
             diagnostics.append(diagnostic)
             continue
@@ -211,7 +217,7 @@ async def _read_status(
         return None, f"{path}: expected a JSON object"
     dependencies = value.get("dependencies")
     if isinstance(dependencies, list) and any(
-        not isinstance(name, str) or not _is_change_name(name) for name in dependencies
+        not isinstance(name, str) or not is_change_name(name) for name in dependencies
     ):
         return None, f"{path}: invalid dependencies"
     try:
@@ -250,13 +256,13 @@ async def _read_current_change(path: anyio.Path, diagnostics: list[str]) -> str 
         diagnostics.append(f"{path}: unreadable selector: {error}")
         return None
     lines = contents.splitlines()
-    if len(lines) != 1 or not _is_change_name(lines[0]):
+    if len(lines) != 1 or not is_change_name(lines[0]):
         diagnostics.append(f"{path}: expected one stable spec name")
         return None
     return lines[0]
 
 
-def _is_change_name(value: str) -> bool:
+def is_change_name(value: str) -> bool:
     """Return whether value is a safe Unicode name with ASCII dash separators."""
     if value in {"", ".", ".."} or "\x00" in value:
         return False

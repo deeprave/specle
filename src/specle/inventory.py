@@ -1111,7 +1111,7 @@ async def _apply_staged_changes(
 
 
 async def _local_runtime_ignore_contents(destination: anyio.Path) -> str | None:
-    required = ("/current-change", "/context.json", "/current-sidecars")
+    required = ("/current-change", "/context.json", "/current-sidecars", "/sync.json")
     try:
         existing = await destination.read_text()
     except FileNotFoundError:

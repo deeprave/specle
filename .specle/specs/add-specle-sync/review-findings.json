@@ -1,0 +1,748 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "verification-2026-11-30",
+      "system": "specle",
+      "kind": "verification"
+    },
+    {
+      "id": "independent-review-sync",
+      "system": "specle",
+      "kind": "independent-review",
+      "reviewed_at": 1796004179
+    },
+    {
+      "id": "independent-re-review-sync",
+      "system": "specle",
+      "kind": "independent-review",
+      "reviewed_at": 1796005654
+    },
+    {
+      "id": "review-push-url",
+      "system": "specle",
+      "kind": "independent-review",
+      "reviewed_at": 1796011432
+    },
+    {
+      "id": "review-recorded-push-url",
+      "system": "specle",
+      "kind": "independent-review",
+      "reviewed_at": 1796011852
+    },
+    {
+      "id": "review-credential-free-record",
+      "system": "specle",
+      "kind": "independent-review",
+      "reviewed_at": 1796012098,
+      "outcome": "approve"
+    },
+    {
+      "id": "independent-full-review-124b723",
+      "system": "codex",
+      "kind": "independent-review",
+      "revision": "124b72356ffcac3fef6acf89f3b92bebdf34ee3f",
+      "reviewed_at": 1796015252
+    },
+    {
+      "id": "review-sidecar-cleanup",
+      "system": "specle",
+      "kind": "independent-review",
+      "reviewed_at": 1796015982
+    },
+    {
+      "id": "review-atomic-registry",
+      "system": "specle",
+      "kind": "independent-review",
+      "reviewed_at": 1796016149,
+      "outcome": "approve"
+    },
+    {
+      "id": "claude-specle-sync-91134e97f0b4",
+      "system": "claude",
+      "kind": "review-file",
+      "path": ".specle/claude-specle-sync.json",
+      "revision": "91134e97f0b4a81f2539d40a7d88d72aedb3bb70fb515a14b5ff05114eed17df",
+      "reviewed_at": 1796016692
+    },
+    {
+      "id": "review-claude-corrections",
+      "system": "specle",
+      "kind": "independent-review",
+      "reviewed_at": 1796019634,
+      "outcome": "request-changes",
+      "note": "Repeated closed-PR recovery suggestion already declined by explicit user decision in claude-sync-2; no other findings."
+    }
+  ],
+  "items": [
+    {
+      "id": "verification-cancellation-label",
+      "source_ids": [
+        "verification-2026-11-30"
+      ],
+      "severity": "P4",
+      "description": "Identify cancellations separately in the sync preview",
+      "decision": "decline",
+      "state": "decided",
+      "route": "none",
+      "rationale": "A cancellation is an archive move and record update; sync need only report and deliver inventory changes."
+    },
+    {
+      "id": "inventory-simplification",
+      "source_ids": [
+        "verification-2026-11-30"
+      ],
+      "severity": "P3",
+      "description": "Include inventory file changes without interpreting spec names, kinds or statuses",
+      "decision": "vary",
+      "state": "decided",
+      "route": "revise",
+      "rationale": "The user clarified that sync delivers changes under both inventory directories, subject to the selected-spec and active-sidecar guards.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "local-branch-extra-commits",
+      "source_ids": [
+        "independent-review-sync"
+      ],
+      "severity": "P2",
+      "description": "Local-branch upstream push may publish unrelated commits already on the target",
+      "evidence": "src/specle/sync.py:279",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Require sync delivery to start on the configured default branch with no selected spec or active sidecars. Commit only changes under .specle/specs and .specle/archive, preserve other work, and do not add divergence checks.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "wrong-pr-remote",
+      "source_ids": [
+        "independent-review-sync"
+      ],
+      "severity": "P2",
+      "description": "PR creation and resumption do not select the configured remote repository",
+      "evidence": "src/specle/sync.py:297",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use the existing configured Git remote to select the repository for PR operations; no new configuration.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "missing-pr-finalisation",
+      "source_ids": [
+        "independent-review-sync"
+      ],
+      "severity": "P3",
+      "description": "PR delivery cannot finalise a merged PR and synchronise the local target",
+      "evidence": "src/specle/sync.py:322",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "For PR delivery record the sync branch, PR, remote and target in ignored worktree-local .specle/sync.json; provide sync --check to report PR state, finalise after merge, update the default branch and remove the record only after success. Finalise local or shared delivery immediately after merge or push, returning to the default branch and preserving other work; stash and restore if needed, including its staged state.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "recheck-divergence",
+      "severity": "P2",
+      "description": "Check for unrelated commits on default branch",
+      "decision": "decline",
+      "state": "decided",
+      "route": "none",
+      "rationale": "Previously considered: user explicitly declined divergence checks and required the configured default branch and path-scoped inventory commit.",
+      "source_ids": [
+        "independent-re-review-sync"
+      ]
+    },
+    {
+      "id": "recheck-stash",
+      "severity": "P2",
+      "description": "Avoid automatically stashing work for finalisation",
+      "decision": "decline",
+      "state": "decided",
+      "route": "none",
+      "rationale": "User explicitly authorised stash and restore as needed during finalisation; failures must retain and report recoverable work.",
+      "source_ids": [
+        "independent-re-review-sync"
+      ]
+    },
+    {
+      "id": "sync-ignore-write",
+      "severity": "P3",
+      "description": "PR record creation modifies the project runtime ignore file",
+      "decision": "decline",
+      "state": "decided",
+      "route": "none",
+      "evidence": "src/specle/sync.py:362",
+      "source_ids": [
+        "independent-re-review-sync"
+      ],
+      "rationale": "Existing ignore rule covers sync.json."
+    },
+    {
+      "id": "sync-push-url",
+      "severity": "P3",
+      "description": "PR repository selection uses the fetch URL instead of the push URL",
+      "decision": "accept",
+      "state": "decided",
+      "route": "revise",
+      "evidence": "src/specle/sync.py:346",
+      "source_ids": [
+        "independent-re-review-sync"
+      ],
+      "rationale": "Use the configured remote effective push URL to identify the PR repository.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "finalise-fetch-url",
+      "source_ids": [
+        "review-push-url"
+      ],
+      "severity": "P2",
+      "description": "PR finalisation fetches the remote fetch URL even when the PR used a different push repository",
+      "evidence": "src/specle/sync.py:427",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Finalise against the same repository that received the sync PR and retain the record until successful.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "multiple-push-urls",
+      "source_ids": [
+        "review-push-url"
+      ],
+      "severity": "P3",
+      "description": "Git push can use multiple destinations while repository selection chooses the first",
+      "evidence": "src/specle/sync.py:346",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "Multiple push URLs are the user configured Git behavior; allow Git to push to all destinations and use the first push URL for the PR."
+    },
+    {
+      "id": "push-url-credentials",
+      "source_ids": [
+        "review-recorded-push-url"
+      ],
+      "severity": "P2",
+      "description": "Recording the push URL could copy embedded credentials to the worktree",
+      "evidence": "src/specle/sync.py:387",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Record the remote name and credential-free repository identity; resolve the push URL at finalisation and confirm the destination matches.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "check-active-work",
+      "source_ids": [
+        "independent-full-review-124b723"
+      ],
+      "severity": "P1",
+      "description": "Merged sync check can switch branches while other work is active",
+      "evidence": "src/specle/sync.py:419",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "A new sync begins on the configured default branch. After pushing a sync PR, remain on the sync branch. sync --check requires no selected active spec or active sidecars, and finalises from the sync branch when the PR is merged.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "stale-sidecar-sync",
+      "source_ids": [
+        "independent-full-review-124b723"
+      ],
+      "severity": "P2",
+      "description": "Stale sidecar registry entries block sync despite not being active",
+      "evidence": "src/specle/sync.py:184",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Any workflow that removes a sidecar from specs must clear its matching current-change selector and current-sidecars entry; close the cancellation cleanup gap and align lifecycle guidance. During actual sync, remove and report registry entries whose spec directory no longer exists; keep existing sidecars blocking. Dry runs remain read-only.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "cleanup-atomic",
+      "source_ids": [
+        "review-sidecar-cleanup"
+      ],
+      "severity": "P2",
+      "description": "Stale sidecar cleanup rewrites registry in place and may lose retained entries on write failure",
+      "evidence": "src/specle/sync.py:209",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use atomic sibling replacement to preserve retained registry entries on failed or interrupted writes.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "cleanup-duplicates",
+      "source_ids": [
+        "review-sidecar-cleanup"
+      ],
+      "severity": "P3",
+      "description": "Stale cleanup does not report duplicate registry entries before rewriting",
+      "evidence": "src/specle/sync.py:198",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "Registry creation already checks duplicates; removing missing entries cannot create duplicates, so no additional check is needed."
+    },
+    {
+      "id": "claude-sync-1",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P2",
+      "description": "Upstream delivery silently publishes unrelated unpushed commits already on the local default branch",
+      "evidence": "src/specle/sync.py:260",
+      "state": "decided",
+      "decision": "duplicate",
+      "route": "none",
+      "duplicate_of": "local-branch-extra-commits",
+      "rationale": "User previously declined divergence checks and required starting from the configured default branch."
+    },
+    {
+      "id": "claude-sync-2",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P3",
+      "description": "A closed (unmerged) sync PR leaves a permanent record that blocks every later sync",
+      "evidence": "src/specle/sync.py:449",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Remove sync.json once the PR is no longer open, whether closed or merged; preserve merged-PR target synchronisation and remove the record after successful finalisation. Do not audit or remediate closure.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "claude-sync-3",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P3",
+      "description": "Inventory discovery silently finds nothing when the Specle project root is not the Git top level",
+      "evidence": "src/specle/sync.py:107",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Do not anchor Specle locations to the Git repository root. Document that skill operations assume the worktree root, which is not necessarily the Git repository location; leave .specle location flexibility for future work.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "claude-sync-4",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P4",
+      "description": "A failure while writing the PR record after the PR is created escapes as a traceback and loses the PR reference",
+      "evidence": "src/specle/sync.py:355",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Expose the error and traceback if writing the PR record fails; the user handles manual PR merge and default-branch fast-forward. Do not add an automatic recovery workflow.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "claude-sync-5",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P4",
+      "description": "Duplicated PR-creation and stash/switch/restore logic in sync.py",
+      "evidence": "src/specle/sync.py:327",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Combine the shared stash, switch, restore and error handling so local and PR finalisation behave consistently.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "claude-sync-6",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P4",
+      "description": "_remote_repository guesses a github.com repository for remotes that have no host",
+      "evidence": "src/specle/sync.py:384",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "PR delivery uses the recorded sync identity; no additional local-path rejection requested."
+    },
+    {
+      "id": "claude-sync-7",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P4",
+      "description": "_require_idle reimplements selector/registry reading, imports a private helper, and departs from existing temp-file patterns",
+      "evidence": "src/specle/sync.py:175",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Unify selector and registry handling with existing shared code; reuse established name validation and atomic file operations rather than duplicating them.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "claude-sync-8",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P4",
+      "description": "Sync tests duplicate fixtures heavily (status.json literal, git/remote/fake-gh setup), test private APIs, and depend on the developer's global Git configuration",
+      "evidence": "tests/test_sync.py:1",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Extract shared sync-test setup into reusable helpers and fixtures, including isolated Git configuration.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "claude-sync-9",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P4",
+      "description": "Dead validation branch for target_branch in read_delivery_config",
+      "evidence": "src/specle/sync.py:63",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Remove the redundant target branch validation while retaining the required check.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "claude-sync-10",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P5",
+      "description": "Delivery config validation is inconsistent; remote/target aren't guarded against option-like values, and Optional typing forces production asserts",
+      "evidence": "src/specle/sync.py:47",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Make target_branch non-optional and remove redundant assertions and checks; do not add speculative validation.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "claude-sync-11",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P5",
+      "description": "The unresolved-conflict check is unreachable and conflicts get a misleading message",
+      "evidence": "src/specle/sync.py:249",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Check unmerged statuses before the staged/unstaged overlap condition so conflicts receive an accurate message.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "claude-sync-12",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P5",
+      "description": "Real sync performs external writes without first showing the delivery plan, and the CLI flow is inlined in main()",
+      "evidence": "src/specle/main.py:195",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "Printing the additional delivery plan during real sync is unnecessary noise."
+    },
+    {
+      "id": "claude-sync-13",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P5",
+      "description": "Lifecycle policy does not cover sync's new registry pruning and contradicts its automatic stashing",
+      "evidence": ".agents/policies/lifecycle.md:76",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Document sync pruning and authorised stash/restore; ensure cancellation removes the matching sidecar registration as already updated.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    },
+    {
+      "id": "claude-sync-14",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P5",
+      "description": "Independent-review delegation added to the review skill is outside the add-specle-sync scope",
+      "evidence": "src/specle/blueprints/skills/review/SKILL.md:27",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "The review skill edit was explicitly requested during this work; its inclusion is a matter of timing."
+    },
+    {
+      "id": "claude-sync-15",
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "severity": "P5",
+      "description": "No CLI-level tests for sync argument-combination validation",
+      "evidence": "src/specle/main.py:195",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Add parametrized CLI behavior coverage and apply pytest-maintenance to improve, consolidate and simplify the sync tests.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "result": "add-specle-sync"
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "revised",
+      "resolved_at": 1796005234,
+      "source_ids": [
+        "independent-review-sync"
+      ],
+      "item_ids": [
+        "local-branch-extra-commits",
+        "wrong-pr-remote",
+        "missing-pr-finalisation"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 1,
+        "varied": 2,
+        "no_action": 0,
+        "dispatched": 3,
+        "completed": 3,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "revised",
+      "resolved_at": 1796011333,
+      "source_ids": [
+        "independent-re-review-sync"
+      ],
+      "item_ids": [
+        "recheck-divergence",
+        "recheck-stash",
+        "sync-ignore-write",
+        "sync-push-url"
+      ],
+      "counts": {
+        "total": 4,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 3,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "revised",
+      "resolved_at": 1796011783,
+      "source_ids": [
+        "review-push-url"
+      ],
+      "item_ids": [
+        "finalise-fetch-url",
+        "multiple-push-urls"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "revised",
+      "resolved_at": 1796012040,
+      "source_ids": [
+        "review-recorded-push-url"
+      ],
+      "item_ids": [
+        "push-url-credentials"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "revised",
+      "resolved_at": 1796015899,
+      "source_ids": [
+        "independent-full-review-124b723"
+      ],
+      "item_ids": [
+        "check-active-work",
+        "stale-sidecar-sync"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 0,
+        "varied": 2,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "revised",
+      "resolved_at": 1796016090,
+      "source_ids": [
+        "review-sidecar-cleanup"
+      ],
+      "item_ids": [
+        "cleanup-atomic",
+        "cleanup-duplicates"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "revised",
+      "resolved_at": 1796018966,
+      "source_ids": [
+        "claude-specle-sync-91134e97f0b4"
+      ],
+      "item_ids": [
+        "claude-sync-1",
+        "claude-sync-2",
+        "claude-sync-3",
+        "claude-sync-4",
+        "claude-sync-5",
+        "claude-sync-6",
+        "claude-sync-7",
+        "claude-sync-8",
+        "claude-sync-9",
+        "claude-sync-10",
+        "claude-sync-11",
+        "claude-sync-12",
+        "claude-sync-13",
+        "claude-sync-14",
+        "claude-sync-15"
+      ],
+      "counts": {
+        "total": 15,
+        "accepted": 7,
+        "varied": 4,
+        "no_action": 4,
+        "dispatched": 11,
+        "completed": 11,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

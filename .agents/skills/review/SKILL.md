@@ -24,6 +24,10 @@ lifecycle:
 Review a verified Specle target against the repository's standards. This is a distinct quality
 gate, not a substitute for verification or a client-specific pull-request workflow.
 
+## Independent review
+
+Delegate the review to an independent agent whenever the host supports delegation. The reviewer must not have built or participated in designing the target. Provide the target, relevant repository guidance, and review scope, including staged, unstaged, and untracked target files. Ask the reviewer for findings without modifying files or performing external writes; wait for its result and use that result for the review outcome. Do not substitute the implementing agent’s own review. If delegation is unavailable or the independent reviewer fails, report the limitation and leave the target verified for a later independent review.
+
 ## Workflow
 
 Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.

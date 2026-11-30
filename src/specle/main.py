@@ -11,7 +11,6 @@ from datetime import UTC, datetime
 from importlib.resources import as_file
 from pathlib import Path
 from typing import cast
-from uuid import uuid4
 
 import anyio
 
@@ -23,6 +22,7 @@ from specle.change_state import (
     read_change_state,
 )
 from specle.file_reading import read_regular_text
+from specle.file_writing import replace_text
 from specle.inventory import (
     DistributionInventory,
     SkillInstallationError,
@@ -54,6 +54,15 @@ from specle.schema_registry import (
 )
 from specle.state_enums import ChangeStatus, ManagedSkill
 from specle.status_report import report_status
+from specle.sync import (
+    SyncError,
+    check_delivery,
+    describe_availability,
+    discover_inventory,
+    perform_sync,
+    read_delivery_config,
+    resume_delivery,
+)
 from specle.update_models import UpdatePlan
 
 
@@ -87,6 +96,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     status.add_argument(
         "--markdown", action="store_true", help="Render Markdown source."
+    )
+    sync = commands.add_parser(
+        "sync", help="Synchronise spec inventory through configured delivery."
+    )
+    sync.add_argument(
+        "--dry-run", action="store_true", help="Preview without making changes."
+    )
+    sync.add_argument(
+        "--spec", help="Show inventory changes for one spec in a dry run."
+    )
+    sync.add_argument(
+        "--resume",
+        metavar="BRANCH",
+        help="Resume delivery of a committed inventory branch.",
+    )
+    sync.add_argument(
+        "--check", action="store_true", help="Check and finalise the recorded sync PR."
     )
     specs = commands.add_parser("specs", help="List active or archived Specle specs.")
     specs.add_argument(
@@ -165,6 +191,53 @@ async def main(args: list[str] | None = None) -> None:
     """Run the asynchronous Specle command-line application."""
     parser = build_parser()
     parsed = parser.parse_args(args)
+
+    if parsed.command == "sync":
+        if parsed.check and (parsed.resume or parsed.dry_run or parsed.spec):
+            parser.error("sync --check cannot be combined with other sync options")
+        if parsed.resume and (parsed.dry_run or parsed.spec):
+            parser.error("sync --resume cannot be combined with --dry-run or --spec")
+        if parsed.spec and not parsed.dry_run:
+            parser.error("sync --spec requires --dry-run")
+        await _preflight_project(Path.cwd())
+        try:
+            if parsed.check:
+                print(await check_delivery(Path.cwd()))
+                return
+            if parsed.resume:
+                config = await read_delivery_config(Path.cwd())
+                print(await resume_delivery(Path.cwd(), config, parsed.resume))
+                return
+            changes = await discover_inventory(Path.cwd(), name=parsed.spec)
+            print("Pending spec inventory:")
+            for change in changes:
+                safe = " ".join(
+                    "".join(c if c.isprintable() else "?" for c in path)
+                    for path in change.paths
+                )
+                print(f"{change.operation}: {safe}")
+            if not changes:
+                print("No pending inventory changes.")
+            config = await read_delivery_config(Path.cwd())
+            print(
+                f"Delivery: {config.model}; target: {config.target_branch or 'local'}; remote: {config.remote or 'none'}"
+            )
+            if parsed.dry_run:
+                from specle.sync import describe_delivery
+
+                if changes:
+                    print(await describe_delivery(config))
+                else:
+                    print("Plan: no delivery needed for this selection.")
+                blocked = await describe_availability(Path.cwd())
+                if blocked:
+                    print(f"Delivery blocked: {blocked}")
+                print("Dry run: no changes made.")
+            else:
+                print(await perform_sync(Path.cwd(), config))
+        except SyncError as error:
+            raise SystemExit(str(error)) from error
+        return
 
     if parsed.command == "status":
         await _preflight_project(Path.cwd())
@@ -595,35 +668,15 @@ async def _regenerate_index(target: Path, *, force: bool = False) -> None:
         raise SkillMetadataError(
             f"installed skill index destination is a directory: {destination}"
         )
-    temporary: anyio.Path | None = None
-    try:
-        for _ in range(10):
-            candidate = destination.with_name(f".{destination.name}.{uuid4().hex}.tmp")
-            try:
-                handle = await candidate.open("x", encoding="utf-8")
-            except FileExistsError:
-                continue
-            temporary = candidate
-            async with handle:
-                await handle.write(
-                    json.dumps(
-                        build_skill_index(
-                            tuple(record.metadata for record in inventory.skills)
-                        ),
-                        indent=2,
-                    )
-                    + "\n"
-                )
-            break
-        else:
-            raise OSError(f"unable to create temporary skill index: {destination}")
-        await temporary.chmod(0o644)
-        await temporary.replace(destination)
-    except BaseException:
-        if temporary is not None:
-            with anyio.CancelScope(shield=True):
-                await temporary.unlink(missing_ok=True)
-        raise
+    await replace_text(
+        destination,
+        json.dumps(
+            build_skill_index(tuple(record.metadata for record in inventory.skills)),
+            indent=2,
+        )
+        + "\n",
+        mode=0o644,
+    )
 
 
 async def _validate_installed_target(target: Path, *, verbose: bool = False) -> None:
