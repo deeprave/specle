@@ -9,11 +9,11 @@ usage: >-
 
 # Onboard a project overlay
 
-Create or refresh `.agents/project/`. These repository-local Markdown documents are authoritative project facts for reusable skills and are managed by the user after onboarding.
+Create or refresh `.agents/project/`. These repository-local documents are authoritative project facts for reusable skills and are managed by the user after onboarding.
 
 ## Workflow
 
-1. Read `AGENTS.md`, `.agents/AGENTS.md`, `.agents/policies/*.md`, `.agents/steering/*.md`, and every existing `.agents/project/` document. Inventory the required project documents: `README.md`, `product.md`, `tech.md`, `tracking.md`, `testing.md`, `language.md`, `security.md`, `logging.md`, `api-standards.md`, `review.md`, `delivery.md`, `automation.md`, and `context.md`. Mark each as **present and complete**, **present but incomplete**, or **missing**. Treat placeholders, unsupported assumptions, and absent required facts as incomplete.
+1. Read `AGENTS.md`, `.agents/AGENTS.md`, `.agents/policies/*.md`, `.agents/steering/*.md`, and every existing `.agents/project/` document. Inventory the required project documents: `delivery.json`, `README.md`, `product.md`, `tech.md`, `tracking.md`, `testing.md`, `language.md`, `security.md`, `logging.md`, `api-standards.md`, `review.md`, `delivery.md`, `automation.md`, and `context.md`. Mark each as **present and complete**, **present but incomplete**, or **missing**. Treat placeholders, unsupported assumptions, and absent required facts as incomplete.
 2. Inspect the repository's manifest, configuration, source layout, CI configuration, and existing developer documentation. Prepare evidence-backed defaults, but do not treat inference as fact.
 3. Report the inventory and evidence-backed defaults to the user. Ask one focused question at a
    time for every missing or incomplete document. Wait for the answer before asking the next
@@ -35,7 +35,7 @@ Create or refresh `.agents/project/`. These repository-local Markdown documents 
    required topic is answered or explicitly recorded as not established.
 4. After all answers are collected, create or refresh the project documents needed by the workflow:
    `README.md`, `product.md`, `tech.md`, `tracking.md`, `testing.md`, `language.md`, `security.md`, `logging.md`,
-   `api-standards.md`, `review.md`, `delivery.md`, `automation.md`, and `context.md`. In `language.md`, record the human language, spelling locale, and accepted terminology exceptions. In `review.md`, record the presentation mode, any policy-layout override, and automated-decision policy; severity and default layouts are defined by package policy. In `delivery.md`, record the selected delivery model and confirmed delivery conventions. In `automation.md`, record the selected progression mode and confirmed exceptions. In `context.md`, record whether optional hand-off context is maintained and whether reviewing agents may update it. Write only user-confirmed or source-supported facts. If a fact remains
+   `api-standards.md`, `review.md`, `delivery.md`, `automation.md`, and `context.md`. In `language.md`, record the human language, spelling locale, and accepted terminology exceptions. In `review.md`, record the presentation mode, any policy-layout override, and automated-decision policy; severity and default layouts are defined by package policy. In `delivery.md`, record the selected delivery model and confirmed delivery conventions. In `delivery.json`, write the same confirmed model using `upstream-branch`, `upstream-shared`, `local`, or `local-branch`; include `target_branch` for every model, `remote` for upstream delivery, and `push_after_merge: true` plus `remote` for a local-branch model that pushes. Record optional `branch_prefix` and `merge_method` (`merge`, `squash`, or `rebase`) when established; otherwise sync uses `sync` and `merge` respectively. Map branch-and-PR to `upstream-branch`, direct shared-upstream to `upstream-shared`, local-only Git to `local`, and local branch with or without upstream to `local-branch`. Keep the JSON and Markdown consistent; preserve established facts and do not infer unknown values. In `automation.md`, record the selected progression mode and confirmed exceptions. In `context.md`, record whether optional hand-off context is maintained and whether reviewing agents may update it. Write only user-confirmed or source-supported facts. If a fact remains
    unknown, say that it is not established rather than inventing it.
 5. Ensure the README identifies these documents as authoritative and maps each one.
 6. Keep package-owned `.agents/policies/` generic and unmodified. `.agents/steering/` is project-owned generic guidance; move repository-specific facts to `.agents/project/` rather than duplicating them in either layer.
@@ -46,7 +46,7 @@ Create or refresh `.agents/project/`. These repository-local Markdown documents 
 ## Boundaries
 
 - Do not invent standards, external integrations, or tracker configuration.
-- Do not alter application code, dependencies, CI, or project configuration as part of onboarding.
+- Do not alter application code, dependencies, CI, or unrelated project configuration as part of onboarding; creating the confirmed `delivery.json` is part of the project overlay.
 - Project guidance documents describe durable repository facts; individual feature requirements belong in `.specle/specs/`.
 - Preserve supported local content when refreshing an existing overlay. Do not replace established facts with generic template text.
 

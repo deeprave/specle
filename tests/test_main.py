@@ -545,7 +545,9 @@ def test_index_preserves_a_colliding_temporary_file(
         def __init__(self, value: str) -> None:
             self.hex = value
 
-    monkeypatch.setattr("specle.main.uuid4", lambda: Identifier(next(identifiers)))
+    monkeypatch.setattr(
+        "specle.file_writing.uuid4", lambda: Identifier(next(identifiers))
+    )
     anyio.run(main, ["index", str(target)])
 
     assert collision.read_text() == "preserve this\n"

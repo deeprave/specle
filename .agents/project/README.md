@@ -11,6 +11,6 @@ This directory records the project-specific guidance for Specle. These documents
 - [logging.md](logging.md) records CLI output and logging policy.
 - [api-standards.md](api-standards.md) records external API policy.
 - [review.md](review.md) records review triage presentation, severity, and automation policy.
-- [delivery.md](delivery.md) records the selected delivery model and project delivery conventions.
+- [delivery.md](delivery.md) records the selected delivery model and project delivery conventions; [delivery.json](delivery.json) provides the machine-readable delivery settings.
 - [automation.md](automation.md) records the selected workflow progression policy.
 - [context.md](context.md) records whether optional hand-off context is maintained and whether reviewing agents may update it.

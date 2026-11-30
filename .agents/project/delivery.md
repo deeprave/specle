@@ -7,7 +7,7 @@ Use a shared upstream with branch-and-pull-request peer review.
 ## Conventions
 
 - Delivery target branch: `main`; the configured Git remote is `origin`.
-- Branch naming generally follows `<type>/<slug>`, with a slug that usually matches the spec. Standard type prefixes include `feature`, `chore`, `bugfix`, `spike`, `docs`, and `release`; other appropriate types may also be used.
+- Branch naming generally follows `<type>/<slug>`, with a slug that usually matches the spec. Standard type prefixes include `feature`, `chore`, `bugfix`, `spike`, `docs`, `release`, and `sync`; other appropriate types may also be used.
 - Commit title and message format: `<type>: <short description of the change>`.
 - Required pre-delivery checks: every project test must pass and local Specle review must approve the change. For a spike, implementation verification and review are not applicable; deliver its investigation records after the experimental disposition is recorded.
 - Secret scanning: no separate delivery-time scanner is established; secrets must not be committed under `security.md`.

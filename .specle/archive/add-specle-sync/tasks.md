@@ -1,0 +1,23 @@
+# Tasks
+
+- [x] 1. Add the delivery configuration model and extend onboarding to write the confirmed project delivery JSON alongside human guidance.
+- [x] 2. Implement read-only Git inventory discovery and named-spec dry-run reporting, including archive moves and active-work visibility.
+- [x] 3. Implement active-work guards and isolated path-scoped inventory commits that preserve unrelated work and the Git index.
+- [x] 4. Implement configured local, local-branch, upstream-shared and branch-and-PR delivery, including safe failure and resumption handling.
+- [x] 5. Integrate the named-spike dry-run signal into installed and packaged activation guidance.
+- [x] 6. Simplify inventory discovery and delivery to include all file changes in the inventory directories without interpreting spec names, kinds or statuses; retain the selected-spec and active-sidecar guards.
+- [x] 7. Require the configured default branch for every delivery model and select the PR repository using the configured remote.
+- [x] 8. Record PR delivery locally, add `sync --check`, and finalise each delivery model on the default branch while preserving other work.
+- [x] 9. Select the PR repository using the configured remote's effective push URL.
+- [x] 10. Record the PR push destination and use it to update the default branch when `sync --check` finalises a merged PR.
+- [x] 11. Store the remote name and credential-free repository identity instead of the push URL, and verify the resolved push destination before finalisation.
+- [x] 12. Update cancellation and lifecycle guidance to clean matching selectors and sidecar registrations when a sidecar leaves the active directory.
+- [x] 13. Apply the no-active-work guard to `sync --check`; prune and report missing-spec sidecar entries during actual sync and check, while keeping dry runs read-only.
+- [x] 14. Replace the sidecar registry atomically when removing missing-spec entries.
+- [x] 15. Clear the sync record when a PR is closed without merging, preserving merged-PR finalisation and exposing record-write errors for manual recovery.
+- [x] 16. Unify delivery stash/switch/restore and its error handling, and reuse shared selector, registry, validation and atomic-file operations.
+- [x] 17. Make the configured target branch non-optional, remove redundant validation, and report Git conflicts before staged/unstaged overlap.
+- [x] 18. Align worktree-root and lifecycle guidance with the agreed sync and cancellation behaviour.
+- [x] 19. Consolidate sync test setup and fixtures, isolate Git configuration, and add parametrized CLI argument coverage using pytest-maintenance guidance.
+- [x] 20. Use the shared atomic replacement helper consistently for applicable final-file writes, including the PR record and runtime ignore file.
+- [x] 21. Remove `sync --resume` and associated recovery code, messages and documentation; leave pre-PR failures to manual recovery.
