@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1795938514,
   "activated_at": 1796000957,
   "progress": {
@@ -19,9 +19,15 @@
     "head_branch": "feature/add-specle-sync",
     "target_branch": "main",
     "commit": "33fd2350250e1e5680bf0c62a827658daf3fe906",
-    "event": "pull-request"
+    "event": "pull-request",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/66",
+      "head_branch": "feature/add-specle-sync",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1796024044
+  "updated_at": 1796024044,
+  "archived_at": 1796024291
 }
