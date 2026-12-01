@@ -38,7 +38,7 @@ Preview a managed distribution update before writing it:
 uvx specle update /path/to/project --dry-run
 ```
 
-An ordinary update applies conflict-free changes. If it would replace locally modified managed content or an unmanaged path at a package-managed destination, it reports every conflict, makes no changes, and exits non-zero. Rerun with `--yes` to approve every reported selective replacement, or use `--force` for the broader init-equivalent managed replacement.
+An ordinary update applies conflict-free changes. Managed skill upgrades and removal of retired managed skills do not require confirmation. If an update would replace an unmanaged skill or policy, or a locally modified managed policy, at a package-managed destination, it reports every conflict, makes no changes, and exits non-zero. Rerun with `--yes` to approve every reported selective replacement, or use `--force` for the broader init-equivalent managed replacement.
 
 Standalone launcher, client-integration, and project-bootstrap commands are deliberately deferred to later changes.
 

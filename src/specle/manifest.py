@@ -3,19 +3,12 @@
 from __future__ import annotations
 
 import re
-from contextlib import suppress
 from pathlib import Path
-from typing import TYPE_CHECKING
-from uuid import uuid4
 
 import anyio
 
-if TYPE_CHECKING:
-    from specle.inventory import DistributionInventory
-
 from specle.update_models import ManifestGeneration, VersionDetection
 
-_VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+-]*")
 _LINE = re.compile(
     r"(?P<version>[A-Za-z0-9][A-Za-z0-9.+-]*):"
     r"(?P<path>skill/[a-z][a-z0-9-]*/[^:\n]+|policies/[^:\n]+):"
@@ -25,66 +18,6 @@ _LINE = re.compile(
 
 class ManifestError(ValueError):
     """Raised when a release manifest cannot be safely constructed."""
-
-
-def build_manifest_lines(
-    inventory: DistributionInventory, version: str
-) -> tuple[str, ...]:
-    """Build stable text manifest lines from one shared managed inventory."""
-    if not _VERSION.fullmatch(version):
-        raise ManifestError(f"invalid manifest version: {version!r}")
-    lines: list[str] = []
-    for skill in inventory.skills:
-        for resource in skill.resources:
-            parts = resource.path.parts
-            relative = "/".join(parts[2:])
-            lines.append(
-                f"{version}:skill/{skill.metadata.name}/{relative}:{resource.checksum}"
-            )
-    for resource in inventory.resources:
-        relative = "/".join(resource.path.parts[1:])
-        lines.append(f"{version}:policies/{relative}:{resource.checksum}")
-    return tuple(sorted(lines))
-
-
-async def append_manifest(
-    output: Path, inventory: DistributionInventory, version: str
-) -> int:
-    """Asynchronously append missing release lines without changing identities."""
-    path = anyio.Path(output)
-    existing = await _read_manifest_lines(path)
-    identities = {_line_identity(line): line for line in existing}
-    additions: list[str] = []
-    for line in build_manifest_lines(inventory, version):
-        identity = _line_identity(line)
-        previous = identities.get(identity)
-        if previous is None:
-            additions.append(line)
-        elif previous != line:
-            raise ManifestError(f"conflicting checksum for manifest entry {identity}")
-    if not additions:
-        return 0
-    temporary: anyio.Path | None = None
-    try:
-        for _ in range(10):
-            candidate = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
-            try:
-                handle = await candidate.open("x", encoding="utf-8")
-            except FileExistsError:
-                continue
-            temporary = candidate
-            async with handle:
-                await handle.write("\n".join((*existing, *additions)) + "\n")
-            break
-        else:
-            raise ManifestError(f"unable to create temporary manifest: {path}")
-        await temporary.replace(path)
-    except OSError as error:
-        if temporary is not None:
-            with suppress(OSError):
-                await temporary.unlink()
-        raise ManifestError(f"unable to write manifest: {path}") from error
-    return len(additions)
 
 
 async def _read_manifest_lines(path: anyio.Path) -> tuple[str, ...]:

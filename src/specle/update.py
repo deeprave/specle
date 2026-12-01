@@ -41,18 +41,12 @@ async def build_update_plan(
             continue
         current = blueprint_skills.get(name)
         existing = installed_skills.get(name)
-        old = {
-            resource_path: checksum
-            for resource_path, checksum in previous.items()
-            if resource_path.is_relative_to(path)
-        }
         if current is None:
             if existing is not None:
                 actions.append(
                     UpdateAction(
                         "remove",
                         path,
-                        requires_confirmation=_skill_resources(existing) != old,
                     )
                 )
         elif existing is None:
@@ -62,7 +56,6 @@ async def build_update_plan(
                 UpdateAction(
                     "upgrade",
                     path,
-                    requires_confirmation=_skill_resources(existing) != old,
                 )
             )
 

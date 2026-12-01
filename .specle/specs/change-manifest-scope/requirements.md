@@ -1,54 +1,30 @@
-# Requirements: Change manifest scope
+# Requirements: Remove manifest command and maintained file
 
 ## Problem
 
-`specle manifest` is release-maintenance tooling for the Specle project itself, but it is currently registered in the ordinary CLI parser. This exposes a command that is irrelevant and potentially misleading in installed or consuming projects.
+`specle manifest` and the maintained blueprint manifest are release-maintenance machinery that is being retired as Specle moves away from manifest-based update tracking.
 
 ## Intended outcome
 
-The manifest command is available only when Specle is being developed from a directory whose `pyproject.toml` declares `[project] name = "specle"`. Everywhere else, it is indistinguishable from an unknown `specle` subcommand.
+Remove the manifest CLI operation, the maintained blueprint manifest and its dedicated documentation, and reconcile the local release skill. Continue to support installation and update until their underlying manifest and fingerprint logic is replaced separately.
 
-## Scope
+## Scope and boundaries
 
-- Determine developer context from `pyproject.toml` in the process current directory only.
-- Treat the context as eligible only when its parsed `[project].name` is exactly `"specle"`.
-- Register and execute `manifest` only in that eligible context.
-- Preserve the manifest command’s existing arguments and behaviour when eligible.
-- Make ineligible `specle manifest` parsing fail through the same invalid-command path, with the same exit behaviour and output shape as another unknown subcommand.
+- Remove parser registration and CLI dispatch for `manifest`, including its help and CLI-specific imports.
+- Remove `src/specle/blueprints/manifest` and `docs/MANIFEST.md`.
+- Update the local-only `release` skill: remove manifest generation, its output check and the manifest-specific restriction on release version syntax; retain PEP 440 validation, version ordering, release checks and other authorised release steps.
+- Retain the manifest-reading and fingerprinting code currently used by update until the separately defined `refactor-specle-update` change. The existing absent-manifest path produces an empty generation inventory, so update must continue without failing. Managed skill upgrades and removals do not require confirmation; unmanaged skill collisions do.
+- Do not alter unrelated manifest concepts, spec formats, release versions or schemas. Do not retain or create tests whose purpose is to assert that removed or renamed items no longer exist.
 
-## Boundaries
+## Acceptance criteria
 
-- Do not advertise `manifest` in general CLI help, usage, documentation, or generated command inventories.
-- Do not add an environment variable, configuration switch, parent-directory search, package-installation heuristic, or alternate invocation to enable it outside the eligible current directory.
-- A missing, unreadable, malformed, or non-matching current-directory `pyproject.toml` is ineligible.
-- This change does not alter manifest file format, generation, append-only semantics, or release workflow when the command is eligible.
+1. THE CLI SHALL no longer provide the release-manifest generation operation.
+2. THE release workflow SHALL not invoke that operation or apply manifest-specific version restrictions; its PEP 440 and existing release safeguards SHALL remain intact.
+3. THE maintained blueprint manifest and its dedicated documentation SHALL be removed.
+4. Installation and update SHALL continue to operate without the maintained manifest using the no-generation handling; other CLI commands SHALL retain their existing behaviour.
 
-## User stories
+## Verification direction
 
-### 1. Use manifest tooling while developing Specle
+Run meaningful CLI, installation, update and release-workflow checks and the required project quality gates. Verify update behaviour when provenance is unavailable; remove obsolete command tests rather than testing for the absence of removed items.
 
-As a Specle maintainer working from the project root, I want the manifest command to remain available so I can perform release-preparation work.
-
-#### Acceptance criteria
-
-1. WHEN the current directory contains a parseable `pyproject.toml` with `[project] name = "specle"` THEN `specle manifest <output>` SHALL be accepted and retain its existing manifest-generation behaviour.
-2. WHEN that developer context is eligible THEN help and usage output SHALL include the manifest command and its existing argument contract.
-
-### 2. Hide developer-only tooling elsewhere
-
-As a user of an installed Specle command, I do not want release-maintenance tooling exposed in normal command discovery or invocation.
-
-#### Acceptance criteria
-
-1. WHEN the current directory has no eligible `pyproject.toml` THEN general `specle` help and usage output SHALL NOT mention `manifest`.
-2. WHEN the current directory has no eligible `pyproject.toml` THEN `specle manifest` SHALL fail with the same exit status, output stream, and invalid-command message form as another unknown subcommand.
-3. WHEN `pyproject.toml` is missing, unreadable, malformed, lacks `[project].name`, or declares a name other than exactly `"specle"` THEN the command SHALL treat the directory as ineligible.
-
-### 3. Keep the boundary local and predictable
-
-As a maintainer, I want eligibility to be explicit and local so incidental repository layout or environment state cannot expose developer tooling.
-
-#### Acceptance criteria
-
-1. WHEN an eligible `pyproject.toml` exists only in a parent or child directory THEN `specle manifest` SHALL remain unavailable unless the current directory itself is eligible.
-2. WHEN an environment variable, installed package metadata, or another configuration source suggests Specle development without an eligible current-directory `pyproject.toml` THEN `specle manifest` SHALL remain unavailable.
+5. Managed skill upgrades and removals SHALL proceed without confirmation; overwriting an unmanaged skill SHALL require confirmation.
