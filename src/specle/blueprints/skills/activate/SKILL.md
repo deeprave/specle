@@ -69,6 +69,33 @@ lifecycle:
         status: planned
         kind: refactor
       next: build
+  routes:
+    - statuses:
+        - defined
+        - estimated
+        - designed
+        - planned
+      kinds:
+        - change
+      when:
+        - unselected
+      priority: 10
+    - statuses:
+        - defined
+        - planned
+      kinds:
+        - bugfix
+        - refactor
+      when:
+        - unselected
+      priority: 10
+    - statuses:
+        - defined
+      kinds:
+        - spike
+      when:
+        - always
+      priority: 10
 ---
 
 # Activate a change

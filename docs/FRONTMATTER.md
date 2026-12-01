@@ -41,7 +41,7 @@ lifecycle:
       next: design
 ```
 
-Use a nested selector only when a state needs a kind or scope constraint:
+Use a nested selector only when a state needs a kind constraint:
 
 ```yaml
 lifecycle:
@@ -49,13 +49,14 @@ lifecycle:
     - from:
         status: planned
         kind: bugfix
-        scope: queued
       to: building
       next: verify
 ```
 
 Both `from` and `to` accept either form. `next` is the next skill name or is omitted for a terminal outcome.
 
-The supported statuses are `defined`, `estimated`, `designed`, `planned`, `spiking`, `paused`, `building`, `verified`, `approved`, `committed`, `review-findings`, `triaged`, `complete`, and `cancelled`. Nested selectors may use the kinds `change`, `bugfix`, `refactor`, and `spike`, and the scopes `active`, `queued`, and `committed`.
+The supported statuses are `defined`, `estimated`, `designed`, `planned`, `spiking`, `paused`, `building`, `verified`, `approved`, `committed`, `review-findings`, `triaged`, `complete`, and `cancelled`. Nested selectors may use the kinds `change`, `bugfix`, `refactor`, and `spike`.
 
 The declaration is agent-visible production metadata. Before a skill records a lifecycle transition, its instructions require the agent to consult and obey its own declaration. The skill body remains the full operational procedure; this metadata is the constrained transition contract that `specle validate` audits.
+
+Lifecycle `routes` declare the states, kinds, predicates and priority used by the `Lifecycle` graph to select a managed skill. Predicates express selection and the relevant preparation or task state; lower priorities are evaluated first. The `next` field names a managed skill.

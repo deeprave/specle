@@ -3,23 +3,29 @@
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from importlib.resources import as_file
 from pathlib import Path
 
 import anyio
 
 from specle.change_state import (
-    ChangeRecord,
+    ChangeStateError,
     ChangeStateSnapshot,
-    read_change_state,
+    SpecRecord,
+    refresh_record,
 )
 from specle.file_reading import read_regular_text
 from specle.inventory import (
     LifecycleDiagnostic,
     SkillMetadata,
+    packaged_distribution_root,
+    read_installed_lifecycle,
+    scan_managed_inventory,
 )
+from specle.paths import ArtifactName, SpeclePaths
+from specle.spec_record import ArtifactState
 from specle.state_enums import SIDECAR_KINDS, ChangeKind, ChangeStatus, ManagedSkill
 
 CONCURRENT_DELIVERY = "with-related-change"
@@ -33,101 +39,137 @@ class RuntimeSnapshot:
     diagnostics: tuple[LifecycleDiagnostic, ...]
 
 
-async def next_lifecycle_action(
-    record: ChangeRecord, selected_name: str | None
-) -> str | None:
-    """Return the next owning workflow action for one listed durable record."""
-    raw_kind = record.status.get("kind")
-    raw_status = record.status.get("status")
-    if not isinstance(raw_kind, str) or not isinstance(raw_status, str):
-        return None
-    kind = ChangeKind.from_string(raw_kind)
-    status = ChangeStatus.from_string(raw_status)
-    if kind is None or status is None:
-        return None
-    if not kind.is_workflow_kind() or (
-        status == ChangeStatus.PAUSED and kind != ChangeKind.SPIKE
-    ):
-        return None
-    if kind.is_sidecar():
-        if status in {ChangeStatus.DEFINED, ChangeStatus.PLANNED}:
-            return ManagedSkill.ACTIVATE
-        if status == ChangeStatus.BUILDING:
-            try:
-                tasks = await read_regular_text(
-                    anyio.Path(record.directory) / "tasks.md"
-                )
-            except (OSError, UnicodeDecodeError):
-                return ManagedSkill.BUILD
-            lines = []
-            fence: str | None = None
-            for line in tasks.splitlines():
-                marker = re.match(r"^\s*(`{3,}|~{3,})", line)
-                if marker:
-                    value = marker.group(1)
-                    if fence is None:
-                        fence = value
-                    elif value[0] == fence[0] and len(value) >= len(fence):
-                        fence = None
-                    continue
-                if fence is None and re.match(r"^\s*[-*+]\s+\[", line):
-                    lines.append(line)
-            if fence is not None:
-                return ManagedSkill.BUILD
-            return (
-                ManagedSkill.VERIFY
-                if lines
-                and all(re.match(r"^\s*[-*+]\s+\[[xX]\]\s+\S", line) for line in lines)
-                else ManagedSkill.BUILD
-            )
-    if (
-        kind == ChangeKind.CHANGE
-        and record.name == selected_name
-        and status.is_preparation()
-    ):
-        directory = anyio.Path(record.directory)
-        estimate = directory / "estimate.md"
-        if not await estimate.is_file():
-            return ManagedSkill.ESTIMATE
-        try:
-            contents = await read_regular_text(estimate)
-        except (OSError, UnicodeDecodeError):
-            return ManagedSkill.ESTIMATE
-        small = bool(
-            re.search(r"(?im)^##\s+T-shirt size\s*\n\s*S\s*$", contents)
-            or re.search(
-                r"(?im)^\s*[-*]\s+\*\*T-shirt size:?\*\*\s*:?\s*S\s*$", contents
+class Lifecycle:
+    """Own the routing graph derived from managed skill declarations."""
+
+    def __init__(self, skills: tuple[SkillMetadata, ...], root: Path) -> None:
+        self._paths = SpeclePaths(root)
+        self._edges = tuple(
+            (skill.name, transition)
+            for skill in skills
+            if skill.lifecycle is not None
+            for transition in skill.lifecycle.transitions
+        )
+        self._routes = tuple(
+            sorted(
+                (
+                    (route.priority, ManagedSkill.from_string(skill.name), route)
+                    for skill in skills
+                    if skill.lifecycle is not None
+                    for route in skill.lifecycle.routes
+                ),
+                key=lambda entry: entry[0],
             )
         )
-        if not small and not await (directory / "design.md").is_file():
-            return ManagedSkill.DESIGN
-        if not await (directory / "tasks.md").is_file():
-            return ManagedSkill.TASKS
-        return ManagedSkill.BUILD
-    if (
-        kind == ChangeKind.CHANGE
-        and record.name != selected_name
-        and status.is_preparation()
-    ):
-        return ManagedSkill.ACTIVATE
-    return {
-        ChangeStatus.DEFINED: ManagedSkill.ACTIVATE,
-        ChangeStatus.ESTIMATED: ManagedSkill.DESIGN,
-        ChangeStatus.DESIGNED: ManagedSkill.TASKS,
-        ChangeStatus.PLANNED: ManagedSkill.BUILD,
-        ChangeStatus.SPIKING: ManagedSkill.COMMIT,
-        ChangeStatus.PAUSED: ManagedSkill.ACTIVATE,
-        ChangeStatus.BUILDING: ManagedSkill.BUILD,
-        ChangeStatus.VERIFIED: ManagedSkill.REVIEW,
-        ChangeStatus.APPROVED: ManagedSkill.COMMIT,
-        ChangeStatus.COMMITTED: ManagedSkill.COMPLETE,
-        ChangeStatus.REVIEW_FINDINGS: ManagedSkill.TRIAGE,
-        ChangeStatus.TRIAGED: ManagedSkill.RESOLVE,
-    }.get(status)
+
+    @classmethod
+    async def load(cls, root: Path) -> Lifecycle:
+        return cls(await load_lifecycle_skills(root), root)
+
+    async def next_action(
+        self,
+        record: SpecRecord,
+    ) -> ManagedSkill | None:
+        """Resolve the next action through graph routes and transition edges."""
+        current, _ = await record.status()
+        if current is None:
+            return None
+        raw_kind, raw_status = current.get("kind"), current.get("status")
+        if not isinstance(raw_kind, str) or not isinstance(raw_status, str):
+            return None
+        kind, status = (
+            ChangeKind.from_string(raw_kind),
+            ChangeStatus.from_string(raw_status),
+        )
+        if kind is None or status is None or not kind.is_workflow_kind():
+            return None
+        selected = await self._is_selected(record.name)
+        for _, action, route in self._routes:
+            if (
+                action is None
+                or status not in route.statuses
+                or kind not in route.kinds
+            ):
+                continue
+            for condition in route.conditions:
+                if not await self._matches(condition, record, selected):
+                    break
+            else:
+                return action
+        candidates = [
+            transition
+            for _, transition in self._edges
+            if transition.target.status == status
+            and transition.target.kind in {None, kind}
+            and transition.source.kind in {None, kind}
+            and transition.next_skill is not None
+        ]
+        exact = [edge for edge in candidates if edge.target.kind == kind]
+        if exact:
+            candidates = exact
+        same_state = [edge for edge in candidates if edge.source.status == status]
+        if same_state:
+            candidates = same_state
+        actions = {edge.next_skill for edge in candidates}
+        return next(iter(actions)) if len(actions) == 1 else None
+
+    async def _is_selected(self, name: str) -> bool:
+        """Determine selection from the worktree's current registries."""
+        for path in (self._paths.current_change, self._paths.current_sidecars):
+            try:
+                contents = await read_regular_text(anyio.Path(path))
+            except (OSError, UnicodeDecodeError):
+                continue
+            if name in contents.splitlines():
+                return True
+        return False
+
+    async def _matches(
+        self, condition: str, record: SpecRecord, selected: bool
+    ) -> bool:
+        """Evaluate a declared graph predicate against selection or artifacts."""
+        if condition == "always":
+            return True
+        if condition == "selected":
+            return selected
+        if condition == "unselected":
+            return not selected
+        if condition.startswith(("estimate-", "design-")):
+            _, size = await record.estimate_size()
+            if condition == "estimate-missing":
+                return size is None
+            if condition == "estimate-present":
+                return size is not None
+            if size is None:
+                return False
+            needed = (
+                size != "S"
+                and (await record.artifact(ArtifactName.DESIGN)).state
+                != ArtifactState.AVAILABLE
+            )
+            return needed if condition == "design-needed" else not needed
+        if condition in {"tasks-present", "tasks-missing"}:
+            artifact, _ = await record.task_plan()
+            present = artifact.state == ArtifactState.AVAILABLE
+            return present if condition == "tasks-present" else not present
+        if condition in {"tasks-complete", "tasks-incomplete"}:
+            _, unfinished = await record.task_plan()
+            return unfinished == 0 if condition == "tasks-complete" else unfinished != 0
+        return False
 
 
-def _reciprocal_relationship_count(sidecar: ChangeRecord, parent_name: str) -> int:
-    relationships = sidecar.status.get("relationships")
+async def load_lifecycle_skills(target: Path) -> tuple[SkillMetadata, ...]:
+    """Read the project's managed lifecycle declarations or packaged defaults."""
+    installed = await read_installed_lifecycle(target / ".agents")
+    with as_file(await packaged_distribution_root()) as root:
+        inventory = await scan_managed_inventory(root, packaged=True)
+    declarations = {skill.metadata.name: skill.metadata for skill in inventory.skills}
+    declarations.update({skill.name: skill for skill in installed})
+    return tuple(declarations.values())
+
+
+async def _reciprocal_relationship_count(sidecar: SpecRecord, parent_name: str) -> int:
+    relationships = ((await sidecar.status())[0] or {}).get("relationships")
     if not isinstance(relationships, list):
         return 0
     return sum(
@@ -140,10 +182,11 @@ def _reciprocal_relationship_count(sidecar: ChangeRecord, parent_name: str) -> i
 
 
 def _sidecar_diagnostic(
-    parent: ChangeRecord, code: str, detail: str
+    parent: SpecRecord, code: str, detail: str
 ) -> LifecycleDiagnostic:
     return LifecycleDiagnostic(
-        code, f"{parent.directory / 'status.json'}: {code.replace('-', ' ')}: {detail}"
+        code,
+        f"{parent.directory / ArtifactName.STATUS}: {code.replace('-', ' ')}: {detail}",
     )
 
 
@@ -158,41 +201,52 @@ async def validate_runtime_records(
     diagnostics = list(snapshot.diagnostics)
     terminal_statuses = _terminal_statuses(skills)
     for record in (*snapshot.state.active, *snapshot.state.archived):
+        try:
+            record = await refresh_record(record)
+        except ChangeStateError as error:
+            diagnostics.append(LifecycleDiagnostic("invalid-runtime-state", str(error)))
+            continue
         await _validate_record(
-            record.status,
-            record.directory / "status.json",
-            _lifecycle_statuses_for_kind(skills, record.status.get("kind")),
+            (await record.status())[0] or {},
+            record.directory / ArtifactName.STATUS,
+            _lifecycle_statuses_for_kind(
+                skills, ((await record.status())[0] or {}).get("kind")
+            ),
             diagnostics,
         )
-        status = record.status.get("status")
+        status = ((await record.status())[0] or {}).get("status")
         if record.archived and status not in terminal_statuses:
             diagnostics.append(
                 LifecycleDiagnostic(
                     "archived-not-complete",
-                    f"{record.directory / 'status.json'}: archived spec is not terminal",
+                    f"{record.directory / ArtifactName.STATUS}: archived spec is not terminal",
                 )
             )
         if not record.archived and status == ChangeStatus.CANCELLED:
             diagnostics.append(
                 _diagnostic(
-                    record.directory / "status.json",
+                    record.directory / ArtifactName.STATUS,
                     "cancelled-not-archived",
                     "cancelled status",
                 )
             )
-    _validate_concurrent_relationships(snapshot.state, diagnostics)
+    await _validate_concurrent_relationships(snapshot.state, diagnostics)
     return tuple(diagnostics)
 
 
-def _validate_concurrent_relationships(
+async def _validate_concurrent_relationships(
     snapshot: ChangeStateSnapshot, diagnostics: list[LifecycleDiagnostic]
 ) -> None:
     for records in (snapshot.active,):
         by_name = {record.name: record for record in records}
         for parent in records:
-            if parent.status.get("kind") != ChangeKind.CHANGE:
+            try:
+                parent = await refresh_record(parent)
+            except ChangeStateError:
                 continue
-            relationships = parent.status.get("relationships")
+            if ((await parent.status())[0] or {}).get("kind") != ChangeKind.CHANGE:
+                continue
+            relationships = ((await parent.status())[0] or {}).get("relationships")
             if not isinstance(relationships, list):
                 continue
             for relationship in relationships:
@@ -210,12 +264,22 @@ def _validate_concurrent_relationships(
                     )
                     continue
                 sidecar = by_name.get(name)
-                if sidecar is None or sidecar.status.get("kind") != relation_kind:
+                if sidecar is not None:
+                    try:
+                        sidecar = await refresh_record(sidecar)
+                    except ChangeStateError:
+                        sidecar = None
+                if (
+                    sidecar is None
+                    or ((await sidecar.status())[0] or {}).get("kind") != relation_kind
+                ):
                     diagnostics.append(
                         _sidecar_diagnostic(parent, "missing-sidecar", name)
                     )
                     continue
-                reciprocal_count = _reciprocal_relationship_count(sidecar, parent.name)
+                reciprocal_count = await _reciprocal_relationship_count(
+                    sidecar, parent.name
+                )
                 if reciprocal_count != 1:
                     diagnostics.append(
                         _sidecar_diagnostic(
@@ -227,10 +291,14 @@ def _validate_concurrent_relationships(
                         )
                     )
         for sidecar in records:
-            sidecar_kind = sidecar.status.get("kind")
+            try:
+                sidecar = await refresh_record(sidecar)
+            except ChangeStateError:
+                continue
+            sidecar_kind = ((await sidecar.status())[0] or {}).get("kind")
             if sidecar_kind not in SIDECAR_KINDS:
                 continue
-            relationships = sidecar.status.get("relationships")
+            relationships = ((await sidecar.status())[0] or {}).get("relationships")
             if not isinstance(relationships, list):
                 continue
             for relationship in relationships:
@@ -250,14 +318,25 @@ def _validate_concurrent_relationships(
                     )
                     continue
                 parent = by_name.get(parent_name)
-                if parent is None or parent.status.get("kind") != ChangeKind.CHANGE:
+                if parent is not None:
+                    try:
+                        parent = await refresh_record(parent)
+                    except ChangeStateError:
+                        parent = None
+                if (
+                    parent is None
+                    or ((await parent.status())[0] or {}).get("kind")
+                    != ChangeKind.CHANGE
+                ):
                     diagnostics.append(
                         _sidecar_diagnostic(
                             sidecar, "missing-reciprocal-parent", parent_name
                         )
                     )
                     continue
-                parent_relationships = parent.status.get("relationships")
+                parent_relationships = ((await parent.status())[0] or {}).get(
+                    "relationships"
+                )
                 if not isinstance(parent_relationships, list) or not any(
                     isinstance(candidate, dict)
                     and candidate.get("change") == sidecar.name
@@ -274,7 +353,7 @@ def _validate_concurrent_relationships(
 
 async def read_runtime_snapshot(target_directory: Path) -> RuntimeSnapshot:
     """Asynchronously read durable records for validation and reporting."""
-    state = await read_change_state(target_directory)
+    state = await SpecRecord.snapshot(target_directory)
     diagnostics = tuple(
         LifecycleDiagnostic("invalid-runtime-state", message)
         for message in state.diagnostics
@@ -301,7 +380,9 @@ async def _validate_record(
         diagnostics.append(_diagnostic(path, "missing-evidence", "verification"))
     review_status = _nested_status(record, "review")
     if status == ChangeStatus.APPROVED and review_status == "resolved":
-        if not await _has_settled_resolved_review(path.parent / "review-findings.json"):
+        if not await _has_settled_resolved_review(
+            path.parent / ArtifactName.REVIEW_FINDINGS
+        ):
             diagnostics.append(_diagnostic(path, "missing-evidence", "review"))
     elif (
         status == ChangeStatus.APPROVED

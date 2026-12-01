@@ -1,0 +1,572 @@
+"""Lazy spec records and their process-local freshness-aware cache."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import unicodedata
+from collections import OrderedDict
+from dataclasses import dataclass
+from enum import StrEnum, auto
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import anyio
+
+from specle.file_reading import read_regular_text
+from specle.paths import ArtifactName, SpeclePaths
+from specle.schema_registry import (
+    SCHEMA_IDENTIFIERS,
+    SchemaRegistryError,
+    validate_instance,
+)
+from specle.state_enums import ChangeKind, ChangeStatus
+
+if TYPE_CHECKING:
+    from specle.lifecycle import Lifecycle
+
+_WINDOWS_RESERVED_NAMES = {
+    "con",
+    "prn",
+    "aux",
+    "nul",
+    *(f"com{number}" for number in range(1, 10)),
+    *(f"lpt{number}" for number in range(1, 10)),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class ChangeIssue:
+    """One discoverable change directory whose durable state cannot be read."""
+
+    name: str
+    directory: Path
+    archived: bool
+    diagnostic: str
+
+
+def is_change_name(value: str) -> bool:
+    """Return whether value is a safe Unicode name with ASCII dash separators."""
+    if value in {"", ".", ".."} or "\x00" in value:
+        return False
+    if os.sep in value or (os.altsep is not None and os.altsep in value):
+        return False
+    if unicodedata.normalize("NFC", value) != value:
+        return False
+    if value.casefold() in _WINDOWS_RESERVED_NAMES:
+        return False
+    return all(
+        part
+        and all(
+            character.isalnum() or unicodedata.category(character).startswith("M")
+            for character in part
+        )
+        for part in value.split("-")
+    )
+
+
+_CAPACITY = 128
+_TTL = 60.0
+
+
+class StaleSpecRecord(RuntimeError):
+    """A discarded record must be obtained again from its cache."""
+
+
+class ArtifactState(StrEnum):
+    AVAILABLE = auto()
+    EMPTY = auto()
+    MISSING = auto()
+    UNREADABLE = auto()
+    MALFORMED = auto()
+
+
+@dataclass(frozen=True, slots=True)
+class Artifact:
+    """An artifact's explicit read outcome."""
+
+    state: ArtifactState
+    content: str | None = None
+    diagnostic: str | None = None
+
+
+async def _mtime(path: anyio.Path) -> int | None:
+    try:
+        return (await path.stat()).st_mtime_ns
+    except FileNotFoundError:
+        return None
+
+
+class SpecRecord:
+    """A spec identity whose file contents are loaded on demand."""
+
+    def __init__(
+        self,
+        name: str,
+        directory: Path,
+        archived: bool,
+        *,
+        tolerant_archive_dates: bool = False,
+        root: Path,
+    ) -> None:
+        self.root = root
+        self.name = name
+        self.directory = directory
+        self.archived = archived
+        self.tolerant_archive_dates = tolerant_archive_dates
+        self._artifacts: dict[str, Artifact] = {}
+        self._mtimes: dict[str, int | None] = {}
+        self._status: dict[str, object] | None = None
+        self._stale = False
+        self._directory_identity: tuple[int, int] | None = None
+        self._lock = anyio.Lock()
+        self._created = anyio.current_time()
+
+    def _ensure_current(self) -> None:
+        if self._stale:
+            raise StaleSpecRecord(
+                "Spec record is stale; obtain it from the cache again"
+            )
+
+    async def artifact(self, name: ArtifactName) -> Artifact:
+        async with self._lock:
+            return await self._artifact(ArtifactName(name))
+
+    async def _artifact(self, name: ArtifactName) -> Artifact:
+        self._ensure_current()
+        if name not in self._artifacts:
+            path = anyio.Path(self.directory) / name
+            try:
+                contents = await read_regular_text(path)
+                result = Artifact(
+                    ArtifactState.AVAILABLE
+                    if contents.strip()
+                    else ArtifactState.EMPTY,
+                    contents,
+                )
+                self._mtimes[name] = await _mtime(path)
+            except FileNotFoundError:
+                result = Artifact(ArtifactState.MISSING)
+                self._mtimes[name] = None
+            except (OSError, UnicodeDecodeError) as error:
+                result = Artifact(ArtifactState.UNREADABLE, diagnostic=str(error))
+                self._mtimes.pop(name, None)
+            self._ensure_current()
+            if result.state == ArtifactState.AVAILABLE:
+                self._artifacts[name] = result
+            return result
+        return self._artifacts[name]
+
+    async def status(self) -> tuple[dict[str, object] | None, str | None]:
+        async with self._lock:
+            self._ensure_current()
+            if self._status is not None:
+                return self._status, None
+            path = anyio.Path(self.directory) / ArtifactName.STATUS
+            artifact = await self._artifact(ArtifactName.STATUS)
+            if artifact.state == ArtifactState.MISSING:
+                return None, f"missing {path}"
+            if artifact.state == ArtifactState.UNREADABLE:
+                return None, f"{path}: unreadable JSON: {artifact.diagnostic}"
+            assert artifact.content is not None
+            status, diagnostic = await self._parse_status(
+                path,
+                tolerant_archive_dates=self.tolerant_archive_dates,
+                contents=artifact.content,
+            )
+            self._ensure_current()
+            if status is not None:
+                self._status = status
+            else:
+                self._artifacts.pop(ArtifactName.STATUS, None)
+            return status, diagnostic
+
+    @classmethod
+    async def snapshot(
+        cls, root: Path, *, tolerant_archive_dates: bool = False
+    ) -> ChangeStateSnapshot:
+        """Asynchronously read all discoverable state without changing the target."""
+        target = await anyio.Path(root).expanduser()
+        target = await target.resolve()
+        diagnostics: list[str] = []
+        active, active_issues = await cls.discover(Path(target), False, diagnostics)
+        archived, archived_issues = await cls.discover(
+            Path(target),
+            True,
+            diagnostics,
+            tolerant_archive_dates=tolerant_archive_dates,
+        )
+        _report_duplicate_names(active, archived, diagnostics)
+        selected_name = await _read_current_change(
+            anyio.Path(SpeclePaths(Path(target)).current_change), diagnostics
+        )
+        if selected_name is not None and selected_name not in {
+            record.name for record in (*active, *archived)
+        }:
+            diagnostics.append(
+                f"{SpeclePaths(Path(target)).current_change}: selected spec is not active: {selected_name}"
+            )
+        return ChangeStateSnapshot(
+            tuple(active),
+            tuple(archived),
+            tuple(active_issues),
+            tuple(archived_issues),
+            selected_name,
+            tuple(diagnostics),
+        )
+
+    @classmethod
+    async def resolve(
+        cls, snapshot: ChangeStateSnapshot, name: str, *, allow_archived: bool = False
+    ) -> SpecRecord:
+        """Resolve a stable name to one record, never guessing on ambiguity."""
+        all_matches = [
+            record
+            for record in (*snapshot.active, *snapshot.archived)
+            if record.name == name
+        ]
+        if len(all_matches) > 1:
+            raise ChangeStateError(f"duplicate spec name: {name!r}")
+        matches = [
+            record for record in all_matches if allow_archived or not record.archived
+        ]
+        if len(matches) != 1:
+            location = "active or archived" if allow_archived else "active"
+            raise ChangeStateError(f"no unique {location} spec named {name!r}")
+        record = matches[0]
+        return await record.reacquire()
+
+    @classmethod
+    async def discover(
+        cls,
+        root: Path,
+        archived: bool,
+        diagnostics: list[str],
+        *,
+        tolerant_archive_dates: bool = False,
+    ) -> tuple[list[SpecRecord], list[ChangeIssue]]:
+        collection = anyio.Path(SpeclePaths(root).collection(archived))
+        if not await collection.exists():
+            return [], []
+        if not await collection.is_dir():
+            diagnostics.append(f"{collection}: expected a directory")
+            return [], []
+        records: list[SpecRecord] = []
+        issues: list[ChangeIssue] = []
+        directories = [
+            path async for path in collection.iterdir() if await path.is_dir()
+        ]
+        for directory in sorted(directories, key=lambda path: path.name):
+            path = Path(directory)
+            if not is_change_name(directory.name):
+                diagnostic = f"{directory}: invalid spec directory name"
+                diagnostics.append(diagnostic)
+                continue
+            record = await record_cache.get(
+                root,
+                directory.name,
+                archived=archived,
+                tolerant_archive_dates=tolerant_archive_dates,
+            )
+            status, diagnostic = await record.status()
+            if status is not None:
+                records.append(record)
+            else:
+                assert diagnostic is not None
+                diagnostics.append(diagnostic)
+                issues.append(ChangeIssue(directory.name, path, archived, diagnostic))
+        return records, issues
+
+    @staticmethod
+    async def _parse_status(
+        path: anyio.Path,
+        *,
+        tolerant_archive_dates: bool = False,
+        contents: str,
+    ) -> tuple[dict[str, object] | None, str | None]:
+        try:
+            value = json.loads(contents)
+        except json.JSONDecodeError as error:
+            return None, f"{path}: malformed JSON: {error.msg}"
+        if not isinstance(value, dict):
+            return None, f"{path}: expected a JSON object"
+        dependencies = value.get("dependencies")
+        if isinstance(dependencies, list) and any(
+            not isinstance(name, str) or not is_change_name(name)
+            for name in dependencies
+        ):
+            return None, f"{path}: invalid dependencies"
+        try:
+            if value.get("$schema") not in {
+                SCHEMA_IDENTIFIERS["change-status"],
+            }:
+                raise SchemaRegistryError("unsupported change-status schema")
+            checked = value
+            if tolerant_archive_dates:
+                checked = {
+                    key: item
+                    for key, item in value.items()
+                    if key not in {"archived_at", "cancelled_at"}
+                }
+            kind = value.get("kind")
+            status = value.get("status")
+            if isinstance(kind, str) and ChangeKind.from_string(kind) is None:
+                raise SchemaRegistryError("unsupported kind")
+            if isinstance(status, str) and ChangeStatus.from_string(status) is None:
+                raise SchemaRegistryError("unsupported status")
+            await validate_instance(checked)
+            assert isinstance(kind, str) and isinstance(status, str)
+            value["kind"] = ChangeKind.from_string(kind)
+            value["status"] = ChangeStatus.from_string(status)
+        except SchemaRegistryError as error:
+            return None, f"{path}: invalid contract: {error}"
+        return value, None
+
+    async def _refresh(self) -> None:
+        """Invalidate only artifacts whose observed modification time changed."""
+        async with self._lock:
+            self._ensure_current()
+            for filename, stamp in tuple(self._mtimes.items()):
+                try:
+                    current = await _mtime(anyio.Path(self.directory) / filename)
+                except OSError:
+                    continue
+                if current != stamp:
+                    self._artifacts.pop(filename, None)
+                    self._mtimes.pop(filename, None)
+                    if filename == ArtifactName.STATUS:
+                        self._status = None
+            self._ensure_current()
+
+    async def reacquire(self) -> SpecRecord:
+        return await record_cache.get(
+            self.root,
+            self.name,
+            archived=self.archived,
+            tolerant_archive_dates=self.tolerant_archive_dates,
+        )
+
+    async def task_plan(self) -> tuple[Artifact, int | None]:
+        """Return the task artifact and count of unfinished tasks when valid."""
+        async with self._lock:
+            artifact = await self._artifact(ArtifactName.TASKS)
+            if artifact.state != ArtifactState.AVAILABLE or artifact.content is None:
+                return artifact, None
+            lines: list[str] = []
+            fence: str | None = None
+            for line in artifact.content.splitlines():
+                marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+                if marker:
+                    value = marker.group(1)
+                    if fence is None:
+                        fence = value
+                    elif value[0] == fence[0] and len(value) >= len(fence):
+                        fence = None
+                    continue
+                if fence is None and re.match(r"^\s*[-*+]\s+\[", line):
+                    lines.append(line)
+            if fence is not None or any(
+                not re.match(r"^\s*[-*+]\s+\[[ xX]\]\s+\S", line) for line in lines
+            ):
+                artifact = Artifact(
+                    ArtifactState.MALFORMED, artifact.content, "Invalid task plan"
+                )
+                self._artifacts.pop(ArtifactName.TASKS, None)
+                return artifact, None
+            if not lines:
+                artifact = Artifact(ArtifactState.EMPTY, artifact.content)
+                self._artifacts.pop(ArtifactName.TASKS, None)
+                return artifact, None
+            return artifact, sum(
+                bool(re.match(r"^\s*[-*+]\s+\[ \]", line)) for line in lines
+            )
+
+    async def estimate_size(self) -> tuple[Artifact, str | None]:
+        """Read and interpret the estimate's T-shirt size."""
+        async with self._lock:
+            artifact = await self._artifact(ArtifactName.ESTIMATE)
+            if artifact.state != ArtifactState.AVAILABLE or artifact.content is None:
+                return artifact, None
+            match = re.search(
+                r"(?im)^##\s+T-shirt size\s*\n\s*(S|M|L|XL)\s*$", artifact.content
+            )
+            if match is None:
+                match = re.search(
+                    r"(?im)^\s*[-*]\s+\*\*T-shirt size:?\*\*\s*:?\s*(S|M|L|XL)\s*$",
+                    artifact.content,
+                )
+            if match is None:
+                artifact = Artifact(
+                    ArtifactState.MALFORMED,
+                    artifact.content,
+                    "Missing or invalid estimate size",
+                )
+                self._artifacts.pop(ArtifactName.ESTIMATE, None)
+                return artifact, None
+            return artifact, match.group(1).upper()
+
+    async def next_action(
+        self,
+        lifecycle: Lifecycle | None = None,
+    ) -> str | None:
+        self._ensure_current()
+        from specle.lifecycle import Lifecycle
+
+        status, _ = await self.status()
+        if status is None:
+            return None
+        lifecycle = lifecycle or await Lifecycle.load(self.root)
+        return await lifecycle.next_action(self)
+
+
+class SpecRecordCache:
+    """Internal LRU cache; callers invalidate after their own writes."""
+
+    def __init__(self) -> None:
+        self._records: OrderedDict[tuple[Path, str, bool, bool], SpecRecord] = (
+            OrderedDict()
+        )
+        self._lock = anyio.Lock()
+
+    async def get(
+        self,
+        root: Path,
+        name: str,
+        *,
+        archived: bool = False,
+        tolerant_archive_dates: bool = False,
+    ) -> SpecRecord:
+        if not is_change_name(name):
+            raise ValueError("Invalid spec name")
+        resolved = Path(str(await (await anyio.Path(root).expanduser()).resolve()))
+        async with self._lock:
+            key = (resolved, name, archived, tolerant_archive_dates)
+            directory = SpeclePaths(resolved).collection(archived) / name
+            record = self._records.get(key)
+            if record is not None:
+                fresh = anyio.current_time() - record._created < _TTL
+                try:
+                    directory_stat = await anyio.Path(directory).stat()
+                    identity = (directory_stat.st_dev, directory_stat.st_ino)
+                    if (
+                        record._directory_identity is not None
+                        and identity != record._directory_identity
+                    ):
+                        fresh = False
+                    elif record._directory_identity is None:
+                        record._directory_identity = identity
+                except FileNotFoundError:
+                    if record._directory_identity is not None:
+                        fresh = False
+                except OSError:
+                    pass
+                if fresh:
+                    await record._refresh()
+                    self._records.move_to_end(key)
+                    return record
+                await self._discard(resolved, name, archived=archived)
+            record = SpecRecord(
+                name,
+                directory,
+                archived,
+                tolerant_archive_dates=tolerant_archive_dates,
+                root=resolved,
+            )
+            try:
+                directory_stat = await anyio.Path(directory).stat()
+                record._directory_identity = (
+                    directory_stat.st_dev,
+                    directory_stat.st_ino,
+                )
+            except OSError:
+                pass
+            self._records[key] = record
+            if len(self._records) > _CAPACITY:
+                _, evicted = self._records.popitem(last=False)
+                evicted._stale = True
+            return record
+
+    async def invalidate(
+        self, root: Path, name: str, *, archived: bool | None = None
+    ) -> None:
+        resolved = Path(str(await (await anyio.Path(root).expanduser()).resolve()))
+        async with self._lock:
+            await self._discard(resolved, name, archived=archived)
+
+    async def _discard(
+        self, resolved: Path, name: str, *, archived: bool | None
+    ) -> None:
+        """Invalidate matching entries while the cache lock is held."""
+        for key in tuple(self._records):
+            if (
+                key[0] == resolved
+                and key[1] == name
+                and (archived is None or key[2] == archived)
+            ):
+                self._records.pop(key)._stale = True
+
+    async def clear(self) -> None:
+        async with self._lock:
+            for record in self._records.values():
+                record._stale = True
+            self._records.clear()
+
+
+record_cache = SpecRecordCache()
+
+
+class ChangeStateError(ValueError):
+    """Raised when durable Specle state cannot be read safely."""
+
+
+@dataclass(frozen=True, slots=True)
+class ChangeStateSnapshot:
+    """A buffered view of durable records and optional local selection."""
+
+    active: tuple[SpecRecord, ...]
+    archived: tuple[SpecRecord, ...]
+    active_issues: tuple[ChangeIssue, ...]
+    archived_issues: tuple[ChangeIssue, ...]
+    selected_name: str | None
+    diagnostics: tuple[str, ...]
+
+
+async def _read_current_change(path: anyio.Path, diagnostics: list[str]) -> str | None:
+    try:
+        contents = await read_regular_text(path)
+    except FileNotFoundError:
+        return None
+    except (OSError, UnicodeDecodeError) as error:
+        diagnostics.append(f"{path}: unreadable selector: {error}")
+        return None
+    lines = contents.splitlines()
+    if len(lines) != 1 or not is_change_name(lines[0]):
+        diagnostics.append(f"{path}: expected one stable spec name")
+        return None
+    return lines[0]
+
+
+def _report_duplicate_names(
+    active: list[SpecRecord], archived: list[SpecRecord], diagnostics: list[str]
+) -> None:
+    seen: set[str] = set()
+    for record in (*active, *archived):
+        identity = unicodedata.normalize("NFC", record.name).casefold()
+        if identity in seen:
+            diagnostics.append(f"duplicate spec name: {record.name}")
+        seen.add(identity)
+
+
+async def read_change_state(
+    target_directory: Path, *, tolerant_archive_dates: bool = False
+) -> ChangeStateSnapshot:
+    return await SpecRecord.snapshot(
+        target_directory, tolerant_archive_dates=tolerant_archive_dates
+    )
+
+
+async def resolve_change(
+    snapshot: ChangeStateSnapshot, name: str, *, allow_archived: bool = False
+) -> SpecRecord:
+    return await SpecRecord.resolve(snapshot, name, allow_archived=allow_archived)

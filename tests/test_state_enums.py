@@ -104,9 +104,14 @@ async def test_current_schema_records_and_unsupported_status(tmp_path) -> None:
         await (directory / "status.json").write_text(json.dumps(value))
     snapshot = await read_change_state(tmp_path)
     assert [r.name for r in snapshot.active] == ["valid"]
-    assert snapshot.active[0].status["kind"] is ChangeKind.DOCS
-    assert snapshot.active[0].status["status"] is ChangeStatus.DEFINED
-    assert json.loads(json.dumps(snapshot.active[0].status))["status"] == "defined"
+    assert ((await snapshot.active[0].status())[0] or {})["kind"] is ChangeKind.DOCS
+    assert ((await snapshot.active[0].status())[0] or {})[
+        "status"
+    ] is ChangeStatus.DEFINED
+    assert (
+        json.loads(json.dumps((await snapshot.active[0].status())[0]))["status"]
+        == "defined"
+    )
     assert "unsupported status" in snapshot.active_issues[0].diagnostic
 
 
