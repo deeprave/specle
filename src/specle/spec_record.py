@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 import anyio
 
 from specle.file_reading import read_regular_text
+from specle.paths import ArtifactName, SpeclePaths
 from specle.schema_registry import (
     SCHEMA_IDENTIFIERS,
     SchemaRegistryError,
@@ -118,8 +119,8 @@ class SpecRecord:
         self._mtimes: dict[str, int | None] = {}
         self._status: dict[str, object] | None = None
         self._stale = False
-        self._directory_mtime: int | None = None
-        self._directory_mtime_known = False
+        self._directory_identity: tuple[int, int] | None = None
+        self._lock = anyio.Lock()
         self._created = anyio.current_time()
 
     def _ensure_current(self) -> None:
@@ -128,7 +129,11 @@ class SpecRecord:
                 "Spec record is stale; obtain it from the cache again"
             )
 
-    async def artifact(self, name: str) -> Artifact:
+    async def artifact(self, name: ArtifactName) -> Artifact:
+        async with self._lock:
+            return await self._artifact(ArtifactName(name))
+
+    async def _artifact(self, name: ArtifactName) -> Artifact:
         self._ensure_current()
         if name not in self._artifacts:
             path = anyio.Path(self.directory) / name
@@ -147,32 +152,35 @@ class SpecRecord:
             except (OSError, UnicodeDecodeError) as error:
                 result = Artifact(ArtifactState.UNREADABLE, diagnostic=str(error))
                 self._mtimes.pop(name, None)
+            self._ensure_current()
             if result.state == ArtifactState.AVAILABLE:
                 self._artifacts[name] = result
             return result
         return self._artifacts[name]
 
     async def status(self) -> tuple[dict[str, object] | None, str | None]:
-        self._ensure_current()
-        if self._status is not None:
-            return self._status, None
-        path = anyio.Path(self.directory) / "status.json"
-        artifact = await self.artifact("status.json")
-        if artifact.state == ArtifactState.MISSING:
-            return None, f"missing {path}"
-        if artifact.state == ArtifactState.UNREADABLE:
-            return None, f"{path}: unreadable JSON: {artifact.diagnostic}"
-        assert artifact.content is not None
-        status, diagnostic = await self._parse_status(
-            path,
-            tolerant_archive_dates=self.tolerant_archive_dates,
-            contents=artifact.content,
-        )
-        if status is not None:
-            self._status = status
-        else:
-            self._artifacts.pop("status.json", None)
-        return status, diagnostic
+        async with self._lock:
+            self._ensure_current()
+            if self._status is not None:
+                return self._status, None
+            path = anyio.Path(self.directory) / ArtifactName.STATUS
+            artifact = await self._artifact(ArtifactName.STATUS)
+            if artifact.state == ArtifactState.MISSING:
+                return None, f"missing {path}"
+            if artifact.state == ArtifactState.UNREADABLE:
+                return None, f"{path}: unreadable JSON: {artifact.diagnostic}"
+            assert artifact.content is not None
+            status, diagnostic = await self._parse_status(
+                path,
+                tolerant_archive_dates=self.tolerant_archive_dates,
+                contents=artifact.content,
+            )
+            self._ensure_current()
+            if status is not None:
+                self._status = status
+            else:
+                self._artifacts.pop(ArtifactName.STATUS, None)
+            return status, diagnostic
 
     @classmethod
     async def snapshot(
@@ -191,13 +199,13 @@ class SpecRecord:
         )
         _report_duplicate_names(active, archived, diagnostics)
         selected_name = await _read_current_change(
-            target / ".specle" / "current-change", diagnostics
+            anyio.Path(SpeclePaths(Path(target)).current_change), diagnostics
         )
         if selected_name is not None and selected_name not in {
             record.name for record in (*active, *archived)
         }:
             diagnostics.append(
-                f"{target / '.specle' / 'current-change'}: selected spec is not active: {selected_name}"
+                f"{SpeclePaths(Path(target)).current_change}: selected spec is not active: {selected_name}"
             )
         return ChangeStateSnapshot(
             tuple(active),
@@ -238,7 +246,7 @@ class SpecRecord:
         *,
         tolerant_archive_dates: bool = False,
     ) -> tuple[list[SpecRecord], list[ChangeIssue]]:
-        collection = anyio.Path(root) / ".specle" / ("archive" if archived else "specs")
+        collection = anyio.Path(SpeclePaths(root).collection(archived))
         if not await collection.exists():
             return [], []
         if not await collection.is_dir():
@@ -315,6 +323,22 @@ class SpecRecord:
             return None, f"{path}: invalid contract: {error}"
         return value, None
 
+    async def _refresh(self) -> None:
+        """Invalidate only artifacts whose observed modification time changed."""
+        async with self._lock:
+            self._ensure_current()
+            for filename, stamp in tuple(self._mtimes.items()):
+                try:
+                    current = await _mtime(anyio.Path(self.directory) / filename)
+                except OSError:
+                    continue
+                if current != stamp:
+                    self._artifacts.pop(filename, None)
+                    self._mtimes.pop(filename, None)
+                    if filename == ArtifactName.STATUS:
+                        self._status = None
+            self._ensure_current()
+
     async def reacquire(self) -> SpecRecord:
         return await record_cache.get(
             self.root,
@@ -325,63 +349,66 @@ class SpecRecord:
 
     async def task_plan(self) -> tuple[Artifact, int | None]:
         """Return the task artifact and count of unfinished tasks when valid."""
-        artifact = await self.artifact("tasks.md")
-        if artifact.state != ArtifactState.AVAILABLE or artifact.content is None:
-            return artifact, None
-        lines: list[str] = []
-        fence: str | None = None
-        for line in artifact.content.splitlines():
-            marker = re.match(r"^\s*(`{3,}|~{3,})", line)
-            if marker:
-                value = marker.group(1)
-                if fence is None:
-                    fence = value
-                elif value[0] == fence[0] and len(value) >= len(fence):
-                    fence = None
-                continue
-            if fence is None and re.match(r"^\s*[-*+]\s+\[", line):
-                lines.append(line)
-        if fence is not None or any(
-            not re.match(r"^\s*[-*+]\s+\[[ xX]\]\s+\S", line) for line in lines
-        ):
-            artifact = Artifact(
-                ArtifactState.MALFORMED, artifact.content, "Invalid task plan"
+        async with self._lock:
+            artifact = await self._artifact(ArtifactName.TASKS)
+            if artifact.state != ArtifactState.AVAILABLE or artifact.content is None:
+                return artifact, None
+            lines: list[str] = []
+            fence: str | None = None
+            for line in artifact.content.splitlines():
+                marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+                if marker:
+                    value = marker.group(1)
+                    if fence is None:
+                        fence = value
+                    elif value[0] == fence[0] and len(value) >= len(fence):
+                        fence = None
+                    continue
+                if fence is None and re.match(r"^\s*[-*+]\s+\[", line):
+                    lines.append(line)
+            if fence is not None or any(
+                not re.match(r"^\s*[-*+]\s+\[[ xX]\]\s+\S", line) for line in lines
+            ):
+                artifact = Artifact(
+                    ArtifactState.MALFORMED, artifact.content, "Invalid task plan"
+                )
+                self._artifacts.pop(ArtifactName.TASKS, None)
+                return artifact, None
+            if not lines:
+                artifact = Artifact(ArtifactState.EMPTY, artifact.content)
+                self._artifacts.pop(ArtifactName.TASKS, None)
+                return artifact, None
+            return artifact, sum(
+                bool(re.match(r"^\s*[-*+]\s+\[ \]", line)) for line in lines
             )
-            self._artifacts.pop("tasks.md", None)
-            return artifact, None
-        if not lines:
-            artifact = Artifact(ArtifactState.EMPTY, artifact.content)
-            self._artifacts.pop("tasks.md", None)
-            return artifact, None
-        return artifact, sum(
-            bool(re.match(r"^\s*[-*+]\s+\[ \]", line)) for line in lines
-        )
 
     async def estimate_size(self) -> tuple[Artifact, str | None]:
         """Read and interpret the estimate's T-shirt size."""
-        artifact = await self.artifact("estimate.md")
-        if artifact.state != ArtifactState.AVAILABLE or artifact.content is None:
-            return artifact, None
-        match = re.search(
-            r"(?im)^##\s+T-shirt size\s*\n\s*(S|M|L|XL)\s*$", artifact.content
-        )
-        if match is None:
+        async with self._lock:
+            artifact = await self._artifact(ArtifactName.ESTIMATE)
+            if artifact.state != ArtifactState.AVAILABLE or artifact.content is None:
+                return artifact, None
             match = re.search(
-                r"(?im)^\s*[-*]\s+\*\*T-shirt size:?\*\*\s*:?\s*(S|M|L|XL)\s*$",
-                artifact.content,
+                r"(?im)^##\s+T-shirt size\s*\n\s*(S|M|L|XL)\s*$", artifact.content
             )
-        if match is None:
-            artifact = Artifact(
-                ArtifactState.MALFORMED,
-                artifact.content,
-                "Missing or invalid estimate size",
-            )
-            self._artifacts.pop("estimate.md", None)
-            return artifact, None
-        return artifact, match.group(1).upper()
+            if match is None:
+                match = re.search(
+                    r"(?im)^\s*[-*]\s+\*\*T-shirt size:?\*\*\s*:?\s*(S|M|L|XL)\s*$",
+                    artifact.content,
+                )
+            if match is None:
+                artifact = Artifact(
+                    ArtifactState.MALFORMED,
+                    artifact.content,
+                    "Missing or invalid estimate size",
+                )
+                self._artifacts.pop(ArtifactName.ESTIMATE, None)
+                return artifact, None
+            return artifact, match.group(1).upper()
 
     async def next_action(
-        self, selected_name: str | None, lifecycle: Lifecycle | None = None
+        self,
+        lifecycle: Lifecycle | None = None,
     ) -> str | None:
         self._ensure_current()
         from specle.lifecycle import Lifecycle
@@ -390,7 +417,7 @@ class SpecRecord:
         if status is None:
             return None
         lifecycle = lifecycle or await Lifecycle.load(self.root)
-        return await lifecycle.next_action(self, selected_name)
+        return await lifecycle.next_action(self)
 
 
 class SpecRecordCache:
@@ -400,6 +427,7 @@ class SpecRecordCache:
         self._records: OrderedDict[tuple[Path, str, bool, bool], SpecRecord] = (
             OrderedDict()
         )
+        self._lock = anyio.Lock()
 
     async def get(
         self,
@@ -412,52 +440,64 @@ class SpecRecordCache:
         if not is_change_name(name):
             raise ValueError("Invalid spec name")
         resolved = Path(str(await (await anyio.Path(root).expanduser()).resolve()))
-        key = (resolved, name, archived, tolerant_archive_dates)
-        directory = resolved / ".specle" / ("archive" if archived else "specs") / name
-        record = self._records.get(key)
-        if record is not None:
-            fresh = anyio.current_time() - record._created < _TTL
-            if fresh and record._directory_mtime_known:
+        async with self._lock:
+            key = (resolved, name, archived, tolerant_archive_dates)
+            directory = SpeclePaths(resolved).collection(archived) / name
+            record = self._records.get(key)
+            if record is not None:
+                fresh = anyio.current_time() - record._created < _TTL
                 try:
-                    fresh = (
-                        await _mtime(anyio.Path(directory)) == record._directory_mtime
-                    )
+                    directory_stat = await anyio.Path(directory).stat()
+                    identity = (directory_stat.st_dev, directory_stat.st_ino)
+                    if (
+                        record._directory_identity is not None
+                        and identity != record._directory_identity
+                    ):
+                        fresh = False
+                    elif record._directory_identity is None:
+                        record._directory_identity = identity
+                except FileNotFoundError:
+                    if record._directory_identity is not None:
+                        fresh = False
                 except OSError:
                     pass
-            if fresh:
-                for filename, stamp in record._mtimes.items():
-                    try:
-                        if await _mtime(anyio.Path(directory) / filename) != stamp:
-                            fresh = False
-                            break
-                    except OSError:
-                        continue
-            if fresh:
-                self._records.move_to_end(key)
-                return record
-            await self.invalidate(resolved, name, archived=archived)
-        record = SpecRecord(
-            name,
-            directory,
-            archived,
-            tolerant_archive_dates=tolerant_archive_dates,
-            root=resolved,
-        )
-        try:
-            record._directory_mtime = await _mtime(anyio.Path(directory))
-            record._directory_mtime_known = True
-        except OSError:
-            pass
-        self._records[key] = record
-        if len(self._records) > _CAPACITY:
-            _, evicted = self._records.popitem(last=False)
-            evicted._stale = True
-        return record
+                if fresh:
+                    await record._refresh()
+                    self._records.move_to_end(key)
+                    return record
+                await self._discard(resolved, name, archived=archived)
+            record = SpecRecord(
+                name,
+                directory,
+                archived,
+                tolerant_archive_dates=tolerant_archive_dates,
+                root=resolved,
+            )
+            try:
+                directory_stat = await anyio.Path(directory).stat()
+                record._directory_identity = (
+                    directory_stat.st_dev,
+                    directory_stat.st_ino,
+                )
+            except OSError:
+                pass
+            self._records[key] = record
+            if len(self._records) > _CAPACITY:
+                _, evicted = self._records.popitem(last=False)
+                evicted._stale = True
+            return record
 
     async def invalidate(
         self, root: Path, name: str, *, archived: bool | None = None
     ) -> None:
         resolved = Path(str(await (await anyio.Path(root).expanduser()).resolve()))
+        async with self._lock:
+            await self._discard(resolved, name, archived=archived)
+
+    async def _discard(
+        self, resolved: Path, name: str, *, archived: bool | None
+    ) -> None:
+        """Invalidate matching entries while the cache lock is held."""
         for key in tuple(self._records):
             if (
                 key[0] == resolved
@@ -467,9 +507,10 @@ class SpecRecordCache:
                 self._records.pop(key)._stale = True
 
     async def clear(self) -> None:
-        for record in self._records.values():
-            record._stale = True
-        self._records.clear()
+        async with self._lock:
+            for record in self._records.values():
+                record._stale = True
+            self._records.clear()
 
 
 record_cache = SpecRecordCache()

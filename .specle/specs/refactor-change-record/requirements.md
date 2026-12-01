@@ -38,7 +38,7 @@ Provide a reusable asynchronous spec-record module and a common cache-managed in
 4. THE cache SHALL distinguish records from different project roots and active or archived locations so a lookup cannot return another project's or location's state.
 5. THE interface SHALL support invalidating a specific change and clearing the cache. WHEN a consumer reports that a change's status or artifacts were created, edited, deleted, or moved, subsequent access SHALL not silently return the invalidated cached state.
 6. THE design SHALL specify how a previously obtained record handle behaves after invalidation or eviction, including how it avoids silently presenting invalidated artifacts as current.
-7. WHEN fetching a cached record, THE cache SHALL check the spec directory modification time and the modification times of previously accessed files. If an observed value changed, appeared, or disappeared, THE cache SHALL invalidate the record and return a fresh, fully lazy record. An unset timestamp alone SHALL NOT be treated as a change. The TTL SHALL also expire cached records even when modification times appear unchanged.
+7. WHEN fetching a cached record, THE cache SHALL check the spec directory modification time and the modification times of previously accessed files. If an accessed artifact changed, appeared, or disappeared, THE cache SHALL invalidate only that artifact and keep the record and unrelated cached artifacts. A directory mtime change alone SHALL NOT invalidate the record. An unset timestamp alone SHALL NOT be treated as a change. The TTL SHALL also expire cached records even when modification times appear unchanged.
 8. Cache management SHALL document explicit invalidation after caller writes and the automatic lookup freshness and TTL behaviour for external changes. Do not assume cross-process notifications or a filesystem watcher.
 
 ### 3. Derive the next action from the record and relevant artifacts
@@ -66,4 +66,24 @@ Exercise fully lazy status and artifact loading, TTL expiry, directory and acces
 4. Listing and status SHALL respect valid installed lifecycle customisations without requiring unrelated inventory validation; packaged lifecycle declarations provide defaults when installed declarations are unavailable. Reload failures SHALL follow each command’s established error handling.
 5. An unknown or unset file modification time SHALL NOT by itself invalidate a record. Failed artifact reads SHALL remain uncached and be retried on access.
 
-For a selected normal change in `planned`, a valid, nonempty task plan with no unfinished tasks SHALL yield `verify`, matching the build preflight; incomplete, missing, empty, unreadable or malformed plans SHALL NOT be treated as completed.
+For a selected normal change in `planned`, THE next action SHALL be `build` after required preparation is present, even when task boxes are checked. Build SHALL reconcile the plan and lifecycle state before handing off to verify.
+
+## PR review: lifecycle and path ownership
+
+1. THE `Lifecycle` class SHALL build and use an authoritative routing graph from managed skill lifecycle declarations, retaining source and target states, kind constraints, owning skills and next skills. It SHALL NOT rely on a competing hard-coded action map.
+2. THE graph SHALL account for recorded lifecycle state, kind, selection from the current-change and current-sidecars registries, and relevant task and preparation artifacts. Extend declarations as needed to express those decisions.
+3. Lifecycle action values SHALL use the managed-skill string enum throughout, with declarations converted at the input boundary.
+4. THE system SHALL remove lifecycle scope from metadata and graph representation; do not add it to `SpecRecord`.
+5. THE spec interface SHALL restrict artifact access to spec artifacts, centralise artifact names and provide one reusable authority for Specle paths, including specs, archive and selectors, established from the Specle root.
+6. WHEN installed skill declarations cannot be enumerated, THE lifecycle SHALL use packaged declarations. Reporting SHALL NOT validate installed lifecycle graphs or silently replace valid customisations based on graph diagnostics.
+7. Verify selective artifact refresh after creation, replacement, change or deletion and retention of unrelated cached artifacts.
+
+An active planned bugfix or refactor SHALL report `build` regardless of task checkbox completion; build reconciles the plan and hands off to verify.
+
+The process-local cache SHALL coordinate overlapping async tasks so lookups, insertion, eviction, invalidation and clearing cannot leave an untracked live record. Each record SHALL coordinate artifact state and in-flight reads with refresh and whole-record invalidation, without deadlocks or nested acquisition of a non-reentrant lock.
+
+For a normal change recorded as `planned`, THE lifecycle SHALL derive the effective stage for next-action evaluation from required preparation artifacts. If an estimate, required design or task plan is missing or invalid, it SHALL route to the first needed step before build. A change already recorded as `building` SHALL NOT be routed back through preparation. An S-sized change does not require design; bugfix and refactor sidecars do not require estimate or design. This evaluation SHALL NOT alter the recorded status.
+
+Lifecycle SHALL obtain selection context itself from the current-change and current-sidecars registries; callers pass the spec record without separately passing registry contents.
+
+When a planning skill repairs a missing or invalid prerequisite for a selected `planned` change, it SHALL preserve the recorded `planned` status. Graph routes SHALL recommend only skills that can operate on the recorded state.

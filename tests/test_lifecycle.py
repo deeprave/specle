@@ -16,6 +16,7 @@ from specle.inventory import (
 from specle.lifecycle import Lifecycle, validate_runtime_records
 from specle.schema_registry import SCHEMA_IDENTIFIERS
 from specle.spec_record import SpecRecord
+from specle.state_enums import ManagedSkill
 
 
 async def next_lifecycle_action(
@@ -23,10 +24,25 @@ async def next_lifecycle_action(
     selected_name: str | None,
     skills: tuple[SkillMetadata, ...] | None = None,
 ) -> str | None:
+    await set_selection(record.root, selected_name)
     lifecycle = (
-        Lifecycle(skills) if skills is not None else await Lifecycle.load(record.root)
+        Lifecycle(skills, record.root)
+        if skills is not None
+        else await Lifecycle.load(record.root)
     )
-    return await lifecycle.next_action(record, selected_name)
+    return await lifecycle.next_action(record)
+
+
+async def set_selection(
+    root: Path, selected: str | None, *, sidecar: bool = False
+) -> None:
+    directory = anyio.Path(root) / ".specle"
+    await directory.mkdir(parents=True, exist_ok=True)
+    selector = directory / ("current-sidecars" if sidecar else "current-change")
+    if selected is None:
+        await selector.unlink(missing_ok=True)
+    else:
+        await selector.write_text(selected + "\n")
 
 
 async def _record(
@@ -89,7 +105,9 @@ async def test_next_action_uses_lifecycle_metadata(tmp_path: Path) -> None:
         terminal=(),
         transitions=(
             LifecycleTransition(
-                LifecycleState("building"), LifecycleState("verified"), "custom-review"
+                LifecycleState("building"),
+                LifecycleState("verified"),
+                ManagedSkill.TRIAGE,
             ),
         ),
     )
@@ -102,7 +120,9 @@ async def test_next_action_uses_lifecycle_metadata(tmp_path: Path) -> None:
         path=Path("verify"),
         lifecycle=declaration,
     )
-    assert await next_lifecycle_action(record, "example", (skill,)) == "custom-review"
+    assert (
+        await next_lifecycle_action(record, "example", (skill,)) == ManagedSkill.TRIAGE
+    )
 
 
 @pytest.mark.anyio
@@ -311,7 +331,7 @@ async def test_reports_missing_next_skill_and_dead_end() -> None:
                     LifecycleTransition(
                         LifecycleState("defined"),
                         LifecycleState("planned"),
-                        "missing",
+                        ManagedSkill.REVIEW,
                     ),
                 ),
                 terminal=(),
@@ -334,8 +354,8 @@ async def test_nested_selectors_participate_in_status_graph() -> None:
                 creates=("planned",),
                 transitions=(
                     LifecycleTransition(
-                        LifecycleState("planned", kind="bugfix", scope="queued"),
-                        LifecycleState("complete", kind="bugfix", scope="queued"),
+                        LifecycleState("planned", kind="bugfix"),
+                        LifecycleState("complete", kind="bugfix"),
                         None,
                     ),
                 ),
@@ -359,12 +379,12 @@ async def test_reports_unreachable_and_contradictory_transitions() -> None:
                     LifecycleTransition(
                         LifecycleState("defined"),
                         LifecycleState("planned"),
-                        "first-next",
+                        ManagedSkill.BUILD,
                     ),
                     LifecycleTransition(
                         LifecycleState("defined"),
                         LifecycleState("planned"),
-                        "second-next",
+                        ManagedSkill.REVIEW,
                     ),
                 ),
                 terminal=("complete",),
@@ -671,7 +691,7 @@ async def test_reports_an_implementation_status_for_a_spike(tmp_path: Path) -> N
                     LifecycleTransition(
                         LifecycleState("defined", kind="spike"),
                         LifecycleState("spiking", kind="spike"),
-                        "spike",
+                        ManagedSkill.ACTIVATE,
                     ),
                     LifecycleTransition(
                         LifecycleState("spiking", kind="spike"),
@@ -951,16 +971,16 @@ async def test_lifecycle_uses_packaged_declarations_when_installed_skill_is_inva
         "example", tmp_path / "example", {"kind": "change", "status": "verified"}, False
     )
     lifecycle = await Lifecycle.load(tmp_path)
-    assert await lifecycle.next_action(record, "example") == "review"
+    assert await lifecycle.next_action(record) == "review"
 
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
     ("tasks", "expected"),
     [
-        ("- [x] Complete\n", "verify"),
+        ("- [x] Complete\n", "build"),
         ("- [ ] Remaining\n", "build"),
-        ("- [q] Invalid\n", "build"),
+        ("- [q] Invalid\n", "tasks"),
     ],
 )
 async def test_selected_planned_change_next_action_follows_task_completion(
@@ -971,4 +991,132 @@ async def test_selected_planned_change_next_action_follows_task_completion(
     )
     await (anyio.Path(tmp_path) / "estimate.md").write_text("## T-shirt size\n\nS\n")
     await (anyio.Path(tmp_path) / "tasks.md").write_text(tasks)
-    assert await record.next_action("example") == expected
+    await set_selection(tmp_path, "example")
+    assert await record.next_action() == expected
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("kind", ["bugfix", "refactor"])
+async def test_planned_sidecar_uses_registry_selection(
+    tmp_path: Path, kind: str
+) -> None:
+    record = await _record(
+        "example", tmp_path, {"kind": kind, "status": "planned"}, False
+    )
+    lifecycle = await Lifecycle.load(tmp_path)
+    assert await record.next_action(lifecycle) == "activate"
+    await set_selection(tmp_path, "example", sidecar=True)
+    assert await record.next_action(lifecycle) == "build"
+
+
+@pytest.mark.anyio
+async def test_declared_route_drives_next_action(tmp_path: Path) -> None:
+    from specle.inventory import LifecycleRoute
+
+    record = await _record(
+        "example", tmp_path, {"kind": "change", "status": "defined"}, False
+    )
+    declaration = LifecycleDeclaration(
+        accepts=(),
+        creates=(),
+        transitions=(),
+        terminal=(),
+        routes=(LifecycleRoute(("defined",), ("change",), ("unselected",), 1),),
+    )
+    skill = SkillMetadata(
+        name=ManagedSkill.TRIAGE,
+        specle_group="Quality",
+        description="",
+        usage="",
+        requires=(),
+        path=tmp_path,
+        lifecycle=declaration,
+    )
+    assert (
+        await Lifecycle((skill,), tmp_path).next_action(record) == ManagedSkill.TRIAGE
+    )
+
+
+@pytest.mark.anyio
+async def test_unreadable_installed_skills_use_packaged_lifecycle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    directory = anyio.Path(tmp_path) / ".agents" / "skills"
+    await directory.mkdir(parents=True)
+    original = anyio.Path.iterdir
+
+    async def unreadable(path: anyio.Path):
+        if path == directory:
+            raise PermissionError("skills directory is unreadable")
+        async for entry in original(path):
+            yield entry
+
+    monkeypatch.setattr(anyio.Path, "iterdir", unreadable)
+    lifecycle = await Lifecycle.load(tmp_path)
+    record = await _record(
+        "example", tmp_path / "example", {"kind": "change", "status": "verified"}, False
+    )
+    assert await lifecycle.next_action(record) == "review"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("kind", ["bugfix", "refactor"])
+@pytest.mark.parametrize(
+    ("tasks", "expected"),
+    [
+        ("- [x] Done\n", "build"),
+        ("- [ ] Open\n", "build"),
+        ("- [q] Invalid\n", "build"),
+    ],
+)
+async def test_active_planned_sidecar_routes_by_task_completion(
+    tmp_path: Path, kind: str, tasks: str, expected: str
+) -> None:
+    record = await _record(
+        "example", tmp_path, {"kind": kind, "status": "planned"}, False
+    )
+    await (anyio.Path(tmp_path) / "tasks.md").write_text(tasks)
+    lifecycle = await Lifecycle.load(tmp_path)
+    await set_selection(tmp_path, "example", sidecar=True)
+    assert await record.next_action(lifecycle) == expected
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("estimate", "design", "tasks", "expected"),
+    [
+        ("", "", "- [x] Done\n", "estimate"),
+        ("## T-shirt size\n\nM\n", "", "- [x] Done\n", "design"),
+        ("## T-shirt size\n\nS\n", "", "- [x] Done\n", "build"),
+        ("## T-shirt size\n\nS\n", "", "", "tasks"),
+        ("## T-shirt size\n\nS\n", "", "- [q] Invalid\n", "tasks"),
+    ],
+)
+async def test_planned_change_routes_to_missing_preparation_before_verify(
+    tmp_path: Path, estimate: str, design: str, tasks: str, expected: str
+) -> None:
+    root = anyio.Path(tmp_path)
+    directory = root / ".specle" / "specs" / "example"
+    record = await _record(
+        "example", Path(str(directory)), {"kind": "change", "status": "planned"}, False
+    )
+    await (root / ".specle" / "current-change").write_text("example\n")
+    await (directory / "estimate.md").write_text(estimate)
+    await (directory / "design.md").write_text(design)
+    await (directory / "tasks.md").write_text(tasks)
+    lifecycle = await Lifecycle.load(tmp_path)
+    assert await lifecycle.next_action(record) == expected
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("status", ["estimated", "designed"])
+async def test_prepared_change_reconciles_tasks_before_build(
+    tmp_path: Path, status: str
+) -> None:
+    record = await _record(
+        "example", tmp_path, {"kind": "change", "status": status}, False
+    )
+    await set_selection(tmp_path, "example")
+    await (anyio.Path(tmp_path) / "estimate.md").write_text("## T-shirt size\n\nS\n")
+    await (anyio.Path(tmp_path) / "tasks.md").write_text("- [ ] Work\n")
+    assert await record.next_action() == "tasks"

@@ -20,6 +20,34 @@ lifecycle:
     - from: review-findings
       to: building
       next: verify
+  routes:
+    - statuses:
+        - planned
+      kinds:
+        - change
+      when:
+        - selected
+        - estimate-present
+        - design-ready
+        - tasks-present
+      priority: 50
+    - statuses:
+        - planned
+      kinds:
+        - bugfix
+        - refactor
+      when:
+        - selected
+      priority: 50
+    - statuses:
+        - building
+      kinds:
+        - change
+        - bugfix
+        - refactor
+      when:
+        - tasks-incomplete
+      priority: 50
 ---
 
 # Build change tasks
@@ -33,15 +61,15 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 1. Read `.specle/current-change` when present, the selected target's `status.json`, `.agents/policies/lifecycle.md`, applicable `.agents/steering/` overrides, and the relevant authoritative `.agents/project/` documents. Default to the selected normal change. A named non-selected committed normal target, bugfix, or refactor is permitted only when explicitly requested; update only that target and preserve the local selection. For an abbreviated target, require its kind-specific `spec.md` and `tasks.md` and the explicit reciprocal concurrent-delivery relationship if a different parent is selected. Otherwise report missing prerequisites or direct unlinked work to a separate worktree. Reject archived targets: archival records are immutable and cannot be built.
 2. Run a lifecycle preflight before reading or changing `tasks.md`:
    - `defined` — advise `activate <spec-name>` for abbreviated work or `estimate` for normal work.
-   - `estimated` — stop and advise `design`.
+   - `estimated` — stop and advise `tasks` for S-sized work or `design` for M/L/XL work.
    - `designed` — stop and advise `tasks`.
-   - `planned`, `building`, or `review-findings` — continue only when `tasks.md` exists and has an
-     uncompleted task.
+   - `planned` — continue when a valid task plan exists, even if all tasks are checked.
+   - `building` or `review-findings` — continue when `tasks.md` exists and has an uncompleted task.
    - `verified` — stop and advise `review`.
    - `complete` — stop and report that no build work remains.
    - Any missing, inconsistent, or unrecognised lifecycle state — stop and report the status-record defect.
    If `review-findings` has no uncompleted task, advise `triage` so the reviewed decisions
-   can be routed and recorded. If `planned` or `building` has no uncompleted task, advise `verify`.
+   can be routed and recorded. If `building` has no uncompleted task, proceed to `verify`. For `planned` with a valid completed task plan, complete the normal pre-build alignment and confirmation, transition the record to `building`, then invoke `verify`; do not infer verification from checked boxes.
 3. For a `planned` normal change, read its `spec.md`, `requirements.md`, `estimate.md`, `tasks.md`, and `design.md` when required or present, then present a concise alignment summary: intended outcome, scope and non-goals, acceptance direction, planned tasks, and material assumptions or limits. Require the user's explicit confirmation before changing implementation, task completion, or lifecycle state. This is a mandatory stop in every progression mode, including decision-gated. If the user corrects the summary, stop for revision rather than commencing the build.
 4. For an explicitly named bugfix or refactor, register its name idempotently in the worktree-local sidecar registry under lifecycle policy before implementation. Preserve other entries and the normal selection; if registry validation or update fails, report it and stop. Read `tasks.md`; find the first uncompleted task (`- [ ]`).
 5. For each task, in order:

@@ -48,6 +48,7 @@ from specle.manifest import (
     detect_installed_version,
     read_manifest_generations,
 )
+from specle.paths import SpeclePaths
 from specle.schema_registry import (
     SchemaRegistryError,
     export_schemas,
@@ -461,9 +462,7 @@ async def _report_specs(
                 ),
                 "timestamp": timestamp,
                 "date": date,
-                "next_action": await record.next_action(
-                    snapshot.selected_name, lifecycle
-                ),
+                "next_action": await record.next_action(lifecycle),
                 "diagnostic": _static_diagnostic(diagnostic) if diagnostic else None,
             }
         )
@@ -555,8 +554,13 @@ async def _report_specs(
 
 async def _preflight_project(target: Path) -> None:
     root = await anyio.Path(target).expanduser()
-    for relative in (".specle/specs", ".specle/archive", ".agents", ".agents/skills"):
-        candidate = root / relative
+    paths = SpeclePaths(Path(root))
+    for candidate in (
+        anyio.Path(paths.specs),
+        anyio.Path(paths.archive),
+        root / ".agents",
+        root / ".agents" / "skills",
+    ):
         if (
             await candidate.exists() or await candidate.is_symlink()
         ) and not await candidate.is_dir():

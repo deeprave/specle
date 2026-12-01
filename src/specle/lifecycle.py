@@ -24,6 +24,8 @@ from specle.inventory import (
     read_installed_lifecycle,
     scan_managed_inventory,
 )
+from specle.paths import ArtifactName, SpeclePaths
+from specle.spec_record import ArtifactState
 from specle.state_enums import SIDECAR_KINDS, ChangeKind, ChangeStatus, ManagedSkill
 
 CONCURRENT_DELIVERY = "with-related-change"
@@ -38,88 +40,122 @@ class RuntimeSnapshot:
 
 
 class Lifecycle:
-    """Encapsulate lifecycle declarations and next-action resolution."""
+    """Own the routing graph derived from managed skill declarations."""
 
-    def __init__(self, skills: tuple[SkillMetadata, ...]) -> None:
-        self._skills = skills
-
-    @classmethod
-    async def load(cls, root: Path) -> Lifecycle:
-        return cls(await load_lifecycle_skills(root))
-
-    async def next_action(
-        self, record: SpecRecord, selected_name: str | None
-    ) -> str | None:
-        """Return the next owning workflow action for one listed durable record."""
-        current, _ = await record.status()
-        if current is None:
-            return None
-        raw_kind = current.get("kind")
-        raw_status = current.get("status")
-        if not isinstance(raw_kind, str) or not isinstance(raw_status, str):
-            return None
-        kind = ChangeKind.from_string(raw_kind)
-        status = ChangeStatus.from_string(raw_status)
-        if kind is None or status is None:
-            return None
-        if not kind.is_workflow_kind() or (
-            status == ChangeStatus.PAUSED and kind != ChangeKind.SPIKE
-        ):
-            return None
-        if kind.is_sidecar() and status in {ChangeStatus.DEFINED, ChangeStatus.PLANNED}:
-            return ManagedSkill.ACTIVATE
-        if status == ChangeStatus.BUILDING and (
-            kind.is_sidecar() or kind == ChangeKind.CHANGE
-        ):
-            _, unfinished = await record.task_plan()
-            return ManagedSkill.VERIFY if unfinished == 0 else ManagedSkill.BUILD
-        if (
-            kind == ChangeKind.CHANGE
-            and record.name == selected_name
-            and status.is_preparation()
-        ):
-            if status == ChangeStatus.PLANNED:
-                _, unfinished = await record.task_plan()
-                if unfinished == 0:
-                    return ManagedSkill.VERIFY
-            _, size = await record.estimate_size()
-            if size is None:
-                return ManagedSkill.ESTIMATE
-            if (
-                size != "S"
-                and (await record.artifact("design.md")).state != "available"
-            ):
-                return ManagedSkill.DESIGN
-            if (await record.artifact("tasks.md")).state not in {"available", "empty"}:
-                return ManagedSkill.TASKS
-            return ManagedSkill.BUILD
-        if (
-            kind == ChangeKind.CHANGE
-            and record.name != selected_name
-            and status.is_preparation()
-        ):
-            return ManagedSkill.ACTIVATE
-        if status == ChangeStatus.DEFINED:
-            return ManagedSkill.ACTIVATE
-        skills = self._skills
-        candidates = [
-            transition
+    def __init__(self, skills: tuple[SkillMetadata, ...], root: Path) -> None:
+        self._paths = SpeclePaths(root)
+        self._edges = tuple(
+            (skill.name, transition)
             for skill in skills
             if skill.lifecycle is not None
             for transition in skill.lifecycle.transitions
+        )
+        self._routes = tuple(
+            sorted(
+                (
+                    (route.priority, ManagedSkill.from_string(skill.name), route)
+                    for skill in skills
+                    if skill.lifecycle is not None
+                    for route in skill.lifecycle.routes
+                ),
+                key=lambda entry: entry[0],
+            )
+        )
+
+    @classmethod
+    async def load(cls, root: Path) -> Lifecycle:
+        return cls(await load_lifecycle_skills(root), root)
+
+    async def next_action(
+        self,
+        record: SpecRecord,
+    ) -> ManagedSkill | None:
+        """Resolve the next action through graph routes and transition edges."""
+        current, _ = await record.status()
+        if current is None:
+            return None
+        raw_kind, raw_status = current.get("kind"), current.get("status")
+        if not isinstance(raw_kind, str) or not isinstance(raw_status, str):
+            return None
+        kind, status = (
+            ChangeKind.from_string(raw_kind),
+            ChangeStatus.from_string(raw_status),
+        )
+        if kind is None or status is None or not kind.is_workflow_kind():
+            return None
+        selected = await self._is_selected(record.name)
+        for _, action, route in self._routes:
+            if (
+                action is None
+                or status not in route.statuses
+                or kind not in route.kinds
+            ):
+                continue
+            for condition in route.conditions:
+                if not await self._matches(condition, record, selected):
+                    break
+            else:
+                return action
+        candidates = [
+            transition
+            for _, transition in self._edges
             if transition.target.status == status
             and transition.target.kind in {None, kind}
             and transition.source.kind in {None, kind}
             and transition.next_skill is not None
         ]
-        exact = [t for t in candidates if t.target.kind == kind]
+        exact = [edge for edge in candidates if edge.target.kind == kind]
         if exact:
             candidates = exact
-        same_state = [t for t in candidates if t.source.status == status]
+        same_state = [edge for edge in candidates if edge.source.status == status]
         if same_state:
             candidates = same_state
-        actions = {t.next_skill for t in candidates}
+        actions = {edge.next_skill for edge in candidates}
         return next(iter(actions)) if len(actions) == 1 else None
+
+    async def _is_selected(self, name: str) -> bool:
+        """Determine selection from the worktree's current registries."""
+        for path in (self._paths.current_change, self._paths.current_sidecars):
+            try:
+                contents = await read_regular_text(anyio.Path(path))
+            except (OSError, UnicodeDecodeError):
+                continue
+            if name in contents.splitlines():
+                return True
+        return False
+
+    async def _matches(
+        self, condition: str, record: SpecRecord, selected: bool
+    ) -> bool:
+        """Evaluate a declared graph predicate against selection or artifacts."""
+        if condition == "always":
+            return True
+        if condition == "selected":
+            return selected
+        if condition == "unselected":
+            return not selected
+        if condition.startswith(("estimate-", "design-")):
+            _, size = await record.estimate_size()
+            if condition == "estimate-missing":
+                return size is None
+            if condition == "estimate-present":
+                return size is not None
+            if size is None:
+                return False
+            needed = (
+                size != "S"
+                and (await record.artifact(ArtifactName.DESIGN)).state
+                != ArtifactState.AVAILABLE
+            )
+            return needed if condition == "design-needed" else not needed
+        if condition in {"tasks-present", "tasks-missing"}:
+            artifact, _ = await record.task_plan()
+            present = artifact.state == ArtifactState.AVAILABLE
+            return present if condition == "tasks-present" else not present
+        if condition in {"tasks-complete", "tasks-incomplete"}:
+            _, unfinished = await record.task_plan()
+            return unfinished == 0 if condition == "tasks-complete" else unfinished != 0
+        return False
 
 
 async def load_lifecycle_skills(target: Path) -> tuple[SkillMetadata, ...]:
@@ -149,7 +185,8 @@ def _sidecar_diagnostic(
     parent: SpecRecord, code: str, detail: str
 ) -> LifecycleDiagnostic:
     return LifecycleDiagnostic(
-        code, f"{parent.directory / 'status.json'}: {code.replace('-', ' ')}: {detail}"
+        code,
+        f"{parent.directory / ArtifactName.STATUS}: {code.replace('-', ' ')}: {detail}",
     )
 
 
@@ -171,7 +208,7 @@ async def validate_runtime_records(
             continue
         await _validate_record(
             (await record.status())[0] or {},
-            record.directory / "status.json",
+            record.directory / ArtifactName.STATUS,
             _lifecycle_statuses_for_kind(
                 skills, ((await record.status())[0] or {}).get("kind")
             ),
@@ -182,13 +219,13 @@ async def validate_runtime_records(
             diagnostics.append(
                 LifecycleDiagnostic(
                     "archived-not-complete",
-                    f"{record.directory / 'status.json'}: archived spec is not terminal",
+                    f"{record.directory / ArtifactName.STATUS}: archived spec is not terminal",
                 )
             )
         if not record.archived and status == ChangeStatus.CANCELLED:
             diagnostics.append(
                 _diagnostic(
-                    record.directory / "status.json",
+                    record.directory / ArtifactName.STATUS,
                     "cancelled-not-archived",
                     "cancelled status",
                 )
@@ -343,7 +380,9 @@ async def _validate_record(
         diagnostics.append(_diagnostic(path, "missing-evidence", "verification"))
     review_status = _nested_status(record, "review")
     if status == ChangeStatus.APPROVED and review_status == "resolved":
-        if not await _has_settled_resolved_review(path.parent / "review-findings.json"):
+        if not await _has_settled_resolved_review(
+            path.parent / ArtifactName.REVIEW_FINDINGS
+        ):
             diagnostics.append(_diagnostic(path, "missing-evidence", "review"))
     elif (
         status == ChangeStatus.APPROVED

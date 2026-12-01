@@ -355,7 +355,6 @@ lifecycle:
     - from:
         status: planned
         kind: bugfix
-        scope: queued
       to: building
       next: verify
 ---
@@ -369,7 +368,6 @@ lifecycle:
     assert lifecycle.transitions[0].source.status == "defined"
     assert lifecycle.transitions[0].next_skill == "design"
     assert lifecycle.transitions[1].source.kind == "bugfix"
-    assert lifecycle.transitions[1].source.scope == "queued"
 
 
 @pytest.mark.anyio

@@ -849,13 +849,17 @@ def test_selected_change_next_action_uses_preparation_artifacts(
     )
     (tmp_path / ".specle/current-change").write_text("example\n")
     monkeypatch.chdir(tmp_path)
-    for filename, contents, expected in [
-        (None, "", "estimate"),
-        ("estimate.md", "## T-shirt size\n\nS\n", "tasks"),
-        ("tasks.md", "- [ ] 1. Work\n", "build"),
+    for filename, contents, status, expected in [
+        (None, "", "defined", "estimate"),
+        ("estimate.md", "## T-shirt size\n\nS\n", "estimated", "tasks"),
+        ("tasks.md", "- [ ] 1. Work\n", "planned", "build"),
     ]:
         if filename:
             (directory / filename).write_text(contents)
+        status_file = directory / "status.json"
+        record = json.loads(status_file.read_text())
+        record["status"] = status
+        status_file.write_text(json.dumps(record))
         anyio.run(main, ["specs", "--json"])
         assert (
             json.loads(capsys.readouterr().out)["specs"][0]["next_action"] == expected
@@ -890,9 +894,12 @@ def test_index_force_reports_lifecycle_diagnostics_and_regenerates(
 ) -> None:
     anyio.run(main, ["init", str(tmp_path)])
     capsys.readouterr()
-    skill = tmp_path / ".agents/skills/activate/SKILL.md"
+    skill = tmp_path / ".agents/skills/build/SKILL.md"
     skill.write_text(
-        skill.read_text().replace("      next: estimate", "      next: missing-skill")
+        skill.read_text().replace(
+            "    - from: building\n      to: building\n      next: verify",
+            "    - from: building\n      to: building\n      next: verify\n    - from: building\n      to: building\n      next: build",
+        )
     )
     index = tmp_path / ".agents/skills/specle/index.json"
     index.write_text("{}")
@@ -900,10 +907,10 @@ def test_index_force_reports_lifecycle_diagnostics_and_regenerates(
         anyio.run(main, ["index", str(tmp_path)])
     assert index.read_text() == "{}"
     captured = capsys.readouterr()
-    assert "missing-skill" in captured.err
+    assert "conflicting" in captured.err
     anyio.run(main, ["index", str(tmp_path), "--force"])
     captured = capsys.readouterr()
-    assert "missing-skill" in captured.err
+    assert "conflicting" in captured.err
     assert json.loads(index.read_text())["groups"]
 
 

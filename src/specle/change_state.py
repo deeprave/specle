@@ -7,6 +7,7 @@ from pathlib import Path
 import anyio
 
 from specle.file_reading import read_regular_text
+from specle.paths import SpeclePaths
 from specle.spec_record import (
     ChangeIssue,
     ChangeStateError,
@@ -77,7 +78,7 @@ async def read_active_sidecars(
 async def read_sidecar_registry(target_directory: Path) -> str:
     """Read the worktree-local sidecar registry as a regular text file."""
     return await read_regular_text(
-        anyio.Path(target_directory) / ".specle" / "current-sidecars"
+        anyio.Path(SpeclePaths(target_directory).current_sidecars)
     )
 
 

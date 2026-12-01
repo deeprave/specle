@@ -7,11 +7,26 @@ usage: >-
   Use after normal requirements exist, especially for M/L/XL or uncertain work, and before task planning.
 lifecycle:
   accepts:
+    - planned
     - estimated
   transitions:
+    - from: planned
+      to: planned
+      next: build
     - from: estimated
       to: designed
       next: tasks
+  routes:
+    - statuses:
+        - estimated
+        - planned
+      kinds:
+        - change
+      when:
+        - selected
+        - estimate-present
+        - design-needed
+      priority: 30
 ---
 
 # Create a technical design
@@ -25,7 +40,7 @@ Specs are independent by default. A queued or future spec must not create a depe
 
 ## Workflow
 
-Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
+Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration. A selected normal change recorded as `planned` may return to this skill only when its required design is missing or invalid; retain existing work and do not infer completion.
 
 1. Read `.specle/current-change` when present and the target `status.json` to locate the selected change. A named unselected normal change is also valid for explicit planning; it must remain unselected.
 2. Read `requirements.md` and `spec.md` from that folder.
@@ -38,13 +53,13 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
    - **Error handling** — map each failure to its documented policy.
    - **Report/output rendering** — if the feature has output, show relevant output shapes.
    - **Test strategy** — the behavioural tests and project quality gates to run.
-5. For a selected target, update its `status.json` according to `lifecycle.md`: record that design is present, set its status to `designed`, and write `updated_at` as current Unix seconds. For a named unselected target, write only its design artifact and retain `status: "defined"`.
+5. For a selected target, update its `status.json` according to `lifecycle.md`: record that design is present, preserve `planned` when repairing a missing or invalid design for an already planned target, otherwise set its status to `designed`, and write `updated_at` as current Unix seconds. For a named unselected target, write only its design artifact and retain `status: "defined"`.
 
 Keep the design faithful to every requirement — `verify` later checks design coverage.
 
 ## Next
 
-After recording a successful design for the selected target, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `tasks <spec-name>` unless a material design decision remains; otherwise report it and wait. For a named unselected target, stop and report `activate <spec-name>`.
+After repairing a planned change’s design, ask the lifecycle graph for its next action and follow the project automation guidance without advancing the recorded status. For an initial design, after recording a successful design for the selected target, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `tasks <spec-name>` unless a material design decision remains; otherwise report it and wait. For a named unselected target, stop and report `activate <spec-name>`.
 
 - `tasks` — generate the implementation tasks from this design.
 - `verify` — confirm the design covers all requirements before building.

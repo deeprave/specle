@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import NotRequired, TypedDict
 
 import anyio
-from strictyaml import Enum, Map, Optional, Seq, Str, load
+from strictyaml import Enum, Int, Map, Optional, Seq, Str, load
 from strictyaml.exceptions import StrictYAMLError
 
 from specle.file_reading import read_regular_bytes, read_regular_text
@@ -33,12 +33,10 @@ from specle.update_models import (
 _SKILL_NAME = re.compile(r"[a-z][a-z0-9-]*")
 _LIFECYCLE_STATUSES = tuple(str(value) for value in ChangeStatus)
 _LIFECYCLE_KINDS = tuple(str(value) for value in ChangeKind if value.is_workflow_kind())
-_LIFECYCLE_SCOPES = ("active", "queued", "committed")
 _LIFECYCLE_STATE_SCHEMA = Str() | Map(
     {
         "status": Enum(_LIFECYCLE_STATUSES),
         Optional("kind"): Enum(_LIFECYCLE_KINDS),
-        Optional("scope"): Enum(_LIFECYCLE_SCOPES),
     }
 )
 _SKILL_FRONTMATTER_SCHEMA = Map(
@@ -62,6 +60,32 @@ _SKILL_FRONTMATTER_SCHEMA = Map(
                     )
                 ),
                 Optional("terminal"): Seq(Enum(_LIFECYCLE_STATUSES)),
+                Optional("routes"): Seq(
+                    Map(
+                        {
+                            "statuses": Seq(Enum(_LIFECYCLE_STATUSES)),
+                            "kinds": Seq(Enum(_LIFECYCLE_KINDS)),
+                            "when": Seq(
+                                Enum(
+                                    (
+                                        "always",
+                                        "selected",
+                                        "unselected",
+                                        "estimate-missing",
+                                        "estimate-present",
+                                        "design-needed",
+                                        "design-ready",
+                                        "tasks-missing",
+                                        "tasks-present",
+                                        "tasks-complete",
+                                        "tasks-incomplete",
+                                    )
+                                )
+                            ),
+                            "priority": Int(),
+                        }
+                    )
+                ),
             }
         ),
     }
@@ -136,16 +160,25 @@ class LifecycleTransition:
 
     source: LifecycleState
     target: LifecycleState
-    next_skill: str | None
+    next_skill: ManagedSkill | None
 
 
 @dataclass(frozen=True, slots=True)
 class LifecycleState:
-    """A lifecycle status with optional kind and scope constraints."""
+    """A lifecycle status with an optional kind constraint."""
 
     status: str
     kind: str | None = None
-    scope: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class LifecycleRoute:
+    """One declarative routing condition owned by a managed skill."""
+
+    statuses: tuple[str, ...]
+    kinds: tuple[str, ...]
+    conditions: tuple[str, ...]
+    priority: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,6 +189,7 @@ class LifecycleDeclaration:
     creates: tuple[str, ...]
     transitions: tuple[LifecycleTransition, ...]
     terminal: tuple[str, ...]
+    routes: tuple[LifecycleRoute, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -408,17 +442,20 @@ async def read_installed_lifecycle(root: Path) -> tuple[SkillMetadata, ...]:
     if not await directory.is_dir():
         return ()
     result: list[SkillMetadata] = []
-    async for entry in directory.iterdir():
-        skill_file = entry / "SKILL.md"
-        try:
-            contents = await read_regular_text(skill_file)
-            if not _has_specle_group_text(contents):
+    try:
+        async for entry in directory.iterdir():
+            skill_file = entry / "SKILL.md"
+            try:
+                contents = await read_regular_text(skill_file)
+                if not _has_specle_group_text(contents):
+                    continue
+                metadata = _read_skill_metadata(Path(skill_file), contents)
+                if metadata.name == entry.name and metadata.lifecycle is not None:
+                    result.append(metadata)
+            except (OSError, UnicodeDecodeError, SkillMetadataError):
                 continue
-            metadata = _read_skill_metadata(Path(skill_file), contents)
-            if metadata.name == entry.name and metadata.lifecycle is not None:
-                result.append(metadata)
-        except (OSError, UnicodeDecodeError, SkillMetadataError):
-            continue
+    except OSError:
+        return ()
     return tuple(result)
 
 
@@ -950,13 +987,24 @@ def _parse_lifecycle(value: object, path: Path) -> LifecycleDeclaration | None:
         if next_skill is not None and not isinstance(next_skill, str):
             raise SkillMetadataError(f"{path} has invalid lifecycle transitions")
         if next_skill is not None:
-            next_skill = ManagedSkill.from_string(next_skill) or next_skill
+            next_skill = ManagedSkill.from_string(next_skill)
+            if next_skill is None:
+                raise SkillMetadataError(f"{path} has an unsupported next skill")
         transitions.append(LifecycleTransition(source, target, next_skill))
     return LifecycleDeclaration(
         accepts=statuses("accepts"),
         creates=statuses("creates"),
         transitions=tuple(transitions),
         terminal=statuses("terminal"),
+        routes=tuple(
+            LifecycleRoute(
+                tuple(route["statuses"]),
+                tuple(route["kinds"]),
+                tuple(route["when"]),
+                route["priority"],
+            )
+            for route in value.get("routes", [])
+        ),
     )
 
 
@@ -969,20 +1017,17 @@ def _parse_lifecycle_state(value: object, path: Path) -> LifecycleState:
     else:
         status = value.get("status")
         kind = value.get("kind")
-        scope = value.get("scope")
-        if not isinstance(status, str) or any(
-            item is not None and not isinstance(item, str) for item in (kind, scope)
+        if not isinstance(status, str) or (
+            kind is not None and not isinstance(kind, str)
         ):
             raise SkillMetadataError(f"{path} has invalid lifecycle transitions")
-        state = LifecycleState(status, kind, scope)
+        state = LifecycleState(status, kind)
     if ChangeStatus.from_string(state.status) is None:
         raise SkillMetadataError(f"{path} has an unsupported lifecycle status")
     if state.kind is not None:
         kind = ChangeKind.from_string(state.kind)
         if kind is None or not kind.is_workflow_kind():
             raise SkillMetadataError(f"{path} has an unsupported lifecycle kind")
-    if state.scope is not None and state.scope not in _LIFECYCLE_SCOPES:
-        raise SkillMetadataError(f"{path} has an unsupported lifecycle scope")
     return replace(
         state,
         status=ChangeStatus.from_string(state.status) or state.status,

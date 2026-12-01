@@ -14,4 +14,23 @@
 - [x] 11. Correct reload failure handling and timestamp freshness so unset mtimes alone do not invalidate records; represent artifact outcomes with a string enum.
 - [x] 12. Align affected consumers and behaviour-focused tests with the revised interfaces, using deterministic modification times and isolated cache state.
 
-- [x] 13. Align selected planned changes’ next action with build preflight by returning `verify` for a valid completed task plan.
+- [x] 13. Route selected planned changes through build regardless of completed task boxes.
+
+- [x] 14. Centralise Specle paths and artifact names and make artifact access specific to spec records.
+- [x] 15. Remove the unused lifecycle scope selector from metadata, graph representation, documentation and affected tests.
+- [x] 16. Build and use the authoritative lifecycle routing graph with managed-skill enum actions, declaration-driven context and both current-change and current-sidecars selection.
+- [x] 17. Fall back to packaged lifecycle declarations when installed skills cannot be enumerated, preserving valid installed customisations.
+- [x] 18. Cover observable artifact reuse and selective refresh after artifact creation, change, replacement and deletion.
+
+- [x] 19. Route active planned sidecars through build regardless of completed task boxes.
+
+- [x] 20. Coordinate cache mapping and record artifact state across async tasks without nested lock acquisition or stale in-flight reads.
+
+- [x] 21. Preserve records and unaffected cached artifacts on artifact or directory mtime changes, refreshing only affected artifacts.
+
+- [x] 22. Derive the effective stage for planned normal changes from required preparation artifacts before routing to build; preserve recorded status and do not recheck preparation for building work.
+- [x] 23. Move current-change and current-sidecars selection lookup into `Lifecycle` and simplify record and reporting callers.
+
+- [x] 24. Preserve planned status during prerequisite repair and align graph routes and build preflight so completed plans proceed through building before verify.
+
+- [x] 25. Record actual task progress when reconciling an existing task plan in the skill and lifecycle policy.

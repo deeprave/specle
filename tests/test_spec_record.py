@@ -5,11 +5,12 @@ from pathlib import Path
 import anyio
 import pytest
 
+from specle.paths import ArtifactName
 from specle.spec_record import SpecRecordCache, StaleSpecRecord
 
 
 @pytest.mark.anyio
-async def test_record_loads_artifacts_lazily_and_replaces_changed_record(
+async def test_record_refreshes_changed_artifact_without_replacing_record(
     tmp_path: Path,
 ) -> None:
     directory = anyio.Path(tmp_path) / ".specle" / "specs" / "example"
@@ -18,15 +19,14 @@ async def test_record_loads_artifacts_lazily_and_replaces_changed_record(
     await artifact.write_text("first")
     cache = SpecRecordCache()
     record = await cache.get(tmp_path, "example")
-    assert (await record.artifact("spec.md")).content == "first"
+    assert (await record.artifact(ArtifactName.SPEC)).content == "first"
     assert await cache.get(tmp_path, "example") is record
     await artifact.write_text("second version")
+    assert (await record.artifact(ArtifactName.SPEC)).content == "first"
     os.utime(str(artifact), ns=(1_000_000_000, 1_000_000_000))
     replacement = await cache.get(tmp_path, "example")
-    assert replacement is not record
-    with pytest.raises(StaleSpecRecord):
-        await record.artifact("spec.md")
-    assert (await replacement.artifact("spec.md")).content == "second version"
+    assert replacement is record
+    assert (await record.artifact(ArtifactName.SPEC)).content == "second version"
 
 
 @pytest.mark.anyio
@@ -35,8 +35,8 @@ async def test_missing_and_empty_artifacts_are_distinct(tmp_path: Path) -> None:
     await directory.mkdir(parents=True)
     await (directory / "tasks.md").write_text("")
     record = await SpecRecordCache().get(tmp_path, "example")
-    assert (await record.artifact("spec.md")).state == "missing"
-    assert (await record.artifact("tasks.md")).state == "empty"
+    assert (await record.artifact(ArtifactName.SPEC)).state == "missing"
+    assert (await record.artifact(ArtifactName.TASKS)).state == "empty"
 
 
 @pytest.mark.anyio
@@ -44,7 +44,7 @@ async def test_unreadable_artifact_has_a_diagnostic(tmp_path: Path) -> None:
     directory = anyio.Path(tmp_path) / ".specle" / "specs" / "example"
     await (directory / "spec.md").mkdir(parents=True)
     record = await SpecRecordCache().get(tmp_path, "example")
-    artifact = await record.artifact("spec.md")
+    artifact = await record.artifact(ArtifactName.SPEC)
     assert artifact.state == "unreadable" and artifact.diagnostic
 
 
@@ -61,11 +61,11 @@ async def test_unsuccessful_artifacts_are_retried_on_same_record(
     elif initial == "unreadable":
         await path.mkdir()
     record = await SpecRecordCache().get(tmp_path, "example")
-    assert (await record.artifact("spec.md")).state == initial
+    assert (await record.artifact(ArtifactName.SPEC)).state == initial
     if initial == "unreadable":
         await path.rmdir()
     await path.write_text("ready")
-    assert (await record.artifact("spec.md")).content == "ready"
+    assert (await record.artifact(ArtifactName.SPEC)).content == "ready"
 
 
 @pytest.mark.anyio
@@ -155,11 +155,11 @@ async def test_building_normal_spec_uses_lazy_task_plan_for_next_action(
     await (directory / "tasks.md").write_text("- [x] first\n- [ ] second\n")
     cache = SpecRecordCache()
     record = await cache.get(tmp_path, "example")
-    assert await record.next_action("example") == "build"
+    assert await record.next_action() == "build"
     await (directory / "tasks.md").write_text("- [x] first\n- [x] second\n")
     os.utime(str(directory / "tasks.md"), ns=(1_000_000_000, 1_000_000_000))
     record = await cache.get(tmp_path, "example")
-    assert await record.next_action("example") == "verify"
+    assert await record.next_action() == "verify"
 
 
 @pytest.mark.anyio
@@ -168,10 +168,11 @@ async def test_cached_missing_file_is_reloaded_when_created(tmp_path: Path) -> N
     await directory.mkdir(parents=True)
     cache = SpecRecordCache()
     record = await cache.get(tmp_path, "example")
-    assert (await record.artifact("status.json")).state == "missing"
+    assert (await record.artifact(ArtifactName.STATUS)).state == "missing"
     await (directory / "status.json").write_text("new")
     fresh = await cache.get(tmp_path, "example")
-    assert (await fresh.artifact("status.json")).content == "new"
+    assert fresh is record
+    assert (await fresh.artifact(ArtifactName.STATUS)).content == "new"
 
 
 @pytest.mark.anyio
@@ -209,7 +210,7 @@ async def test_cache_expires_and_invalidates_held_records(
     now[0] += 61
     assert await cache.get(tmp_path, "example") is not record
     with pytest.raises(StaleSpecRecord):
-        await record.artifact("spec.md")
+        await record.artifact(ArtifactName.SPEC)
 
 
 @pytest.mark.anyio
@@ -223,10 +224,10 @@ async def test_cache_evicts_least_recently_used_and_isolates_locations(
     for number in range(127):
         await cache.get(tmp_path, f"item-{number}")
     with pytest.raises(StaleSpecRecord):
-        await archived.artifact("spec.md")
+        await archived.artifact(ArtifactName.SPEC)
     await cache.invalidate(tmp_path, "one")
     with pytest.raises(StaleSpecRecord):
-        await first.artifact("spec.md")
+        await first.artifact(ArtifactName.SPEC)
 
 
 @pytest.mark.anyio
@@ -240,13 +241,13 @@ async def test_cache_separates_projects_and_invalidates_all_locations(
     assert first is not second and first is not archived
     await cache.invalidate(tmp_path / "first", "example")
     with pytest.raises(StaleSpecRecord):
-        await first.artifact("spec.md")
+        await first.artifact(ArtifactName.SPEC)
     with pytest.raises(StaleSpecRecord):
-        await archived.artifact("spec.md")
+        await archived.artifact(ArtifactName.SPEC)
     assert await cache.get(tmp_path / "second", "example") is second
     await cache.clear()
     with pytest.raises(StaleSpecRecord):
-        await second.artifact("spec.md")
+        await second.artifact(ArtifactName.SPEC)
 
 
 @pytest.mark.anyio
@@ -299,23 +300,119 @@ async def test_unreadable_artifact_does_not_discard_record(tmp_path: Path) -> No
     await artifact.write_bytes(b"\xff")
     cache = SpecRecordCache()
     record = await cache.get(tmp_path, "example")
-    assert (await record.artifact("spec.md")).state == "unreadable"
+    assert (await record.artifact(ArtifactName.SPEC)).state == "unreadable"
     assert await cache.get(tmp_path, "example") is record
     await artifact.write_text("readable")
-    assert (await record.artifact("spec.md")).content == "readable"
+    assert (await record.artifact(ArtifactName.SPEC)).content == "readable"
 
 
 @pytest.mark.anyio
-async def test_removing_loaded_artifact_invalidates_record(tmp_path: Path) -> None:
+async def test_removing_loaded_artifact_refreshes_only_that_artifact(
+    tmp_path: Path,
+) -> None:
     directory = anyio.Path(tmp_path) / ".specle" / "specs" / "example"
     await directory.mkdir(parents=True)
     artifact = directory / "spec.md"
     await artifact.write_text("content")
     cache = SpecRecordCache()
     record = await cache.get(tmp_path, "example")
-    assert (await record.artifact("spec.md")).content == "content"
+    assert (await record.artifact(ArtifactName.SPEC)).content == "content"
     await artifact.unlink()
     replacement = await cache.get(tmp_path, "example")
-    assert (await replacement.artifact("spec.md")).state == "missing"
-    with pytest.raises(StaleSpecRecord):
-        await record.artifact("spec.md")
+    assert replacement is record
+    assert (await record.artifact(ArtifactName.SPEC)).state == "missing"
+
+
+@pytest.mark.anyio
+async def test_overlapping_lookups_share_record_and_invalidate_all_handles(
+    tmp_path: Path,
+) -> None:
+    directory = anyio.Path(tmp_path) / ".specle" / "specs" / "example"
+    await directory.mkdir(parents=True)
+    await (directory / "spec.md").write_text("content")
+    cache = SpecRecordCache()
+    records = []
+
+    async def lookup() -> None:
+        record = await cache.get(tmp_path, "example")
+        assert (await record.artifact(ArtifactName.SPEC)).content == "content"
+        records.append(record)
+
+    async with anyio.create_task_group() as group:
+        for _ in range(20):
+            group.start_soon(lookup)
+    await cache.invalidate(tmp_path, "example")
+    for record in records:
+        with pytest.raises(StaleSpecRecord):
+            await record.artifact(ArtifactName.SPEC)
+
+
+@pytest.mark.anyio
+async def test_overlapping_cache_operations_finish(tmp_path: Path) -> None:
+    cache = SpecRecordCache()
+
+    async def exercise() -> None:
+        await cache.get(tmp_path, "example")
+        await cache.invalidate(tmp_path, "example")
+        await cache.clear()
+
+    with anyio.fail_after(5):
+        async with anyio.create_task_group() as group:
+            for _ in range(10):
+                group.start_soon(exercise)
+
+
+@pytest.mark.anyio
+async def test_refresh_preserves_unaffected_artifact(tmp_path: Path) -> None:
+    directory = anyio.Path(tmp_path) / ".specle" / "specs" / "example"
+    await directory.mkdir(parents=True)
+    spec = directory / "spec.md"
+    tasks = directory / "tasks.md"
+    await spec.write_text("cached")
+    await tasks.write_text("- [ ] old\n")
+    os.utime(str(spec), ns=(1_000_000_000, 1_000_000_000))
+    cache = SpecRecordCache()
+    record = await cache.get(tmp_path, "example")
+    assert (await record.artifact(ArtifactName.SPEC)).content == "cached"
+    assert (await record.artifact(ArtifactName.TASKS)).content == "- [ ] old\n"
+    await spec.write_text("unobserved")
+    os.utime(str(spec), ns=(1_000_000_000, 1_000_000_000))
+    await tasks.write_text("- [x] new\n")
+    os.utime(str(tasks), ns=(2_000_000_000, 2_000_000_000))
+    assert await cache.get(tmp_path, "example") is record
+    assert (await record.artifact(ArtifactName.SPEC)).content == "cached"
+    assert (await record.artifact(ArtifactName.TASKS)).content == "- [x] new\n"
+
+
+@pytest.mark.anyio
+async def test_invalidation_during_read_does_not_return_stale_data(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import specle.spec_record as record_module
+
+    directory = anyio.Path(tmp_path) / ".specle" / "specs" / "example"
+    await directory.mkdir(parents=True)
+    await (directory / "spec.md").write_text("content")
+    cache = SpecRecordCache()
+    record = await cache.get(tmp_path, "example")
+    started, resume = anyio.Event(), anyio.Event()
+    original = record_module.read_regular_text
+
+    async def delayed(path: anyio.Path) -> str:
+        content = await original(path)
+        started.set()
+        await resume.wait()
+        return content
+
+    monkeypatch.setattr(record_module, "read_regular_text", delayed)
+
+    async def read() -> None:
+        with pytest.raises(StaleSpecRecord):
+            await record.artifact(ArtifactName.SPEC)
+
+    with anyio.fail_after(5):
+        async with anyio.create_task_group() as group:
+            group.start_soon(read)
+            await started.wait()
+            await cache.invalidate(tmp_path, "example")
+            resume.set()

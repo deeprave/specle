@@ -12,6 +12,16 @@ lifecycle:
     - from: building
       to: verified
       next: review
+  routes:
+    - statuses:
+        - building
+      kinds:
+        - change
+        - bugfix
+        - refactor
+      when:
+        - tasks-complete
+      priority: 5
 ---
 
 # Verify implementation against change

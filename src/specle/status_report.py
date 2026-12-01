@@ -13,6 +13,7 @@ from specle.change_state import (
     refresh_record,
 )
 from specle.lifecycle import Lifecycle
+from specle.paths import SpeclePaths
 from specle.spec_record import SpecRecord
 
 
@@ -36,12 +37,11 @@ async def report_status(target: Path, *, markdown: bool = False) -> None:
     """Display current work, local sidecars, Git state and optional context."""
     snapshot = await SpecRecord.snapshot(target)
     lifecycle = await Lifecycle.load(target)
+    _, names, diagnostics = await read_active_sidecars(target, snapshot)
     records = {record.name: record for record in (*snapshot.active, *snapshot.archived)}
     try:
         selected = _text(
-            (
-                await (anyio.Path(target) / ".specle" / "current-change").read_text()
-            ).strip()
+            (await (anyio.Path(SpeclePaths(target).current_change)).read_text()).strip()
         )
     except FileNotFoundError:
         selected = ""
@@ -55,14 +55,13 @@ async def report_status(target: Path, *, markdown: bool = False) -> None:
             record = await refresh_record(records[selected])
         except ChangeStateError as error:
             raise SystemExit(str(error)) from error
-        action = await record.next_action(snapshot.selected_name, lifecycle)
+        action = await record.next_action(lifecycle)
         print(f"`{record.name}`  " if markdown else record.name)
         print(
             f"kind: {_text(((await record.status())[0] or {}).get('kind'))} | status: {_text(((await record.status())[0] or {}).get('status'))} | next: {action or '—'}"
             + ("  " if markdown else "")
         )
         await _dates((await record.status())[0] or {}, markdown=markdown)
-    _, names, diagnostics = await read_active_sidecars(target, snapshot)
     if names or diagnostics:
         print("\n### Sidecars\n" if markdown else "\nSidecars")
     for name in names:
@@ -70,7 +69,7 @@ async def report_status(target: Path, *, markdown: bool = False) -> None:
             record = await refresh_record(records[name])
         except ChangeStateError as error:
             raise SystemExit(str(error)) from error
-        action = await record.next_action(snapshot.selected_name, lifecycle)
+        action = await record.next_action(lifecycle)
         print(f"`{name}`  " if markdown else name)
         print(
             f"kind: {_text(((await record.status())[0] or {}).get('kind'))} | status: {_text(((await record.status())[0] or {}).get('status'))} | next: {action or '—'}"
@@ -159,9 +158,7 @@ def _date(value: object) -> str:
 
 async def _context(target: Path, *, markdown: bool) -> None:
     try:
-        data = json.loads(
-            await (anyio.Path(target) / ".specle" / "context.json").read_text()
-        )
+        data = json.loads(await (anyio.Path(SpeclePaths(target).context)).read_text())
     except FileNotFoundError:
         return
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
