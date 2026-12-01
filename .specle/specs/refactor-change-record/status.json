@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "progress": {
     "tasks_completed": 25,
     "tasks_total": 25
@@ -17,13 +17,13 @@
     "reference": "https://github.com/deeprave/specle/pull/68",
     "head_branch": "feature/refactor-change-record",
     "target_branch": "main",
-    "commit": "be154e0d466a081afc52eb34e07e817ce3d982b4",
+    "commit": "51a6ac2fad9f233c8e43851a302ec774e733de59",
     "event": "pull-request"
   },
   "relationships": [],
   "dependencies": [],
   "created_at": 1795838646,
   "activated_at": 1796024842,
-  "updated_at": 1796102012,
+  "updated_at": 1796102159,
   "revision_note": "Route planned work through build and preserve planned during prerequisite repair."
 }
