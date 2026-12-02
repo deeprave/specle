@@ -25,3 +25,5 @@ Update does not reject a stale generated skill index; it validates the actual sk
 Update validates dependencies and lifecycle on the complete projected post-update inventory after planning all additions, replacements, removals and retained skills, before any writes.
 
 Force preflight validates the inventory that the force operation will actually install; ordinary update validates its selective projected inventory.
+
+A force dry run reports the managed replacements and retirements the force operation would perform, including matching-version documents, without modifying files.

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-UpdateActionKind = Literal["add", "upgrade", "remove", "replace-skill"]
+UpdateActionKind = Literal["add", "upgrade", "remove", "replace", "replace-skill"]
 
 
 @dataclass(frozen=True, slots=True)

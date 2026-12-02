@@ -16,3 +16,4 @@
 - [x] 14. Remove stale-index rejection from update preflight and regenerate the generated index after approved updates; retain metadata/lifecycle validation and read-only dry runs.
 - [x] 15. Validate dependencies and lifecycle against the projected update inventory; verify real managed dependency collisions are reported before writes and can be approved.
 - [x] 16. Validate the actual force replacement inventory before writes; cover repair of retained matching-version skills with invalid dependencies or lifecycle.
+- [x] 17. Make force dry-run report actual managed replacements and retirements, including matching versions, and verify preview remains read-only.

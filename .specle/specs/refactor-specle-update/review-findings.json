@@ -86,6 +86,42 @@
       "revision": "sha256:4d8464c68a1c470e6606bbefd5ea8f36bd9cc69b8d47f455df88bce3e699582c",
       "outcome": "request-changes",
       "findings": 1
+    },
+    {
+      "id": "sourcery-pr73-4767811288",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/73#discussion_r4767811288",
+      "revision": "5a3348c"
+    },
+    {
+      "id": "sourcery-pr73-4767811312",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/73#discussion_r4767811312",
+      "revision": "5a3348c"
+    },
+    {
+      "id": "sourcery-pr73-4767811332",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/73#discussion_r4767811332",
+      "revision": "5a3348c"
+    },
+    {
+      "id": "sourcery-pr73-4767811353",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/73#discussion_r4767811353",
+      "revision": "5a3348c"
+    },
+    {
+      "id": "independent-force-preview-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:03dc42938a5f4df90e513c3be43016289ef0a2230515da28fe3c149f39cc4ffb",
+      "outcome": "approve",
+      "findings": 0
     }
   ],
   "items": [
@@ -309,6 +345,68 @@
       "route": null,
       "rationale": "Specle is unreleased; legacy compatibility and migration are not required.",
       "outcome": "Declined: no legacy marker compatibility or migration is required."
+    },
+    {
+      "id": "sourcery-pr73-4767811288",
+      "source_ids": [
+        "sourcery-pr73-4767811288"
+      ],
+      "severity": "P2",
+      "description": "After interruption before index generation, a no-action retry may leave the generated index missing or stale.",
+      "evidence": "src/specle/inventory.py:633",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Interrupted updates can be recovered manually; no automatic recovery machinery is required.",
+      "outcome": "Declined; no follow-up work."
+    },
+    {
+      "id": "sourcery-pr73-4767811312",
+      "source_ids": [
+        "sourcery-pr73-4767811312"
+      ],
+      "severity": "P2",
+      "description": "A force dry run may say the deployment is current while force would replace managed documents.",
+      "evidence": "src/specle/inventory.py:608",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Force dry-run must report actual managed replacements and retirements.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "refactor-specle-update"
+      },
+      "outcome": "Force dry-run now reports managed additions, replacements and retirements; preview remains read-only."
+    },
+    {
+      "id": "sourcery-pr73-4767811332",
+      "source_ids": [
+        "sourcery-pr73-4767811332"
+      ],
+      "severity": "P2",
+      "description": "Policy version parsing does not accept valid inline YAML comments.",
+      "evidence": "src/specle/inventory.py:763",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Specle does not place or use YAML inline comments in this metadata.",
+      "outcome": "Declined; no follow-up work."
+    },
+    {
+      "id": "sourcery-pr73-4767811353",
+      "source_ids": [
+        "sourcery-pr73-4767811353"
+      ],
+      "severity": "P2",
+      "description": "Managed markers followed by YAML inline comments are treated as unmanaged.",
+      "evidence": "src/specle/inventory.py:1226",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Specle does not place or use YAML inline comments in this metadata.",
+      "outcome": "Declined; no follow-up work."
     }
   ],
   "resolutions": [
@@ -471,6 +569,32 @@
         "no_action": 1,
         "dispatched": 0,
         "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796208538,
+      "source_ids": [
+        "sourcery-pr73-4767811288",
+        "sourcery-pr73-4767811312",
+        "sourcery-pr73-4767811332",
+        "sourcery-pr73-4767811353"
+      ],
+      "item_ids": [
+        "sourcery-pr73-4767811288",
+        "sourcery-pr73-4767811312",
+        "sourcery-pr73-4767811332",
+        "sourcery-pr73-4767811353"
+      ],
+      "counts": {
+        "total": 4,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 3,
+        "dispatched": 1,
+        "completed": 1,
         "pending": 0,
         "failed": 0
       }

@@ -84,3 +84,5 @@ THE update SHALL not reject an installation solely because its generated skill i
 THE update SHALL validate skill dependencies and lifecycle against the complete projected post-update managed inventory after discovering installed and blueprint skills and planning all actions, before applying changes. Unmanaged collisions remain subject to user confirmation.
 
 WHEN `--force` selects full managed replacement, THE update SHALL validate the inventory that force actually installs, rather than the selective ordinary-update projection, before writing.
+
+WHEN `specle update --force --dry-run` is requested, THE output SHALL identify the managed skill and policy replacements and retirements the forced operation would perform, including matching-version documents, without writing.

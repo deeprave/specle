@@ -604,6 +604,20 @@ async def build_update_plan(
     from specle.update import build_update_plan as plan_update
 
     plan = await plan_update(blueprint, installed, target_directory)
+    if force:
+        destinations = [
+            *(Path("skills") / skill.metadata.name for skill in blueprint.skills),
+            *(resource.path for resource in blueprint.resources),
+        ]
+        agents_root = anyio.Path(target_directory) / ".agents"
+        actions = [
+            UpdateAction(
+                "replace" if await (agents_root / path).exists() else "add", path
+            )
+            for path in destinations
+        ]
+        actions.extend(action for action in plan.actions if action.action == "remove")
+        plan = replace(plan, actions=tuple(actions))
     projected = (
         tuple(record.metadata for record in blueprint.skills)
         if force

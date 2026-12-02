@@ -142,6 +142,31 @@ def test_force_repairs_invalid_installed_lifecycle(tmp_path: Path) -> None:
     assert "    - paused\n" in skill.read_text()
 
 
+def test_force_dry_run_reports_replacements_and_retirements(
+    tmp_path: Path, capsys
+) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    skill = target / ".agents/skills/define/SKILL.md"
+    edited = skill.read_text() + "\nLocal edits.\n"
+    skill.write_text(edited)
+    retired = target / ".agents/policies/retired.md"
+    retired.write_text(
+        '---\nspecle_managed: true\nspecle_version: "0.1.0"\n---\n\n# Retired\n'
+    )
+    capsys.readouterr()
+
+    anyio.run(main, ["update", str(target), "--force", "--dry-run"])
+
+    output = capsys.readouterr().out
+    assert "replace: skills/define" in output
+    assert "replace: policies/testing.md" in output
+    assert "remove: policies/retired.md" in output
+    assert skill.read_text() == edited
+    assert retired.is_file()
+
+
 def test_force_dry_run_describes_bypass_as_prospective(tmp_path: Path, capsys) -> None:
     target = tmp_path / "target"
     target.mkdir()

@@ -29,3 +29,5 @@ Cover missing, older, matching and newer installed versions, locally edited mana
 Update scans actual skill metadata without rejecting incomplete installed dependencies or lifecycle before planning. It projects all added, upgraded, removed and retained managed skills, then validates dependencies and lifecycle against that projected inventory before any writes. Malformed metadata still fails.
 
 For `--force`, project the actual full replacement inventory and validate its dependencies and lifecycle before writes rather than retaining ordinary-update entries in the projection. Ordinary updates continue to validate the selective plan.
+
+Force preview describes the full managed replacement and retirement plan rather than the selective version-based plan; it remains read-only and reflects the actual force behavior.
