@@ -89,6 +89,7 @@ class ManagedSkill(SpecleValue):
     SPECLE = auto()
     STATUS = auto()
     SUMMARY = auto()
+    SYNCSPECS = auto()
     TASKS = auto()
     TRACK = auto()
     TRIAGE = auto()
