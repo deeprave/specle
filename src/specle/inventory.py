@@ -965,7 +965,7 @@ async def initialise_distribution(
         claude = await has_claude(Path(target))
         await bootstrap(Path(target), Path(source), claude=claude)
         await link_claude_skills(Path(target), tuple(skill.name for skill in skills))
-    except (OSError, UnicodeError) as error:
+    except (OSError, UnicodeError, ValueError) as error:
         raise SkillInstallationError(
             f"unable to establish agent guidance or Claude skill links: {error}"
         ) from error

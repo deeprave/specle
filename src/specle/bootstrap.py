@@ -18,10 +18,50 @@ _SHARED_DIRECTIONS = (
 )
 
 
-def _has_direction(content: str, marker: str) -> bool:
+def _active_markdown(content: str) -> tuple[list[str], bool]:
+    lines: list[str] = []
+    fence: tuple[str, int] | None = None
+    comment = False
     for line in content.splitlines():
+        if not comment:
+            match = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+            if match:
+                marker_text = match.group(1)
+                if fence is None:
+                    fence = (marker_text[0], len(marker_text))
+                elif (
+                    marker_text[0] == fence[0]
+                    and len(marker_text) >= fence[1]
+                    and not line[match.end() :].strip()
+                ):
+                    fence = None
+                continue
+        if fence is not None:
+            continue
+        visible = ""
+        while line:
+            if comment:
+                end = line.find("-->")
+                if end < 0:
+                    break
+                line = line[end + 3 :]
+                comment = False
+            else:
+                start = line.find("<!--")
+                if start < 0:
+                    visible += line
+                    break
+                visible += line[:start]
+                line = line[start + 4 :]
+                comment = True
+        lines.append(visible)
+    return lines, comment or fence is not None
+
+
+def _has_direction(lines: list[str], marker: str) -> bool:
+    for line in lines:
         lowered = line.lower()
-        if marker.lower() not in lowered:
+        if marker.lower() not in lowered or "?" in line:
             continue
         if marker == "onboard" and not re.search(
             r"\b(?:prompt|ask)\b.*\buser\b", lowered
@@ -50,11 +90,12 @@ async def _ensure_directions(
         content = await path.read_text()
     else:
         content = initial if initial is not None else f"# {title}\n"
+    lines, unclosed = _active_markdown(content)
     missing = [
-        sentence
-        for marker, sentence in directions
-        if not _has_direction(content, marker)
+        sentence for marker, sentence in directions if not _has_direction(lines, marker)
     ]
+    if missing and unclosed:
+        raise ValueError(f"unclosed Markdown fence or comment in {path}")
     if missing:
         separator = "\n" if content.endswith("\n") else "\n\n"
         content = content + separator + "\n\n".join(missing) + "\n"
@@ -72,7 +113,7 @@ async def _ensure_directions(
 
 async def has_claude(target: Path) -> bool:
     root = anyio.Path(target)
-    return await (root / ".claude").exists() or await (root / "CLAUDE.md").exists()
+    return await (root / ".claude").is_dir() or await (root / "CLAUDE.md").is_file()
 
 
 async def bootstrap(target: Path, source: Path, *, claude: bool) -> None:

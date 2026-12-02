@@ -1112,3 +1112,75 @@ async def test_packaged_entrypoint_prompts_user_to_onboard(tmp_path: Path) -> No
         await initialise_distribution(source, target, packaged=True)
     shared = (target / ".agents" / "AGENTS.md").read_text()
     assert "prompt the user to run `onboard`" in shared.lower()
+
+
+@pytest.mark.anyio
+async def test_regular_claude_file_is_not_an_indicator(tmp_path: Path) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    marker = target / ".claude"
+    marker.write_text("user file\n")
+    await initialise_distribution(source, target)
+    assert marker.read_text() == "user file\n"
+    assert not (target / "CLAUDE.md").exists()
+
+
+@pytest.mark.anyio
+async def test_question_does_not_replace_instruction(tmp_path: Path) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    question = "Do agents need to read .agents/AGENTS.md?\n"
+    (target / "AGENTS.md").write_text(question)
+    await initialise_distribution(source, target)
+    guidance = (target / "AGENTS.md").read_text()
+    assert guidance.startswith(question)
+    assert any(
+        line.startswith("Read ") and ".agents/AGENTS.md" in line
+        for line in guidance.splitlines()
+    )
+
+
+@pytest.mark.parametrize(
+    "example",
+    ["<!-- Read .agents/AGENTS.md -->\n", "```md\nRead .agents/AGENTS.md\n```\n"],
+)
+@pytest.mark.anyio
+async def test_inactive_markdown_does_not_suppress_guidance(
+    tmp_path: Path, example: str
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    (target / "AGENTS.md").write_text(example)
+    await initialise_distribution(source, target)
+    guidance = (target / "AGENTS.md").read_text()
+    assert guidance.startswith(example)
+    assert any(
+        line.startswith("Read ") and ".agents/AGENTS.md" in line
+        for line in guidance[len(example) :].splitlines()
+    )
+
+
+@pytest.mark.parametrize(
+    "unfinished",
+    [
+        "```md\nRead .agents/AGENTS.md\n",
+        "```md\n```python\nRead .agents/AGENTS.md\n",
+        "<!-- Read .agents/AGENTS.md\n",
+    ],
+)
+@pytest.mark.anyio
+async def test_unclosed_markdown_block_reports_error_without_modifying_document(
+    tmp_path: Path, unfinished: str
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    document = target / "AGENTS.md"
+    document.write_text(unfinished)
+    for force in (False, True):
+        with pytest.raises(SkillInstallationError, match="unclosed"):
+            await initialise_distribution(source, target, force=force)
+        assert document.read_text() == unfinished

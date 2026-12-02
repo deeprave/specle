@@ -8,3 +8,8 @@
 - [x] 6. Preserve existing instruction symlinks and file permissions, recognise actual directions, and report decoding errors; add behavioural tests for each case.
 - [x] 7. Install the packaged shared entrypoint when missing, and keep all bootstrap and Claude operations as a separate final phase after installation or update.
 - [x] 8. Make the packaged entrypoint and detection explicitly prompt the user for onboarding, and test the installed blueprint outcome.
+- [x] 9. Treat `.claude` as an indicator only when it is a directory, and exercise regular-file and other indicator outcomes.
+- [x] 10. Distinguish affirmative directions from questions and other non-instructions, and test the resulting guidance as behaviour.
+- [x] 11. Ignore Markdown comments and fenced examples when detecting existing directions; verify that visible guidance is added.
+- [x] 12. Report unclosed Markdown fences and comments before appending missing instructions, preserving the document and verifying retry behaviour.
+- [x] 13. Recognise only valid closing fences, with a behavioural regression case for a fence marker followed by text.
