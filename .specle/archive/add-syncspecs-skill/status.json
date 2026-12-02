@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "complete",
   "progress": {
     "tasks_completed": 11,
     "tasks_total": 11
@@ -17,13 +17,19 @@
     "reference": "https://github.com/deeprave/specle/pull/74",
     "head_branch": "feature/add-syncspecs-skill",
     "target_branch": "main",
-    "commit": "759a8e080c88a5b6c5e3ae58a46a7e8e2d5570f0",
-    "event": "pull-request-open"
+    "commit": "7a14bc7a2efa840816ca0362ee82b46d2dcc9cc9",
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/74",
+      "head_branch": "feature/add-syncspecs-skill",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
   "created_at": 1796209858,
   "activated_at": 1796210121,
-  "updated_at": 1796238546,
-  "revision_note": "Check for a selected spec before any sidecar registry cleanup."
+  "updated_at": 1796238625,
+  "revision_note": "Check for a selected spec before any sidecar registry cleanup.",
+  "archived_at": 1796239927
 }
