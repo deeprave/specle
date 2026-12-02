@@ -11,6 +11,16 @@ from specle.inventory import SkillMetadataError
 from specle.main import build_parser, main
 
 
+def test_init_installs_and_indexes_syncspecs(tmp_path: Path) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    index = json.loads((target / ".agents/skills/specle/index.json").read_text())
+    names = {skill["name"] for group in index["groups"] for skill in group["skills"]}
+    assert "syncspecs" in names
+    assert (target / ".agents/skills/syncspecs/SKILL.md").is_file()
+
+
 def test_parser_accepts_init_target_and_force() -> None:
     args = build_parser().parse_args(["init", "/work/example", "--force"])
 

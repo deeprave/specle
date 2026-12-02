@@ -60,4 +60,4 @@ In this repository, `src/specle/blueprints/` is the canonical source inventory o
 
 Run `specle status` to see the selected change, local sidecars, Git worktree summary, and concise optional context. The command is read-only and does not list changed paths. Use `specle status --markdown` to output Markdown source.
 
-Use `specle sync --dry-run` to preview pending spec and archive inventory changes without changing Git state. `--spec <name>` narrows the preview. From the configured default branch, run `specle sync` when no work is active to commit and deliver inventory changes according to `.agents/project/delivery.json` (optionally configure `branch_prefix` and `merge_method`). For PR delivery, use `specle sync --check` to check the PR and finalise after merge.
+Use the `syncspecs` skill to preview or deliver pending spec and archive inventory changes, or to check an existing change request. Preview can focus on a named spec and is read-only. Delivery requires the configured default branch and no active work, and follows `.agents/project/delivery.json` and the project delivery policy without assuming a particular hosting backend.

@@ -1,0 +1,232 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-syncspecs-review-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:f7b39096aa7d7c56f8a6411b9287423788399647e3e8ee77edb4a0bdece997d4",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-syncspecs-revision-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:29c329b7dc5136305fc00eff545d7bf9e70188ec719f6800bd1f2ab03d35b1c8",
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "requested-syncspecs-review-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:29c329b7dc5136305fc00eff545d7bf9e70188ec719f6800bd1f2ab03d35b1c8",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-syncspecs-tracking-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:0af0344646de0587f55dd4dafeb5b85a6bf9399017bc44e862ac3974ba0157e4",
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "sourcery-pr74-6150462742",
+      "system": "sourcery",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/74#pullrequestreview-6150462742",
+      "revision": "759a8e080c88a5b6c5e3ae58a46a7e8e2d5570f0",
+      "outcome": "request-changes",
+      "findings": 4
+    },
+    {
+      "id": "independent-pr74-revision-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:0e0392f3de0903ea3fa6ad23420383d99a4320374c851601742118accd2e6179",
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": [
+    {
+      "id": "merge-blocked-by-unrelated-work",
+      "source_ids": [
+        "independent-syncspecs-review-20261202"
+      ],
+      "severity": "P2",
+      "description": "The skill handles stash and restore for blocked switches, but not merges or synchronization blocked by unrelated changes.",
+      "evidence": "src/specle/blueprints/skills/syncspecs/SKILL.md:40",
+      "analysis": "A switch can succeed while the following merge would overwrite unrelated work; the old sync finalization preserved it with stash and restore.",
+      "recommendation": "Apply the same preservation and recovery process for blocked merges and synchronization.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use stash and restore only when a switch, merge or synchronization is actually blocked by unrelated work; do not stash proactively.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-syncspecs-skill"
+      },
+      "outcome": "Skill now stashes only after a switch, merge or synchronization is blocked, and retains the stash if restoration fails."
+    },
+    {
+      "id": "track-before-auto-merge",
+      "source_ids": [
+        "requested-syncspecs-review-20261202"
+      ],
+      "severity": "P2",
+      "description": "The skill requests auto-merge before explicitly recording the created change request.",
+      "evidence": "src/specle/blueprints/skills/syncspecs/SKILL.md:38",
+      "analysis": "If auto-merge fails, the request may exist without the local record used by a later check.",
+      "recommendation": "Write the request record immediately after creation and before requesting auto-merge; retain it if that request fails.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Record the request immediately after creation and retain the record if requesting auto-merge fails.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-syncspecs-skill"
+      },
+      "outcome": "The request is recorded before requesting auto-merge; failure retains the record and branch for a later check."
+    },
+    {
+      "id": "pr74-unrelated-staged",
+      "source_ids": [
+        "sourcery-pr74-6150462742"
+      ],
+      "severity": "P3",
+      "description": "Unrelated staged changes could be included in the sync commit.",
+      "evidence": "https://github.com/deeprave/specle/pull/74#discussion_r4769306048",
+      "analysis": "A blanket commit would include unrelated staged changes, but the skill requires a scoped commit and explicitly preserves unrelated staged changes.",
+      "recommendation": "No change; follow the existing scoped commit instruction.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "The skill already requires a scoped commit and preservation of unrelated staged changes."
+    },
+    {
+      "id": "pr74-registry-atomic-cleanup",
+      "source_ids": [
+        "sourcery-pr74-6150462742"
+      ],
+      "severity": "P3",
+      "description": "Interrupted sidecar registry cleanup could lose retained entries.",
+      "evidence": "https://github.com/deeprave/specle/pull/74#discussion_r4769306060",
+      "analysis": "Lifecycle policy already requires atomic replacement for sidecar registry updates.",
+      "recommendation": "Follow existing lifecycle policy.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "The lifecycle policy already specifies atomic registry updates."
+    },
+    {
+      "id": "pr74-selected-spec-before-cleanup",
+      "source_ids": [
+        "sourcery-pr74-6150462742"
+      ],
+      "severity": "P3",
+      "description": "A blocked sync may clean stale sidecar entries before checking the selected spec.",
+      "evidence": "https://github.com/deeprave/specle/pull/74#discussion_r4769306075",
+      "analysis": "The skill does not explicitly order the selected-spec guard before sidecar cleanup.",
+      "recommendation": "Stop for a selected spec before inspecting or cleaning the sidecar registry.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "A selected spec blocks sync before any registry cleanup.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-syncspecs-skill"
+      },
+      "outcome": "Both skill copies now stop before inspecting the sidecar registry when a spec is selected; a disposable simulation exercised delivery and check."
+    },
+    {
+      "id": "pr74-changed-destination",
+      "source_ids": [
+        "sourcery-pr74-6150462742"
+      ],
+      "severity": "P3",
+      "description": "Finalisation could use a changed configured destination instead of the recorded destination.",
+      "evidence": "https://github.com/deeprave/specle/pull/74#discussion_r4769306093",
+      "analysis": "The scenario requires delivery configuration to change while a request is open.",
+      "recommendation": "Use the recorded destination for finalisation.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "The scenario is considered speculative and does not warrant additional handling."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796211904,
+      "source_ids": [
+        "independent-syncspecs-review-20261202"
+      ],
+      "item_ids": [
+        "merge-blocked-by-unrelated-work"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796212869,
+      "source_ids": [
+        "requested-syncspecs-review-20261202"
+      ],
+      "item_ids": [
+        "track-before-auto-merge"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796238546,
+      "source_ids": [
+        "sourcery-pr74-6150462742"
+      ],
+      "item_ids": [
+        "pr74-unrelated-staged",
+        "pr74-registry-atomic-cleanup",
+        "pr74-selected-spec-before-cleanup",
+        "pr74-changed-destination"
+      ],
+      "counts": {
+        "total": 4,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 3,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

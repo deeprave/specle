@@ -38,6 +38,11 @@
           "name": "status",
           "description": "Report the current Specle spec and local worktree state.",
           "usage": "Use to orient current work: show the selected spec, its lifecycle next action, and a compact Git worktree summary without changing anything."
+        },
+        {
+          "name": "syncspecs",
+          "description": "Synchronise pending Specle inventory records through the configured delivery model.",
+          "usage": "Use to preview, deliver or check changes in the Specle specs and archive without including other work."
         }
       ]
     },

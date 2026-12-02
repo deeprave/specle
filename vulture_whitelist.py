@@ -23,6 +23,7 @@ ManagedSkill.RESOLVE
 ManagedSkill.REVIEW
 ManagedSkill.STATUS
 ManagedSkill.SUMMARY
+ManagedSkill.SYNCSPECS
 ManagedSkill.TRACK
 ManagedSkill.TRIAGE
 

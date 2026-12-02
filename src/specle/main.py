@@ -48,14 +48,6 @@ from specle.schema_registry import (
 )
 from specle.state_enums import ChangeStatus, ManagedSkill
 from specle.status_report import report_status
-from specle.sync import (
-    SyncError,
-    check_delivery,
-    describe_availability,
-    discover_inventory,
-    perform_sync,
-    read_delivery_config,
-)
 from specle.update_models import UpdatePlan
 
 
@@ -89,18 +81,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     status.add_argument(
         "--markdown", action="store_true", help="Render Markdown source."
-    )
-    sync = commands.add_parser(
-        "sync", help="Synchronise spec inventory through configured delivery."
-    )
-    sync.add_argument(
-        "--dry-run", action="store_true", help="Preview without making changes."
-    )
-    sync.add_argument(
-        "--spec", help="Show inventory changes for one spec in a dry run."
-    )
-    sync.add_argument(
-        "--check", action="store_true", help="Check and finalise the recorded sync PR."
     )
     specs = commands.add_parser("specs", help="List active or archived Specle specs.")
     specs.add_argument(
@@ -175,47 +155,6 @@ async def main(args: list[str] | None = None) -> None:
     """Run the asynchronous Specle command-line application."""
     parser = build_parser()
     parsed = parser.parse_args(args)
-
-    if parsed.command == "sync":
-        if parsed.check and (parsed.dry_run or parsed.spec is not None):
-            parser.error("sync --check cannot be combined with other sync options")
-        if parsed.spec is not None and not parsed.dry_run:
-            parser.error("sync --spec requires --dry-run")
-        await _preflight_project(Path.cwd())
-        try:
-            if parsed.check:
-                print(await check_delivery(Path.cwd()))
-                return
-            changes = await discover_inventory(Path.cwd(), name=parsed.spec)
-            print("Pending spec inventory:")
-            for change in changes:
-                safe = " ".join(
-                    "".join(c if c.isprintable() else "?" for c in path)
-                    for path in change.paths
-                )
-                print(f"{change.operation}: {safe}")
-            if not changes:
-                print("No pending inventory changes.")
-            config = await read_delivery_config(Path.cwd())
-            print(
-                f"Delivery: {config.model}; target: {config.target_branch or 'local'}; remote: {config.remote or 'none'}"
-            )
-            if parsed.dry_run:
-                from specle.sync import describe_delivery
-
-                if changes:
-                    print(await describe_delivery(config))
-                else:
-                    print("Plan: no delivery needed for this selection.")
-                blocked = await describe_availability(Path.cwd())
-                if blocked:
-                    print(f"Delivery blocked: {blocked}")
-                print("Dry run: no changes made.")
-            else:
-                print(await perform_sync(Path.cwd(), config))
-        except SyncError as error:
-            raise SystemExit(str(error)) from error
-        return
 
     if parsed.command == "status":
         await _preflight_project(Path.cwd())
