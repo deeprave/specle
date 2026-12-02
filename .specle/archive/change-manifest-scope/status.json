@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "complete",
   "progress": {
     "tasks_completed": 7,
     "tasks_total": 7
@@ -17,13 +17,19 @@
     "reference": "https://github.com/deeprave/specle/pull/69",
     "head_branch": "feature/change-manifest-scope",
     "target_branch": "main",
-    "commit": "780b4e7a5dd82438180d002d668ba64173e6f2d2",
-    "event": "pull-request"
+    "commit": "ea7fc067c9565466de33d7fd8718574105486723",
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/69",
+      "head_branch": "feature/change-manifest-scope",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
   "created_at": 1795836314,
   "activated_at": 1796109652,
-  "updated_at": 1796169843,
-  "revision_note": "Clarify policy confirmation and verify all-or-nothing conflict handling."
+  "updated_at": 1796172592,
+  "revision_note": "Clarify policy confirmation and verify all-or-nothing conflict handling.",
+  "archived_at": 1796174801
 }
