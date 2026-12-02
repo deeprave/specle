@@ -1,32 +1,12 @@
-"""Shared immutable records for manifest detection and deployment updates."""
+"""Shared immutable records for deployment updates."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-VersionConfidence = Literal["exact", "likely", "indeterminate"]
 UpdateActionKind = Literal["add", "upgrade", "remove", "replace-skill"]
-
-
-@dataclass(frozen=True, slots=True)
-class ManifestGeneration:
-    """One complete release checksum inventory from the append-only manifest."""
-
-    version: str
-    resources: Mapping[Path, str]
-
-
-@dataclass(frozen=True, slots=True)
-class VersionDetection:
-    """A best-effort identification of a deployment's release generation."""
-
-    version: str | None
-    confidence: VersionConfidence
-    matched: int
-    compared: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,16 +16,13 @@ class UpdateAction:
     action: UpdateActionKind
     path: Path
     requires_confirmation: bool = False
+    force_only: bool = False
 
 
 @dataclass(frozen=True, slots=True)
 class UpdatePlan:
-    """The non-mutating result of comparing a deployment to package provenance."""
+    """The non-mutating result of comparing a deployment to blueprint versions."""
 
-    version: str | None
-    confidence: VersionConfidence
-    matched: int
-    compared: int
     actions: tuple[UpdateAction, ...]
     project_guidance: tuple[str, ...]
     declined: tuple[UpdateAction, ...] = ()

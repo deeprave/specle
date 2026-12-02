@@ -1,4 +1,6 @@
 ---
+specle_managed: true
+specle_version: "0.2.0"
 name: verify
 specle_group: Quality
 description: >-
@@ -52,6 +54,8 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 Only `bugfix`, `refactor`, and `committed` normal changes may be verified as explicitly named non-selected work. Never choose a non-selected item implicitly; preserve `.specle/current-change` throughout such a verification.
 
 ## Step 2 — Run the project quality gates
+
+When checking installed managed blueprints, use `specle validate <target>` for the shared version-based comparison. A version mismatch or missing version identifies update drift; matching versions do not prove content is unmodified.
 
 Read the project's documented verification commands and run every required gate, recording
 pass/fail and relevant failure output. A failure in any required gate means the implementation does

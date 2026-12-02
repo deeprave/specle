@@ -1,0 +1,23 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "approved",
+  "progress": {
+    "tasks_completed": 16,
+    "tasks_total": 16
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "resolved",
+    "findings": 0
+  },
+  "delivery": null,
+  "relationships": [],
+  "dependencies": [],
+  "created_at": 1796119849,
+  "activated_at": 1796176144,
+  "updated_at": 1796204798,
+  "revision_note": "Validate the force replacement inventory instead of the selective plan."
+}

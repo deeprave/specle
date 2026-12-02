@@ -5,21 +5,18 @@ from __future__ import annotations
 from pathlib import Path
 
 import anyio
+from packaging.version import Version
 
-from specle.inventory import DistributionInventory, ManagedSkillInventory
+from specle.inventory import DistributionInventory
 from specle.update_models import (
-    ManifestGeneration,
     UpdateAction,
     UpdatePlan,
-    VersionDetection,
 )
 
 
 async def build_update_plan(
     blueprint: DistributionInventory,
     installed: DistributionInventory,
-    generations: tuple[ManifestGeneration, ...],
-    detection: VersionDetection,
     target_directory: Path,
 ) -> UpdatePlan:
     """Plan an atomic managed-content update from scanned inventory facts."""
@@ -30,7 +27,6 @@ async def build_update_plan(
         for skill_file in installed.unmanaged_skill_files
         if skill_file.parent.name in blueprint_skills
     }
-    previous = _generation_resources(generations, detection.version)
     actions: list[UpdateAction] = [
         UpdateAction("replace-skill", path, requires_confirmation=True)
         for path in sorted(unmarked_conflicts)
@@ -51,7 +47,13 @@ async def build_update_plan(
                 )
         elif existing is None:
             actions.append(UpdateAction("add", path))
-        elif _skill_resources(current) != _skill_resources(existing):
+        elif _is_newer(
+            existing.metadata.specle_version, current.metadata.specle_version
+        ):
+            actions.append(UpdateAction("upgrade", path, force_only=True))
+        elif _needs_update(
+            existing.metadata.specle_version, current.metadata.specle_version
+        ):
             actions.append(
                 UpdateAction(
                     "upgrade",
@@ -60,36 +62,29 @@ async def build_update_plan(
             )
 
     blueprint_resources = {
-        resource.path: resource.checksum for resource in blueprint.resources
+        resource.path: resource.version for resource in blueprint.resources
     }
     installed_resources = {
-        resource.path: resource.checksum for resource in installed.resources
+        resource.path: resource.version for resource in installed.resources
     }
-    policy_paths = (
-        set(blueprint_resources)
-        | set(installed_resources)
-        | {path for path in previous if path.parts[0] == "policies"}
-    )
+    policy_paths = set(blueprint_resources) | set(installed_resources)
     unmanaged_resources = set(installed.unmanaged_resources)
     for path in sorted(policy_paths):
         current = blueprint_resources.get(path)
         existing = installed_resources.get(path)
-        old = previous.get(path)
-        if current is None:
-            if existing is not None:
-                actions.append(
-                    UpdateAction("remove", path, requires_confirmation=old != existing)
-                )
-        elif existing is None:
+        if path not in blueprint_resources:
+            if path in installed_resources:
+                actions.append(UpdateAction("remove", path))
+        elif path not in installed_resources:
             actions.append(
                 UpdateAction(
                     "add", path, requires_confirmation=path in unmanaged_resources
                 )
             )
-        elif existing != current:
-            actions.append(
-                UpdateAction("upgrade", path, requires_confirmation=old != existing)
-            )
+        elif _is_newer(existing, current):
+            actions.append(UpdateAction("upgrade", path, force_only=True))
+        elif _needs_update(existing, current):
+            actions.append(UpdateAction("upgrade", path))
 
     project_root = anyio.Path(target_directory) / ".agents" / "project"
     if await project_root.exists() and not await project_root.is_dir():
@@ -101,25 +96,22 @@ async def build_update_plan(
     else:
         guidance = ()
     return UpdatePlan(
-        detection.version,
-        detection.confidence,
-        detection.matched,
-        detection.compared,
         tuple(actions),
         guidance,
     )
 
 
-def _generation_resources(
-    generations: tuple[ManifestGeneration, ...], version: str | None
-) -> dict[Path, str]:
-    if version is None:
-        return {}
-    for generation in generations:
-        if generation.version == version:
-            return dict(generation.resources)
-    return {}
+def _needs_update(installed: str | None, blueprint: str | None) -> bool:
+    if installed is None:
+        return blueprint is not None
+    if blueprint is None:
+        return False
+    return Version(installed) < Version(blueprint)
 
 
-def _skill_resources(skill: ManagedSkillInventory) -> dict[Path, str]:
-    return {resource.path: resource.checksum for resource in skill.resources}
+def _is_newer(installed: str | None, blueprint: str | None) -> bool:
+    return (
+        installed is not None
+        and blueprint is not None
+        and Version(installed) > Version(blueprint)
+    )
