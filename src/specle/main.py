@@ -14,7 +14,6 @@ from typing import cast
 
 import anyio
 
-from specle import __version__
 from specle.change_state import (
     ChangeIssue,
     ChangeStateError,
@@ -44,7 +43,6 @@ from specle.lifecycle import (
 )
 from specle.manifest import (
     ManifestError,
-    append_manifest,
     detect_installed_version,
     read_manifest_generations,
 )
@@ -144,10 +142,6 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="?",
         help="Existing directory containing the Specle runtime to validate.",
     )
-    manifest = commands.add_parser(
-        "manifest", help="Append release provenance lines to a manifest output."
-    )
-    manifest.add_argument("output", help="Manifest file to create or append.")
     index = commands.add_parser(
         "index", help="Regenerate an installed Specle skill index."
     )
@@ -265,21 +259,6 @@ async def main(args: list[str] | None = None) -> None:
         except (OSError, SkillMetadataError) as error:
             raise SystemExit(str(error)) from error
         print(target / ".agents" / "skills" / ManagedSkill.SPECLE / "index.json")
-        return
-
-    if parsed.command == "manifest":
-        try:
-            version = __version__
-            with as_file(await packaged_distribution_root()) as source_root:
-                inventory = await scan_managed_inventory(source_root, packaged=True)
-                if inventory.package_diagnostics:
-                    raise SkillMetadataError(inventory.package_diagnostics[0])
-                appended = await append_manifest(
-                    Path(parsed.output), inventory, version
-                )
-        except (ManifestError, SkillMetadataError) as error:
-            raise SystemExit(str(error)) from error
-        print(f"appended {appended} manifest line(s) for {version}: {parsed.output}")
         return
 
     if parsed.command == "validate":

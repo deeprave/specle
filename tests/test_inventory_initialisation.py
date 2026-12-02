@@ -12,14 +12,12 @@ from specle.inventory import (
     build_skill_index,
     compare_managed_inventories,
     initialise_distribution,
+    managed_resource_checksums,
     scan_managed_inventory,
     update_distribution,
 )
-from specle.manifest import (
-    append_manifest,
-    detect_installed_version,
-    read_manifest_generations,
-)
+from specle.manifest import detect_installed_version
+from specle.update_models import ManifestGeneration
 
 
 @pytest.mark.anyio
@@ -177,9 +175,10 @@ async def test_version_aware_update_previews_and_applies_safe_resource_changes(
     tmp_path: Path,
 ) -> None:
     source_root = _write_distribution(tmp_path / "source")
-    manifest = tmp_path / "manifest"
     old_inventory = await scan_managed_inventory(source_root)
-    await append_manifest(manifest, old_inventory, "1.0")
+    generations = (
+        ManifestGeneration("1.0", managed_resource_checksums(old_inventory)),
+    )
     target = tmp_path / "project"
     target.mkdir()
     await initialise_distribution(source_root, target)
@@ -192,7 +191,6 @@ async def test_version_aware_update_previews_and_applies_safe_resource_changes(
     )
     blueprint = await scan_managed_inventory(source_root)
     installed = await scan_managed_inventory(target / ".agents")
-    generations = await read_manifest_generations(manifest)
     detection = detect_installed_version(
         {
             resource.path: resource.checksum
@@ -238,15 +236,16 @@ async def test_update_reports_an_unexpected_project_overlay_path_type(
     tmp_path: Path,
 ) -> None:
     source_root = _write_distribution(tmp_path / "source")
-    manifest = tmp_path / "manifest"
-    await append_manifest(manifest, await scan_managed_inventory(source_root), "1.0")
+    old_inventory = await scan_managed_inventory(source_root)
+    generations = (
+        ManifestGeneration("1.0", managed_resource_checksums(old_inventory)),
+    )
     target = tmp_path / "project"
     target.mkdir()
     await initialise_distribution(source_root, target)
     (target / ".agents" / "project").write_text("not a directory\n")
     blueprint = await scan_managed_inventory(source_root)
     installed = await scan_managed_inventory(target / ".agents")
-    generations = await read_manifest_generations(manifest)
     detection = detect_installed_version(
         {
             resource.path: resource.checksum
@@ -277,8 +276,10 @@ async def test_retired_skill_with_a_modified_resource_is_removed_atomically(
     tmp_path: Path,
 ) -> None:
     source_root = _write_distribution(tmp_path / "source")
-    manifest = tmp_path / "manifest"
-    await append_manifest(manifest, await scan_managed_inventory(source_root), "1.0")
+    old_inventory = await scan_managed_inventory(source_root)
+    generations = (
+        ManifestGeneration("1.0", managed_resource_checksums(old_inventory)),
+    )
     target = tmp_path / "project"
     target.mkdir()
     await initialise_distribution(source_root, target)
@@ -287,7 +288,6 @@ async def test_retired_skill_with_a_modified_resource_is_removed_atomically(
     shutil.rmtree(source_root / "skills" / "define")
     blueprint = await scan_managed_inventory(source_root)
     installed = await scan_managed_inventory(target / ".agents")
-    generations = await read_manifest_generations(manifest)
     detection = detect_installed_version(
         {
             resource.path: resource.checksum
@@ -302,9 +302,8 @@ async def test_retired_skill_with_a_modified_resource_is_removed_atomically(
         source_root, target, blueprint, installed, generations, detection
     )
 
-    assert result.converged is False
-    assert (skill_directory / "SKILL.md").is_file()
-    assert (skill_directory / "resource.json").read_text() == '{"version": "local"}\n'
+    assert result.converged is True
+    assert not skill_directory.exists()
 
 
 @pytest.mark.anyio
@@ -312,8 +311,10 @@ async def test_version_aware_update_requires_confirmation_for_unmanaged_policy(
     tmp_path: Path,
 ) -> None:
     source_root = _write_distribution(tmp_path / "source")
-    manifest = tmp_path / "manifest"
-    await append_manifest(manifest, await scan_managed_inventory(source_root), "1.0")
+    old_inventory = await scan_managed_inventory(source_root)
+    generations = (
+        ManifestGeneration("1.0", managed_resource_checksums(old_inventory)),
+    )
     target = tmp_path / "project"
     target.mkdir()
     await initialise_distribution(source_root, target)
@@ -324,7 +325,6 @@ async def test_version_aware_update_requires_confirmation_for_unmanaged_policy(
     )
     blueprint = await scan_managed_inventory(source_root)
     installed = await scan_managed_inventory(target / ".agents")
-    generations = await read_manifest_generations(manifest)
     detection = detect_installed_version(
         {
             resource.path: resource.checksum
@@ -344,12 +344,14 @@ async def test_version_aware_update_requires_confirmation_for_unmanaged_policy(
 
 
 @pytest.mark.anyio
-async def test_version_aware_update_preserves_modified_managed_resources(
+async def test_update_replaces_modified_managed_skill_without_confirmation(
     tmp_path: Path,
 ) -> None:
     source_root = _write_distribution(tmp_path / "source")
-    manifest = tmp_path / "manifest"
-    await append_manifest(manifest, await scan_managed_inventory(source_root), "1.0")
+    old_inventory = await scan_managed_inventory(source_root)
+    generations = (
+        ManifestGeneration("1.0", managed_resource_checksums(old_inventory)),
+    )
     target = tmp_path / "project"
     target.mkdir()
     await initialise_distribution(source_root, target)
@@ -362,7 +364,6 @@ async def test_version_aware_update_preserves_modified_managed_resources(
     )
     blueprint = await scan_managed_inventory(source_root)
     installed = await scan_managed_inventory(target / ".agents")
-    generations = await read_manifest_generations(manifest)
     detection = detect_installed_version(
         {
             resource.path: resource.checksum
@@ -373,23 +374,11 @@ async def test_version_aware_update_preserves_modified_managed_resources(
         generations,
     )
 
-    plan = await update_distribution(
+    result = await update_distribution(
         source_root, target, blueprint, installed, generations, detection
     )
 
-    assert any(action.requires_confirmation for action in plan.actions)
-    assert installed_resource.read_text() == '{"version": "local"}\n'
-
-    await update_distribution(
-        source_root,
-        target,
-        blueprint,
-        installed,
-        generations,
-        detection,
-        force=True,
-    )
-
+    assert result.converged is True
     assert installed_resource.read_text() == '{"version": "new"}\n'
     assert context.read_text() == '{"local": true}\n'
 
@@ -399,15 +388,20 @@ async def test_conflicted_update_does_not_apply_safe_actions_until_yes(
     tmp_path: Path,
 ) -> None:
     source_root = _write_distribution(tmp_path / "source")
-    manifest = tmp_path / "manifest"
-    await append_manifest(manifest, await scan_managed_inventory(source_root), "1.0")
+    old_inventory = await scan_managed_inventory(source_root)
+    generations = (
+        ManifestGeneration("1.0", managed_resource_checksums(old_inventory)),
+    )
     target = tmp_path / "project"
     target.mkdir()
     await initialise_distribution(source_root, target)
-    installed_skill = target / ".agents" / "skills" / "define" / "SKILL.md"
-    installed_skill.write_text(
-        installed_skill.read_text().replace("Define skill.", "Local define skill.")
+    installed_skill = anyio.Path(target / ".agents" / "skills" / "define" / "SKILL.md")
+    original_skill = (await installed_skill.read_text()).replace(
+        "Define skill.", "Local define skill."
     )
+    await installed_skill.write_text(original_skill)
+    local_policy = anyio.Path(target / ".agents" / "policies" / "new.md")
+    await local_policy.write_text("# Local policy\n")
     installed = await scan_managed_inventory(target / ".agents")
     index_path = target / ".agents" / "skills" / "specle" / "index.json"
     index_path.write_text(
@@ -425,7 +419,6 @@ async def test_conflicted_update_does_not_apply_safe_actions_until_yes(
         "---\nspecle_policy: true\n---\n\n# New\n"
     )
     blueprint = await scan_managed_inventory(source_root)
-    generations = await read_manifest_generations(manifest)
     detection = detect_installed_version(
         {
             resource.path: resource.checksum
@@ -446,7 +439,8 @@ async def test_conflicted_update_does_not_apply_safe_actions_until_yes(
     )
 
     assert result.converged is False
-    assert not (target / ".agents" / "policies" / "new.md").exists()
+    assert await local_policy.read_text() == "# Local policy\n"
+    assert await installed_skill.read_text() == original_skill
     assert json.loads(index_path.read_text()) == build_skill_index(
         tuple(record.metadata for record in installed.skills)
     )
@@ -461,7 +455,8 @@ async def test_conflicted_update_does_not_apply_safe_actions_until_yes(
     )
 
     assert accepted.converged is True
-    assert (target / ".agents" / "policies" / "new.md").is_file()
+    assert "# New" in await local_policy.read_text()
+    assert "Updated define skill." in await installed_skill.read_text()
 
 
 @pytest.mark.anyio
@@ -470,8 +465,10 @@ async def test_version_aware_update_requires_confirmation_for_an_unmarked_skill(
 ) -> None:
     source_root = _write_distribution(tmp_path / "source")
     shutil.rmtree(source_root / "skills" / "define")
-    manifest = tmp_path / "manifest"
-    await append_manifest(manifest, await scan_managed_inventory(source_root), "1.0")
+    old_inventory = await scan_managed_inventory(source_root)
+    generations = (
+        ManifestGeneration("1.0", managed_resource_checksums(old_inventory)),
+    )
     target = tmp_path / "project"
     target.mkdir()
     await initialise_distribution(source_root, target)
@@ -481,7 +478,6 @@ async def test_version_aware_update_requires_confirmation_for_an_unmarked_skill(
     _write_skill(source_root / "skills", "define", "Planning")
     blueprint = await scan_managed_inventory(source_root)
     installed = await scan_managed_inventory(target / ".agents")
-    generations = await read_manifest_generations(manifest)
     detection = detect_installed_version(
         {
             resource.path: resource.checksum
