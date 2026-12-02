@@ -1,0 +1,202 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-initial-steering-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:9feac31df3726998d17e1cf99766d0cf66d80410ae90d2ac000280531f9dfde4",
+      "outcome": "request-changes",
+      "findings": 5
+    },
+    {
+      "id": "independent-initial-steering-revision",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:5156124f28b3bfab2634399871fec4808b2aedb2ffa16002585ff56484d15f0f",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-onboard-prompt-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:fa85be09f73f9a626cba3d0817146d51f9c69a3c4ea2b3f87a0749a45c7a7f99",
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": [
+    {
+      "id": "instruction-symlinks",
+      "source_ids": [
+        "independent-initial-steering-review"
+      ],
+      "severity": "P2",
+      "description": "Updating existing instructions replaces a symlink and may change file permissions.",
+      "evidence": "src/specle/bootstrap.py:22",
+      "analysis": "Atomic replacement replaces the link itself and does not preserve a regular file mode.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Preserve user-owned symlinks and file permissions.",
+      "recommendation": "Preserve symlinks and permissions when updating existing instructions.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Implemented and verified in the revised bootstrap."
+    },
+    {
+      "id": "substring-detection",
+      "source_ids": [
+        "independent-initial-steering-review"
+      ],
+      "severity": "P3",
+      "description": "A mention of a path or onboard can suppress the required instruction.",
+      "evidence": "src/specle/bootstrap.py:26",
+      "analysis": "Substring matching can mistake a negated or historical mention for an instruction.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "A bare mention does not establish the required direction.",
+      "recommendation": "Reliably identify required directions while preserving content and idempotence.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Implemented and verified in the revised bootstrap."
+    },
+    {
+      "id": "partial-install",
+      "source_ids": [
+        "independent-initial-steering-review"
+      ],
+      "severity": "P3",
+      "description": "A bootstrap failure can leave an installation that cannot be retried without force.",
+      "evidence": "src/specle/inventory.py:962",
+      "analysis": "The distribution is applied before bootstrap and links, so a later error leaves managed destinations installed.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "Installation completes first; bootstrap and Claude handling are separate final tasks, and are not included in the installation transaction.",
+      "recommendation": "Keep bootstrap separate and after installation."
+    },
+    {
+      "id": "missing-blueprint",
+      "source_ids": [
+        "independent-initial-steering-review"
+      ],
+      "severity": "P3",
+      "description": "A fresh shared entrypoint omits the packaged workflow guidance.",
+      "evidence": "src/specle/bootstrap.py:48",
+      "analysis": "The generated short entrypoint omits the maintained blueprint workflow and policy precedence.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use the maintained blueprint for a missing shared entrypoint; preserve existing documents.",
+      "recommendation": "Install the packaged shared entrypoint when missing.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Implemented and verified in the revised bootstrap."
+    },
+    {
+      "id": "invalid-encoding",
+      "source_ids": [
+        "independent-initial-steering-review"
+      ],
+      "severity": "P3",
+      "description": "Invalid UTF-8 in an instruction file is not reported as an installation error.",
+      "evidence": "src/specle/inventory.py:965",
+      "analysis": "UnicodeDecodeError is not caught by the current OSError handler.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Report unreadable UTF-8 clearly without changing the instruction file.",
+      "recommendation": "Convert decoding failures to clear bootstrap errors.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Implemented and verified in the revised bootstrap."
+    },
+    {
+      "id": "onboard-prompt-blueprint",
+      "source_ids": [
+        "independent-initial-steering-revision"
+      ],
+      "severity": "P3",
+      "description": "Fresh shared guidance does not explicitly prompt the user to run onboarding.",
+      "evidence": "src/specle/bootstrap.py:22",
+      "analysis": "The shipped blueprint directs the agent to use onboard, which satisfies the current detection but does not instruct it to prompt the user.",
+      "recommendation": "Update the blueprint and direction detection to require the user prompt, and exercise the packaged entrypoint.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "The shared entrypoint must explicitly prompt the user to run onboarding.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "The packaged entrypoint explicitly prompts the user and detection requires a user prompt."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796245000,
+      "source_ids": [
+        "independent-initial-steering-review"
+      ],
+      "item_ids": [
+        "instruction-symlinks",
+        "substring-detection",
+        "partial-install",
+        "missing-blueprint",
+        "invalid-encoding"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 4,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 4,
+        "completed": 4,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796248336,
+      "source_ids": [
+        "independent-initial-steering-revision"
+      ],
+      "item_ids": [
+        "onboard-prompt-blueprint"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

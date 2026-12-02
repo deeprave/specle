@@ -19,6 +19,7 @@ from packaging.version import InvalidVersion, Version
 from strictyaml import Bool, Enum, Int, Map, Optional, Seq, Str, load
 from strictyaml.exceptions import StrictYAMLError
 
+from specle.bootstrap import bootstrap, has_claude, link_claude_skills
 from specle.file_reading import read_regular_text
 from specle.file_writing import replace_text
 from specle.schema_registry import SCHEMA_IDENTIFIERS
@@ -669,6 +670,14 @@ async def update_distribution(
         return replace(plan, declined=conflicts)
     approved = list(plan.actions)
     if not approved:
+        try:
+            await link_claude_skills(
+                Path(target), tuple(record.metadata.name for record in installed.skills)
+            )
+        except OSError as error:
+            raise SkillInstallationError(
+                "unable to create Claude skill links"
+            ) from error
         return replace(plan)
     index_skills = _projected_skill_metadata(blueprint, installed, approved)
     agents_root = target / ".agents"
@@ -731,6 +740,15 @@ async def update_distribution(
             cleanup_directories=staging_directories,
         )
         await _remove_empty_parents(removals, agents_root)
+    try:
+        current = await scan_managed_inventory(
+            Path(agents_root), validate_dependencies=False
+        )
+        await link_claude_skills(
+            Path(target), tuple(record.metadata.name for record in current.skills)
+        )
+    except OSError as error:
+        raise SkillInstallationError("unable to create Claude skill links") from error
     return replace(plan)
 
 
@@ -943,6 +961,14 @@ async def initialise_distribution(
         raise
     with anyio.CancelScope(shield=True):
         await _apply_staged_changes(staged, [*obsolete_skills, *obsolete_policies])
+    try:
+        claude = await has_claude(Path(target))
+        await bootstrap(Path(target), Path(source), claude=claude)
+        await link_claude_skills(Path(target), tuple(skill.name for skill in skills))
+    except (OSError, UnicodeError) as error:
+        raise SkillInstallationError(
+            f"unable to establish agent guidance or Claude skill links: {error}"
+        ) from error
     return tuple(Path(path) for path in destinations)
 
 

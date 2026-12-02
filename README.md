@@ -28,7 +28,7 @@ Initialise the reusable Specle distribution at an explicit, existing target dire
 uvx specle init /path/to/project
 ```
 
-This installs the packaged skills and policy documents into `/path/to/project/.agents/` and generates `skills/specle/index.json`. It never assumes the current directory, and it does not create or modify `.agents/project/`, `.specle/`, a root `AGENTS.md`, or a shell launcher. If a managed skill, policy document, or index already exists, the command stops before writing; rerun with `--force` to replace only those managed destinations.
+This installs the packaged skills and policies into `/path/to/project/.agents/`, generates `skills/specle/index.json`, and establishes root and shared `AGENTS.md` entrypoints without replacing existing instructions. It does not assume the current directory or create project guidance. If `.claude/` or `CLAUDE.md` exists, it also establishes a Claude entrypoint and missing links to managed skills. If a managed skill, policy document, or index already exists, the command stops before writing; rerun with `--force` to replace only those managed destinations.
 
 ## Update an installation
 

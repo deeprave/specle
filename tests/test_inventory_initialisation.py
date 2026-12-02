@@ -927,3 +927,188 @@ async def test_group_only_skill_is_unmanaged_and_requires_confirmation(
     assert json.loads(index.read_text()) == build_skill_index(
         tuple(record.metadata for record in current.skills)
     )
+
+
+@pytest.mark.anyio
+async def test_bootstrap_preserves_existing_instructions_and_is_idempotent(
+    tmp_path: Path,
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    (target / ".agents").mkdir(parents=True)
+    (target / "AGENTS.md").write_text("# My project\n")
+    (target / ".agents" / "AGENTS.md").write_text("# My shared instructions\n")
+
+    await initialise_distribution(source, target)
+    before = (target / ".agents" / "AGENTS.md").read_text()
+    await initialise_distribution(source, target, force=True)
+
+    root = (target / "AGENTS.md").read_text()
+    shared = (target / ".agents" / "AGENTS.md").read_text()
+    assert root.startswith("# My project\n")
+    assert root.count(".agents/AGENTS.md") == 1
+    assert shared.startswith("# My shared instructions\n")
+    for name in ("policies", "steering", "project", "skills", "onboard"):
+        assert name in shared
+    assert shared == before
+
+
+@pytest.mark.parametrize("indicator", ["directory", "document"])
+@pytest.mark.anyio
+async def test_claude_entrypoint_and_links_are_created_for_existing_indicators(
+    tmp_path: Path, indicator: str
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    if indicator == "directory":
+        (target / ".claude").mkdir()
+    else:
+        (target / "CLAUDE.md").write_text("# Personal instructions\n")
+    await initialise_distribution(source, target)
+    assert ".agents/AGENTS.md" in (target / "CLAUDE.md").read_text()
+    assert (target / ".claude" / "skills" / "define").resolve() == (
+        target / ".agents" / "skills" / "define"
+    ).resolve()
+
+
+@pytest.mark.anyio
+async def test_update_creates_missing_claude_links_even_without_distribution_changes(
+    tmp_path: Path,
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    await initialise_distribution(source, target)
+    (target / "CLAUDE.md").write_text("# Claude\n")
+    blueprint = await scan_managed_inventory(source)
+    installed = await scan_managed_inventory(target / ".agents")
+    await update_distribution(source, target, blueprint, installed)
+    assert (target / ".claude" / "skills" / "define").resolve() == (
+        target / ".agents" / "skills" / "define"
+    ).resolve()
+
+
+@pytest.mark.anyio
+async def test_claude_symlinked_directory_is_not_traversed(tmp_path: Path) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (target / ".claude").symlink_to(outside, target_is_directory=True)
+    await initialise_distribution(source, target)
+    assert list(outside.iterdir()) == []
+    assert ".agents/AGENTS.md" in (target / "CLAUDE.md").read_text()
+
+
+@pytest.mark.anyio
+async def test_update_preserves_existing_claude_skill_destination(
+    tmp_path: Path,
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    existing = target / ".claude" / "skills" / "define"
+    existing.mkdir(parents=True)
+    (existing / "SKILL.md").write_text("personal skill\n")
+    await initialise_distribution(source, target)
+    blueprint = await scan_managed_inventory(source)
+    installed = await scan_managed_inventory(target / ".agents")
+    await update_distribution(source, target, blueprint, installed)
+    assert (existing / "SKILL.md").read_text() == "personal skill\n"
+    assert (target / ".claude" / "skills" / "verify").is_symlink()
+
+
+@pytest.mark.anyio
+async def test_bootstrap_reports_unreadable_instruction_destination(
+    tmp_path: Path,
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    (target / "AGENTS.md").mkdir()
+    with pytest.raises(SkillInstallationError, match="agent guidance"):
+        await initialise_distribution(source, target)
+
+
+@pytest.mark.anyio
+async def test_no_claude_setup_without_an_indicator(tmp_path: Path) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    await initialise_distribution(source, target)
+    blueprint = await scan_managed_inventory(source)
+    installed = await scan_managed_inventory(target / ".agents")
+    await update_distribution(source, target, blueprint, installed)
+    assert not (target / "CLAUDE.md").exists()
+    assert not (target / ".claude").exists()
+
+
+@pytest.mark.anyio
+async def test_bootstrap_preserves_instruction_symlink_and_target_mode(
+    tmp_path: Path,
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    original = target / "original.md"
+    original.write_text("# Personal guidance\n")
+    original.chmod(0o640)
+    (target / "AGENTS.md").symlink_to(original)
+    await initialise_distribution(source, target)
+    assert (target / "AGENTS.md").is_symlink()
+    assert ".agents/AGENTS.md" in original.read_text()
+    assert original.stat().st_mode & 0o777 == 0o640
+
+
+@pytest.mark.anyio
+async def test_bootstrap_adds_instructions_after_negative_or_historical_mentions(
+    tmp_path: Path,
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    (target / ".agents").mkdir(parents=True)
+    (target / "AGENTS.md").write_text("Do not read .agents/AGENTS.md.\n")
+    (target / ".agents" / "AGENTS.md").write_text("We previously used onboard.\n")
+    await initialise_distribution(source, target)
+    assert "Read `.agents/AGENTS.md`" in (target / "AGENTS.md").read_text()
+    assert (
+        "prompt the user to run `onboard`"
+        in (target / ".agents" / "AGENTS.md").read_text()
+    )
+
+
+@pytest.mark.anyio
+async def test_bootstrap_reports_invalid_utf8(tmp_path: Path) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    original = b"\xff\xfe"
+    (target / "AGENTS.md").write_bytes(original)
+    with pytest.raises(SkillInstallationError, match="agent guidance"):
+        await initialise_distribution(source, target)
+    assert (target / "AGENTS.md").read_bytes() == original
+
+
+@pytest.mark.anyio
+async def test_bootstrap_installs_packaged_shared_entrypoint(tmp_path: Path) -> None:
+    source = _write_distribution(tmp_path / "source")
+    (source / "AGENTS.md").write_text("# Packaged workflow\n\nFollow the lifecycle.\n")
+    target = tmp_path / "project"
+    target.mkdir()
+    await initialise_distribution(source, target)
+    assert "Follow the lifecycle." in (target / ".agents" / "AGENTS.md").read_text()
+
+
+@pytest.mark.anyio
+async def test_packaged_entrypoint_prompts_user_to_onboard(tmp_path: Path) -> None:
+    from importlib.resources import as_file
+
+    from specle.inventory import packaged_distribution_root
+
+    target = tmp_path / "project"
+    target.mkdir()
+    with as_file(await packaged_distribution_root()) as source:
+        await initialise_distribution(source, target, packaged=True)
+    shared = (target / ".agents" / "AGENTS.md").read_text()
+    assert "prompt the user to run `onboard`" in shared.lower()
