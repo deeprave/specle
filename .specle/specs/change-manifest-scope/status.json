@@ -3,21 +3,27 @@
   "kind": "change",
   "status": "approved",
   "progress": {
-    "tasks_completed": 5,
-    "tasks_total": 5
+    "tasks_completed": 7,
+    "tasks_total": 7
   },
   "verification": {
     "status": "pass"
   },
   "review": {
-    "status": "resolved",
+    "status": "pass",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/69",
+    "head_branch": "feature/change-manifest-scope",
+    "target_branch": "main",
+    "commit": "780b4e7a5dd82438180d002d668ba64173e6f2d2",
+    "event": "pull-request"
+  },
   "relationships": [],
   "dependencies": [],
   "created_at": 1795836314,
   "activated_at": 1796109652,
-  "updated_at": 1796124649,
-  "revision_note": "Remove manifest CLI, maintained file and documentation; update release skill."
+  "updated_at": 1796169843,
+  "revision_note": "Clarify policy confirmation and verify all-or-nothing conflict handling."
 }

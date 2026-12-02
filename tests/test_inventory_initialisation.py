@@ -395,12 +395,13 @@ async def test_conflicted_update_does_not_apply_safe_actions_until_yes(
     target = tmp_path / "project"
     target.mkdir()
     await initialise_distribution(source_root, target)
-    installed_skill = target / ".agents" / "skills" / "define" / "SKILL.md"
-    installed_skill.write_text(
-        installed_skill.read_text().replace("Define skill.", "Local define skill.")
+    installed_skill = anyio.Path(target / ".agents" / "skills" / "define" / "SKILL.md")
+    original_skill = (await installed_skill.read_text()).replace(
+        "Define skill.", "Local define skill."
     )
-    local_policy = target / ".agents" / "policies" / "new.md"
-    local_policy.write_text("# Local policy\n")
+    await installed_skill.write_text(original_skill)
+    local_policy = anyio.Path(target / ".agents" / "policies" / "new.md")
+    await local_policy.write_text("# Local policy\n")
     installed = await scan_managed_inventory(target / ".agents")
     index_path = target / ".agents" / "skills" / "specle" / "index.json"
     index_path.write_text(
@@ -438,7 +439,8 @@ async def test_conflicted_update_does_not_apply_safe_actions_until_yes(
     )
 
     assert result.converged is False
-    assert local_policy.read_text() == "# Local policy\n"
+    assert await local_policy.read_text() == "# Local policy\n"
+    assert await installed_skill.read_text() == original_skill
     assert json.loads(index_path.read_text()) == build_skill_index(
         tuple(record.metadata for record in installed.skills)
     )
@@ -453,7 +455,8 @@ async def test_conflicted_update_does_not_apply_safe_actions_until_yes(
     )
 
     assert accepted.converged is True
-    assert "# New" in local_policy.read_text()
+    assert "# New" in await local_policy.read_text()
+    assert "Updated define skill." in await installed_skill.read_text()
 
 
 @pytest.mark.anyio

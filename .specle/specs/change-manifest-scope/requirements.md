@@ -28,3 +28,6 @@ Remove the manifest CLI operation, the maintained blueprint manifest and its ded
 Run meaningful CLI, installation, update and release-workflow checks and the required project quality gates. Verify update behaviour when provenance is unavailable; remove obsolete command tests rather than testing for the absence of removed items.
 
 5. Managed skill upgrades and removals SHALL proceed without confirmation; overwriting an unmanaged skill SHALL require confirmation.
+
+6. WHEN an update has an unresolved confirmation-required conflict, THE updater SHALL apply none of its planned actions until the conflict is resolved or explicitly overridden.
+7. THE update guidance SHALL explain that differing managed policies require confirmation when prior provenance is unavailable.

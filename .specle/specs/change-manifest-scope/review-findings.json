@@ -16,6 +16,49 @@
       "revision": "sha256:c2525fef3888000667056e66663a84eb63e934e3259b3646aea9aa577379848e",
       "outcome": "request-changes",
       "findings": 1
+    },
+    {
+      "id": "sourcery-pr69-4753496480",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/69#discussion_r4753496480",
+      "revision": "780b4e7"
+    },
+    {
+      "id": "sourcery-pr69-4753496498",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/69#discussion_r4753496498",
+      "revision": "780b4e7"
+    },
+    {
+      "id": "sourcery-pr69-4753496512",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/69#discussion_r4753496512",
+      "revision": "780b4e7"
+    },
+    {
+      "id": "sourcery-pr69-4753496528",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/69#discussion_r4753496528",
+      "revision": "780b4e7"
+    },
+    {
+      "id": "sourcery-pr69-4753496546",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/69#discussion_r4753496546",
+      "revision": "780b4e7"
+    },
+    {
+      "id": "independent-pr69-revisions-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:3fb9fb469691d2890e07b9480ab9f3b588a4c634172fa43ca7ac0f5a1f1c7b5f",
+      "outcome": "approve",
+      "findings": 0
     }
   ],
   "items": [
@@ -34,6 +77,104 @@
       "analysis": "The current update replaces an unmanaged destination directory that is not a valid skill.",
       "recommendation": "Require confirmation for an unmanaged destination directory without SKILL.md.",
       "outcome": "Declined: a directory without SKILL.md is not a valid skill and may be replaced without confirmation."
+    },
+    {
+      "id": "sourcery-pr69-4753496480",
+      "source_ids": [
+        "sourcery-pr69-4753496480"
+      ],
+      "severity": "P2",
+      "description": "Concurrent edits to managed skills during update may be overwritten.",
+      "evidence": "src/specle/update.py:55",
+      "analysis": "The workflow does not promise coordination with concurrent edits.",
+      "recommendation": "Decline: concurrency is outside the supported workflow.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Concurrent edits during an update are outside the supported workflow.",
+      "outcome": "Declined; no follow-up work."
+    },
+    {
+      "id": "sourcery-pr69-4753496498",
+      "source_ids": [
+        "sourcery-pr69-4753496498"
+      ],
+      "severity": "P2",
+      "description": "A process interruption during update can leave partially applied changes.",
+      "evidence": "src/specle/update.py:55",
+      "analysis": "Crash recovery would require a persistent transaction mechanism.",
+      "recommendation": "Decline the proposed recovery journal as disproportionate.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "A persistent recovery journal is unnecessary; an interrupted local update can be recovered manually.",
+      "outcome": "Declined; no follow-up work."
+    },
+    {
+      "id": "sourcery-pr69-4753496512",
+      "source_ids": [
+        "sourcery-pr69-4753496512"
+      ],
+      "severity": "P2",
+      "description": "Changed managed policies require confirmation when historical provenance is unavailable.",
+      "evidence": "README.md:41",
+      "analysis": "Without the manifest the updater cannot distinguish local edits from upstream changes; the README currently suggests only locally modified policies require confirmation.",
+      "recommendation": "Clarify the interim policy confirmation behavior.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Clarify that differing managed policies require confirmation while provenance is unavailable.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "execution": "planning",
+        "resulting_spec": "change-manifest-scope"
+      },
+      "outcome": "Implemented and independently reviewed."
+    },
+    {
+      "id": "sourcery-pr69-4753496528",
+      "source_ids": [
+        "sourcery-pr69-4753496528"
+      ],
+      "severity": "P2",
+      "description": "The conflict test does not verify that the safe skill replacement was withheld.",
+      "evidence": "tests/test_inventory_initialisation.py:441",
+      "analysis": "A partial application could pass the existing assertions.",
+      "recommendation": "Assert the skill content stays unchanged when a conflict blocks the update.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Updates are all or nothing: unresolved preflight conflicts block all actions until the user resolves or explicitly overrides them. Cover this behavior.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "execution": "planning",
+        "resulting_spec": "change-manifest-scope"
+      },
+      "outcome": "Implemented and independently reviewed."
+    },
+    {
+      "id": "sourcery-pr69-4753496546",
+      "source_ids": [
+        "sourcery-pr69-4753496546"
+      ],
+      "severity": "P3",
+      "description": "An async test uses synchronous filesystem operations.",
+      "evidence": "tests/test_inventory_initialisation.py:403",
+      "analysis": "The added policy reads and writes use pathlib inside an async test.",
+      "recommendation": "Use anyio.Path for the new file operations.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Convert the newly added test filesystem operations when it is a trivial change.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed",
+        "execution": "planning",
+        "resulting_spec": "change-manifest-scope"
+      },
+      "outcome": "Implemented and independently reviewed."
     }
   ],
   "resolutions": [
@@ -53,6 +194,34 @@
         "no_action": 1,
         "dispatched": 0,
         "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796169843,
+      "source_ids": [
+        "sourcery-pr69-4753496480",
+        "sourcery-pr69-4753496498",
+        "sourcery-pr69-4753496512",
+        "sourcery-pr69-4753496528",
+        "sourcery-pr69-4753496546"
+      ],
+      "item_ids": [
+        "sourcery-pr69-4753496480",
+        "sourcery-pr69-4753496498",
+        "sourcery-pr69-4753496512",
+        "sourcery-pr69-4753496528",
+        "sourcery-pr69-4753496546"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 3,
+        "varied": 0,
+        "no_action": 2,
+        "dispatched": 3,
+        "completed": 3,
         "pending": 0,
         "failed": 0
       }
