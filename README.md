@@ -38,7 +38,7 @@ Preview a managed distribution update before writing it:
 uvx specle update /path/to/project --dry-run
 ```
 
-An ordinary update applies conflict-free changes. Managed skill upgrades and removal of retired managed skills do not require confirmation. An unmanaged skill or policy collision requires confirmation. Until managed policy provenance is available, any differing installed managed policy also requires confirmation, even if it has not been edited locally. If any confirmation is required, the update reports all conflicts, makes no changes, and exits non-zero. Rerun with `--yes` to approve every reported selective replacement, or use `--force` for the broader init-equivalent managed replacement.
+Managed skills and policies are updated when their installed `specle_version` is missing or older than the blueprint version; retired managed entries are removed. Matching versions are left in place. A newer installed version blocks the whole update unless `--force` explicitly authorizes its replacement with the older blueprint. An unmanaged skill or policy collision requires confirmation. If any confirmation is required, the update reports all conflicts and makes no changes. Rerun with `--yes` to approve the conflicts, or use `--force` for the broader init-equivalent managed replacement. Version equality does not establish that installed content is unmodified.
 
 Standalone launcher, client-integration, and project-bootstrap commands are deliberately deferred to later changes.
 
@@ -54,7 +54,7 @@ Use `--force` only when intentionally replacing an existing export. See [the lay
 
 ## Skill inventory
 
-In this repository, `src/specle/blueprints/` is the canonical source inventory of the portable `AGENTS.md`, reusable skill blueprints, and steering documents. Each skill blueprint declares a human-facing `specle_group`, concise `description`, detailed `usage`, and its direct `requires` dependencies in frontmatter. Any skill with `specle_group` is considered to be part of the Specle skill inventory.
+In this repository, `src/specle/blueprints/` is the canonical source inventory of the portable `AGENTS.md`, reusable skill blueprints, and steering documents. Each skill blueprint declares a human-facing `specle_group`, concise `description`, detailed `usage`, and its direct `requires` dependencies in frontmatter. Skills and policies with `specle_managed: true` belong to the Specle managed inventory; `specle_group` groups managed skills.
 
 ## Status
 

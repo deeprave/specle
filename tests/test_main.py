@@ -1,5 +1,6 @@
 import json
 import re
+import shutil
 import stat
 from pathlib import Path
 
@@ -46,9 +47,124 @@ def test_update_dry_run_reports_a_valid_deployment_without_writing(
     anyio.run(main, ["update", str(target), "--dry-run"])
 
     output = capsys.readouterr().out
-    assert "detected version:" in output
     assert "deployment is already current" in output
     assert "dry run: no changes made" in output
+
+
+def test_matching_managed_version_keeps_local_edits(tmp_path: Path, capsys) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    skill = target / ".agents" / "skills" / "define" / "SKILL.md"
+    local = skill.read_text() + "\nLocal notes.\n"
+    skill.write_text(local)
+    capsys.readouterr()
+
+    anyio.run(main, ["update", str(target)])
+
+    assert skill.read_text() == local
+    assert "deployment is already current" in capsys.readouterr().out
+
+
+def test_newer_installed_skill_requires_force_even_with_yes(
+    tmp_path: Path, capsys
+) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    skill = target / ".agents" / "skills" / "define" / "SKILL.md"
+    blueprint_text = skill.read_text()
+    skill.write_text(
+        re.sub(
+            r'specle_version: "[^"\n]+"',
+            'specle_version: "999.0"',
+            blueprint_text,
+            count=1,
+        )
+    )
+    capsys.readouterr()
+
+    with pytest.raises(SystemExit, match="1"):
+        anyio.run(main, ["update", str(target), "--yes"])
+    assert "requires --force" in capsys.readouterr().out
+    assert 'specle_version: "999.0"' in skill.read_text()
+
+    anyio.run(main, ["update", str(target), "--force"])
+    assert skill.read_text() == blueprint_text
+
+
+@pytest.mark.parametrize("option", ["--yes", "--force"])
+def test_update_handles_unmanaged_skill_required_by_another_skill(
+    tmp_path: Path, capsys, option: str
+) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    skill = target / ".agents" / "skills/define/SKILL.md"
+    skill.write_text(skill.read_text().replace("specle_managed: true\n", ""))
+    capsys.readouterr()
+    with pytest.raises(SystemExit):
+        anyio.run(main, ["update", str(target)])
+    assert "confirm replace-skill: skills/define" in capsys.readouterr().out
+    anyio.run(main, ["update", str(target), option])
+    assert "specle_managed: true" in skill.read_text()
+    assert "updated deployment" in capsys.readouterr().out
+
+
+def test_update_rejects_missing_dependency_in_projected_inventory(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    skill = target / ".agents" / "skills/track/SKILL.md"
+    skill.write_text(skill.read_text().replace("  - define\n", "  - absent-skill\n"))
+    with pytest.raises(SystemExit, match="requires missing skill 'absent-skill'"):
+        anyio.run(main, ["update", str(target), "--yes"])
+    anyio.run(main, ["update", str(target), "--force", "--dry-run"])
+    assert "absent-skill" in skill.read_text()
+    anyio.run(main, ["update", str(target), "--force"])
+    assert "  - define\n" in skill.read_text()
+
+
+def test_force_repairs_invalid_installed_lifecycle(tmp_path: Path) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    skill = target / ".agents" / "skills/activate/SKILL.md"
+    modified = skill.read_text().replace("    - paused\n", "", 1)
+    skill.write_text(modified)
+    with pytest.raises(SystemExit):
+        anyio.run(main, ["update", str(target)])
+    anyio.run(main, ["update", str(target), "--force", "--dry-run"])
+    assert skill.read_text() == modified
+    anyio.run(main, ["update", str(target), "--force"])
+    assert "    - paused\n" in skill.read_text()
+
+
+def test_force_dry_run_reports_replacements_and_retirements(
+    tmp_path: Path, capsys
+) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    skill = target / ".agents/skills/define/SKILL.md"
+    edited = skill.read_text() + "\nLocal edits.\n"
+    skill.write_text(edited)
+    retired = target / ".agents/policies/retired.md"
+    retired.write_text(
+        '---\nspecle_managed: true\nspecle_version: "0.1.0"\n---\n\n# Retired\n'
+    )
+    capsys.readouterr()
+
+    anyio.run(main, ["update", str(target), "--force", "--dry-run"])
+
+    output = capsys.readouterr().out
+    assert "replace: skills/define" in output
+    assert "replace: policies/testing.md" in output
+    assert "remove: policies/retired.md" in output
+    assert skill.read_text() == edited
+    assert retired.is_file()
 
 
 def test_force_dry_run_describes_bypass_as_prospective(tmp_path: Path, capsys) -> None:
@@ -70,7 +186,7 @@ def test_update_validates_the_target_after_applying_managed_changes(
     anyio.run(main, ["init", str(target)])
     capsys.readouterr()
     (target / ".agents" / "policies" / "testing.md").write_text(
-        "---\nspecle_policy: true\n---\n\n# Locally modified\n"
+        "---\nspecle_managed: true\n---\n\n# Locally modified\n"
     )
     anyio.run(main, ["update", str(target), "--yes"])
 
@@ -84,14 +200,14 @@ def test_update_reports_all_conflicts_without_mutating(tmp_path: Path, capsys) -
     target.mkdir()
     anyio.run(main, ["init", str(target)])
     policy = target / ".agents" / "policies" / "testing.md"
-    policy.write_text("---\nspecle_policy: true\n---\n\n# Locally modified\n")
+    policy.write_text("# Unmanaged policy\n")
     with pytest.raises(SystemExit) as error:
         anyio.run(main, ["update", str(target)])
 
     assert error.value.code == 1
-    assert policy.read_text() == "---\nspecle_policy: true\n---\n\n# Locally modified\n"
+    assert policy.read_text() == "# Unmanaged policy\n"
     output = capsys.readouterr().out
-    assert "confirm upgrade: policies/testing.md" in output
+    assert "confirm add: policies/testing.md" in output
     assert "no changes made" in output
 
 
@@ -101,12 +217,12 @@ def test_update_yes_applies_a_reported_conflict(tmp_path: Path, capsys) -> None:
     anyio.run(main, ["init", str(target)])
     capsys.readouterr()
     policy = target / ".agents" / "policies" / "testing.md"
-    policy.write_text("---\nspecle_policy: true\n---\n\n# Locally modified\n")
+    policy.write_text("# Unmanaged policy\n")
 
     anyio.run(main, ["update", str(target), "--yes"])
 
     assert "updated deployment" in capsys.readouterr().out
-    assert policy.read_text() != "---\nspecle_policy: true\n---\n\n# Locally modified\n"
+    assert policy.read_text() != "# Unmanaged policy\n"
 
 
 def test_parser_accepts_an_explicit_validate_target() -> None:
@@ -563,7 +679,7 @@ def test_index_preserves_existing_index_with_an_invalid_managed_specle_skill(
     index = target / ".agents" / "skills" / "specle" / "index.json"
     index.write_text('{"previous": true}\n')
     (target / ".agents" / "skills" / "specle" / "SKILL.md").write_text(
-        "---\nname: another-skill\nspecle_group: Workflow\n"
+        "---\nname: another-skill\nspecle_managed: true\nspecle_group: Workflow\n"
         "description: invalid\nusage: invalid\n---\n"
     )
 
@@ -637,6 +753,70 @@ def test_validate_blueprint_mode_requires_no_installed_target(capsys) -> None:
     anyio.run(main, ["validate", "--blueprint"])
 
     assert "validated blueprint" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("relative", ["skills/define/SKILL.md", "policies/testing.md"])
+@pytest.mark.parametrize("version", [None, "not-a-version"])
+def test_invalid_blueprint_version_blocks_validation_and_update(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys,
+    relative: str,
+    version: str | None,
+) -> None:
+    import specle.main as cli
+
+    blueprint = tmp_path / "blueprints"
+    shutil.copytree(Path(__file__).parents[1] / "src/specle/blueprints", blueprint)
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    document = blueprint / relative
+    original = document.read_text()
+    replacement = f'specle_version: "{version}"\n' if version else ""
+    document.write_text(
+        re.sub(r'specle_version: "[^"\n]+"\n', replacement, original, count=1)
+    )
+    before = (target / ".agents" / relative).read_text()
+
+    async def root() -> Path:
+        return blueprint
+
+    monkeypatch.setattr(cli, "packaged_distribution_root", root)
+    capsys.readouterr()
+    with pytest.raises(SystemExit):
+        anyio.run(main, ["validate", "--blueprint"])
+    assert "version" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        anyio.run(main, ["update", str(target)])
+    assert (target / ".agents" / relative).read_text() == before
+
+
+@pytest.mark.parametrize("value", ['"0.2.0', "'0.2.0\""])
+def test_malformed_policy_version_quotes_reject_packaged_blueprint(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: str, capsys
+) -> None:
+    import specle.main as cli
+
+    blueprint = tmp_path / "blueprints"
+    shutil.copytree(Path(__file__).parents[1] / "src/specle/blueprints", blueprint)
+    policy = blueprint / "policies/testing.md"
+    policy.write_text(
+        re.sub(
+            r'specle_version: "[^"\n]+"',
+            f"specle_version: {value}",
+            policy.read_text(),
+            count=1,
+        )
+    )
+
+    async def root() -> Path:
+        return blueprint
+
+    monkeypatch.setattr(cli, "packaged_distribution_root", root)
+    with pytest.raises(SystemExit):
+        anyio.run(main, ["validate", "--blueprint"])
+    assert "version" in capsys.readouterr().out
 
 
 def test_validate_reports_blueprint_inspection_errors_without_a_traceback(
@@ -729,13 +909,13 @@ def test_validate_reports_managed_inventory_drift(tmp_path, capsys) -> None:
     target.mkdir()
     anyio.run(main, ["init", str(target)])
     (target / ".agents" / "policies" / "testing.md").write_text(
-        "---\nspecle_policy: true\n---\n\nmodified\n"
+        "---\nspecle_managed: true\n---\n\nmodified\n"
     )
 
     with pytest.raises(SystemExit, match="1"):
         anyio.run(main, ["validate", str(target)])
 
-    assert "modified managed resource" in capsys.readouterr().out
+    assert "version drift" in capsys.readouterr().out
 
 
 def test_schema_export_uses_the_explicit_destination(tmp_path, capsys) -> None:

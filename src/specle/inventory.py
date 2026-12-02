@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import uuid
@@ -16,18 +15,17 @@ from pathlib import Path
 from typing import NotRequired, TypedDict
 
 import anyio
-from strictyaml import Enum, Int, Map, Optional, Seq, Str, load
+from packaging.version import InvalidVersion, Version
+from strictyaml import Bool, Enum, Int, Map, Optional, Seq, Str, load
 from strictyaml.exceptions import StrictYAMLError
 
-from specle.file_reading import read_regular_bytes, read_regular_text
+from specle.file_reading import read_regular_text
 from specle.file_writing import replace_text
 from specle.schema_registry import SCHEMA_IDENTIFIERS
 from specle.state_enums import ChangeKind, ChangeStatus, ManagedSkill
 from specle.update_models import (
-    ManifestGeneration,
     UpdateAction,
     UpdatePlan,
-    VersionDetection,
 )
 
 _SKILL_NAME = re.compile(r"[a-z][a-z0-9-]*")
@@ -42,6 +40,8 @@ _LIFECYCLE_STATE_SCHEMA = Str() | Map(
 _SKILL_FRONTMATTER_SCHEMA = Map(
     {
         "name": Str(),
+        Optional("specle_managed"): Bool(),
+        Optional("specle_version"): Str(),
         "specle_group": Str(),
         "description": Str(),
         "usage": Str(),
@@ -123,22 +123,23 @@ class SkillMetadata:
     requires: tuple[str, ...]
     path: Path
     lifecycle: LifecycleDeclaration | None = None
+    specle_version: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
-class ResourceChecksum:
-    """One package-owned resource identified by a stable relative path and digest."""
+class ResourceVersion:
+    """One managed document identified by its path and declared version."""
 
     path: Path
-    checksum: str
+    version: str | None
 
 
 @dataclass(frozen=True, slots=True)
 class ManagedSkillInventory:
-    """One scanned managed skill with its parsed metadata and resource checksums."""
+    """One scanned managed skill with its parsed metadata and document version."""
 
     metadata: SkillMetadata
-    resources: tuple[ResourceChecksum, ...]
+    resources: tuple[ResourceVersion, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -147,7 +148,7 @@ class DistributionInventory:
 
     root: Path
     skills: tuple[ManagedSkillInventory, ...]
-    resources: tuple[ResourceChecksum, ...]
+    resources: tuple[ResourceVersion, ...]
     unmanaged_skill_files: tuple[Path, ...]
     unmanaged_resources: tuple[Path, ...]
     lifecycle: LifecycleAnalysis
@@ -239,6 +240,7 @@ class SkillFrontmatter(TypedDict):
     specle_group: str
     description: str
     usage: str
+    specle_version: NotRequired[str]
     requires: NotRequired[list[str]]
     lifecycle: NotRequired[dict[str, object]]
 
@@ -274,6 +276,7 @@ def _read_skill_metadata(path: Path, contents: str) -> SkillMetadata:
         usage=usage,
         requires=_parse_requires(values.get("requires", []), path),
         lifecycle=_parse_lifecycle(values.get("lifecycle"), path),
+        specle_version=_parse_version(values.get("specle_version"), path),
         path=path,
     )
 
@@ -447,7 +450,7 @@ async def read_installed_lifecycle(root: Path) -> tuple[SkillMetadata, ...]:
             skill_file = entry / "SKILL.md"
             try:
                 contents = await read_regular_text(skill_file)
-                if not _has_specle_group_text(contents):
+                if not _has_specle_managed_text(contents):
                     continue
                 metadata = _read_skill_metadata(Path(skill_file), contents)
                 if metadata.name == entry.name and metadata.lifecycle is not None:
@@ -463,6 +466,7 @@ async def scan_managed_inventory(
     distribution_root: Path,
     *,
     packaged: bool = False,
+    validate_dependencies: bool = True,
 ) -> DistributionInventory:
     """Asynchronously scan one blueprint or installed `.agents` root."""
     root = await anyio.Path(distribution_root).expanduser()
@@ -485,7 +489,7 @@ async def scan_managed_inventory(
             contents = await read_regular_text(skill_file)
         except (FileNotFoundError, OSError) as error:
             raise SkillMetadataError(f"unable to read {skill_file}: {error}") from error
-        if not _has_specle_group_text(contents):
+        if not _has_specle_managed_text(contents):
             unmanaged.append(Path(skill_file))
             continue
         metadata = _read_skill_metadata(Path(skill_file), contents)
@@ -499,15 +503,17 @@ async def scan_managed_inventory(
         skills.append(
             ManagedSkillInventory(
                 metadata,
-                await _checksum_resources(
-                    directory,
-                    Path("skills") / metadata.name,
-                    exclude_generated_index=True,
+                (
+                    ResourceVersion(
+                        Path("skills") / metadata.name / "SKILL.md",
+                        metadata.specle_version,
+                    ),
                 ),
             )
         )
     metadata = tuple(record.metadata for record in skills)
-    _validate_skill_dependencies(metadata)
+    if validate_dependencies:
+        _validate_skill_dependencies(metadata)
     policy_resources, unmanaged_resources = await _scan_managed_policies(root)
     root_path = Path(root)
     diagnostics = _package_completeness_diagnostics(
@@ -515,6 +521,14 @@ async def scan_managed_inventory(
     )
     if packaged:
         diagnostics += await packaged_skill_diagnostics(names)
+        diagnostics += tuple(
+            f"packaged managed document has a missing or invalid specle_version: {resource.path}"
+            for resource in (
+                *(resource for skill in skills for resource in skill.resources),
+                *policy_resources,
+            )
+            if resource.version is None
+        )
     return DistributionInventory(
         root_path,
         tuple(skills),
@@ -541,7 +555,7 @@ async def packaged_skill_diagnostics(names: set[str]) -> tuple[str, ...]:
 def _package_completeness_diagnostics(
     root: Path,
     skills: tuple[ManagedSkillInventory, ...],
-    resources: tuple[ResourceChecksum, ...],
+    resources: tuple[ResourceVersion, ...],
 ) -> tuple[str, ...]:
     """Derive package completeness diagnostics during inventory inspection."""
     diagnostics: list[str] = []
@@ -579,32 +593,44 @@ def compare_managed_inventories(
     return tuple(sorted(diagnostics))
 
 
-def managed_resource_checksums(inventory: DistributionInventory) -> dict[Path, str]:
-    """Flatten one already-scanned inventory into stable managed resource checksums."""
-    resources = {
-        resource.path: resource.checksum
-        for skill in inventory.skills
-        for resource in skill.resources
-    }
-    resources.update(
-        {resource.path: resource.checksum for resource in inventory.resources}
-    )
-    return resources
-
-
 async def build_update_plan(
     blueprint: DistributionInventory,
     installed: DistributionInventory,
-    generations: tuple[ManifestGeneration, ...],
-    detection: VersionDetection,
     target_directory: Path,
+    *,
+    force: bool = False,
 ) -> UpdatePlan:
-    """Compatibility entrypoint for the dedicated update planner."""
+    """Build the update plan for the scanned inventories."""
     from specle.update import build_update_plan as plan_update
 
-    return await plan_update(
-        blueprint, installed, generations, detection, target_directory
+    plan = await plan_update(blueprint, installed, target_directory)
+    if force:
+        destinations = [
+            *(Path("skills") / skill.metadata.name for skill in blueprint.skills),
+            *(resource.path for resource in blueprint.resources),
+        ]
+        agents_root = anyio.Path(target_directory) / ".agents"
+        actions = [
+            UpdateAction(
+                "replace" if await (agents_root / path).exists() else "add", path
+            )
+            for path in destinations
+        ]
+        actions.extend(action for action in plan.actions if action.action == "remove")
+        plan = replace(plan, actions=tuple(actions))
+    projected = (
+        tuple(record.metadata for record in blueprint.skills)
+        if force
+        else tuple(
+            _projected_skill_metadata(blueprint, installed, list(plan.actions)).values()
+        )
     )
+    _validate_skill_dependencies(projected)
+    if not blueprint.lifecycle.diagnostics:
+        lifecycle = analyse_lifecycle(projected)
+        if lifecycle.diagnostics:
+            raise SkillInstallationError(lifecycle.diagnostics[0].message)
+    return plan
 
 
 async def update_distribution(
@@ -612,15 +638,13 @@ async def update_distribution(
     target_directory: Path,
     blueprint: DistributionInventory,
     installed: DistributionInventory,
-    generations: tuple[ManifestGeneration, ...],
-    detection: VersionDetection,
     *,
     plan: UpdatePlan | None = None,
     force: bool = False,
     dry_run: bool = False,
     approve_conflicts: bool = False,
 ) -> UpdatePlan:
-    """Asynchronously update a valid target using supplied provenance."""
+    """Asynchronously update a valid target using scanned document versions."""
     target = await anyio.Path(target_directory).expanduser()
     target = await target.resolve()
     source = await anyio.Path(source_root).expanduser()
@@ -630,17 +654,18 @@ async def update_distribution(
             f"target directory must be an existing directory: {target}"
         )
     if plan is None:
-        await _validate_installed_index(target, installed)
-        plan = await build_update_plan(
-            blueprint, installed, generations, detection, Path(target)
-        )
+        plan = await build_update_plan(blueprint, installed, Path(target), force=force)
     if dry_run:
         return plan
     if force:
         await initialise_distribution(Path(source), Path(target), force=True)
         return plan
-    conflicts = tuple(action for action in plan.actions if action.requires_confirmation)
-    if conflicts and not approve_conflicts:
+    conflicts = tuple(
+        action
+        for action in plan.actions
+        if action.force_only or (action.requires_confirmation and not approve_conflicts)
+    )
+    if conflicts:
         return replace(plan, declined=conflicts)
     approved = list(plan.actions)
     if not approved:
@@ -731,60 +756,13 @@ def _projected_skill_metadata(
     return result
 
 
-async def _validate_installed_index(
-    target_directory: anyio.Path, installed: DistributionInventory
-) -> None:
-    index_path = (
-        target_directory / ".agents" / "skills" / ManagedSkill.SPECLE / "index.json"
-    )
-    try:
-        index = json.loads(await read_regular_text(index_path))
-    except (
-        FileNotFoundError,
-        OSError,
-        UnicodeDecodeError,
-        json.JSONDecodeError,
-    ) as error:
-        raise SkillInstallationError(
-            f"invalid generated skill index: {index_path}: {error}"
-        ) from error
-    if index != build_skill_index(
-        tuple(record.metadata for record in installed.skills)
-    ):
-        raise SkillInstallationError(f"invalid generated skill index: {index_path}")
-
-
-async def _checksum_resources(
-    directory: anyio.Path, prefix: Path, *, exclude_generated_index: bool = False
-) -> tuple[ResourceChecksum, ...]:
-    if not await directory.is_dir():
-        return ()
-    resources: list[ResourceChecksum] = []
-    paths = [path async for path in directory.rglob("*") if await path.is_file()]
-    for path in sorted(paths, key=lambda candidate: str(candidate)):
-        relative = prefix / Path(path).relative_to(Path(directory))
-        if (
-            exclude_generated_index
-            and relative == Path("skills") / ManagedSkill.SPECLE / "index.json"
-        ):
-            continue
-        try:
-            contents = await read_regular_bytes(path)
-        except OSError as error:
-            raise SkillMetadataError(f"unable to read {path}: {error}") from error
-        resources.append(
-            ResourceChecksum(relative, hashlib.sha256(contents).hexdigest())
-        )
-    return tuple(resources)
-
-
 async def _scan_managed_policies(
     root: anyio.Path,
-) -> tuple[tuple[ResourceChecksum, ...], tuple[Path, ...]]:
+) -> tuple[tuple[ResourceVersion, ...], tuple[Path, ...]]:
     policies_root = root / "policies"
     if not await policies_root.is_dir():
         return (), ()
-    resources: list[ResourceChecksum] = []
+    resources: list[ResourceVersion] = []
     unmanaged: list[Path] = []
     paths = [path async for path in policies_root.glob("*.md")]
     for path in sorted(paths, key=lambda candidate: candidate.name):
@@ -792,23 +770,32 @@ async def _scan_managed_policies(
             contents = await read_regular_text(path)
         except (FileNotFoundError, OSError) as error:
             raise SkillMetadataError(f"unable to read {path}: {error}") from error
-        if not _has_specle_policy_text(contents):
+        if not _has_specle_managed_text(contents):
             unmanaged.append(Path("policies") / path.name)
             continue
+        match = re.search(
+            r"(?m)^specle_version:[ \t]*(?:\"([^\"\n]*)\"|'([^'\n]*)'|([^\s\"']+))[ \t]*$",
+            _frontmatter_text(Path(path), contents),
+        )
+        value = (
+            next((group for group in match.groups() if group is not None), None)
+            if match
+            else None
+        )
         try:
-            checksum = hashlib.sha256(await read_regular_bytes(path)).hexdigest()
-        except OSError as error:
-            raise SkillMetadataError(f"unable to read {path}: {error}") from error
-        resources.append(ResourceChecksum(Path("policies") / path.name, checksum))
+            version = _parse_version(value, Path(path))
+        except SkillMetadataError:
+            version = None
+        resources.append(ResourceVersion(Path("policies") / path.name, version))
     return tuple(resources), tuple(unmanaged)
 
 
 def _compare_resources(
-    expected: tuple[ResourceChecksum, ...],
-    actual: tuple[ResourceChecksum, ...],
+    expected: tuple[ResourceVersion, ...],
+    actual: tuple[ResourceVersion, ...],
     subject: str,
 ) -> tuple[str, ...]:
-    """Compare resource collections by relative path and stable checksum."""
+    """Compare managed document versions by relative path."""
     expected_by_path = {resource.path: resource for resource in expected}
     actual_by_path = {resource.path: resource for resource in actual}
     diagnostics: list[str] = []
@@ -817,8 +804,20 @@ def _compare_resources(
     for path in sorted(actual_by_path.keys() - expected_by_path.keys()):
         diagnostics.append(f"unexpected {subject} resource (requires update): {path}")
     for path in sorted(expected_by_path.keys() & actual_by_path.keys()):
-        if expected_by_path[path].checksum != actual_by_path[path].checksum:
-            diagnostics.append(f"modified {subject} resource (requires update): {path}")
+        expected_version = expected_by_path[path].version
+        actual_version = actual_by_path[path].version
+        if (
+            actual_version is None
+            or expected_version is None
+            or Version(actual_version) < Version(expected_version)
+        ):
+            diagnostics.append(
+                f"version drift in {subject} resource (requires update): {path}"
+            )
+        elif Version(actual_version) > Version(expected_version):
+            diagnostics.append(
+                f"version drift in {subject} resource (installed version is newer): {path}"
+            )
     return tuple(diagnostics)
 
 
@@ -1207,7 +1206,7 @@ async def _discover_obsolete_managed_skills(
             contents = await read_regular_text(directory / "SKILL.md")
         except (FileNotFoundError, OSError):
             continue
-        if _has_specle_group_text(contents):
+        if _has_specle_managed_text(contents):
             obsolete.append(directory)
     return tuple(sorted(obsolete, key=lambda path: path.name))
 
@@ -1225,33 +1224,20 @@ async def _discover_obsolete_policies(
             contents = await read_regular_text(path)
         except (FileNotFoundError, OSError):
             continue
-        if _has_specle_policy_text(contents):
+        if _has_specle_managed_text(contents):
             obsolete.append(path)
     return tuple(sorted(obsolete, key=lambda path: path.name))
 
 
-def _has_specle_group_text(contents: str) -> bool:
-    """Classify a buffered skill file by its lightweight Specle marker."""
+def _has_specle_managed_text(contents: str) -> bool:
+    """Identify documents explicitly marked as Specle managed."""
     lines = contents.splitlines()
     if not lines or lines[0] != "---":
         return False
     for line in lines[1:]:
         if line == "---":
             break
-        if line.startswith("specle_group:"):
-            return True
-    return False
-
-
-def _has_specle_policy_text(contents: str) -> bool:
-    """Classify a buffered policy document by its ownership marker."""
-    lines = contents.splitlines()
-    if not lines or lines[0] != "---":
-        return False
-    for line in lines[1:]:
-        if line == "---":
-            break
-        if line == "specle_policy: true":
+        if line == "specle_managed: true":
             return True
     return False
 
@@ -1288,11 +1274,23 @@ def _read_skill_frontmatter(path: Path, contents: str) -> SkillFrontmatter:
         "description": description,
         "usage": usage,
     }
+    if values.get("specle_version") is not None:
+        frontmatter["specle_version"] = values["specle_version"]
     if requires is not None:
         frontmatter["requires"] = requires
     if lifecycle is not None:
         frontmatter["lifecycle"] = lifecycle
     return frontmatter
+
+
+def _parse_version(value: str | None, path: Path) -> str | None:
+    if value is None:
+        return None
+    try:
+        Version(value)
+    except InvalidVersion as error:
+        raise SkillMetadataError(f"{path} has an invalid specle_version") from error
+    return value
 
 
 def _frontmatter_text(path: Path, contents: str) -> str:

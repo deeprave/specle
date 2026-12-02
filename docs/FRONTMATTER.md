@@ -7,7 +7,9 @@ This reference describes the constrained frontmatter used by package-owned Specl
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `name` | Yes | Kebab-case skill name, matching its directory. |
-| `specle_group` | Yes | Non-empty inventory group and the marker that identifies a managed Specle skill. |
+| `specle_managed` | Yes | `true` identifies a Specle-managed skill or policy. |
+| `specle_version` | Yes for blueprints | Release version when this managed document last changed. |
+| `specle_group` | Yes | Non-empty inventory group for a managed Specle skill. |
 | `description` | Yes | Concise, trigger-oriented summary. |
 | `usage` | Yes | More detailed instruction on when to apply the skill. |
 | `requires` | No | Directly required installed skills. Omit it when there are none. |

@@ -23,7 +23,7 @@ The Specle distribution inventory lives in `src/specle/blueprints/skills/` and
 `src/specle/blueprints/policies/`. Installation copies those inventories into the target project's
 `.agents/` directory; it does not replace `.agents/steering/` or `.agents/project/`.
 
-Each skill blueprint declares a human-facing `specle_group`, concise `description`, detailed `usage`, and optional direct `requires` dependencies in its frontmatter. A non-empty `specle_group` is the single marker that identifies a Specle skill and supplies its inventory group. Specle validates declared dependencies and manages only the distributed inventory; unrelated installed skills are left untouched. The `specle` guide uses the generated installed inventory's group, description, and usage metadata to present available skills. See [FRONTMATTER.md](FRONTMATTER.md) for the complete metadata contract.
+Each skill blueprint declares a human-facing `specle_group`, concise `description`, detailed `usage`, and optional direct `requires` dependencies in its frontmatter. `specle_managed: true` identifies managed skills and policies; `specle_group` supplies the skill inventory group. Specle validates declared dependencies and manages only the distributed inventory; unrelated installed skills are left untouched. The `specle` guide uses the generated installed inventory's group, description, and usage metadata to present available skills. See [FRONTMATTER.md](FRONTMATTER.md) for the complete metadata contract.
 
 ## `.agents/`
 

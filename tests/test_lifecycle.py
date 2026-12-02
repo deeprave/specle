@@ -966,7 +966,9 @@ async def test_lifecycle_uses_packaged_declarations_when_installed_skill_is_inva
 ) -> None:
     skill = anyio.Path(tmp_path) / ".agents" / "skills" / "review" / "SKILL.md"
     await skill.parent.mkdir(parents=True)
-    await skill.write_text("---\nspecle_group: Quality\nname: [invalid\n---\n")
+    await skill.write_text(
+        "---\nspecle_managed: true\nspecle_group: Quality\nname: [invalid\n---\n"
+    )
     record = await _record(
         "example", tmp_path / "example", {"kind": "change", "status": "verified"}, False
     )

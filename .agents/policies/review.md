@@ -1,5 +1,6 @@
 ---
-specle_policy: true
+specle_version: "0.2.0"
+specle_managed: true
 ---
 
 # Review Severity

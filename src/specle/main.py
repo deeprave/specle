@@ -30,7 +30,6 @@ from specle.inventory import (
     build_skill_index,
     compare_managed_inventories,
     initialise_distribution,
-    managed_resource_checksums,
     packaged_distribution_root,
     scan_managed_inventory,
     update_distribution,
@@ -40,11 +39,6 @@ from specle.lifecycle import (
     LifecycleDiagnostic,
     read_runtime_snapshot,
     validate_runtime_records,
-)
-from specle.manifest import (
-    ManifestError,
-    detect_installed_version,
-    read_manifest_generations,
 )
 from specle.paths import SpeclePaths
 from specle.schema_registry import (
@@ -315,22 +309,15 @@ async def main(args: list[str] | None = None) -> None:
                     raise SkillMetadataError(blueprint.package_diagnostics[0])
                 if blueprint.lifecycle.diagnostics:
                     raise SkillMetadataError(blueprint.lifecycle.diagnostics[0].message)
-                installed = await scan_managed_inventory(target / ".agents")
-                if installed.lifecycle.diagnostics:
-                    raise SkillInstallationError(
-                        installed.lifecycle.diagnostics[0].message
-                    )
-                generations = await read_manifest_generations(source_root / "manifest")
-                detection = detect_installed_version(
-                    managed_resource_checksums(installed), generations
+                installed = await scan_managed_inventory(
+                    target / ".agents", validate_dependencies=False
                 )
                 plan = await update_distribution(
                     source_root,
                     target,
                     blueprint,
                     installed,
-                    generations,
-                    detection,
+                    force=parsed.force,
                     dry_run=True,
                 )
                 _report_update_plan(plan, force=parsed.force, dry_run=parsed.dry_run)
@@ -342,19 +329,21 @@ async def main(args: list[str] | None = None) -> None:
                     target,
                     blueprint,
                     installed,
-                    generations,
-                    detection,
                     plan=plan,
                     force=parsed.force,
                     approve_conflicts=parsed.yes,
                 )
-        except (ManifestError, SkillInstallationError, SkillMetadataError) as error:
+        except (SkillInstallationError, SkillMetadataError) as error:
             raise SystemExit(str(error)) from error
         if not result.converged:
-            print(
-                "update requires --yes to apply every confirmation-required action; "
-                "no changes made"
-            )
+            if any(action.force_only for action in result.declined):
+                print(
+                    "update requires --force to replace a newer installed version; no changes made"
+                )
+            else:
+                print(
+                    "update requires --yes to apply every confirmation-required action; no changes made"
+                )
             raise SystemExit(1)
         applied_actions = parsed.force or bool(result.actions)
         if applied_actions:
@@ -753,16 +742,16 @@ def _report_update_plan(
     plan: UpdatePlan, *, force: bool, dry_run: bool = False
 ) -> None:
     """Render the stable, user-facing update plan without exposing implementation types."""
-    version = plan.version or "unknown"
-    print(
-        "detected version: "
-        f"{version} ({plan.confidence}; "
-        f"{plan.matched}/{plan.compared} resources matched)"
-    )
     actions = plan.actions
     if actions:
         for action in actions:
-            prefix = "confirm " if action.requires_confirmation and not force else ""
+            prefix = (
+                "force required "
+                if action.force_only and not force
+                else "confirm "
+                if action.requires_confirmation and not force
+                else ""
+            )
             print(f"{prefix}{action.action}: {action.path}")
     else:
         print("deployment is already current")

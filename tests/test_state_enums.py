@@ -120,6 +120,7 @@ def test_skill_metadata_uses_enums_and_preserves_custom_skill_names(tmp_path) ->
 
     text = """---
 name: build
+specle_managed: true
 specle_group: Implementation
 description: Build work
 usage: Use for work
@@ -178,6 +179,7 @@ def test_lifecycle_diagnostics_show_string_values(tmp_path) -> None:
 
     text = """---
 name: build
+specle_managed: true
 specle_group: Implementation
 description: Build work
 usage: Use for work

@@ -1,0 +1,603 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-version-update-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:70bfaa674ce218f70286b91e5ad547cd17c8d4931bcf55ab2e4476a7335dde70",
+      "outcome": "request-changes",
+      "findings": 3
+    },
+    {
+      "id": "independent-version-update-revision-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:2203733e4febfa7c40bb11845a5af5060122339899abe2b7bcf9a991e2133ffe",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-blueprint-version-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:6dcd23e676e4c758052059840e76e7bad9901180c6b98a9a3f1afffae5e3308b",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-policy-quotes-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:b9f8eaf39e3cbe36614a6838df52149fbb974482e98ce635bce63e1b47bc5f0f",
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "requested-update-review-duplicate-policy-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:b9f8eaf39e3cbe36614a6838df52149fbb974482e98ce635bce63e1b47bc5f0f",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "user-managed-marker-20261202",
+      "system": "user",
+      "kind": "user-review",
+      "revision": "current-worktree"
+    },
+    {
+      "id": "independent-managed-marker-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:831c46f44623b4ae5c45abcae8d6c2c4a5e42e1d3d11a3c876716ed4991c6655",
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-stale-index-review-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:102d72f5dd9ef7d8e2361a07885217ec573bc04c22ba5bfd51056e4e0ad2f08d",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-projected-force-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:1a7851eaf10277c17d266db409a7401edd07cc28e7b3dd114e8e9949321577b1",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-force-projection-final-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:4d8464c68a1c470e6606bbefd5ea8f36bd9cc69b8d47f455df88bce3e699582c",
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "independent-legacy-marker-review-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:4d8464c68a1c470e6606bbefd5ea8f36bd9cc69b8d47f455df88bce3e699582c",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "sourcery-pr73-4767811288",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/73#discussion_r4767811288",
+      "revision": "5a3348c"
+    },
+    {
+      "id": "sourcery-pr73-4767811312",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/73#discussion_r4767811312",
+      "revision": "5a3348c"
+    },
+    {
+      "id": "sourcery-pr73-4767811332",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/73#discussion_r4767811332",
+      "revision": "5a3348c"
+    },
+    {
+      "id": "sourcery-pr73-4767811353",
+      "system": "sourcery",
+      "kind": "pull-request-review-thread",
+      "url": "https://github.com/deeprave/specle/pull/73#discussion_r4767811353",
+      "revision": "5a3348c"
+    },
+    {
+      "id": "independent-force-preview-20261202",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:03dc42938a5f4df90e513c3be43016289ef0a2230515da28fe3c149f39cc4ffb",
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": [
+    {
+      "id": "mixed-version-validation",
+      "source_ids": [
+        "independent-version-update-20261202"
+      ],
+      "severity": "P2",
+      "description": "A mixed-version update can apply upgrades then fail validation because a newer installed document is reported as drift.",
+      "evidence": "src/specle/main.py:345",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "A newer installed version is a preflight conflict: apply no changes unless --force explicitly authorizes replacement with the older blueprint. It is not a newer-version-wins rule.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "refactor-specle-update"
+      },
+      "outcome": "Implemented and verified."
+    },
+    {
+      "id": "policy-version-parse",
+      "source_ids": [
+        "independent-version-update-20261202"
+      ],
+      "severity": "P2",
+      "description": "A malformed policy version with whitespace can be treated as missing and overwritten instead of producing a metadata error.",
+      "evidence": "src/specle/inventory.py:756",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Treat a malformed policy version as missing and follow the unversioned managed-policy update path.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "refactor-specle-update"
+      },
+      "outcome": "Implemented and verified."
+    },
+    {
+      "id": "release-selection-verification",
+      "source_ids": [
+        "independent-version-update-20261202"
+      ],
+      "severity": "P3",
+      "description": "The release skill tag comparison has not been exercised for changed, unchanged and new documents or a first release.",
+      "evidence": ".agents/skills/release/SKILL.md:30",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Exercise release selection and resulting versions in a temporary Git repository, including previous-tag and first-release cases.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "refactor-specle-update"
+      },
+      "outcome": "Implemented and verified."
+    },
+    {
+      "id": "blueprint-missing-version",
+      "source_ids": [
+        "independent-version-update-revision-20261202"
+      ],
+      "severity": "P2",
+      "description": "Packaged validation accepts managed blueprint documents without valid versions; updates cannot reliably resolve their drift.",
+      "evidence": "src/specle/inventory.py:544; src/specle/main.py:265",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Require valid present blueprint versions; installed malformed or missing policy versions remain unversioned.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "refactor-specle-update"
+      },
+      "outcome": "Packaged validation and update preflight reject missing and invalid blueprint versions; malformed installed policies remain unversioned."
+    },
+    {
+      "id": "policy-version-malformed-quotes",
+      "source_ids": [
+        "independent-blueprint-version-20261202"
+      ],
+      "severity": "P2",
+      "description": "The policy version parser accepts unclosed or mismatched quotes as a valid version.",
+      "evidence": "src/specle/inventory.py:768",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Require matched policy version quotes; malformed packaged metadata fails preflight and malformed installed policies are unversioned.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "refactor-specle-update"
+      },
+      "outcome": "Policy versions require balanced matching quotes; packaged and installed behavior verified."
+    },
+    {
+      "id": "requested-update-review-duplicate-policy-20261202",
+      "source_ids": [
+        "requested-update-review-duplicate-policy-20261202"
+      ],
+      "severity": "P2",
+      "description": "Duplicate policy version keys can be ignored by the version regex.",
+      "evidence": "src/specle/inventory.py:768",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Retain the regex and ignore duplicate keys in malformed YAML frontmatter."
+    },
+    {
+      "id": "consolidate-managed-marker",
+      "source_ids": [
+        "user-managed-marker-20261202"
+      ],
+      "severity": "P3",
+      "description": "Use one shared ownership marker for managed skills and policies.",
+      "evidence": "src/specle/inventory.py; user direction",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use specle_managed: true for consistent ownership; keep specle_group for grouping.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "refactor-specle-update"
+      },
+      "outcome": "Common managed marker implemented for skills and policies; tests and project checks passed."
+    },
+    {
+      "id": "unmanaged-packaged-policy",
+      "source_ids": [
+        "independent-managed-marker-20261202"
+      ],
+      "severity": "P2",
+      "description": "An unmarked packaged policy is treated as retired, potentially removing the installed managed policy.",
+      "evidence": "src/specle/inventory.py:765; src/specle/main.py:273",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "All policy blueprints have the managed marker; do not add a guard for a hypothetical missing marker.",
+      "outcome": "Declined; no follow-up work."
+    },
+    {
+      "id": "stale-index-unmanaged-skill",
+      "source_ids": [
+        "independent-managed-marker-20261202"
+      ],
+      "severity": "P2",
+      "description": "A skill whose marker was removed can leave a stale index that prevents the unmanaged collision approval path.",
+      "evidence": "src/specle/inventory.py:627",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Update should not reject a stale generated index; rebuild the index after an approved update while retaining validation of actual skill metadata and lifecycle. Validation may still report a stale index.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "refactor-specle-update"
+      },
+      "outcome": "Removed stale-index preflight rejection and verified read-only declined/dry-run paths and index regeneration after approval."
+    },
+    {
+      "id": "unmanaged-skill-dependency-preflight",
+      "source_ids": [
+        "independent-stale-index-review-20261202"
+      ],
+      "severity": "P2",
+      "description": "A skill whose managed marker is removed can cause dependency or lifecycle validation to abort before unmanaged collision confirmation.",
+      "evidence": "src/specle/inventory.py:514; src/specle/main.py:312",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Discover installed and blueprint skills, plan all actions and retained skills, then validate the dependency and lifecycle graph of the projected installation before applying.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "refactor-specle-update"
+      },
+      "outcome": "Update plans before validating the projected dependencies and lifecycle; real dependency collisions and invalid projections are covered."
+    },
+    {
+      "id": "force-projected-inventory",
+      "source_ids": [
+        "independent-projected-force-20261202"
+      ],
+      "severity": "P2",
+      "description": "Force validates a selective projected inventory before replacing all managed documents, so it can reject a defect that the force operation would repair.",
+      "evidence": "src/specle/inventory.py:605; src/specle/main.py:314",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Validate the inventory force will actually install; selective updates validate their own projection.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "refactor-specle-update"
+      },
+      "outcome": "Force preview and update validate the actual full blueprint replacement; dependency and lifecycle repair are covered."
+    },
+    {
+      "id": "legacy-managed-markers",
+      "source_ids": [
+        "independent-legacy-marker-review-20261202"
+      ],
+      "severity": "P1",
+      "description": "Existing installations using previous managed markers are treated as unmanaged by the new classifier.",
+      "evidence": "src/specle/inventory.py:1226",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Specle is unreleased; legacy compatibility and migration are not required.",
+      "outcome": "Declined: no legacy marker compatibility or migration is required."
+    },
+    {
+      "id": "sourcery-pr73-4767811288",
+      "source_ids": [
+        "sourcery-pr73-4767811288"
+      ],
+      "severity": "P2",
+      "description": "After interruption before index generation, a no-action retry may leave the generated index missing or stale.",
+      "evidence": "src/specle/inventory.py:633",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Interrupted updates can be recovered manually; no automatic recovery machinery is required.",
+      "outcome": "Declined; no follow-up work."
+    },
+    {
+      "id": "sourcery-pr73-4767811312",
+      "source_ids": [
+        "sourcery-pr73-4767811312"
+      ],
+      "severity": "P2",
+      "description": "A force dry run may say the deployment is current while force would replace managed documents.",
+      "evidence": "src/specle/inventory.py:608",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Force dry-run must report actual managed replacements and retirements.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "refactor-specle-update"
+      },
+      "outcome": "Force dry-run now reports managed additions, replacements and retirements; preview remains read-only."
+    },
+    {
+      "id": "sourcery-pr73-4767811332",
+      "source_ids": [
+        "sourcery-pr73-4767811332"
+      ],
+      "severity": "P2",
+      "description": "Policy version parsing does not accept valid inline YAML comments.",
+      "evidence": "src/specle/inventory.py:763",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Specle does not place or use YAML inline comments in this metadata.",
+      "outcome": "Declined; no follow-up work."
+    },
+    {
+      "id": "sourcery-pr73-4767811353",
+      "source_ids": [
+        "sourcery-pr73-4767811353"
+      ],
+      "severity": "P2",
+      "description": "Managed markers followed by YAML inline comments are treated as unmanaged.",
+      "evidence": "src/specle/inventory.py:1226",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Specle does not place or use YAML inline comments in this metadata.",
+      "outcome": "Declined; no follow-up work."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796184466,
+      "source_ids": [
+        "independent-version-update-20261202"
+      ],
+      "item_ids": [
+        "mixed-version-validation",
+        "policy-version-parse",
+        "release-selection-verification"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 1,
+        "varied": 2,
+        "no_action": 0,
+        "dispatched": 3,
+        "completed": 3,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796198993,
+      "source_ids": [
+        "independent-version-update-revision-20261202"
+      ],
+      "item_ids": [
+        "blueprint-missing-version"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796199503,
+      "source_ids": [
+        "independent-blueprint-version-20261202"
+      ],
+      "item_ids": [
+        "policy-version-malformed-quotes"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796200115,
+      "source_ids": [
+        "user-managed-marker-20261202"
+      ],
+      "item_ids": [
+        "consolidate-managed-marker"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796201115,
+      "source_ids": [
+        "independent-managed-marker-20261202"
+      ],
+      "item_ids": [
+        "unmanaged-packaged-policy",
+        "stale-index-unmanaged-skill"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 0,
+        "varied": 1,
+        "no_action": 1,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796201618,
+      "source_ids": [
+        "independent-stale-index-review-20261202"
+      ],
+      "item_ids": [
+        "unmanaged-skill-dependency-preflight"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796202894,
+      "source_ids": [
+        "independent-projected-force-20261202"
+      ],
+      "item_ids": [
+        "force-projected-inventory"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796204798,
+      "source_ids": [
+        "independent-legacy-marker-review-20261202"
+      ],
+      "item_ids": [
+        "legacy-managed-markers"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796208538,
+      "source_ids": [
+        "sourcery-pr73-4767811288",
+        "sourcery-pr73-4767811312",
+        "sourcery-pr73-4767811332",
+        "sourcery-pr73-4767811353"
+      ],
+      "item_ids": [
+        "sourcery-pr73-4767811288",
+        "sourcery-pr73-4767811312",
+        "sourcery-pr73-4767811332",
+        "sourcery-pr73-4767811353"
+      ],
+      "counts": {
+        "total": 4,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 3,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

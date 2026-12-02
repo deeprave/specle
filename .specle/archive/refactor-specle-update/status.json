@@ -1,0 +1,35 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "complete",
+  "progress": {
+    "tasks_completed": 17,
+    "tasks_total": 17
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "pass",
+    "findings": 0
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/73",
+    "head_branch": "feature/refactor-specle-update",
+    "target_branch": "main",
+    "commit": "52e9a3afdde448d7c87712fee9d9423d949144da",
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/73",
+      "head_branch": "feature/refactor-specle-update",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "created_at": 1796119849,
+  "activated_at": 1796176144,
+  "updated_at": 1796208627,
+  "revision_note": "Report all forced managed replacements and retirements in dry runs.",
+  "archived_at": 1796208792
+}

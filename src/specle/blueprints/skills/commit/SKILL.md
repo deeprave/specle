@@ -1,4 +1,6 @@
 ---
+specle_managed: true
+specle_version: "0.2.0"
 name: commit
 specle_group: Integration
 requires:

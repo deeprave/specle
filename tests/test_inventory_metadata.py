@@ -16,6 +16,7 @@ async def test_reads_managed_skill_metadata(tmp_path: Path) -> None:
 name: sample
 description: A test skill.
 usage: Use this test skill for metadata coverage.
+specle_managed: true
 specle_group: Planning
 requires:
   - onboard
@@ -136,7 +137,7 @@ async def test_active_managed_skill_metadata_matches_its_blueprint() -> None:
     active = _metadata_by_directory(
         path
         for path in active_root.glob("*/SKILL.md")
-        if inventory._has_specle_group_text(path.read_text())
+        if inventory._has_specle_managed_text(path.read_text())
     )
 
     assert active == source
@@ -149,6 +150,7 @@ async def test_rejects_missing_description_or_usage(tmp_path: Path) -> None:
     skill.write_text(
         """---
 name: sample
+specle_managed: true
 specle_group: Planning
 ---
 """
@@ -165,6 +167,7 @@ async def test_reads_cancelled_terminal_lifecycle_metadata(tmp_path: Path) -> No
     skill.write_text(
         """---
 name: cancel
+specle_managed: true
 specle_group: Integration
 description: Cancel one active change.
 usage: Use with an explicit change name.
@@ -198,6 +201,7 @@ async def test_discovers_every_valid_skill_and_rejects_mismatched_names(
 name: valid
 description: Valid skill.
 usage: Use for discovery tests.
+specle_managed: true
 specle_group: Planning
 ---
 """
@@ -209,6 +213,7 @@ specle_group: Planning
 name: different
 description: Invalid skill.
 usage: Use for discovery tests.
+specle_managed: true
 specle_group: Planning
 ---
 """
@@ -230,6 +235,7 @@ async def test_discovers_only_marked_installed_skills(tmp_path: Path) -> None:
 name: managed
 description: Managed test skill.
 usage: Use for installed inventory tests.
+specle_managed: true
 specle_group: Planning
 ---
 """
@@ -256,6 +262,7 @@ async def test_rejects_a_non_regular_candidate_installed_skill_file(
 name: managed
 description: Managed test skill.
 usage: Use for installed inventory tests.
+specle_managed: true
 specle_group: Planning
 ---
 """
@@ -277,6 +284,7 @@ async def test_rejects_invalid_marked_installed_skill(tmp_path: Path) -> None:
     skill.write_text(
         """---
 name: managed
+specle_managed: true
 specle_group: Planning
 unknown: value
 ---
@@ -306,6 +314,7 @@ async def test_rejects_invalid_schema_frontmatter(
 name: sample
 description: A test skill.
 usage: Use this test skill for metadata coverage.
+specle_managed: true
 specle_group: Planning
 {frontmatter}
 ---
@@ -327,6 +336,7 @@ async def test_omitted_requires_has_no_dependencies(tmp_path: Path) -> None:
 name: sample
 description: A test skill.
 usage: Use this test skill for metadata coverage.
+specle_managed: true
 specle_group: Planning
 ---
 """
@@ -344,6 +354,7 @@ async def test_reads_lifecycle_declarations(tmp_path: Path) -> None:
 name: sample
 description: A test skill.
 usage: Use this test skill for metadata coverage.
+specle_managed: true
 specle_group: Planning
 lifecycle:
   accepts:
@@ -379,6 +390,7 @@ async def test_rejects_an_unknown_lifecycle_status(tmp_path: Path) -> None:
 name: sample
 description: A test skill.
 usage: Use this test skill for metadata coverage.
+specle_managed: true
 specle_group: Planning
 lifecycle:
   terminal:
@@ -430,6 +442,7 @@ async def test_rejects_an_invalid_required_skill_name(tmp_path: Path) -> None:
 name: sample
 description: A test skill.
 usage: Use this test skill for metadata coverage.
+specle_managed: true
 specle_group: Planning
 requires:
   - Invalid
