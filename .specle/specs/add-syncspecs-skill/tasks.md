@@ -10,3 +10,4 @@
 - [x] 8. Run the required project quality gates and Specle validation, and check the implementation against the requirements.
 - [x] 9. Handle a merge or synchronization blocked by unrelated work with stash and restore only after blockage; exercise successful and conflicting restoration.
 - [x] 10. Record a created change request before requesting auto-merge and retain its record if the auto-merge request fails.
+- [x] 11. Check for a selected spec before sidecar registry cleanup during delivery and check, and exercise the blocked case.

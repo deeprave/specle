@@ -32,6 +32,23 @@
       "revision": "sha256:0af0344646de0587f55dd4dafeb5b85a6bf9399017bc44e862ac3974ba0157e4",
       "outcome": "approve",
       "findings": 0
+    },
+    {
+      "id": "sourcery-pr74-6150462742",
+      "system": "sourcery",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/74#pullrequestreview-6150462742",
+      "revision": "759a8e080c88a5b6c5e3ae58a46a7e8e2d5570f0",
+      "outcome": "request-changes",
+      "findings": 4
+    },
+    {
+      "id": "independent-pr74-revision-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:0e0392f3de0903ea3fa6ad23420383d99a4320374c851601742118accd2e6179",
+      "outcome": "approve",
+      "findings": 0
     }
   ],
   "items": [
@@ -78,6 +95,73 @@
         "resulting_spec": "add-syncspecs-skill"
       },
       "outcome": "The request is recorded before requesting auto-merge; failure retains the record and branch for a later check."
+    },
+    {
+      "id": "pr74-unrelated-staged",
+      "source_ids": [
+        "sourcery-pr74-6150462742"
+      ],
+      "severity": "P3",
+      "description": "Unrelated staged changes could be included in the sync commit.",
+      "evidence": "https://github.com/deeprave/specle/pull/74#discussion_r4769306048",
+      "analysis": "A blanket commit would include unrelated staged changes, but the skill requires a scoped commit and explicitly preserves unrelated staged changes.",
+      "recommendation": "No change; follow the existing scoped commit instruction.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "The skill already requires a scoped commit and preservation of unrelated staged changes."
+    },
+    {
+      "id": "pr74-registry-atomic-cleanup",
+      "source_ids": [
+        "sourcery-pr74-6150462742"
+      ],
+      "severity": "P3",
+      "description": "Interrupted sidecar registry cleanup could lose retained entries.",
+      "evidence": "https://github.com/deeprave/specle/pull/74#discussion_r4769306060",
+      "analysis": "Lifecycle policy already requires atomic replacement for sidecar registry updates.",
+      "recommendation": "Follow existing lifecycle policy.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "The lifecycle policy already specifies atomic registry updates."
+    },
+    {
+      "id": "pr74-selected-spec-before-cleanup",
+      "source_ids": [
+        "sourcery-pr74-6150462742"
+      ],
+      "severity": "P3",
+      "description": "A blocked sync may clean stale sidecar entries before checking the selected spec.",
+      "evidence": "https://github.com/deeprave/specle/pull/74#discussion_r4769306075",
+      "analysis": "The skill does not explicitly order the selected-spec guard before sidecar cleanup.",
+      "recommendation": "Stop for a selected spec before inspecting or cleaning the sidecar registry.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "A selected spec blocks sync before any registry cleanup.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-syncspecs-skill"
+      },
+      "outcome": "Both skill copies now stop before inspecting the sidecar registry when a spec is selected; a disposable simulation exercised delivery and check."
+    },
+    {
+      "id": "pr74-changed-destination",
+      "source_ids": [
+        "sourcery-pr74-6150462742"
+      ],
+      "severity": "P3",
+      "description": "Finalisation could use a changed configured destination instead of the recorded destination.",
+      "evidence": "https://github.com/deeprave/specle/pull/74#discussion_r4769306093",
+      "analysis": "The scenario requires delivery configuration to change while a request is open.",
+      "recommendation": "Use the recorded destination for finalisation.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "The scenario is considered speculative and does not warrant additional handling."
     }
   ],
   "resolutions": [
@@ -115,6 +199,29 @@
         "accepted": 1,
         "varied": 0,
         "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796238546,
+      "source_ids": [
+        "sourcery-pr74-6150462742"
+      ],
+      "item_ids": [
+        "pr74-unrelated-staged",
+        "pr74-registry-atomic-cleanup",
+        "pr74-selected-spec-before-cleanup",
+        "pr74-changed-destination"
+      ],
+      "counts": {
+        "total": 4,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 3,
         "dispatched": 1,
         "completed": 1,
         "pending": 0,
