@@ -35,6 +35,11 @@ Install, update and validate Specle's managed agent guidance in an explicit targ
 - **WHEN** `specle validate` inspects an installed target or blueprint
 - **THEN** it checks the applicable managed inventory and lifecycle contract
 
+### Scenario: Discover distillation
+
+- **WHEN** a project installs managed Specle skills
+- **THEN** `distil` is available through the installed skill index
+
 ### Scenario: Export contracts
 
 - **WHEN** a user exports schemas

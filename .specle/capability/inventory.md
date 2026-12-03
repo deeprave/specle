@@ -20,8 +20,13 @@ Inspect work and synchronize pending inventory without mixing in unrelated chang
 
 ### Scenario: Deliver pending records
 
-- **WHEN** `syncspecs` delivers pending spec and archive records
+- **WHEN** `syncspecs` delivers pending spec, archive and capability records
 - **THEN** it follows project delivery policy and preserves unrelated worktree changes
+
+### Scenario: Synchronize capability records
+
+- **WHEN** `syncspecs` delivers pending inventory changes
+- **THEN** its scope includes `.specle/capability/` alongside specs and archive while preserving unrelated work
 
 ### Scenario: Check a request
 

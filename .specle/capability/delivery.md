@@ -23,6 +23,28 @@ Local approval, implementation commitment and final delivery are distinct events
 - **WHEN** the original request merged before its archive update
 - **THEN** completion uses a narrowly scoped recovery request for the missing archival delivery
 
+### Scenario: Apply capability changes
+
+- **WHEN** completion handles a spec with a final capability proposal
+- **THEN** it applies the agreed proposal to current capability records before archival
+
+### Scenario: Preserve an existing edit
+
+- **WHEN** applying a proposal would overwrite or delete an existing edit
+- **THEN** completion preserves the edit and asks the user for direction with a recommendation
+
+### Scenario: Reconcile a proposal with the current record
+
+- **WHEN** a capability proposal is applied at completion
+- **THEN** completion compares its intended changes with the current capability, preserves unaffected content and asks the user when their interaction is ambiguous
+
+### Scenario: Recover a failed archive mutation
+
+- **WHEN** an archive mutation fails before archival succeeds
+- **THEN** completion restores capability files and every active status record affected by dependency and reciprocal-link cleanup
+
+An addition of an existing capability or deletion of a missing capability is a conflict; an update requires an existing capability that differs from the intended outcome.
+
 ## Requirement: Cancel without claiming delivery
 
 ### Scenario: Cancel a named active spec

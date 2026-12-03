@@ -1,0 +1,31 @@
+# Capability: Capability records
+
+## Purpose
+
+Maintain a current account of implemented capabilities.
+
+## Requirement: Maintain current capability records
+
+The project maintains one Markdown document per capability under `.specle/capability/`, containing requirements and observable scenarios.
+
+### Scenario: Derive a proposal
+
+- **WHEN** an active spec reaches planned after its applicable planning stages
+- **THEN** `distil` derives a per-spec `capabilities.md` proposal before build, omits it when there is no capability impact, and records the distilled lifecycle status
+
+### Scenario: Refresh a proposal
+
+- **WHEN** a spec's source planning documents are revised
+- **THEN** `distil` refreshes its capability proposal before implementation continues
+
+### Scenario: Complete a spec
+
+- **WHEN** a spec with a capability proposal is completed
+- **THEN** completion compares the proposal with current capability records and applies agreed changes before archival
+
+### Scenario: Cancel a spec
+
+- **WHEN** a spec with a capability proposal is cancelled
+- **THEN** its proposal is archived without applying it to the current capability records
+
+Source: `add-capabilities-record` in `.specle/archive/`.
