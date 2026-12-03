@@ -17,6 +17,8 @@ Maintain one durable Markdown record per identified capability under `.specle/ca
 - Extend `syncspecs` to include `.specle/capability/` in its scoped inventory delivery alongside its existing work-item and archive directories. Retain its configured delivery model and existing preservation and guard behavior.
 - Make capability records discoverable and useful for defining, designing and building later work; revise applicable skills, lifecycle guidance and documentation while preserving project-owned instructions.
 - Preserve work-item and archive history, unaffected capability files, and unrelated worktree content. Establish source tracing and the handling of ambiguous source material during design without duplicating entire work-item artifacts.
+- Perform a one-off reconstruction for this project: read archived work items in chronological order, oldest first, examining their spec, requirements and design documents. Establish an appropriate capability classification and create Markdown files for the resulting current capability topics.
+- Infer historical `ADDED`, `MODIFIED` and `DELETED` effects from archived documents and available evidence; apply them in order so additions create capabilities, modifications revise them and deletions remove them from the final capability set. Archived work predates capability-action tracking: do not expect such fields and do not add them or modify archived records. Do not infer that cancelled or otherwise unimplemented work became current behaviour without evidence; discuss unresolved uncertainty and conflicts.
 - `.specle/capability/` is independent of the work-item collection and `rename-specs-queued`; no dependency on that rename is required. Do not introduce an API or schema version bump without explicit user approval. The status-field shape and schema treatment remain to be decided.
 
 ## Acceptance criteria
@@ -29,6 +31,8 @@ Maintain one durable Markdown record per identified capability under `.specle/ca
 6. THE `syncspecs` skill SHALL include `.specle/capability/` in the set of directories whose records it synchronises, alongside its existing scope.
 7. THE records SHALL be discoverable for future work, reflect current implemented behaviour and remain distinct from historical work-item records.
 8. THE workflows SHALL preserve unrelated capability records and work-item history and SHALL NOT fabricate implemented behaviour from incomplete evidence.
+9. THE one-off project reconstruction SHALL read archived work oldest first, derive and apply additions, modifications and deletions from available historical artifacts, and create classified Markdown records representing the resulting current capability set.
+10. THE reconstruction SHALL NOT modify archived work items or depend on capability-action fields that those historical records do not contain.
 
 ## Design questions
 
@@ -36,4 +40,4 @@ Define the `status.json` representation for capability changes and sync progress
 
 ## Verification direction
 
-Use behavior-focused examples of `ADDED`, `MODIFIED` and `DELETED` classifications, conflict discussion before build, explicit `updatespecs` after approval, completion with pending versus already-applied capability changes, idempotent retries, and `syncspecs` delivery of capability records. Exercise later work consulting existing capabilities and preserve unrelated files and historical records.
+Use behavior-focused examples of `ADDED`, `MODIFIED` and `DELETED` classifications, conflict discussion before build, explicit `updatespecs` after approval, completion with pending versus already-applied capability changes, idempotent retries, and `syncspecs` delivery of capability records. Exercise later work consulting existing capabilities and preserve unrelated files and historical records. Verify the one-off reconstruction with chronological additions, modifications and deletions, including historical records with no capability-action fields and conflicting or unimplemented evidence.
