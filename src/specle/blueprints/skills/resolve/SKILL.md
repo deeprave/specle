@@ -36,9 +36,9 @@ Dispatch recorded review decisions without revisiting the triage or silently imp
 
 ## Workflow
 
-1. Read `.specle/current-change` when present, the target `status.json`, `.agents/policies/{lifecycle,review}.md`, applicable `.agents/steering/` overrides, `.agents/project/review.md`, and the target's `review-findings.json`.
+1. Read `.specle/current-change` when present, the target `status.json`, `.agents/policies/{lifecycle,review}.md`, applicable `.agents/steering/` overrides, `.agents/project/{review,delivery}.md`, and the target's `review-findings.json`.
 2. Select the target. Default to the locally selected normal change. A non-selected target must be explicitly named. A committed normal change, bugfix, or refactor never replaces `.specle/current-change`. Require an active target with `status: "triaged"` and a decision for every current finding; otherwise, stop and direct the user to `triage`.
-3. When the triage target is a pull request, use the final recorded decisions to handle review threads before dispatching follow-up work. For each unresolved thread with a recorded accept, vary, decline, defer, or duplicate decision, reply with that decision and a concise rationale or planned route, then resolve the thread. For deferred work, say it will be addressed in a future change. Distinguish planned work from changes already implemented. Apply recorded decisions to previously triaged threads as well without asking for the same decision again. Leave skipped or undecided threads open. Avoid duplicate replies on retry, and report any reply or resolution that fails so it can be retried.
+3. When the triage target is a pull, merge, or other change request, consult `.agents/project/delivery.md` before dispatching follow-up work. Perform only the review-comment response and thread-resolution actions explicitly enabled there, following the project's instructions and the final recorded decisions. Treat responses and resolution as independent options. If either option is not established, do not perform that action; report the missing configuration. Report failed configured actions so they can be retried.
 4. Reconcile existing accepted or varied-action dispatches before dispatching new work. For each recorded resulting work item, determine whether it is complete, incomplete, or failed. Record completed outcomes and do not dispatch them again. Incomplete or failed follow-up work keeps the target `triaged`; report that work item's next step and `resolve <target>` as the reconciliation step after it completes.
 5. Identify accepted or varied findings without a completed dispatch. Group ordinary follow-up routes by their recorded route and process groups in P1–P6 order. Keep an independent `define` route pending until every other current finding is terminally no-action or has a completed follow-up. Do not reopen declined, skipped, deferred, duplicate, or completed-dispatch findings.
 6. Dispatch each pending accepted or varied group according to its recorded route. Preserve whether its decision was `accept` or `vary`:
@@ -59,7 +59,7 @@ When an item outcome is known, record its concise agent-authored `outcome` from 
 
 - Do not re-triage, alter decisions, or downgrade severity.
 - Do not implement code, tests, or task steps directly; only the selected downstream workflow may do so.
-- For a pull-request triage target, reply to and resolve review threads only as described above. Do not make other external review or tracker writes.
+- For a change-request triage target, perform only the review response and thread-resolution actions enabled by project delivery guidance. Do not make other external review or tracker writes.
 - Do not dispatch a direct execution route without explicit recorded authorisation.
 
 ## Next
