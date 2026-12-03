@@ -12,3 +12,6 @@
 - [x] 10. Exercise interruption during capability application and archival, restoration and retry without inventing capability state in status.
 - [x] 11. Reuse completed preparation for any spec unless its spec or design has changed; ensure activation of a distilled sidecar does not invoke an ineligible preparation workflow.
 - [x] 12. Extend abbreviated preparation-only hand-offs to `distil`, returning without build, and exercise a defined sidecar with no capability impact advancing to `distilled`.
+- [x] 13. Include all active status records affected by dependency and reciprocal-link cleanup in completion recovery preimages and restoration.
+- [x] 14. Clarify proposal comparison against the current capability, preserving unaffected content and seeking user direction when interactions are ambiguous, without baseline tracking.
+- [x] 15. Add `distilled` to the supported statuses in the frontmatter reference and verify the updated guidance.

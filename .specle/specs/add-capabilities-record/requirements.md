@@ -17,6 +17,9 @@ Maintain one durable Markdown record per identified capability under `.specle/ca
 - During `complete`, compare the final `capabilities.md` against the current roster, resolve conflicts with the user, and apply affected capability additions, updates and deletions before archiving the spec. Adding an existing capability and deleting a missing capability are conflicts; updates require an existing capability that differs from the intended outcome.
 - When applying a proposal would overwrite or delete an existing edit, preserve it, raise the conflict with the user and recommend a course of action. Do not classify all changed capability files as unrelated.
 - Make capability application and archive mutation recoverable together. If application fails before archival succeeds, restore the prior capability files and report the error.
+- Include every active status record affected by dependency or reciprocal-link cleanup in the archive mutation's recovery preimages, and restore those records if the mutation fails before archival succeeds.
+- Compare each proposal's specific intended changes against the current capability, preserving unaffected content; ask the user for direction when their interaction is ambiguous. Do not introduce baseline tracking.
+- Include `distilled` in the supported lifecycle status reference in `docs/FRONTMATTER.md`.
 - Do not track capability changes or extraction dates in `status.json`.
 - Extend `syncspecs` to include `.specle/capability/` in its scoped inventory delivery alongside its existing work-item and archive directories. Retain its configured delivery model and existing preservation and guard behavior.
 - Make capability records discoverable and useful for defining, designing and building later work; revise applicable skills, lifecycle guidance and documentation while preserving project-owned instructions.

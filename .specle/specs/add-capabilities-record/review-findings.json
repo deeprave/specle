@@ -48,6 +48,22 @@
       "revision": "sha256:6d60b17ac971cc007a3c002624647dd5848351c45af9564626f80e8ccf2392ba",
       "outcome": "approve",
       "findings": 0
+    },
+    {
+      "id": "sourcery-pr78-5febb28",
+      "system": "sourcery",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/78",
+      "revision": "5febb28a5c7652c24d4c8e99808632423eb06dc0",
+      "findings": 9
+    },
+    {
+      "id": "independent-pr78-resolution-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:6511d06c80c38ae85524dd7cece77d853be137e7ea2abb1b2ef5f71a4b6196dc",
+      "outcome": "approve",
+      "findings": 0
     }
   ],
   "items": [
@@ -248,6 +264,180 @@
         "resulting_spec": "add-capabilities-record"
       },
       "outcome": "Synchronized the installed lifecycle policy with the blueprint and verified both."
+    },
+    {
+      "id": "pr78-versioned-skills",
+      "source_ids": [
+        "sourcery-pr78-5febb28"
+      ],
+      "severity": "P2",
+      "description": "Existing installs skip changed lifecycle documents at matching versions.",
+      "evidence": ".agents/skills/activate/SKILL.md:9",
+      "analysis": "Release workflow assigns versions to changed blueprint documents when preparing a release.",
+      "recommendation": "Follow the established release versioning workflow.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM6_DR98",
+      "url": "https://github.com/deeprave/specle/pull/78#discussion_r4782011551",
+      "rationale": "Changed managed documents receive their versions through the established release workflow, not per-change version bumps."
+    },
+    {
+      "id": "pr78-old-reader-compat",
+      "source_ids": [
+        "sourcery-pr78-5febb28"
+      ],
+      "severity": "P3",
+      "description": "Older installations do not recognize distilled status.",
+      "evidence": "src/specle/state_enums.py:23",
+      "analysis": "Compatibility for older unreleased installations has been explicitly declined.",
+      "recommendation": "Decline backward compatibility.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM6_DR9d",
+      "url": "https://github.com/deeprave/specle/pull/78#discussion_r4782011496",
+      "rationale": "Specle is unreleased; backward compatibility with older readers is not required."
+    },
+    {
+      "id": "pr78-rollback-linked-records",
+      "source_ids": [
+        "sourcery-pr78-5febb28"
+      ],
+      "severity": "P3",
+      "description": "Completion rollback may omit other active records changed by archive unlinking.",
+      "evidence": ".agents/skills/complete/SKILL.md:50",
+      "analysis": "Archive mutations can update reciprocal links and dependency records beyond the completed target.",
+      "recommendation": "Include every affected active record in the recovery preimages.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM6_DR9j",
+      "url": "https://github.com/deeprave/specle/pull/78#discussion_r4782011506",
+      "rationale": "Capture and restore all active status records affected by archival relationship or dependency cleanup alongside capability files and completed records.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-capabilities-record"
+      },
+      "outcome": "Implemented and verified in the current change."
+    },
+    {
+      "id": "pr78-concurrent-completion",
+      "source_ids": [
+        "sourcery-pr78-5febb28"
+      ],
+      "severity": "P3",
+      "description": "Concurrent completion rollback could undo another completion.",
+      "evidence": ".agents/skills/complete/SKILL.md:50",
+      "analysis": "This scenario requires overlapping completion of the same delivery.",
+      "recommendation": "Decline concurrency support.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM6_DR9p",
+      "url": "https://github.com/deeprave/specle/pull/78#discussion_r4782011516",
+      "rationale": "Overlapping completion of the same delivery is outside the supported workflow."
+    },
+    {
+      "id": "pr78-capability-baseline",
+      "source_ids": [
+        "sourcery-pr78-5febb28"
+      ],
+      "severity": "P3",
+      "description": "A proposal based on older capability content may overwrite later changes.",
+      "evidence": ".agents/skills/distil/SKILL.md:50",
+      "analysis": "Completion must preserve unaffected content and surface overwritten edits; inspect whether baseline evidence is needed.",
+      "recommendation": "Discuss whether current instructions are sufficient.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM6_DR9v",
+      "url": "https://github.com/deeprave/specle/pull/78#discussion_r4782011527",
+      "rationale": "Compare the proposal\u2019s specific intended changes with the current capability; preserve unaffected content and ask the user when their interaction is ambiguous. Do not introduce baseline tracking.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-capabilities-record"
+      },
+      "outcome": "Implemented and verified in the current change."
+    },
+    {
+      "id": "pr78-interrupted-completion",
+      "source_ids": [
+        "sourcery-pr78-5febb28"
+      ],
+      "severity": "P3",
+      "description": "A process interruption after application may obstruct retry.",
+      "evidence": ".agents/skills/complete/SKILL.md:50",
+      "analysis": "Rollback instructions handle reported failures; abrupt interruption may prevent them from executing.",
+      "recommendation": "Discuss recoverability after abrupt interruption.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM6_DR91",
+      "url": "https://github.com/deeprave/specle/pull/78#discussion_r4782011538",
+      "rationale": "Do not add a persistent completion phase or additional interruption recovery mechanism."
+    },
+    {
+      "id": "pr78-roster-current-work",
+      "source_ids": [
+        "sourcery-pr78-5febb28"
+      ],
+      "severity": "P3",
+      "description": "Reconstructed capabilities omit distillation and capability synchronization.",
+      "evidence": ".specle/capability/workflow.md:18",
+      "analysis": "Initial roster describes already delivered work; this change applies its own proposal at completion.",
+      "recommendation": "Decline; completion applies the new capability proposal.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM6_DR-E",
+      "url": "https://github.com/deeprave/specle/pull/78#discussion_r4782011561",
+      "rationale": "The roster reflects previously delivered behaviour; completion applies this spec\u2019s capability proposal."
+    },
+    {
+      "id": "pr78-frontmatter-status",
+      "source_ids": [
+        "sourcery-pr78-5febb28"
+      ],
+      "severity": "P3",
+      "description": "Frontmatter lifecycle status reference omits distilled.",
+      "evidence": "docs/FRONTMATTER.md",
+      "analysis": "Check the documented status list against the new lifecycle enum.",
+      "recommendation": "Add distilled to the supported status reference if missing.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM6_DR-N",
+      "url": "https://github.com/deeprave/specle/pull/78#discussion_r4782011571",
+      "rationale": "Add distilled to the supported lifecycle status list in docs/FRONTMATTER.md.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-capabilities-record"
+      },
+      "outcome": "Implemented and verified in the current change."
+    },
+    {
+      "id": "pr78-named-preview",
+      "source_ids": [
+        "sourcery-pr78-5febb28"
+      ],
+      "severity": "P3",
+      "description": "Named sync preview excludes pending capability changes.",
+      "evidence": "src/specle/blueprints/skills/syncspecs/SKILL.md:20",
+      "analysis": "Named preview is intentionally scoped to the named spec, while delivery also includes capabilities.",
+      "recommendation": "Consider explicitly reporting preview scope.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM6_DR-Y",
+      "url": "https://github.com/deeprave/specle/pull/78#discussion_r4782011584",
+      "rationale": "Named preview covers the named spec; unnamed preview covers all pending inventory including capability records. Existing instructions already provide this behaviour."
     }
   ],
   "resolutions": [
@@ -332,6 +522,34 @@
         "no_action": 0,
         "dispatched": 1,
         "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796288995,
+      "source_ids": [
+        "sourcery-pr78-5febb28"
+      ],
+      "item_ids": [
+        "pr78-versioned-skills",
+        "pr78-old-reader-compat",
+        "pr78-rollback-linked-records",
+        "pr78-concurrent-completion",
+        "pr78-capability-baseline",
+        "pr78-interrupted-completion",
+        "pr78-roster-current-work",
+        "pr78-frontmatter-status",
+        "pr78-named-preview"
+      ],
+      "counts": {
+        "total": 9,
+        "accepted": 2,
+        "varied": 1,
+        "no_action": 6,
+        "dispatched": 3,
+        "completed": 3,
         "pending": 0,
         "failed": 0
       }

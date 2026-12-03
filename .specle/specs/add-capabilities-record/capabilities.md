@@ -62,6 +62,16 @@ The project maintains one Markdown document per capability under `.specle/capabi
 - **WHEN** applying a proposal would overwrite or delete an existing edit
 - **THEN** completion preserves the edit and asks the user for direction with a recommendation
 
+### Scenario: Reconcile a proposal with the current record
+
+- **WHEN** a capability proposal is applied at completion
+- **THEN** completion compares its intended changes with the current capability, preserves unaffected content and asks the user when their interaction is ambiguous
+
+### Scenario: Recover a failed archive mutation
+
+- **WHEN** an archive mutation fails before archival succeeds
+- **THEN** completion restores capability files and every active status record affected by dependency and reciprocal-link cleanup
+
 An addition of an existing capability or deletion of a missing capability is a conflict; an update requires an existing capability that differs from the intended outcome.
 
 ## Updated: inventory

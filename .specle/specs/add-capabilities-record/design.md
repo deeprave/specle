@@ -12,6 +12,8 @@ Preparation is reusable for any spec when complete; revisit it when its spec or 
 
 On completion, stage and apply the final proposal together with the archive mutation as a recoverable operation; if application fails before archival succeeds, restore prior capability files. Compare the final proposal with the current roster. Adding an existing capability or deleting a missing one is a conflict. Updating a missing capability or one already matching its intended outcome is not an applicable modification. Report conflicts and resolve them with the user; apply the agreed changes before archiving the spec. Cancellation archives the proposal without changing the roster. Preserve unrelated records and worktree changes. If applying a proposed change would overwrite or delete an existing edit, preserve the edit and explain the conflict to the user with a recommended course of action; do not assume every changed capability file is unrelated.
 
+Capture and restore preimages of all active status records affected by dependency and reciprocal-link cleanup as part of the same recoverable archive mutation. Compare each proposal's specific intended changes with the current capability and preserve unaffected content; request user direction when their interaction is ambiguous. Do not record a capability baseline.
+
 Extend `syncspecs` to include `.specle/capability/`. Later work consults the roster. The roster uses one Markdown document per capability, with a purpose and requirements containing WHEN/THEN scenarios; cite source specs concisely.
 
 ## Historical reconstruction
