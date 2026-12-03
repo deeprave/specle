@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "progress": {
     "tasks_completed": 8,
     "tasks_total": 8
@@ -17,13 +17,13 @@
     "reference": "https://github.com/deeprave/specle/pull/80",
     "head_branch": "feature/add-specle-artifacts",
     "target_branch": "main",
-    "commit": "0de472037f0a3d3b6ca54a2108e05d34fee0e8c9",
-    "event": "pull-request-open"
+    "commit": "3e7178305c982b3cb6c1e97bf8f70b98be7b3a71",
+    "event": "pull-request-update"
   },
   "relationships": [],
   "dependencies": [],
   "created_at": 1796292586,
   "activated_at": 1796292650,
-  "updated_at": 1796294472,
+  "updated_at": 1796295398,
   "revision_note": "Replace inventory snapshot with generic direct spec lookup."
 }
