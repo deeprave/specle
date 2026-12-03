@@ -46,6 +46,11 @@ Specle can guide creation of a separate agent session and Git worktree for a nam
 - **WHEN** a registered worktree is on a different branch or contains uncommitted, untracked or ignored work
 - **THEN** Specle preserves the worktree and reports why cleanup cannot proceed
 
+#### Scenario: Association changes during cleanup
+
+- **WHEN** a worktree association is replaced or updated after cleanup inspects it
+- **THEN** cleanup preserves the current association and reports the conflict
+
 #### Scenario: Clean up a disposed worktree
 
 - **WHEN** a user explicitly requests cleanup of a safely removable worktree whose branch is disposed of

@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from uuid import uuid4
 
 import anyio
 from filelock import AsyncFileLock
@@ -116,11 +117,11 @@ async def register_session(workspace: Path, entry: dict[str, str]) -> None:
         entries = [
             item for item in entries if item.get("worktree") != entry["worktree"]
         ]
-        entries.append(entry)
+        entries.append({**entry, "revision": uuid4().hex})
         await replace_text(path, json.dumps({"sessions": entries}, indent=2) + "\n")
 
 
-async def remove_session(workspace: Path, worktree: str) -> None:
+async def remove_session(workspace: Path, worktree: str, revision: str) -> None:
     """Remove one worktree association after the caller completes cleanup."""
     root = await _registry_root(workspace)
     await _require_ignored(root)
@@ -129,7 +130,14 @@ async def remove_session(workspace: Path, worktree: str) -> None:
         str(root / "sessions.lock"), run_in_executor=False, preserve_lock_file=True
     ):
         entries = await _read(path)
-        remaining = [entry for entry in entries if entry.get("worktree") != worktree]
-        if len(remaining) == len(entries):
+        current = next(
+            (item for item in entries if item.get("worktree") == worktree), None
+        )
+        if current is None:
             raise SessionRegistryError("session association not found")
+        if not revision or current.get("revision") != revision:
+            raise SessionRegistryError(
+                "session association changed; cleanup did not remove it"
+            )
+        remaining = [entry for entry in entries if entry.get("worktree") != worktree]
         await replace_text(path, json.dumps({"sessions": remaining}, indent=2) + "\n")

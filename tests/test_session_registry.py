@@ -35,6 +35,26 @@ async def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.mark.anyio
+async def test_cleanup_preserves_refreshed_association(repository: Path) -> None:
+    entry = {
+        "spec": "one",
+        "branch": "feature/one",
+        "worktree": "/tmp/one",
+        "client": "codex",
+        "state": "ready",
+    }
+    await register_session(repository, entry)
+    inspected = (await list_sessions(repository))[0]
+    await register_session(repository, entry)
+    replacement = (await list_sessions(repository))[0]
+    with pytest.raises(SessionRegistryError, match="association changed"):
+        await remove_session(repository, entry["worktree"], inspected["revision"])
+    assert await list_sessions(repository) == [replacement]
+    await remove_session(repository, entry["worktree"], replacement["revision"])
+    assert await list_sessions(repository) == []
+
+
+@pytest.mark.anyio
 async def test_registry_reads_and_updates_known_associations(repository: Path) -> None:
     first = {
         "spec": "one",
@@ -53,9 +73,12 @@ async def test_registry_reads_and_updates_known_associations(repository: Path) -
     assert await list_sessions(repository) == []
     await register_session(repository, first)
     await register_session(repository, second)
-    assert await list_sessions(repository) == [first, second]
-    await remove_session(repository, "/tmp/one")
-    assert await list_sessions(repository) == [second]
+    entries = await list_sessions(repository)
+    assert [
+        {k: v for k, v in entry.items() if k != "revision"} for entry in entries
+    ] == [first, second]
+    await remove_session(repository, "/tmp/one", entries[0]["revision"])
+    assert await list_sessions(repository) == [entries[1]]
 
 
 @pytest.mark.anyio
@@ -70,11 +93,12 @@ async def test_registry_does_not_replace_a_different_worktree_association(
         "state": "ready",
     }
     await register_session(repository, first)
+    original = await list_sessions(repository)
     with pytest.raises(SessionRegistryError, match="already registered"):
         await register_session(
             repository, {**first, "spec": "two", "branch": "feature/two"}
         )
-    assert await list_sessions(repository) == [first]
+    assert await list_sessions(repository) == original
 
 
 @pytest.mark.anyio
@@ -96,6 +120,7 @@ async def test_failed_registry_write_preserves_entries_and_releases_lock(
         "state": "ready",
     }
     await register_session(repository, first)
+    first_saved = await list_sessions(repository)
     original = registry.replace_text
 
     async def fail_write(*args: object, **kwargs: object) -> None:
@@ -104,11 +129,13 @@ async def test_failed_registry_write_preserves_entries_and_releases_lock(
     monkeypatch.setattr(registry, "replace_text", fail_write)
     with pytest.raises(OSError, match="simulated"):
         await register_session(repository, second)
-    assert await list_sessions(repository) == [first]
+    assert await list_sessions(repository) == first_saved
     monkeypatch.setattr(registry, "replace_text", original)
     with anyio.fail_after(3):
         await register_session(repository, second)
-    assert await list_sessions(repository) == [first, second]
+    entries = await list_sessions(repository)
+    assert entries[0] == first_saved[0]
+    assert {k: v for k, v in entries[1].items() if k != "revision"} == second
 
 
 @pytest.mark.anyio
@@ -179,7 +206,8 @@ async def test_registry_is_shared_between_git_worktrees(repository: Path) -> Non
         "state": "ready",
     }
     await register_session(worktree, entry)
-    assert await list_sessions(repository) == [entry]
+    saved = (await list_sessions(repository))[0]
+    assert {k: v for k, v in saved.items() if k != "revision"} == entry
 
 
 @pytest.mark.anyio
@@ -204,4 +232,16 @@ async def test_registry_cli_registers_and_lists(
         ]
     )
     await main(["session-registry", "list"])
-    assert json.loads(capsys.readouterr().out)["sessions"][0]["spec"] == "example"
+    saved = json.loads(capsys.readouterr().out)["sessions"][0]
+    assert saved["spec"] == "example"
+    await main(
+        [
+            "session-registry",
+            "remove",
+            "--worktree",
+            "/tmp/example",
+            "--revision",
+            saved["revision"],
+        ]
+    )
+    assert await list_sessions(repository) == []

@@ -9,3 +9,5 @@
 
 - [x] 7. Require the registered branch to match the actual checkout and a clean worktree before cleanup; preserve staged, unstaged, untracked and ignored work.
 - [x] 8. Verify session workflow outcomes, including branch mismatch and dirty-worktree preservation, with focused skill-level exercises.
+
+- [x] 9. Make cleanup remove only the inspected registry revision, preserving and reporting replacements or updates at the same worktree path; verify the race and normal cleanup behavior.

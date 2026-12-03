@@ -1,16 +1,16 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "approved",
   "progress": {
-    "tasks_completed": 8,
-    "tasks_total": 8
+    "tasks_completed": 9,
+    "tasks_total": 9
   },
   "verification": {
     "status": "pass"
   },
   "review": {
-    "status": "resolved",
+    "status": "pass",
     "findings": 0
   },
   "delivery": {
@@ -24,6 +24,6 @@
   "dependencies": [],
   "created_at": 1795843126,
   "activated_at": 1796298012,
-  "updated_at": 1796328271,
-  "revision_note": "Require matching clean worktrees for cleanup and verify session workflow outcomes."
+  "updated_at": 1796331599,
+  "revision_note": "Protect replacement session associations during cleanup."
 }

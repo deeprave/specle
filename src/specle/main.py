@@ -130,6 +130,7 @@ def build_parser() -> argparse.ArgumentParser:
         "remove", help="Remove a recorded association."
     )
     remove.add_argument("--worktree", required=True)
+    remove.add_argument("--revision", required=True)
     update.add_argument(
         "--dry-run", action="store_true", help="Report the update plan without writing."
     )
@@ -212,7 +213,7 @@ async def main(args: list[str] | None = None) -> None:
                     entry["host_id"] = parsed.host_id
                 await register_session(Path.cwd(), entry)
             else:
-                await remove_session(Path.cwd(), parsed.worktree)
+                await remove_session(Path.cwd(), parsed.worktree, parsed.revision)
         except (SessionRegistryError, OSError) as error:
             raise SystemExit(str(error)) from error
         return
