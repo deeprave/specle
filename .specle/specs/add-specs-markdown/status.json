@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "progress": {
     "tasks_completed": 6,
     "tasks_total": 6
@@ -17,13 +17,13 @@
     "reference": "https://github.com/deeprave/specle/pull/79",
     "head_branch": "feature/add-specs-markdown",
     "target_branch": "main",
-    "commit": "3abe7850efc265c8ba8bdd77356bee5a455eb45e",
-    "event": "pull-request-open"
+    "commit": "0f22627e7c92f9c6020eca03a5bf89c184b8b579",
+    "event": "pull-request-update"
   },
   "relationships": [],
   "dependencies": [],
   "created_at": 1796290927,
   "activated_at": 1796290978,
-  "updated_at": 1796291628,
+  "updated_at": 1796291678,
   "revision_note": "Use async filesystem write in the Markdown inventory test."
 }
