@@ -40,6 +40,7 @@ from specle.lifecycle import (
     read_runtime_snapshot,
     validate_runtime_records,
 )
+from specle.markdown import table
 from specle.paths import SpeclePaths
 from specle.schema_registry import (
     SchemaRegistryError,
@@ -91,6 +92,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--json", action="store_true", help="Render machine-readable JSON."
     )
     formats.add_argument("--csv", action="store_true", help="Render CSV output.")
+    formats.add_argument(
+        "--markdown", action="store_true", help="Render Markdown source."
+    )
     specs.add_argument(
         "--pretty", action="store_true", help="Indent JSON output with two spaces."
     )
@@ -179,6 +183,7 @@ async def main(args: list[str] | None = None) -> None:
             archived=parsed.archive,
             as_json=parsed.json,
             as_csv=parsed.csv,
+            as_markdown=parsed.markdown,
             pretty=parsed.pretty,
         )
         return
@@ -329,6 +334,7 @@ async def _report_specs(
     archived: bool,
     as_json: bool,
     as_csv: bool,
+    as_markdown: bool = False,
     pretty: bool = False,
 ) -> None:
     """Render one read-only deterministic view of durable change records."""
@@ -431,7 +437,7 @@ async def _report_specs(
                 values.append(row["diagnostic"] or "")
             writer.writerow(values)
         return
-    if not rows:
+    if not rows and not as_markdown:
         print("no archived specs" if archived else "no active specs")
         return
     headers = ["name", "date", "kind", "status", "dependencies", "next_action"]
@@ -439,7 +445,7 @@ async def _report_specs(
         headers.append("local_active")
     if include_diagnostics:
         headers.append("diagnostic")
-    print("\t".join(headers))
+    rendered_rows = []
     for row in rows:
         dependencies = _format_dependencies(row["dependencies"], empty="—")
         next_action = row["next_action"] or "—"
@@ -456,7 +462,13 @@ async def _report_specs(
         if include_diagnostics:
             diagnostic = row["diagnostic"]
             values.append(_static_diagnostic(diagnostic) if diagnostic else "")
-        print("\t".join(str(value) for value in values))
+        rendered_rows.append(values)
+    if as_markdown:
+        print(await table(headers, rendered_rows))
+    else:
+        print("\t".join(headers))
+        for values in rendered_rows:
+            print("\t".join(str(value) for value in values))
 
 
 async def _preflight_project(target: Path) -> None:

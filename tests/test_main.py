@@ -1003,6 +1003,67 @@ def test_changes_reports_invalid_selector(tmp_path: Path, monkeypatch) -> None:
         anyio.run(main, ["specs"])
 
 
+@pytest.mark.parametrize("archived", [False, True])
+def test_specs_markdown_renders_inventory(
+    tmp_path: Path, monkeypatch, capsys, archived: bool
+) -> None:
+    collection = "archive" if archived else "specs"
+    status_path = tmp_path / ".specle" / collection / "example" / "status.json"
+    _write_change_status(
+        status_path,
+        kind="change",
+        status="complete" if archived else "defined",
+        created_at=0,
+    )
+    monkeypatch.chdir(tmp_path)
+    args = ["specs", "--markdown"] + (["--archive"] if archived else [])
+    anyio.run(main, args)
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].startswith(
+        "| name | date | kind | status | dependencies | next_action |"
+    )
+    assert lines[1].startswith("| --- |")
+    assert "| example |" in lines[2]
+    assert "| change |" in lines[2]
+
+
+def test_specs_markdown_empty_inventory_has_header(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    anyio.run(main, ["specs", "--markdown"])
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 2
+    assert lines[0].startswith("| name | date |")
+    assert lines[1].startswith("| --- |")
+
+
+@pytest.mark.anyio
+async def test_specs_markdown_includes_conditional_columns(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    status_path = tmp_path / ".specle/specs/example/status.json"
+    _write_change_status(
+        status_path,
+        kind="change",
+        status="defined",
+        created_at=0,
+        dependencies=["bad/name"],
+    )
+    await anyio.Path(tmp_path / ".specle/current-sidecars").write_text("")
+    monkeypatch.chdir(tmp_path)
+    await main(["specs", "--markdown"])
+    output = capsys.readouterr().out
+    assert "| local_active | diagnostic |" in output
+    assert "invalid dependencies" in output
+
+
+@pytest.mark.parametrize("other", ["--json", "--csv"])
+def test_specs_markdown_rejects_other_formats(other: str) -> None:
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["specs", "--markdown", other])
+
+
 def test_selected_change_next_action_uses_preparation_artifacts(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
