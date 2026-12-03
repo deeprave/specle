@@ -134,6 +134,18 @@ async def test_spec_duplicate_detected_when_one_status_invalid(workspace: Path) 
 
 
 @pytest.mark.anyio
+async def test_spec_lookup_ignores_unrelated_status_records(
+    workspace: Path, capsys
+) -> None:
+    unrelated = anyio.Path(workspace) / ".specle/specs/unrelated"
+    await unrelated.mkdir()
+    await (unrelated / "status.json").write_text('{"created_at":' + "9" * 5000 + "}")
+    for args in (["spec", "--spec", "example"], ["spec", "--spec"]):
+        await main(args)
+        assert capsys.readouterr().out == "# spec\n"
+
+
+@pytest.mark.anyio
 async def test_spec_reports_missing_and_invalid_artifacts(workspace: Path) -> None:
     with pytest.raises(SystemExit, match="not found|missing"):
         await main(["spec", "missing"])

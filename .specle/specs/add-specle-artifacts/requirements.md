@@ -20,7 +20,7 @@ For an artifact option, an omitted change name defaults to the selected spec; re
 
 ## Preparation decision
 
-Resolve explicitly named specs across active and archived records using the existing SpecRecord resolver; report duplicate names rather than guessing.
+Provide a generic direct spec-location function that checks the exact requested name under both active and archive directories and reports a duplicate when it exists in both. Use it for explicit and selected spec names without snapshotting or scanning the inventory. Do not scan for case-fold-equivalent names.
 
 ## Verification
 

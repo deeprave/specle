@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "approved",
   "progress": {
-    "tasks_completed": 6,
-    "tasks_total": 6
+    "tasks_completed": 8,
+    "tasks_total": 8
   },
   "verification": {
     "status": "pass"
@@ -24,6 +24,6 @@
   "dependencies": [],
   "created_at": 1796292586,
   "activated_at": 1796292650,
-  "updated_at": 1796293549,
-  "revision_note": "Preserve artifact access for active and archived specs with invalid status."
+  "updated_at": 1796294472,
+  "revision_note": "Replace inventory snapshot with generic direct spec lookup."
 }

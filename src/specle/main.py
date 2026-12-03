@@ -49,7 +49,7 @@ from specle.schema_registry import (
     export_schemas,
     validate_instance,
 )
-from specle.spec_record import ArtifactState, is_change_name, record_cache
+from specle.spec_record import ArtifactState, is_change_name
 from specle.state_enums import ChangeStatus, ManagedSkill
 from specle.status_report import report_status
 from specle.update_models import UpdatePlan
@@ -360,21 +360,13 @@ async def _show_artifact(target: Path, name: str | None, artifact: str | None) -
         print(contents, end="")
         return
 
-    snapshot = await SpecRecord.snapshot(target, tolerant_archive_dates=True)
-    selected = name or snapshot.selected_name
-    if not selected:
-        raise SystemExit("no spec selected; provide a spec name")
-    if not is_change_name(selected):
-        raise SystemExit("invalid spec name")
-    active = await anyio.Path(paths.specs / selected).is_dir()
-    archived = await anyio.Path(paths.archive / selected).is_dir()
-    if active and archived:
-        raise SystemExit(f"duplicate spec name: {selected!r}")
-    if not active and not archived:
-        raise SystemExit(f"no active or archived spec named {selected!r}")
-    record = await record_cache.get(
-        target, selected, archived=archived, tolerant_archive_dates=True
-    )
+    try:
+        selected = name or await SpecRecord.selected(target)
+        if not selected:
+            raise ChangeStateError("no spec selected; provide a spec name")
+        record = await SpecRecord.locate(target, selected, tolerant_archive_dates=True)
+    except ChangeStateError as error:
+        raise SystemExit(str(error)) from error
     if artifact == "status":
         status, diagnostic = await record.status()
         if status is None:

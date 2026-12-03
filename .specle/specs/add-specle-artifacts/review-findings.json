@@ -16,6 +16,23 @@
       "revision": "sha256:af266a668e8e9f04ac4d9a037f43133fccb8fc37345a85ad861e174180d5a7c3",
       "outcome": "approve",
       "findings": 0
+    },
+    {
+      "id": "sourcery-pr80-0de4720",
+      "system": "sourcery",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/80",
+      "revision": "0de472037f0a3d3b6ca54a2108e05d34fee0e8c9",
+      "findings": 7
+    },
+    {
+      "id": "independent-direct-lookup-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:6f33bb5638c6561a30877d94702c7a54ab0894476134fbaa3809d100ceaab27e",
+      "outcome": "approve",
+      "findings": 0,
+      "note": "Review repeated the previously declined extreme JSON integer finding; no new actionable findings."
     }
   ],
   "items": [
@@ -55,6 +72,132 @@
       "decision": "decline",
       "route": null,
       "rationale": "The YAML is display output; Specle does not need to read it back, so round-trip support is not required."
+    },
+    {
+      "id": "pr80-symlink-artifacts",
+      "source_ids": [
+        "sourcery-pr80-0de4720"
+      ],
+      "severity": "P3",
+      "description": "Symlinked artifacts may point outside the workspace.",
+      "evidence": "src/specle/main.py:355",
+      "analysis": "Artifact reading follows valid symlinks, as does the existing shared reader.",
+      "recommendation": "Assess whether to restrict symlink targets.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM6_GSG2",
+      "url": "https://github.com/deeprave/specle/pull/80#discussion_r4783301701",
+      "rationale": "Follow the existing regular-file reader and allow user-managed symlinks, including shared files."
+    },
+    {
+      "id": "pr80-artifact-terminal-control",
+      "source_ids": [
+        "sourcery-pr80-0de4720"
+      ],
+      "severity": "P3",
+      "description": "Artifact content may contain terminal control sequences.",
+      "evidence": "src/specle/main.py:360",
+      "analysis": "The command currently displays source content directly.",
+      "recommendation": "Assess display of terminal controls.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM6_GSHD",
+      "url": "https://github.com/deeprave/specle/pull/80#discussion_r4783301719",
+      "rationale": "Display requested document content as stored."
+    },
+    {
+      "id": "pr80-status-extreme-json",
+      "source_ids": [
+        "sourcery-pr80-0de4720"
+      ],
+      "severity": "P3",
+      "description": "A status with extreme JSON nesting or integer size can abort snapshot.",
+      "evidence": "src/specle/main.py:363",
+      "analysis": "Snapshot scans every record and parsing can raise additional exceptions.",
+      "recommendation": "Assess handling of malformed unrelated statuses.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM6_GSHN",
+      "url": "https://github.com/deeprave/specle/pull/80#discussion_r4783301731",
+      "rationale": "Do not add special handling for extreme JSON integer or nesting limits."
+    },
+    {
+      "id": "pr80-archive-date-validation",
+      "source_ids": [
+        "sourcery-pr80-0de4720"
+      ],
+      "severity": "P3",
+      "description": "Archived status is displayed with tolerant date validation.",
+      "evidence": "src/specle/main.py:376",
+      "analysis": "Display is read-only and currently uses tolerant archive dates.",
+      "recommendation": "Assess whether validation is appropriate in a display command.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM6_GSHT",
+      "url": "https://github.com/deeprave/specle/pull/80#discussion_r4783301737",
+      "rationale": "The command displays the stored status and is not a date validation tool."
+    },
+    {
+      "id": "pr80-casefold-duplicates",
+      "source_ids": [
+        "sourcery-pr80-0de4720"
+      ],
+      "severity": "P3",
+      "description": "Case-fold-equivalent names are not detected by exact path lookup.",
+      "evidence": "src/specle/main.py:369",
+      "analysis": "Lookup checks exact active and archive directory names.",
+      "recommendation": "Assess ambiguity handling against naming rules.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM6_GSHa",
+      "url": "https://github.com/deeprave/specle/pull/80#discussion_r4783301747",
+      "rationale": "Use the explicit name; do not scan for case-fold-equivalent names."
+    },
+    {
+      "id": "pr80-concurrent-archive",
+      "source_ids": [
+        "sourcery-pr80-0de4720"
+      ],
+      "severity": "P3",
+      "description": "Archiving concurrently with display can change lookup results.",
+      "evidence": "src/specle/main.py:369",
+      "analysis": "The scenario requires concurrent mutations of the same spec.",
+      "recommendation": "Assess concurrency requirement.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM6_GSHn",
+      "url": "https://github.com/deeprave/specle/pull/80#discussion_r4783301765",
+      "rationale": "Concurrent archival and display of the same spec is outside the supported workflow."
+    },
+    {
+      "id": "pr80-unnecessary-snapshot",
+      "source_ids": [
+        "sourcery-pr80-0de4720"
+      ],
+      "severity": "P3",
+      "description": "Explicit artifact lookup scans all active and archived records.",
+      "evidence": "src/specle/main.py:363",
+      "analysis": "Snapshot reads every status even though an explicit name identifies the target.",
+      "recommendation": "Avoid the whole inventory scan for direct artifact lookup.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM6_GSHs",
+      "url": "https://github.com/deeprave/specle/pull/80#discussion_r4783301772",
+      "rationale": "Provide a generic direct spec-location function that checks the exact named directory in both active and archive locations and reports a duplicate when present in both, without inventory snapshots.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-specle-artifacts"
+      },
+      "outcome": "Direct SpecRecord lookup and selector reading avoid inventory snapshots and detect exact active/archive duplicates."
     }
   ],
   "resolutions": [
@@ -73,6 +216,32 @@
         "accepted": 1,
         "varied": 0,
         "no_action": 1,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796294452,
+      "source_ids": [
+        "sourcery-pr80-0de4720"
+      ],
+      "item_ids": [
+        "pr80-symlink-artifacts",
+        "pr80-artifact-terminal-control",
+        "pr80-status-extreme-json",
+        "pr80-archive-date-validation",
+        "pr80-casefold-duplicates",
+        "pr80-concurrent-archive",
+        "pr80-unnecessary-snapshot"
+      ],
+      "counts": {
+        "total": 7,
+        "accepted": 0,
+        "varied": 1,
+        "no_action": 6,
         "dispatched": 1,
         "completed": 1,
         "pending": 0,
