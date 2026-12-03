@@ -11,6 +11,11 @@ Inspect work and synchronize pending inventory without mixing in unrelated chang
 - **WHEN** a user runs `specle specs`
 - **THEN** the inventory reports pending names, dates, kinds, statuses, dependencies and next actions
 
+### Scenario: Render spec inventory as Markdown
+
+- **WHEN** a user runs `specle specs --markdown`, optionally with `--archive`
+- **THEN** Specle renders the selected inventory as a Markdown table with its existing fields and conditional information
+
 ### Scenario: Inspect the current worktree
 
 - **WHEN** a user runs `specle status`
