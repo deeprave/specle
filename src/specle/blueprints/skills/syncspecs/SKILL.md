@@ -47,4 +47,4 @@ On check, read the recorded identity and ask the project-selected integration fo
 
 ## Output
 
-Report the preview or delivery scope, relevant branch and request reference, and whether synchronization is complete or awaiting a request. Report errors and manual recovery details when applicable. Do not assume or prescribe a backend-specific command or terminology.
+Report the preview or delivery scope, relevant branch and request reference, and whether synchronization is complete or awaiting a request. When a request is open, clearly tell the user to invoke `syncspecs check` after it merges to return to the default branch and finalize synchronization. Report errors and manual recovery details when applicable. Do not assume or prescribe a backend-specific command or terminology.

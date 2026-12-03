@@ -1,0 +1,569 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-initial-steering-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:9feac31df3726998d17e1cf99766d0cf66d80410ae90d2ac000280531f9dfde4",
+      "outcome": "request-changes",
+      "findings": 5
+    },
+    {
+      "id": "independent-initial-steering-revision",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:5156124f28b3bfab2634399871fec4808b2aedb2ffa16002585ff56484d15f0f",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-onboard-prompt-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:fa85be09f73f9a626cba3d0817146d51f9c69a3c4ea2b3f87a0749a45c7a7f99",
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "sourcery-pr76-6159975462",
+      "system": "sourcery",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/76#pullrequestreview-6159975462",
+      "revision": "c26e2c305be5642da8a2f8e0c53c9e68438f8211",
+      "outcome": "request-changes",
+      "findings": 10
+    },
+    {
+      "id": "independent-pr76-corrections",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:a2ca1054bcfab9125cb748ad6e7a158c7f097030eae840a94654e2c5a7924ea6",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-markdown-guard-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:a937eed2ace3beaa04dba26f4b73a625042aaf8aab729a09515b18dba99e238f",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-fence-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:2198d20299f63c89cad94f14fa8a28d0e30d3297c0a5e74410aeb15b59ce951a",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-closing-fence-approval",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:61be1315092fcaeac98cc5d726e24bc97a99f4a18363d26dafd30eaa6f6f26a0",
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": [
+    {
+      "id": "instruction-symlinks",
+      "source_ids": [
+        "independent-initial-steering-review"
+      ],
+      "severity": "P2",
+      "description": "Updating existing instructions replaces a symlink and may change file permissions.",
+      "evidence": "src/specle/bootstrap.py:22",
+      "analysis": "Atomic replacement replaces the link itself and does not preserve a regular file mode.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Preserve user-owned symlinks and file permissions.",
+      "recommendation": "Preserve symlinks and permissions when updating existing instructions.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Implemented and verified in the revised bootstrap."
+    },
+    {
+      "id": "substring-detection",
+      "source_ids": [
+        "independent-initial-steering-review"
+      ],
+      "severity": "P3",
+      "description": "A mention of a path or onboard can suppress the required instruction.",
+      "evidence": "src/specle/bootstrap.py:26",
+      "analysis": "Substring matching can mistake a negated or historical mention for an instruction.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "A bare mention does not establish the required direction.",
+      "recommendation": "Reliably identify required directions while preserving content and idempotence.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Implemented and verified in the revised bootstrap."
+    },
+    {
+      "id": "partial-install",
+      "source_ids": [
+        "independent-initial-steering-review"
+      ],
+      "severity": "P3",
+      "description": "A bootstrap failure can leave an installation that cannot be retried without force.",
+      "evidence": "src/specle/inventory.py:962",
+      "analysis": "The distribution is applied before bootstrap and links, so a later error leaves managed destinations installed.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "Installation completes first; bootstrap and Claude handling are separate final tasks, and are not included in the installation transaction.",
+      "recommendation": "Keep bootstrap separate and after installation."
+    },
+    {
+      "id": "missing-blueprint",
+      "source_ids": [
+        "independent-initial-steering-review"
+      ],
+      "severity": "P3",
+      "description": "A fresh shared entrypoint omits the packaged workflow guidance.",
+      "evidence": "src/specle/bootstrap.py:48",
+      "analysis": "The generated short entrypoint omits the maintained blueprint workflow and policy precedence.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use the maintained blueprint for a missing shared entrypoint; preserve existing documents.",
+      "recommendation": "Install the packaged shared entrypoint when missing.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Implemented and verified in the revised bootstrap."
+    },
+    {
+      "id": "invalid-encoding",
+      "source_ids": [
+        "independent-initial-steering-review"
+      ],
+      "severity": "P3",
+      "description": "Invalid UTF-8 in an instruction file is not reported as an installation error.",
+      "evidence": "src/specle/inventory.py:965",
+      "analysis": "UnicodeDecodeError is not caught by the current OSError handler.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Report unreadable UTF-8 clearly without changing the instruction file.",
+      "recommendation": "Convert decoding failures to clear bootstrap errors.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Implemented and verified in the revised bootstrap."
+    },
+    {
+      "id": "onboard-prompt-blueprint",
+      "source_ids": [
+        "independent-initial-steering-revision"
+      ],
+      "severity": "P3",
+      "description": "Fresh shared guidance does not explicitly prompt the user to run onboarding.",
+      "evidence": "src/specle/bootstrap.py:22",
+      "analysis": "The shipped blueprint directs the agent to use onboard, which satisfies the current detection but does not instruct it to prompt the user.",
+      "recommendation": "Update the blueprint and direction detection to require the user prompt, and exercise the packaged entrypoint.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "The shared entrypoint must explicitly prompt the user to run onboarding.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "The packaged entrypoint explicitly prompts the user and detection requires a user prompt."
+    },
+    {
+      "id": "pr76-external-symlink",
+      "source_ids": [
+        "sourcery-pr76-6159975462"
+      ],
+      "severity": "P3",
+      "description": "Instruction symlinks may target files outside the project.",
+      "evidence": "https://github.com/deeprave/specle/pull/76#discussion_r4776850922",
+      "analysis": "The requested symlink preservation follows the existing user-selected target.",
+      "recommendation": "Restrict writes to project-local targets.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "Preserve the user\u2019s intentional instruction-file symlink and its target."
+    },
+    {
+      "id": "pr76-concurrent-parent",
+      "source_ids": [
+        "sourcery-pr76-6159975462"
+      ],
+      "severity": "P3",
+      "description": "Concurrent replacement of a Claude directory could redirect link creation.",
+      "evidence": "https://github.com/deeprave/specle/pull/76#discussion_r4776850937",
+      "analysis": "Requires concurrent mutation of setup directories during installation.",
+      "recommendation": "Add concurrent parent replacement protection.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "Concurrent modification during setup is outside the supported workflow."
+    },
+    {
+      "id": "pr76-concurrent-edit",
+      "source_ids": [
+        "sourcery-pr76-6159975462"
+      ],
+      "severity": "P3",
+      "description": "Concurrent edits to instruction files could be lost during bootstrap.",
+      "evidence": "https://github.com/deeprave/specle/pull/76#discussion_r4776850942",
+      "analysis": "Requires another writer to modify the file during bootstrap.",
+      "recommendation": "Detect concurrent edits before replacing the file.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "Concurrent modification during setup is outside the supported workflow."
+    },
+    {
+      "id": "pr76-retry-bootstrap",
+      "source_ids": [
+        "sourcery-pr76-6159975462"
+      ],
+      "severity": "P3",
+      "description": "A failed bootstrap cannot be retried through ordinary init after installation.",
+      "evidence": "https://github.com/deeprave/specle/pull/76#discussion_r4776850962",
+      "analysis": "This repeats the previously declined partial-install finding.",
+      "recommendation": "Allow ordinary init to resume bootstrap.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "Installation comes first; bootstrap remains a separate final phase without rollback."
+    },
+    {
+      "id": "pr76-claude-directory",
+      "source_ids": [
+        "sourcery-pr76-6159975462"
+      ],
+      "severity": "P3",
+      "description": "A regular .claude file is treated as a Claude directory indicator.",
+      "evidence": "https://github.com/deeprave/specle/pull/76#discussion_r4776850970",
+      "analysis": "The agreed indicator is a .claude directory or root CLAUDE.md.",
+      "recommendation": "Require .claude to be a directory when it is the indicator.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "The configured evidence is a directory, not an arbitrary filesystem entry.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Implemented and verified the accepted correction."
+    },
+    {
+      "id": "pr76-guidance-question",
+      "source_ids": [
+        "sourcery-pr76-6159975462"
+      ],
+      "severity": "P3",
+      "description": "Questions or other non-instructions can be mistaken for guidance.",
+      "evidence": "https://github.com/deeprave/specle/pull/76#discussion_r4776850987",
+      "analysis": "A question containing an action verb and the path passes the heuristic.",
+      "recommendation": "Recognise actual affirmative directions and cover the concrete question case.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "A non-instruction must not suppress required guidance.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Implemented and verified the accepted correction."
+    },
+    {
+      "id": "pr76-concurrent-link",
+      "source_ids": [
+        "sourcery-pr76-6159975462"
+      ],
+      "severity": "P3",
+      "description": "Concurrent setup can encounter a link created by another process.",
+      "evidence": "https://github.com/deeprave/specle/pull/76#discussion_r4776850998",
+      "analysis": "The scenario requires concurrent setup processes.",
+      "recommendation": "Handle concurrent link creation.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "Concurrent setup is outside the supported workflow."
+    },
+    {
+      "id": "pr76-missing-link-test",
+      "source_ids": [
+        "sourcery-pr76-6159975462"
+      ],
+      "severity": "P3",
+      "description": "Sourcery claims missing skill links pass resolved-target assertions.",
+      "evidence": "https://github.com/deeprave/specle/pull/76#discussion_r4776851007",
+      "analysis": "A missing link resolves to its own path, not the expected managed skill path, so the assertion fails.",
+      "recommendation": "Add an explicit symlink assertion.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "The existing resolved-target comparison detects a missing link."
+    },
+    {
+      "id": "pr76-affirmative-tests",
+      "source_ids": [
+        "sourcery-pr76-6159975462"
+      ],
+      "severity": "P3",
+      "description": "Some tests could mistake a mention for affirmative guidance.",
+      "evidence": "https://github.com/deeprave/specle/pull/76#discussion_r4776851019",
+      "analysis": "Some assertions check substrings without proving the guidance is affirmative.",
+      "recommendation": "Cover affirmative guidance with item 6 without overfitting wording.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Address with the guidance detection correction.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Implemented and verified the accepted correction."
+    },
+    {
+      "id": "pr76-old-distribution-rule",
+      "source_ids": [
+        "sourcery-pr76-6159975462"
+      ],
+      "severity": "P3",
+      "description": "The blueprint differs from the previous distribution rule.",
+      "evidence": "https://github.com/deeprave/specle/pull/76#discussion_r4776851033",
+      "analysis": "The change intentionally replaces the previous distribution behaviour.",
+      "recommendation": "Retain the updated description.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "The old statement is obsolete and the new one reflects the intended implementation."
+    },
+    {
+      "id": "markdown-non-instructions",
+      "source_ids": [
+        "independent-pr76-corrections"
+      ],
+      "severity": "P3",
+      "description": "Markdown comments and fenced examples can suppress the required visible instruction.",
+      "evidence": "src/specle/bootstrap.py:22",
+      "analysis": "Instruction detection treats example or commented text as live guidance.",
+      "recommendation": "Ignore Markdown comments and fenced examples when detecting directions and exercise the resulting visible guidance.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Comments and fenced examples are not active instructions.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Closed comments and fenced examples are ignored during detection."
+    },
+    {
+      "id": "unclosed-markdown-block",
+      "source_ids": [
+        "independent-markdown-guard-review"
+      ],
+      "severity": "P3",
+      "description": "An unclosed Markdown block can hide appended instructions and cause repeated additions.",
+      "evidence": "src/specle/bootstrap.py:57",
+      "analysis": "A trailing unclosed fence or comment encloses newly appended instructions.",
+      "recommendation": "Report a clear error or safely ensure the direction is visible; verify repeat behaviour.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Report the unclosed block clearly and preserve the existing document.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Unclosed fences and comments produce an error before modifying the document."
+    },
+    {
+      "id": "invalid-closing-fence",
+      "source_ids": [
+        "independent-fence-review"
+      ],
+      "severity": "P3",
+      "description": "A fence marker followed by text is incorrectly treated as a closing fence.",
+      "evidence": "src/specle/bootstrap.py:27",
+      "analysis": "A closing Markdown fence cannot have trailing non-whitespace text.",
+      "recommendation": "Recognise only valid closing fence lines and test an unclosed fence with trailing text.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Only a valid closing fence should close a Markdown block.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-initial-steering"
+      },
+      "outcome": "Only valid closing fences end a Markdown block; invalid markers leave the document unchanged and report an error."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796245000,
+      "source_ids": [
+        "independent-initial-steering-review"
+      ],
+      "item_ids": [
+        "instruction-symlinks",
+        "substring-detection",
+        "partial-install",
+        "missing-blueprint",
+        "invalid-encoding"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 4,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 4,
+        "completed": 4,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796248336,
+      "source_ids": [
+        "independent-initial-steering-revision"
+      ],
+      "item_ids": [
+        "onboard-prompt-blueprint"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796250820,
+      "source_ids": [
+        "sourcery-pr76-6159975462"
+      ],
+      "item_ids": [
+        "pr76-external-symlink",
+        "pr76-concurrent-parent",
+        "pr76-concurrent-edit",
+        "pr76-retry-bootstrap",
+        "pr76-claude-directory",
+        "pr76-guidance-question",
+        "pr76-concurrent-link",
+        "pr76-missing-link-test",
+        "pr76-affirmative-tests",
+        "pr76-old-distribution-rule"
+      ],
+      "counts": {
+        "total": 10,
+        "accepted": 3,
+        "varied": 0,
+        "no_action": 7,
+        "dispatched": 3,
+        "completed": 3,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796254426,
+      "source_ids": [
+        "independent-pr76-corrections"
+      ],
+      "item_ids": [
+        "markdown-non-instructions"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796254817,
+      "source_ids": [
+        "independent-markdown-guard-review"
+      ],
+      "item_ids": [
+        "unclosed-markdown-block"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796255322,
+      "source_ids": [
+        "independent-fence-review"
+      ],
+      "item_ids": [
+        "invalid-closing-fence"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

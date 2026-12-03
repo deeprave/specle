@@ -17,7 +17,8 @@ Initial setup establishes the root and shared instruction documents without repl
 - Only when the target already contains `.claude/` or a root `CLAUDE.md`, establish a Claude-readable root `CLAUDE.md` entrypoint pointing to `.agents/AGENTS.md`; create it if absent and otherwise add the missing direction without replacing existing content. Evaluate this evidence before making Claude-specific changes. Without either indicator, do not create or update Claude-specific files or skill links.
 - Share one Claude skill-link function between `specle init` and `specle update`. With Claude-use evidence, link each installed Specle-managed skill as `.claude/skills/<name>` to `../../.agents/skills/<name>`. Create only absent destinations; preserve existing content and skip link creation if `.claude` or `.claude/skills` is a symlink.
 - Preserve existing instructions and user-authored content in either file. For an existing file, add only missing required instructions; do not replace the document or disturb unrelated content. Repeated runs must be idempotent.
-- Do not silently overwrite, delete or replace existing instruction documents, including under force. Surface filesystem failures rather than claiming setup succeeded.
+- Do not silently overwrite, delete or replace existing instruction documents, including symlinks, or alter existing file permissions, including under force. Recognise actual guidance rather than bare mentions; report unreadable or invalidly encoded documents clearly. Surface filesystem failures rather than claiming setup succeeded.
+- Complete managed installation first; perform bootstrap and Claude handling as separate final tasks. A bootstrap failure does not roll back a successful installation.
 - Preserve the existing selected spec and unrelated worktree state. This definition does not authorise activating another change or changing schema/API versions.
 
 ## Acceptance criteria
