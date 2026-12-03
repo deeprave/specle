@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "complete",
   "progress": {
     "tasks_completed": 13,
     "tasks_total": 13
@@ -17,13 +17,19 @@
     "reference": "https://github.com/deeprave/specle/pull/76",
     "head_branch": "feature/add-initial-steering",
     "target_branch": "main",
-    "commit": "c26e2c305be5642da8a2f8e0c53c9e68438f8211",
-    "event": "pull-request-open"
+    "commit": "ad1ba401dfc24a69733ed84b1f2140daae1e6702",
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/76",
+      "head_branch": "feature/add-initial-steering",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
   "created_at": 1796198453,
   "activated_at": 1796240519,
-  "updated_at": 1796255322,
-  "revision_note": "Recognise valid Markdown closing fences."
+  "updated_at": 1796255785,
+  "revision_note": "Recognise valid Markdown closing fences.",
+  "archived_at": 1796258094
 }
