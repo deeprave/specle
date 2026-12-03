@@ -14,10 +14,10 @@ lifecycle:
   transitions:
     - from: triaged
       to: planned
-      next: build
+      next: distil
     - from: committed
       to: planned
-      next: build
+      next: distil
 ---
 
 # Revise a change
@@ -62,9 +62,10 @@ Specs are independent by default. A queued or future spec must not create a depe
      Remove only tasks made genuinely obsolete, noting why when that would otherwise be unclear.
    - For an abbreviated target, revise only its `spec.md` and `tasks.md`. Preserve valid completed tasks, reopen invalidated tasks, and add precise unchecked tasks for accepted changes.
 5. Regenerate a normal target's `spec.md` if the requirements changed. Update only its `status.json` with a concise revision note and current Unix-second `updated_at`. For a selected normal target, invalidate prior verification and review, then set the lifecycle status according to the revised artifacts. When requirements, design, and tasks are all reconciled, the target is `planned`. For a named committed normal target, update only its matching status to `planned`, retain its delivery reference, and preserve the local selection. For an abbreviated target, update only its `spec.md`, `tasks.md`, and status to `planned`; do not alter `.specle/current-change`.
-6. Report the accepted feedback, which artifacts changed, any reopened or added tasks, and the
+6. Invoke `distil <spec-name>` after the revised artifacts reach `planned` to refresh the proposal and transition to `distilled` before continuing, including for sidecars. Preserve the existing selection.
+7. Report the accepted feedback, which artifacts changed, any reopened or added tasks, and the
    resulting next step.
-7. After a successful revision, read `.agents/project/automation.md`. In `decision-gated` mode, invoke the recorded next local skill with the selected target name; otherwise report it and wait.
+8. After a successful revision, read `.agents/project/automation.md`. In `decision-gated` mode, invoke the recorded next local skill with the selected target name; otherwise report it and wait.
 
 ## Important
 

@@ -26,7 +26,7 @@ A spec name MUST be Unicode NFC-normalised and consist of non-empty components o
 
 ## Preparation-only hand-off
 
-When `activate` invokes this skill for an existing named item in preparation-only mode, read its status and existing artifacts, fill only missing or incomplete kind-specific specification and task prerequisites, and return the result to `activate`. Do not create another record, select a change, alter delivery relationships, invoke `build`, or execute tasks in this mode. Report an actionable failure if the prerequisites cannot be established. The caller resumes activation on success.
+When `activate` or `distil` invokes this skill for an existing named item in preparation-only mode, read its status and existing artifacts, fill only missing or incomplete kind-specific specification and task prerequisites, and return the result to the calling skill. Revisit completed preparation when the spec or design has changed. Do not create another record, select a change, alter delivery relationships, invoke `build`, or execute tasks in this mode. Report an actionable failure if the prerequisites cannot be established. The caller resumes its own workflow on success.
 
 When the user explicitly requests joint delivery of an existing named item with the selected normal change, re-read both records and establish the reciprocal relationship as one recoverable update under lifecycle policy. Do not infer this request from activation or overwrite a conflicting relationship.
 
@@ -51,7 +51,7 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
    - Confirm existing tests still pass.
 6. Before implementation while active work exists, require the user to establish the explicit relationship in step 4; otherwise prepare the bugfix without implementation and direct later named execution in a separate worktree.
 7. If the user asks to prepare the bugfix without implementation, update only the matching status to `planned` with current Unix-second `updated_at`, then report its generated spec name and stop. Later `activate`, `build`, and `verify` requests must name that bugfix explicitly.
-8. Otherwise, once preparation is complete, set a `defined` record to `planned` with current Unix-second `updated_at`, preserve a `building` record, then invoke `build <spec-name>`; build owns task completion, progress, and the `building` transition.
+8. Otherwise, once preparation is complete, set a `defined` record to `planned` with current Unix-second `updated_at`. Invoke `distil <spec-name>` when planned, then `build <spec-name>`; preserve an already `building` record and continue its build without repeating distillation. Build owns task completion, progress, and the `building` transition.
 
 ## Critical
 

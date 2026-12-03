@@ -980,8 +980,8 @@ async def test_lifecycle_uses_packaged_declarations_when_installed_skill_is_inva
 @pytest.mark.parametrize(
     ("tasks", "expected"),
     [
-        ("- [x] Complete\n", "build"),
-        ("- [ ] Remaining\n", "build"),
+        ("- [x] Complete\n", "distil"),
+        ("- [ ] Remaining\n", "distil"),
         ("- [q] Invalid\n", "tasks"),
     ],
 )
@@ -1008,7 +1008,7 @@ async def test_planned_sidecar_uses_registry_selection(
     lifecycle = await Lifecycle.load(tmp_path)
     assert await record.next_action(lifecycle) == "activate"
     await set_selection(tmp_path, "example", sidecar=True)
-    assert await record.next_action(lifecycle) == "build"
+    assert await record.next_action(lifecycle) == "distil"
 
 
 @pytest.mark.anyio
@@ -1066,9 +1066,9 @@ async def test_unreadable_installed_skills_use_packaged_lifecycle(
 @pytest.mark.parametrize(
     ("tasks", "expected"),
     [
-        ("- [x] Done\n", "build"),
-        ("- [ ] Open\n", "build"),
-        ("- [q] Invalid\n", "build"),
+        ("- [x] Done\n", "distil"),
+        ("- [ ] Open\n", "distil"),
+        ("- [q] Invalid\n", "distil"),
     ],
 )
 async def test_active_planned_sidecar_routes_by_task_completion(
@@ -1089,7 +1089,7 @@ async def test_active_planned_sidecar_routes_by_task_completion(
     [
         ("", "", "- [x] Done\n", "estimate"),
         ("## T-shirt size\n\nM\n", "", "- [x] Done\n", "design"),
-        ("## T-shirt size\n\nS\n", "", "- [x] Done\n", "build"),
+        ("## T-shirt size\n\nS\n", "", "- [x] Done\n", "distil"),
         ("## T-shirt size\n\nS\n", "", "", "tasks"),
         ("## T-shirt size\n\nS\n", "", "- [q] Invalid\n", "tasks"),
     ],
@@ -1122,3 +1122,33 @@ async def test_prepared_change_reconciles_tasks_before_build(
     await (anyio.Path(tmp_path) / "estimate.md").write_text("## T-shirt size\n\nS\n")
     await (anyio.Path(tmp_path) / "tasks.md").write_text("- [ ] Work\n")
     assert await record.next_action() == "tasks"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("kind", ["change", "bugfix", "refactor"])
+@pytest.mark.parametrize("has_proposal", [True, False])
+async def test_distilled_lifecycle_proceeds_to_build(
+    tmp_path: Path, kind: str, has_proposal: bool
+) -> None:
+    record = await _record(
+        "example", tmp_path, {"kind": kind, "status": "planned"}, False
+    )
+    await set_selection(tmp_path, "example", sidecar=kind != "change")
+    if kind == "change":
+        await (anyio.Path(tmp_path) / "estimate.md").write_text(
+            "## T-shirt size\n\nS\n"
+        )
+        await (anyio.Path(tmp_path) / "tasks.md").write_text("- [ ] Work\n")
+    assert await record.next_action() == ManagedSkill.DISTIL
+    if has_proposal:
+        await (anyio.Path(tmp_path) / "capabilities.md").write_text(
+            "# Proposed capabilities\n"
+        )
+    status_path = anyio.Path(tmp_path) / "status.json"
+    status = json.loads(await status_path.read_text())
+    status["status"] = "distilled"
+    await status_path.write_text(json.dumps(status))
+    assert (
+        await (await _record("example", tmp_path, status, False)).next_action()
+        == ManagedSkill.BUILD
+    )

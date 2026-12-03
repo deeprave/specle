@@ -1,0 +1,50 @@
+# Capability: Managed skill distribution
+
+## Purpose
+
+Install, update and validate Specle's managed agent guidance in an explicit target.
+
+## Requirement: Initialise a target
+
+### Scenario: Set up a project
+
+- **WHEN** `specle init` is run for an existing target directory
+- **THEN** it installs managed skills and policies, generates their index and establishes root and shared instruction entrypoints while preserving existing content
+
+### Scenario: Enable Claude links
+
+- **WHEN** the target indicates Claude use
+- **THEN** setup establishes a Claude-readable entrypoint and missing managed skill links without replacing existing destinations
+
+## Requirement: Update managed guidance
+
+### Scenario: Compare versions
+
+- **WHEN** `specle update` compares installed managed documents with blueprints
+- **THEN** missing or older versions are updated, matching versions retained, and newer versions require force
+
+### Scenario: Resolve collisions
+
+- **WHEN** an unmanaged destination conflicts with an update
+- **THEN** the update requires confirmation and does not partially apply an unresolved plan
+
+## Requirement: Validate and discover guidance
+
+### Scenario: Validate an installation
+
+- **WHEN** `specle validate` inspects an installed target or blueprint
+- **THEN** it checks the applicable managed inventory and lifecycle contract
+
+### Scenario: Discover distillation
+
+- **WHEN** a project installs managed Specle skills
+- **THEN** `distil` is available through the installed skill index
+
+### Scenario: Export contracts
+
+- **WHEN** a user exports schemas
+- **THEN** Specle provides its versioned JSON Schema contracts for external tools
+
+The Python management code uses asynchronous AnyIO filesystem operations. Version equality does not establish that installed content is unmodified.
+
+Sources: `add-skill-blueprints`, `specle-cli-init`, `add-specle-update`, `versioned-json-schemas`, `support-blueprint-validate`, `correct-to-thread-abuse`, `change-manifest-scope`, `refactor-specle-update`, and `add-initial-steering` in `.specle/archive/`.

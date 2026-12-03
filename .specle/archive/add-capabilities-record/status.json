@@ -1,0 +1,35 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "complete",
+  "progress": {
+    "tasks_completed": 15,
+    "tasks_total": 15
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "pass",
+    "findings": 0
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/78",
+    "head_branch": "feature/add-capabilities-record",
+    "target_branch": "main",
+    "commit": "083a717aca94033cef4b253d97641cff8c2faa1b",
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/78",
+      "head_branch": "feature/add-capabilities-record",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "created_at": 1796213110,
+  "activated_at": 1796259943,
+  "updated_at": 1796289038,
+  "revision_note": "Clarify completion recovery and capability comparisons; document distilled status.",
+  "archived_at": 1796290101
+}

@@ -20,6 +20,7 @@ class ChangeStatus(SpecleValue):
     ESTIMATED = auto()
     DESIGNED = auto()
     PLANNED = auto()
+    DISTILLED = auto()
     SPIKING = auto()
     PAUSED = auto()
     BUILDING = auto()
@@ -45,6 +46,7 @@ PREPARATION_STATUSES = frozenset(
         ChangeStatus.ESTIMATED,
         ChangeStatus.DESIGNED,
         ChangeStatus.PLANNED,
+        ChangeStatus.DISTILLED,
     )
 )
 
@@ -79,6 +81,7 @@ class ManagedSkill(SpecleValue):
     COMPLETE = auto()
     DEFINE = auto()
     DESIGN = auto()
+    DISTIL = auto()
     ESTIMATE = auto()
     EXPLAIN = auto()
     ONBOARD = auto()

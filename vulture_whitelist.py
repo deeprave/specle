@@ -15,6 +15,7 @@ ManagedSkill.ANALYSE
 ManagedSkill.COMMIT
 ManagedSkill.CANCEL
 ManagedSkill.SPECS
+ManagedSkill.DISTIL
 ManagedSkill.DEFINE
 ManagedSkill.EXPLAIN
 ManagedSkill.ONBOARD

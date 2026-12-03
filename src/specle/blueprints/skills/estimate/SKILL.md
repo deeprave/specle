@@ -15,7 +15,7 @@ lifecycle:
   transitions:
     - from: planned
       to: planned
-      next: build
+      next: distil
     - from:
         status: defined
         kind: change
@@ -75,6 +75,8 @@ If estimating the selected normal change, preserve `planned` when repairing a mi
 estimate records only that change's artifact; it does not change `.specle/current-change`.
 
 ## Next
+
+When invoked by `distil` for preparation only, return to `distil` after this stage without automatically invoking another skill.
 
 After estimating a spike, return to the invoking `activate` workflow if activation requested the estimate; otherwise report `activate <spec-name>` as its next action. After repairing a planned change’s estimate, ask the lifecycle graph for its next action and follow the project automation guidance without advancing the recorded status. For an initial estimate, after recording a successful estimate for the selected normal change, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `tasks <spec-name>` for S-sized work or `design <spec-name>` for M/L/XL work; otherwise report it and wait. For a named unselected change, stop and report `activate <spec-name>` regardless of progression policy.
 

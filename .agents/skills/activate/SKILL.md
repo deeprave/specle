@@ -6,6 +6,7 @@ specle_group: Planning
 requires:
   - estimate
   - design
+  - distil
   - tasks
   - build
   - bugfix
@@ -16,6 +17,7 @@ usage: >-
   Use with a named normal change, spike, bugfix, or refactor to begin or resume its applicable workflow.
 lifecycle:
   accepts:
+    - distilled
     - defined
     - estimated
     - designed
@@ -49,34 +51,35 @@ lifecycle:
       to:
         status: planned
         kind: bugfix
-      next: build
+      next: distil
     - from:
         status: defined
         kind: refactor
       to:
         status: planned
         kind: refactor
-      next: build
+      next: distil
     - from:
         status: planned
         kind: bugfix
       to:
         status: planned
         kind: bugfix
-      next: build
+      next: distil
     - from:
         status: planned
         kind: refactor
       to:
         status: planned
         kind: refactor
-      next: build
+      next: distil
   routes:
     - statuses:
         - defined
         - estimated
         - designed
         - planned
+        - distilled
       kinds:
         - change
       when:
@@ -85,6 +88,7 @@ lifecycle:
     - statuses:
         - defined
         - planned
+        - distilled
       kinds:
         - bugfix
         - refactor
@@ -109,18 +113,18 @@ Commence an explicitly named change using the route for its kind. Normal changes
 Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
 
 1. Read `.specle/current-change` when present, the named active directory under `.specle/specs/`, its `status.json`, `.agents/policies/{lifecycle,context}.md`, and applicable `.agents/project/context.md`. Context remains optional and never blocks activation.
-2. Require an explicit active directory with that exact name. A normal change may be activated from `defined`, `estimated`, `designed`, or `planned`; a spike may be activated from `defined` or resumed from `paused`; a `spiking` spike is already active and continues without another activation; a bugfix or refactor may be activated from `defined` or `planned`. Reject archived, missing, terminal, ineligible, and unsupported kinds with a clear diagnostic.
+2. Require an explicit active directory with that exact name. A normal change may be activated from `defined`, `estimated`, `designed`, `planned`, or `distilled`; a spike may be activated from `defined` or resumed from `paused`; a `spiking` spike is already active and continues without another activation; a bugfix or refactor may be activated from `defined`, `planned`, or `distilled`. Reject archived, missing, terminal, ineligible, and unsupported kinds with a clear diagnostic.
 3. For a spike, first offer the isolated worktree option described below and apply the user’s choice. Before modifying the spike record or selecting it, require the chosen worktree to be completely clean: no staged, unstaged or untracked files. If it is not clean, report the work and stop; never stash, discard or move it automatically. This clean-worktree requirement applies only to spikes. For a normal change or spike, check `.specle/current-change` in the worktree where the work will be performed. If it selects another change that is not terminal, stop and ask the user to resolve it; never replace that local selection implicitly. An archived complete record with pending delivery finalisation remains resumable through `complete` and blocks replacement. An archived cancelled record is terminal and may be replaced. When the chosen worktree is separate, preserve the original worktree’s selector.
 4. For a normal change, write only the selected name and trailing newline to ignored `.specle/current-change` in the worktree where the work will be performed. Set `activated_at` to current Unix seconds as a JSON number when it is `null`, retain the first activation timestamp on later resumes, and write `updated_at` in the same status update. When activating a `kind: change` target, set the current chat title to the spec name if the host provides that capability; if unavailable or it fails, continue activation. For a spike, defer selector and tracked status writes until the investigation preparation below completes its branch and rebase operations. Activation is the sole selector writer except for complete's matching post-merge or post-push cleanup and cancel's matching terminal cleanup. Do not rename the chat for a spike, bugfix, or refactor.
-5. For a named bugfix or refactor, preserve `.specle/current-change` even when absent. Read the abbreviated `spec.md` and any existing `tasks.md`; invoke the owning `bugfix` or `refactor` with the internal preparation-only hand-off to complete missing prerequisites and return here. On failure stop without marking the target ready. Once ready, set the record to `planned` if needed and update `updated_at`. Register the sidecar in the worktree-local registry as specified by lifecycle policy. If a normal change is selected, automatically link the pair using the procedure below before proceeding; then invoke `build <spec-name>` and return. Do not audit, stash, or move the user’s work.
+5. For a named bugfix or refactor, preserve `.specle/current-change` even when absent. Read the abbreviated `spec.md` and any existing `tasks.md`. Reuse completed preparation, including for an already `distilled` sidecar; revisit preparation when the spec or design has changed. When preparation is needed, invoke the owning `bugfix` or `refactor` with the internal preparation-only hand-off to complete prerequisites and return here; if an already distilled sidecar needs preparation revisited, return it to `planned` first. On failure stop without marking the target ready. Once ready, set the record to `planned` if needed unless already `distilled`, and update `updated_at`. Register the sidecar in the worktree-local registry as specified by lifecycle policy. If a normal change is selected, automatically link the pair using the procedure below before proceeding; then invoke `distil <spec-name>` if not already distilled, followed by `build <spec-name>` and return. Do not audit, stash, or move the user’s work.
 6. For a spike, follow the investigation procedure below and return; do not invoke `build`.
 7. For a normal change, inspect the worktree-local sidecar registry. For each valid unlinked active sidecar, automatically link the pair using the procedure below before continuing. Report stale entries and do not infer activity from other worktrees or queued records.
-8. For a normal change, validate the preparation chain in order, then immediately invoke the first missing stage with the selected spec name:
+8. For a normal change, reuse completed preparation unless its spec or design has changed and preparation needs revisiting. Validate the preparation chain in order, then immediately invoke the first missing or affected stage with the selected spec name:
    - no `estimate.md` — `estimate`;
    - no `design.md` and estimate is M/L/XL — `design`;
    - no `tasks.md` — `tasks`;
-   - required artifacts exist — set `status` to `planned` if it is not already planned, then invoke `build`.
-   S-sized normal changes skip design; M/L/XL changes require design before tasks. If the estimate is missing or unclear, resolve it before proceeding.
+   - required artifacts exist — retain `distilled` or set `status` to `planned`, invoke `distil` if not already distilled, then invoke `build`.
+   S-sized normal changes skip design; M/L/XL changes require design before tasks and distillation. If the estimate is missing or unclear, resolve it before proceeding.
    Activation deliberately commences the selected change and invokes this stage regardless of manual or decision-gated progression policy. `build` owns the sole confirmation boundary before implementation.
 
 ## Spike worktree option

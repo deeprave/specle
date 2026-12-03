@@ -19,3 +19,10 @@ Use a shared upstream with branch-and-pull-request peer review.
   Do not include testing or verification detail; CI checks provide that evidence. Do not include bragging, gaslighting, or agent co-author trailers such as `Co-authored-by`.
 - Final delivery event: the pull request is merged and the local `main` checkout is updated.
 - Agent authority for external writes: agents may create branches, commit, push, create or update pull requests, merge approved pull requests, and synchronise local `main`; each external write still requires explicit user authorisation for the action.
+
+## Change-request review handling
+
+For pull-request triage, `resolve` acts on final recorded decisions before dispatching follow-up work. Responding to comments and resolving review threads are independently enabled for this project.
+
+- **Respond:** For each unresolved thread with an accept, vary, decline, defer, or duplicate decision, reply with the decision and a concise rationale or planned route. For deferred work, state that it will be addressed in a future change. Distinguish planned work from completed work. Apply recorded decisions to previously triaged threads without asking again, and avoid duplicate replies on retry.
+- **Resolve:** Resolve each such thread after its response. Leave skipped or undecided threads open. Report failed responses or resolutions so they can be retried.
