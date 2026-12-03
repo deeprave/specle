@@ -1,0 +1,83 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-artifacts-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:8bc3bd5af889b83ad470365383462077657eacf82890904a23a20268d7ea5679",
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-artifact-lookup-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:af266a668e8e9f04ac4d9a037f43133fccb8fc37345a85ad861e174180d5a7c3",
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": [
+    {
+      "id": "artifact-resolution-issues",
+      "source_ids": [
+        "independent-artifacts-review"
+      ],
+      "severity": "P3",
+      "description": "Artifact resolution ignores matching records excluded by invalid or unreadable status.",
+      "evidence": "src/specle/main.py:363",
+      "analysis": "Snapshot issues are excluded from resolution, potentially hiding the target diagnostic or a duplicate active and archived name.",
+      "recommendation": "Account for matching discovery issues and duplicate paths before resolving; preserve clear diagnostics.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Report missing artifacts and other relevant record errors clearly; both active and archived specs remain reachable, and duplicate names must not be guessed.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-specle-artifacts"
+      },
+      "outcome": "Artifact lookup checks active and archived directories even when status is invalid and reports missing artifacts or duplicate names."
+    },
+    {
+      "id": "yaml-unicode-roundtrip",
+      "source_ids": [
+        "independent-artifacts-review"
+      ],
+      "severity": "P3",
+      "description": "Status YAML can change a Unicode string on round-trip.",
+      "evidence": "src/specle/main.py:379",
+      "analysis": "The YAML 1.1 emitter outputs U+0085 as a literal line break that the parser normalizes to a space.",
+      "recommendation": "Ensure all status strings round-trip faithfully, including YAML line-break characters.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The YAML is display output; Specle does not need to read it back, so round-trip support is not required."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796293455,
+      "source_ids": [
+        "independent-artifacts-review"
+      ],
+      "item_ids": [
+        "artifact-resolution-issues",
+        "yaml-unicode-roundtrip"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

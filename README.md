@@ -62,6 +62,8 @@ Run `specle status` to see the selected change, local sidecars, Git worktree sum
 
 Run `specle specs --markdown` to render the active spec inventory as a Markdown table. Add `--archive` to list archived specs instead. Markdown, CSV, and JSON output options are mutually exclusive.
 
+Use `specle spec --spec`, `--requirements`, `--design`, `--capability`, `--tasks`, or `--status` to display an artifact for the selected spec; add a spec name to select an active or archived spec explicitly. Status is rendered as YAML. Use `specle spec <name>` without an artifact option to display a current capability record.
+
 Use the `syncspecs` skill to preview or deliver pending spec, archive and capability inventory changes, or to check an existing change request. Preview can focus on a named spec and is read-only. Delivery requires the configured default branch and no active work, and follows `.agents/project/delivery.json` and the project delivery policy without assuming a particular hosting backend.
 
 ## Capability records
