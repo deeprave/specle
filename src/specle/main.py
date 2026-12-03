@@ -9,10 +9,12 @@ import math
 import sys
 from datetime import UTC, datetime
 from importlib.resources import as_file
+from io import StringIO
 from pathlib import Path
 from typing import cast
 
 import anyio
+from strictyaml.ruamel import YAML
 
 from specle.change_state import (
     ChangeIssue,
@@ -41,12 +43,13 @@ from specle.lifecycle import (
     validate_runtime_records,
 )
 from specle.markdown import table
-from specle.paths import SpeclePaths
+from specle.paths import ArtifactName, SpeclePaths
 from specle.schema_registry import (
     SchemaRegistryError,
     export_schemas,
     validate_instance,
 )
+from specle.spec_record import ArtifactState, is_change_name
 from specle.state_enums import ChangeStatus, ManagedSkill
 from specle.status_report import report_status
 from specle.update_models import UpdatePlan
@@ -83,6 +86,13 @@ def build_parser() -> argparse.ArgumentParser:
     status.add_argument(
         "--markdown", action="store_true", help="Render Markdown source."
     )
+    spec = commands.add_parser("spec", help="Display a spec artifact or capability.")
+    artifacts = spec.add_mutually_exclusive_group()
+    for option in ("spec", "requirements", "design", "capability", "tasks", "status"):
+        artifacts.add_argument(
+            f"--{option}", dest="artifact", action="store_const", const=option
+        )
+    spec.add_argument("name", nargs="?", help="Spec or capability name.")
     specs = commands.add_parser("specs", help="List active or archived Specle specs.")
     specs.add_argument(
         "--archive", action="store_true", help="List archived specs instead."
@@ -165,15 +175,21 @@ async def main(args: list[str] | None = None) -> None:
         await report_status(Path.cwd(), markdown=parsed.markdown)
         return
 
-    if parsed.command in {"specs", "init", "update", "index"} or (
+    if parsed.command in {"spec", "specs", "init", "update", "index"} or (
         parsed.command == "validate"
         and not parsed.blueprint
         and parsed.target_directory
     ):
         target = (
-            Path.cwd() if parsed.command == "specs" else Path(parsed.target_directory)
+            Path.cwd()
+            if parsed.command in {"spec", "specs"}
+            else Path(parsed.target_directory)
         )
         await _preflight_project(target)
+
+    if parsed.command == "spec":
+        await _show_artifact(Path.cwd(), parsed.name, parsed.artifact)
+        return
 
     if parsed.command == "specs":
         if parsed.pretty and not parsed.json:
@@ -326,6 +342,56 @@ async def main(args: list[str] | None = None) -> None:
 
 def _diagnostic(message: str) -> LifecycleDiagnostic:
     return LifecycleDiagnostic("invalid-index", message)
+
+
+async def _show_artifact(target: Path, name: str | None, artifact: str | None) -> None:
+    """Display a capability or a selected spec artifact without modifying it."""
+    paths = SpeclePaths(target)
+    if artifact is None:
+        if not name or not is_change_name(name):
+            raise SystemExit("a valid capability name is required")
+        path = anyio.Path(paths.capability) / f"{name}.md"
+        try:
+            contents = await read_regular_text(path)
+        except FileNotFoundError as error:
+            raise SystemExit(f"capability not found: {name}") from error
+        except (OSError, UnicodeDecodeError) as error:
+            raise SystemExit(f"cannot read capability {name}: {error}") from error
+        print(contents, end="")
+        return
+
+    try:
+        selected = name or await SpecRecord.selected(target)
+        if not selected:
+            raise ChangeStateError("no spec selected; provide a spec name")
+        record = await SpecRecord.locate(target, selected, tolerant_archive_dates=True)
+    except ChangeStateError as error:
+        raise SystemExit(str(error)) from error
+    if artifact == "status":
+        status, diagnostic = await record.status()
+        if status is None:
+            raise SystemExit(diagnostic or "missing or invalid status")
+        raw_status = await record.artifact(ArtifactName.STATUS)
+        assert raw_status.content is not None
+        yaml = YAML(typ="safe")
+        yaml.version = (1, 1)
+        output = StringIO()
+        yaml.dump(json.loads(raw_status.content), output)
+        print(output.getvalue(), end="")
+        return
+    artifact_name = {
+        "spec": ArtifactName.SPEC,
+        "requirements": ArtifactName.REQUIREMENTS,
+        "design": ArtifactName.DESIGN,
+        "capability": ArtifactName.CAPABILITIES,
+        "tasks": ArtifactName.TASKS,
+    }[artifact]
+    result = await record.artifact(artifact_name)
+    if result.state == ArtifactState.MISSING:
+        raise SystemExit(f"missing artifact: {artifact_name}")
+    if result.state == ArtifactState.UNREADABLE:
+        raise SystemExit(f"cannot read artifact {artifact_name}: {result.diagnostic}")
+    print(result.content or "", end="")
 
 
 async def _report_specs(

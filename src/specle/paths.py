@@ -11,6 +11,7 @@ class ArtifactName(StrEnum):
     REQUIREMENTS = "requirements.md"
     ESTIMATE = "estimate.md"
     DESIGN = "design.md"
+    CAPABILITIES = "capabilities.md"
     TASKS = "tasks.md"
     FINDINGS = "findings.json"
     OUTCOME = "outcome.md"
@@ -25,6 +26,7 @@ class SpeclePaths:
     root: Path = field(init=False)
     specs: Path = field(init=False)
     archive: Path = field(init=False)
+    capability: Path = field(init=False)
     current_change: Path = field(init=False)
     current_sidecars: Path = field(init=False)
     context: Path = field(init=False)
@@ -34,6 +36,7 @@ class SpeclePaths:
         object.__setattr__(self, "root", root)
         object.__setattr__(self, "specs", root / "specs")
         object.__setattr__(self, "archive", root / "archive")
+        object.__setattr__(self, "capability", root / "capability")
         object.__setattr__(self, "current_change", root / "current-change")
         object.__setattr__(self, "current_sidecars", root / "current-sidecars")
         object.__setattr__(self, "context", root / "context.json")

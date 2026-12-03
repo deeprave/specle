@@ -217,6 +217,35 @@ class SpecRecord:
         )
 
     @classmethod
+    async def selected(cls, root: Path) -> str | None:
+        """Read the selected spec name without discovering the inventory."""
+        diagnostics: list[str] = []
+        name = await _read_current_change(
+            anyio.Path(SpeclePaths(root).current_change), diagnostics
+        )
+        if diagnostics:
+            raise ChangeStateError("invalid or unreadable selector")
+        return name
+
+    @classmethod
+    async def locate(
+        cls, root: Path, name: str, *, tolerant_archive_dates: bool = False
+    ) -> SpecRecord:
+        """Locate an exact active or archived spec without scanning other records."""
+        if not is_change_name(name):
+            raise ChangeStateError("invalid spec name")
+        paths = SpeclePaths(root)
+        active = await anyio.Path(paths.specs / name).is_dir()
+        archived = await anyio.Path(paths.archive / name).is_dir()
+        if active and archived:
+            raise ChangeStateError(f"duplicate spec name: {name!r}")
+        if not active and not archived:
+            raise ChangeStateError(f"no active or archived spec named {name!r}")
+        return await record_cache.get(
+            root, name, archived=archived, tolerant_archive_dates=tolerant_archive_dates
+        )
+
+    @classmethod
     async def resolve(
         cls, snapshot: ChangeStateSnapshot, name: str, *, allow_archived: bool = False
     ) -> SpecRecord:
