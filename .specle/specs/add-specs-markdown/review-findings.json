@@ -8,8 +8,70 @@
       "revision": "sha256:3289e46a9fab5048b69be7538706eb2c03328a00939354060de078f724a70e09",
       "outcome": "approve",
       "findings": 0
+    },
+    {
+      "id": "sourcery-pr79-3abe785",
+      "system": "sourcery",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/79",
+      "revision": "3abe7850efc265c8ba8bdd77356bee5a455eb45e",
+      "findings": 1
+    },
+    {
+      "id": "independent-pr79-correction-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:376009a4681384867f7790f5fcef2a08f5c903079f6f1aea716a44216feefcbb",
+      "outcome": "approve",
+      "findings": 0
     }
   ],
-  "items": [],
-  "resolutions": []
+  "items": [
+    {
+      "id": "pr79-test-sync-filesystem",
+      "source_ids": [
+        "sourcery-pr79-3abe785"
+      ],
+      "severity": "P4",
+      "description": "The new conditional-columns test writes the sidecar registry synchronously.",
+      "evidence": "tests/test_main.py:1052",
+      "analysis": "The fixture uses pathlib.write_text despite the repository instruction to use async filesystem operations.",
+      "recommendation": "Use anyio.Path within an async test or fixture for the registry write.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM6_FHOt",
+      "url": "https://github.com/deeprave/specle/pull/79#discussion_r4782799604",
+      "rationale": "Use an asynchronous anyio.Path write in the new test, consistent with project filesystem guidance.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-specs-markdown"
+      },
+      "outcome": "The test awaits an anyio.Path write and the full test suite passes."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796291615,
+      "source_ids": [
+        "sourcery-pr79-3abe785"
+      ],
+      "item_ids": [
+        "pr79-test-sync-filesystem"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
 }
