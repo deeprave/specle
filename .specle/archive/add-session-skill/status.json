@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "progress": {
     "tasks_completed": 9,
     "tasks_total": 9
@@ -18,12 +18,18 @@
     "head_branch": "feature/add-session-skill",
     "target_branch": "main",
     "commit": "f435c21",
-    "event": "pull-request-update"
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/81",
+      "head_branch": "feature/add-session-skill",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
   "created_at": 1795843126,
   "activated_at": 1796298012,
   "updated_at": 1796331995,
-  "revision_note": "Protect replacement session associations during cleanup."
+  "revision_note": "Protect replacement session associations during cleanup.",
+  "archived_at": 1796332528
 }
