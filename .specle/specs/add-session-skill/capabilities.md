@@ -1,0 +1,54 @@
+# Proposed capability changes
+
+## Added: isolated-sessions
+
+### Requirement: Start independently accessible spec work
+
+Specle can guide creation of a separate agent session and Git worktree for a named spec when the host supports it.
+
+#### Scenario: Start supported session
+
+- **WHEN** a user requests a session for a spec present in the configured committed base and a suitable host operation is available
+- **THEN** Specle starts a separate user-accessible session on the intended branch and worktree while preserving the original session and checkout
+
+#### Scenario: Host operation unavailable
+
+- **WHEN** the active host does not expose the necessary operation to the agent
+- **THEN** Specle reports the limitation and provides appropriate manual steps without claiming a session was created
+
+#### Scenario: Spec is unavailable in the base
+
+- **WHEN** the named spec is absent from the committed delivery base
+- **THEN** Specle reports the mismatch without silently copying or committing local work
+
+#### Scenario: List available sessions
+
+- **WHEN** a user requests `session list`
+- **THEN** Specle shows sessions and associated details available from the active host, reporting unavailable information without inventing associations
+
+#### Scenario: List sessions created in other clients
+
+- **WHEN** sessions have been registered from different clients and worktrees
+- **THEN** Specle lists their known associations from shared local metadata without claiming they are currently live
+
+#### Scenario: Register sessions concurrently
+
+- **WHEN** independent sessions update the shared registry concurrently
+- **THEN** cross-process locking and atomic replacement preserve each completed update
+
+#### Scenario: Inspect registered worktree usability
+
+- **WHEN** a registered worktree is missing, no longer registered, or on a different branch
+- **THEN** session listing reports that checkout state without claiming the client conversation has ended
+
+#### Scenario: Reject unsafe cleanup
+
+- **WHEN** a registered worktree is on a different branch or contains uncommitted, untracked or ignored work
+- **THEN** Specle preserves the worktree and reports why cleanup cannot proceed
+
+#### Scenario: Clean up a disposed worktree
+
+- **WHEN** a user explicitly requests cleanup of a safely removable worktree whose branch is disposed of
+- **THEN** Specle removes the worktree with Git and updates its registry association while preserving work, branches and conversations
+
+Source: this spec's `requirements.md` and `design.md`.

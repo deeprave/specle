@@ -30,6 +30,11 @@
       "name": "Coordination",
       "skills": [
         {
+          "name": "session",
+          "description": "Start, list, and clean up independent spec worktrees and sessions.",
+          "usage": "Use session new <spec-name>, session list, or session clean <spec-name> for independent work without displacing the current session."
+        },
+        {
           "name": "specs",
           "description": "List pending and active Specle specs with next stages.",
           "usage": "Use to inventory unfinished, selected, unselected, or dependent specs and report their recorded next steps; it never changes lifecycle state."

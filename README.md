@@ -66,6 +66,8 @@ Use `specle spec --spec`, `--requirements`, `--design`, `--capability`, `--tasks
 
 Use the `syncspecs` skill to preview or deliver pending spec, archive and capability inventory changes, or to check an existing change request. Preview can focus on a named spec and is read-only. Delivery requires the configured default branch and no active work, and follows `.agents/project/delivery.json` and the project delivery policy without assuming a particular hosting backend.
 
+Use the `session` skill to start an independent session for a named spec, list known sessions across worktrees, or clean up a safely removable worktree. Session creation depends on the active host's capabilities and requires the spec to exist in the configured committed base.
+
 ## Capability records
 
 Current capabilities and significant decisions live in `.specle/capability/`. Design consults these records; `distil` then creates a per-spec `capabilities.md` proposal when capabilities are affected. Completion applies the final proposal before archiving the spec; cancellation leaves the current roster unchanged.

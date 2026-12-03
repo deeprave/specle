@@ -1,0 +1,149 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-session-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:851395f3b1cc5dda3a7a08daac3b68fd97005ec2f66207aa3e6971a4007fde80",
+      "reviewed_at": 1796299480,
+      "review_phase": "implementation",
+      "outcome": "request-changes",
+      "findings": 3
+    },
+    {
+      "id": "independent-session-rereview",
+      "system": "specle",
+      "kind": "local-review",
+      "reviewed_at": 1796327392,
+      "review_phase": "implementation",
+      "outcome": "approve",
+      "findings": 0,
+      "revision": "cleanup-guidance-and-manual-trial"
+    },
+    {
+      "id": "claude-session-ce09a600",
+      "system": "claude",
+      "kind": "local-review",
+      "revision": "sha256:ce09a60008bd593a7855c4354f7f218f80f682b9961419ff85727e89c82a3bce",
+      "findings": 1
+    }
+  ],
+  "items": [
+    {
+      "id": "cleanup-branch-mismatch",
+      "source_ids": [
+        "independent-session-review"
+      ],
+      "severity": "P1",
+      "description": "Cleanup does not verify the worktree still checks out its registered branch.",
+      "evidence": "src/specle/blueprints/skills/session/SKILL.md:38",
+      "analysis": "A clean worktree may have switched to a different branch while its registered branch has been merged or deleted; cleanup could remove that checkout.",
+      "recommendation": "Check the actual checkout against the registered branch and report mismatches before removal.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Verify the checked-out branch matches the registered branch before cleanup. Require a clean worktree with no staged or unstaged uncommitted files.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-session-skill"
+      }
+    },
+    {
+      "id": "workflow-verification",
+      "source_ids": [
+        "independent-session-review"
+      ],
+      "severity": "P2",
+      "description": "The session workflow decision points lack behavior-focused verification.",
+      "evidence": ".specle/specs/add-session-skill/tasks.md:5",
+      "analysis": "Registry tests do not exercise preflight, host hand-off, list, or cleanup decisions; the completed manual trials cover only part of that workflow.",
+      "recommendation": "Add meaningful skill-level verification of the decisions, including cleanup branch mismatches.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Add focused outcome-based verification of session workflow decisions, including branch mismatch and dirty-worktree preservation.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-session-skill"
+      }
+    },
+    {
+      "id": "codex-starting-state",
+      "source_ids": [
+        "independent-session-review"
+      ],
+      "severity": "P2",
+      "description": "The Codex hand-off may request a derived branch without the host-required explicit Git starting state.",
+      "evidence": "src/specle/blueprints/skills/session/SKILL.md:44",
+      "analysis": "The create_thread tool allows a branch starting state only when the user explicitly asks for it and says not to invent the branch name.",
+      "recommendation": "Respect the host contract when the requested session does not explicitly specify a Git starting state; provide a supported fallback.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The user explicitly requires the branch derived from spec kind and name as the starting state; do not substitute a manual hand-off."
+    },
+    {
+      "id": "register-session-silent-state-takeover",
+      "source_ids": [
+        "claude-session-ce09a600"
+      ],
+      "severity": "P4",
+      "description": "A repeated registration for the same worktree can change ready back to pending without detecting a distinct session.",
+      "evidence": "src/specle/session_registry.py:99",
+      "analysis": "Matching spec, branch and client with a missing session identifier permits updating the same entry. Existing identifiers are preserved if omitted; supplied host identifiers and state can change. This is only a collision if multiple sessions use the same worktree.",
+      "recommendation": "Consider rejecting ready-to-pending updates with absent session identifiers, or retain the current refresh behavior.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Refreshing a worktree association is intentional; a ready-to-pending transition alone does not establish a separate-session collision.",
+      "outcome": "Declined; existing association refresh behavior retained."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "dispatched",
+      "resolved_at": 1796327304,
+      "source_ids": [
+        "independent-session-review"
+      ],
+      "item_ids": [
+        "cleanup-branch-mismatch",
+        "workflow-verification",
+        "codex-starting-state"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796328125,
+      "source_ids": [
+        "claude-session-ce09a600"
+      ],
+      "item_ids": [
+        "register-session-silent-state-takeover"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}
