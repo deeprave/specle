@@ -26,7 +26,7 @@ Specs are independent by default. A queued or future spec must not create a depe
 
 Before creating or recording lifecycle state, consult this skill's `lifecycle` frontmatter declaration.
 
-1. Read the request, `.agents/policies/*.md`, relevant steering and project guidance, and available repository evidence: code, tests, documentation, configuration, and active and archived specs. When the user explicitly names an existing spec, also read its `status.json` and existing definition artifacts.
+1. Read the request, `.agents/policies/*.md`, relevant steering and project guidance, and available repository evidence: current `.specle/capability/` records, code, tests, documentation, configuration, and active and archived specs. When the user explicitly names an existing spec, also read its `status.json` and existing definition artifacts.
 2. Separate established current behaviour, the requested outcome, affected boundaries, and implementation details that remain undecided. Check whether existing work already covers or partially overlaps the request. If it fully covers the request, report the evidence and stop without creating a duplicate change. For partial overlap, explain the boundary rather than silently duplicating, absorbing, or constraining either change.
 3. Identify material uncertainty: a question whose answer would change scope, observable behaviour, compatibility, acceptance criteria, or change type. Ask focused questions only for that uncertainty, stating the decision each question unblocks and an evidence-based default when available. Do not ask for facts the evidence establishes.
 4. Infer minor details only when they do not materially alter the request. Record them as assumptions or boundaries in the change artifacts.

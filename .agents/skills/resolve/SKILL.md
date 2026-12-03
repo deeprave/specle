@@ -19,7 +19,7 @@ lifecycle:
   transitions:
     - from: triaged
       to: planned
-      next: build
+      next: distil
     - from: triaged
       to: approved
       next: commit

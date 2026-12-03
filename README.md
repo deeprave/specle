@@ -60,4 +60,8 @@ In this repository, `src/specle/blueprints/` is the canonical source inventory o
 
 Run `specle status` to see the selected change, local sidecars, Git worktree summary, and concise optional context. The command is read-only and does not list changed paths. Use `specle status --markdown` to output Markdown source.
 
-Use the `syncspecs` skill to preview or deliver pending spec and archive inventory changes, or to check an existing change request. Preview can focus on a named spec and is read-only. Delivery requires the configured default branch and no active work, and follows `.agents/project/delivery.json` and the project delivery policy without assuming a particular hosting backend.
+Use the `syncspecs` skill to preview or deliver pending spec, archive and capability inventory changes, or to check an existing change request. Preview can focus on a named spec and is read-only. Delivery requires the configured default branch and no active work, and follows `.agents/project/delivery.json` and the project delivery policy without assuming a particular hosting backend.
+
+## Capability records
+
+Current capabilities and significant decisions live in `.specle/capability/`. Design consults these records; `distil` then creates a per-spec `capabilities.md` proposal when capabilities are affected. Completion applies the final proposal before archiving the spec; cancellation leaves the current roster unchanged.

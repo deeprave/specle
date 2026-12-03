@@ -126,3 +126,7 @@ Paused spikes record their latest `paused_at` and `resumed_at` and append `spike
 ## Review findings
 
 `review-findings.json` belongs to the reviewed spec directory. It retains source identity and revision data so triage can avoid re-recording unchanged review items while preserving their history. It contains a `sources` array and consolidated `items`; each item carries source references, evidence, P1–P6 severity, analysis, recommendation, duplicate relationship when applicable, and the eventual decision, route, execution mode, and dispatch result.
+
+## Capability records
+
+Current capability documents are stored under `.specle/capability/`. Design consults them when proposing work. After design, `distil` creates a per-spec `capabilities.md` proposal when capabilities are affected. Completion applies it to the roster before archival; archive reconstruction is a separate activity.

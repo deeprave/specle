@@ -1,0 +1,54 @@
+# Historical capability reconstruction
+
+Completed archives were examined in the following order using their available spec, requirements and design documents. Cancelled records were excluded. The current capability documents cite relevant source specs; later completed work supersedes earlier decisions where the implementation confirms it. This inventory records the sources examined, not a claim that each archive introduced a distinct current capability.
+
+- 2026-11-21 `add-decision-gated-progression`: spec.md, requirements.md, design.md
+- 2026-11-21 `add-delivery-policy`: spec.md, requirements.md, design.md
+- 2026-11-21 `add-pre-commit`: spec.md, requirements.md, design.md
+- 2026-11-21 `add-skill-blueprints`: spec.md, requirements.md, design.md
+- 2026-11-21 `add-specle-validate`: spec.md, requirements.md, design.md
+- 2026-11-21 `address-security-findings`: spec.md, requirements.md, design.md
+- 2026-11-21 `adopt-strictyaml-frontmatter`: spec.md, requirements.md, design.md
+- 2026-11-21 `document-validation`: spec.md, requirements.md, design.md
+- 2026-11-21 `enable-automerge`: spec.md, requirements.md, design.md
+- 2026-11-21 `fix-next-estimate`: spec.md
+- 2026-11-21 `fix-workflow-vale`: spec.md
+- 2026-11-21 `handle-forced-replacement-errors`: spec.md
+- 2026-11-21 `prevent-assumed-dependencies`: spec.md
+- 2026-11-21 `restructure-spec-state`: spec.md, requirements.md, design.md
+- 2026-11-21 `specle-cli-init`: spec.md, requirements.md, design.md
+- 2026-11-21 `support-blueprint-validate`: spec.md, requirements.md, design.md
+- 2026-11-21 `versioned-json-schemas`: spec.md, requirements.md, design.md
+- 2026-11-21 `remove-spec-stamp-prefix`: spec.md, requirements.md, design.md
+- 2026-11-21 `add-specle-manifest`: spec.md, requirements.md, design.md
+- 2026-11-22 `add-specle-update`: spec.md, requirements.md, design.md
+- 2026-11-22 `add-release-skill`: spec.md, requirements.md, design.md
+- 2026-11-22 `enhance-define-skill`: spec.md, requirements.md, design.md
+- 2026-11-23 `rename-status-to-changelist`: spec.md, requirements.md, design.md
+- 2026-11-23 `add-wrapup-skill`: spec.md, requirements.md, design.md
+- 2026-11-23 `fix-completion-stash`: spec.md
+- 2026-11-23 `fix-approved-review-validation`: spec.md
+- 2026-11-23 `link-sidecar-completion`: spec.md, requirements.md, design.md
+- 2026-11-24 `solve-perpetual-open-change`: spec.md
+- 2026-11-24 `rename-changelist-to-changes`: spec.md
+- 2026-11-25 `cleanup-complete`: spec.md, requirements.md, design.md
+- 2026-11-26 `resurrect-context-json`: spec.md, requirements.md, design.md
+- 2026-11-27 `add-change-cancel`: spec.md, requirements.md, design.md
+- 2026-11-27 `remove-dead-code`: spec.md, requirements.md, design.md
+- 2026-11-28 `add-specle-changes-index`: spec.md, requirements.md, design.md
+- 2026-11-28 `correct-to-thread-abuse`: spec.md
+- 2026-11-28 `allow-sidecar-activation`: spec.md, requirements.md, design.md
+- 2026-11-28 `add-specle-status`: spec.md, requirements.md, design.md
+- 2026-11-29 `consolidate-state-enums`: spec.md, requirements.md, design.md
+- 2026-11-29 `add-local-branch-model`: spec.md, requirements.md, design.md
+- 2026-11-29 `address-pr60-review`: spec.md
+- 2026-11-29 `enhance-triage-findings`: spec.md, requirements.md, design.md
+- 2026-11-29 `add-triage-elicitation`: spec.md, requirements.md
+- 2026-11-29 `rename-changes-to-specs`: spec.md, requirements.md, design.md
+- 2026-11-29 `allow-define-spike`: spec.md, requirements.md, design.md
+- 2026-11-30 `add-specle-sync`: spec.md, requirements.md, design.md
+- 2026-12-01 `refactor-change-record`: spec.md, requirements.md, design.md
+- 2026-12-02 `change-manifest-scope`: spec.md, requirements.md
+- 2026-12-02 `refactor-specle-update`: spec.md, requirements.md, design.md
+- 2026-12-02 `add-syncspecs-skill`: spec.md, requirements.md, design.md
+- 2026-12-03 `add-initial-steering`: spec.md, requirements.md, design.md

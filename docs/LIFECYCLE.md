@@ -2,7 +2,7 @@
 
 This is the lifecycle implemented by Specle today. It is a reference for the workflow skills and the per-change state recorded in `.specle/specs/<name>/status.json` or `.specle/archive/<name>/status.json`; `.agents/policies/lifecycle.md` remains the authoritative package policy and project steering may refine it.
 
-Local approval, delivery, and archival finalisation are distinct. `approved` records a passing local review or a spike ready for delivery; `commit` records the implementation commit and applicable delivery evidence and moves work to `committed`; the configured final delivery event may still be pending; `complete` records completion and archives the durable spec record on the same delivery path. For local branch delivery it archives on the recorded branch and merges into the configured local target; the upstream variant then pushes that target. For branch-and-PR delivery it records immutable PR identity on the original PR, requests auto-merge where permitted, and later synchronises after that PR merges. A `<delivery-branch>-complete` PR is recovery only when the original PR merged before archival delivery.
+Local approval, delivery, and archival finalisation are distinct. After planning, `distil` prepares a per-spec capability proposal and records `distilled` before build; completion applies the final proposal before archival. `approved` records a passing local review or a spike ready for delivery; `commit` records the implementation commit and applicable delivery evidence and moves work to `committed`; the configured final delivery event may still be pending; `complete` records completion and archives the durable spec record on the same delivery path. For local branch delivery it archives on the recorded branch and merges into the configured local target; the upstream variant then pushes that target. For branch-and-PR delivery it records immutable PR identity on the original PR, requests auto-merge where permitted, and later synchronises after that PR merges. A `<delivery-branch>-complete` PR is recovery only when the original PR merged before archival delivery.
 
 `cancel <spec-name>` is the separate terminal path for ending one explicitly named active change without asserting delivery. It first presents direct dependencies, every explicitly reciprocal concurrent-delivery partner, and in-flight checkout, direct-delivery, or PR consequences. It requires the user's separate confirmation for dependency removal or each reciprocal unlink, and their direction for cleanup before recording `cancelled` and archiving the record.
 
@@ -13,7 +13,8 @@ Local approval, delivery, and archival finalisation are distinct. `approved` rec
 | `defined` | A work artifact exists but work has not begun. | `activate <spec-name>` for an unselected normal change, spike, bugfix, or refactor. |
 | `estimated` | Complexity has been assessed. | `design` or `tasks` |
 | `designed` | Technical design exists. | `tasks` |
-| `planned` | Tasks exist and implementation has not begun. | `build` for selected normal work; named `activate` for an unselected bugfix or refactor |
+| `planned` | Required preparation is complete. | `distil` when selected; `activate` when unselected |
+| `distilled` | Capability impact has been assessed. | `build` when selected; `activate` when unselected |
 | `building` | Implementation is in progress or incomplete. | `build`, then `verify` |
 | `spiking` | A bounded investigation is active. | Continue investigating; `commit` pauses or delivers |
 | `paused` | A spike is paused for later resumption or hand-off. | `complete` delivers progress records; `activate` resumes after delivery |
@@ -32,11 +33,11 @@ Local approval, delivery, and archival finalisation are distinct. `approved` rec
 | Workflow command | Status transition |
 | --- | --- |
 | `define` | Creates an unselected change, bugfix, or refactor as `defined`, reports its concise summary, and does not select, register, plan, or commence it. |
-| `activate` | The sole workflow writer of ignored local `current-change`. It selects a resumable normal change or spike; normal preparation uses estimate → design for M/L/XL → tasks before build. It prepares and builds a named bugfix or refactor without changing the normal selection. |
-| `estimate` | Marks the selected target `estimated`; selected S-sized normal work continues to tasks and M/L/XL work continues to design, while a named unselected target writes only its advisory estimate and remains unselected. |
+| `activate` | The sole workflow writer of ignored local `current-change`. It selects a resumable normal change or spike; normal preparation uses estimate → design for M/L/XL → tasks → distil before build. It prepares and builds a named bugfix or refactor without changing the normal selection. |
+| `estimate` | Marks the selected target `estimated`; selected S-sized normal work continues to tasks and M/L/XL work continues to design then tasks, while a named unselected target writes only its advisory estimate and remains unselected. |
 | `design` | Marks the selected normal change `designed`; a named unselected target writes only its design and remains unselected. |
 | `tasks` | Requires a design for M/L/XL work; S-sized work may skip it. Marks the selected normal change `planned`; a named unselected target writes only its task plan and remains unselected. |
-| `build` | For a planned normal change, first presents a specification alignment summary and requires explicit confirmation before implementation, including in decision-gated progression. It then marks the selected normal change `building` while completing its tasks. A named committed normal target or abbreviated bugfix/refactor may be built in place without replacing the local selection. |
+| `build` | For a distilled normal change, first presents a specification alignment summary and requires explicit confirmation before implementation, including in decision-gated progression. It then marks the selected normal change `building` while completing its tasks. A named committed normal target or abbreviated bugfix/refactor may be built in place without replacing the local selection. |
 | `verify` | Sets a passing target `verified`; a failed target is `building`. A named committed normal target or unselected abbreviated target changes only its own record. |
 | `review` | On approval, sets the selected target `approved` with next `commit`. On findings, sets the selected target `review-findings`. |
 | `commit` | Applies the selected delivery model, records the implementation commit, applicable delivery evidence and `updated_at`, and moves every delivered member to `committed`. A normal parent may include only sidecars it declares with concurrent delivery and that reciprocally agree and are ready; it never infers them from a reverse scan. |
@@ -45,7 +46,7 @@ Local approval, delivery, and archival finalisation are distinct. `approved` rec
 | `triage` | Sets a fully decided active target `triaged`. Archived records are immutable and do not enter triage. |
 | `resolve` | Reconciles previously dispatched accepted work, then dispatches any pending accepted follow-up. It reports `resolve <target>` as the later reconciliation step for incomplete follow-ups. A local no-action outcome returns to `approved`; a previously committed no-action outcome returns to `committed`. |
 | `revise` | Reconciles accepted feedback and returns eligible active work to the earliest viable planning state. Archived records are immutable; a later defect requires independent work. |
-| `bugfix` / `refactor` | Prepare the named abbreviated contract and hand implementation to named `build`; preparation-only calls do not execute tasks. |
+| `bugfix` / `refactor` | Prepare the named abbreviated contract and invoke `distil` before named `build`; preparation-only calls do not execute tasks. |
 | Spike investigation | `define` creates an unselected brief, `estimate` sizes the investigation, and `activate` conducts it and records findings, the outcome, and the disposition of experiments. |
 
 `analyse`, `specle`, `specs`, `status`, `summary`, and `track` do not themselves transition lifecycle status. `specs` inventories pending and dependency-context work, while `status` reports the selected active or archived change and compact local worktree state. `summary` requires a completed target but does not alter it.
@@ -59,7 +60,8 @@ Every non-terminal state has an owning workflow command and a valid next transit
 | `defined` | `activate <spec-name>` commences an unselected normal change, spike, bugfix, or refactor. | Has an exit. |
 | `estimated` | `design` or, for sufficiently small understood work, `tasks`. | Has an exit. |
 | `designed` | `tasks`. | Has an exit. |
-| `planned` | `build` for selected normal work or named `activate` for unselected abbreviated work. | Has an exit. |
+| `planned` | `distil` for selected work or named `activate` when unselected. | Has an exit. |
+| `distilled` | `build` for selected work or named `activate` when unselected. | Has an exit. |
 | `building` | Further build work or `verify`. | Has an exit. |
 | `spiking` | `activate` records findings and completes the investigation. | Has an exit. |
 | `verified` | `review` either approves or creates review findings. | Has an exit. |
@@ -81,7 +83,8 @@ flowchart TB
   estimated -->|design for M/L/XL| designed
   estimated -->|tasks for S| planned
   designed -->|tasks| planned
-  planned -->|build| building
+  planned -->|distil| distilled
+  distilled -->|build| building
   building -->|build| building
   building -->|verify passes| verified
   building -->|verify fails| building
@@ -116,7 +119,8 @@ flowchart TB
   requested -->|define bugfix or refactor| defined
   defined -->|activate prepares prerequisites| planned
   requested -->|bugfix or refactor prepares| planned
-  planned -->|activate then named build| building
+  planned -->|distil| distilled
+  distilled -->|named build| building
   building -->|named verify passes| verified
   building -->|named verify fails| building
   verified -->|named review approves| approved

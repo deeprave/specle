@@ -13,6 +13,7 @@ lifecycle:
     - estimated
     - designed
     - planned
+    - distilled
     - spiking
     - paused
     - building
@@ -29,6 +30,8 @@ lifecycle:
     - from: designed
       to: cancelled
     - from: planned
+      to: cancelled
+    - from: distilled
       to: cancelled
     - from: spiking
       to: cancelled

@@ -75,6 +75,11 @@
           "usage": "Use after normal requirements exist, especially for M/L/XL or uncertain work, and before task planning."
         },
         {
+          "name": "distil",
+          "description": "Derive a spec's proposed capability changes from its planning documents.",
+          "usage": "Use after applicable planning reaches planned to prepare capability changes before build."
+        },
+        {
           "name": "estimate",
           "description": "Estimate Specle work complexity and planning depth.",
           "usage": "Use before implementation to size an active change and decide whether design is warranted; it is advisory and performs no implementation."
@@ -97,7 +102,7 @@
         {
           "name": "build",
           "description": "Implement active Specle tasks with TDD.",
-          "usage": "Use for a planned or building normal change or explicitly named bugfix or refactor; execute its tasks and continue to verification."
+          "usage": "Use for a distilled or building normal change or explicitly named bugfix or refactor; execute its tasks and continue to verification."
         }
       ]
     },

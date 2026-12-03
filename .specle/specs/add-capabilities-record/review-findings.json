@@ -1,0 +1,340 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-capabilities-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:d6753dbdfb812298274fda17f746867e2e986b11143a1a440fcd39ce4388eefa",
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-capabilities-proposal-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:c7860a15af875c2186144bd04c2d1448112a618fb7e597caa46362010ce0e35e",
+      "outcome": "request-changes",
+      "findings": 4
+    },
+    {
+      "id": "independent-distilled-handoff-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:a6248bdeb96b1769220be36ff69002547d2b7064a386015f42fff7e4d90a6f0c",
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-preparation-handoff-final-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:403816a00080ae7384bc3383984ae64859b2a7313ee72d4d57c5683efe51972c",
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "claude-review-061bd051ce18",
+      "system": "claude",
+      "kind": "local-review",
+      "revision": "sha256:061bd051ce188d5ebb26f419c7ee7ff27838d80b724b4ead988ace33a11caf0c",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-lifecycle-policy-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "sha256:6d60b17ac971cc007a3c002624647dd5848351c45af9564626f80e8ccf2392ba",
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": [
+    {
+      "id": "stale-extraction-marker",
+      "source_ids": [
+        "independent-capabilities-review"
+      ],
+      "severity": "P2",
+      "description": "A completed extraction marker remains after the spec is revised or rebuilt.",
+      "evidence": "src/specle/blueprints/skills/distil/SKILL.md:19",
+      "analysis": "If approved work is distilled and then changed, completion can skip extraction despite changed capability effects.",
+      "recommendation": "Replace early live extraction and status tracking with a per-spec proposal applied on completion.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Distil produces a per-spec capabilities.md after design; complete applies it before archive. Omit status capability tracking. Revise refreshes the proposal.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-capabilities-record"
+      },
+      "outcome": "The per-spec proposal is applied during completion, preserving edits that would be overwritten or deleted."
+    },
+    {
+      "id": "dirty-capability-paths",
+      "source_ids": [
+        "independent-capabilities-review"
+      ],
+      "severity": "P2",
+      "description": "Distillation and completion may include or remove unrelated edits in affected capability files.",
+      "evidence": "src/specle/blueprints/skills/complete/SKILL.md:51",
+      "analysis": "Existing edits in capability files can be committed or discarded without user direction.",
+      "recommendation": "Preserve conflicting edits and request user direction with a recommendation.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Only when applying a proposal would overwrite or delete an existing edit, preserve it and raise the conflict with the user with a recommended course of action; do not classify all changed capability files as unrelated.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-capabilities-record"
+      },
+      "outcome": "The per-spec proposal is applied during completion, preserving edits that would be overwritten or deleted."
+    },
+    {
+      "id": "distil-routing",
+      "source_ids": [
+        "independent-capabilities-proposal-review"
+      ],
+      "severity": "P2",
+      "description": "Next-action routing cannot tell that distillation already ran.",
+      "evidence": "src/specle/blueprints/skills/distil/SKILL.md:17",
+      "analysis": "Without a durable marker, the same route remains eligible after distillation, including when no file is produced.",
+      "recommendation": "Use distilled as the durable lifecycle state after distillation.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Add a distilled lifecycle status for normal and sidecar flows, whether or not a proposal exists; update schema, string enum, routes, skills and tests without a schema version bump.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-capabilities-record"
+      },
+      "outcome": "Distillation advances planned work to distilled and lifecycle routes proceed to build."
+    },
+    {
+      "id": "direct-sidecar-build",
+      "source_ids": [
+        "independent-capabilities-proposal-review"
+      ],
+      "severity": "P2",
+      "description": "A directly invoked planned sidecar build bypasses distillation.",
+      "evidence": "src/specle/blueprints/skills/build/SKILL.md:63",
+      "analysis": "Preparation-only sidecars may be started through named build without passing through activation.",
+      "recommendation": "Ensure direct sidecar build invokes distil before implementation.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Direct planned sidecar build must distil first and reach distilled.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-capabilities-record"
+      },
+      "outcome": "A planned sidecar build invokes distil before implementation."
+    },
+    {
+      "id": "completion-recovery",
+      "source_ids": [
+        "independent-capabilities-proposal-review"
+      ],
+      "severity": "P2",
+      "description": "Partial capability application before archival can need manual conflict recovery.",
+      "evidence": "src/specle/blueprints/skills/complete/SKILL.md:50",
+      "analysis": "Retry sees already-applied additions, deletions or updates as conflicts.",
+      "recommendation": "Provide recoverable finalisation handling consistent with the requested conflict rules.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Apply capability changes and archive mutation recoverably, restoring prior capability files if the operation fails before archival succeeds.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-capabilities-record"
+      },
+      "outcome": "Completion records preimages and restores capability and active record changes when archival fails."
+    },
+    {
+      "id": "defined-distil",
+      "source_ids": [
+        "independent-capabilities-proposal-review"
+      ],
+      "severity": "P3",
+      "description": "Named unselected planning can invoke distil on a defined spec that it does not accept.",
+      "evidence": "src/specle/blueprints/skills/distil/SKILL.md:10",
+      "analysis": "Tasks permits preparation of a defined unselected normal spec while distil omits defined from accepted states.",
+      "recommendation": "Advance through required planning to planned before distillation.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Distil requires planned work and its preparation artifacts. When invoked on defined work, prepare all applicable stages through planned, then distil; preserve the current selection.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-capabilities-record"
+      },
+      "outcome": "Explicit distillation prepares applicable artifacts through planned before distilling while preserving selection."
+    },
+    {
+      "id": "distilled-sidecar-activation",
+      "source_ids": [
+        "independent-distilled-handoff-review"
+      ],
+      "severity": "P2",
+      "description": "Activating a distilled sidecar invokes a preparation skill that does not accept distilled status.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:116",
+      "analysis": "Activation unconditionally calls bugfix or refactor preparation, but those skills do not accept distilled.",
+      "recommendation": "Skip preparation for an already distilled sidecar or support distilled in the preparation contract.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Skip preparation for any spec when already complete, unless its spec or design has changed and preparation needs revisiting.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-capabilities-record"
+      },
+      "outcome": "Implemented and verified the revised preparation hand-off and lifecycle guidance."
+    },
+    {
+      "id": "sidecar-distil-preparation-handoff",
+      "source_ids": [
+        "independent-distilled-handoff-review"
+      ],
+      "severity": "P2",
+      "description": "Distil requests a preparation-only sidecar hand-off that is defined only for activate.",
+      "evidence": "src/specle/blueprints/skills/distil/SKILL.md:49",
+      "analysis": "The bugfix and refactor preparation-only contract names activate alone, leaving the distil hand-off ambiguous and potentially proceeding to build.",
+      "recommendation": "Extend the preparation-only contract to distil and return to the caller.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Distil is part of preparation; a sidecar with no capability changes still completes distillation and satisfies the lifecycle.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-capabilities-record"
+      },
+      "outcome": "Implemented and verified the revised preparation hand-off and lifecycle guidance."
+    },
+    {
+      "id": "lifecycle-policy-copy-drift",
+      "source_ids": [
+        "claude-review-061bd051ce18"
+      ],
+      "severity": "P3",
+      "description": "Installed lifecycle policy has stale activation and build guidance for distilled work.",
+      "evidence": ".agents/policies/lifecycle.md:43",
+      "analysis": "The installed policy omits distilled sidecar activation and calls the pre-build state planned; the blueprint reflects distilled.",
+      "recommendation": "Synchronize the installed lifecycle policy with the current blueprint.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Synchronize the installed lifecycle policy with its blueprint so local guidance reflects the distilled lifecycle.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "planning",
+        "resulting_spec": "add-capabilities-record"
+      },
+      "outcome": "Synchronized the installed lifecycle policy with the blueprint and verified both."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796275542,
+      "source_ids": [
+        "independent-capabilities-review"
+      ],
+      "item_ids": [
+        "stale-extraction-marker",
+        "dirty-capability-paths"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 0,
+        "varied": 2,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796281402,
+      "source_ids": [
+        "independent-capabilities-proposal-review"
+      ],
+      "item_ids": [
+        "completion-recovery",
+        "defined-distil",
+        "direct-sidecar-build",
+        "distil-routing"
+      ],
+      "counts": {
+        "total": 4,
+        "accepted": 2,
+        "varied": 2,
+        "no_action": 0,
+        "dispatched": 4,
+        "completed": 4,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796286032,
+      "source_ids": [
+        "independent-distilled-handoff-review"
+      ],
+      "item_ids": [
+        "distilled-sidecar-activation",
+        "sidecar-distil-preparation-handoff"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796286870,
+      "source_ids": [
+        "claude-review-061bd051ce18"
+      ],
+      "item_ids": [
+        "lifecycle-policy-copy-drift"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

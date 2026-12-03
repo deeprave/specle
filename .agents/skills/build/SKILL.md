@@ -6,14 +6,15 @@ specle_group: Implementation
 description: >-
   Implement active Specle tasks with TDD.
 usage: >-
-  Use for a planned or building normal change or explicitly named bugfix or refactor; execute its tasks and continue to verification.
+  Use for a distilled or building normal change or explicitly named bugfix or refactor; execute its tasks and continue to verification.
 lifecycle:
   accepts:
     - planned
+    - distilled
     - building
     - review-findings
   transitions:
-    - from: planned
+    - from: distilled
       to: building
       next: build
     - from: building
@@ -24,18 +25,9 @@ lifecycle:
       next: verify
   routes:
     - statuses:
-        - planned
+        - distilled
       kinds:
         - change
-      when:
-        - selected
-        - estimate-present
-        - design-ready
-        - tasks-present
-      priority: 50
-    - statuses:
-        - planned
-      kinds:
         - bugfix
         - refactor
       when:
@@ -50,6 +42,7 @@ lifecycle:
       when:
         - tasks-incomplete
       priority: 50
+
 ---
 
 # Build change tasks
@@ -65,16 +58,18 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
    - `defined` — advise `activate <spec-name>` for abbreviated work or `estimate` for normal work.
    - `estimated` — stop and advise `tasks` for S-sized work or `design` for M/L/XL work.
    - `designed` — stop and advise `tasks`.
-   - `planned` — continue when a valid task plan exists, even if all tasks are checked.
+   - `planned` — invoke `distil` first and continue only after it records `distilled`; preserve the existing selection.
+   - `distilled` — continue when a valid task plan exists, even if all tasks are checked.
    - `building` or `review-findings` — continue when `tasks.md` exists and has an uncompleted task.
    - `verified` — stop and advise `review`.
    - `complete` — stop and report that no build work remains.
    - Any missing, inconsistent, or unrecognised lifecycle state — stop and report the status-record defect.
    If `review-findings` has no uncompleted task, advise `triage` so the reviewed decisions
-   can be routed and recorded. If `building` has no uncompleted task, proceed to `verify`. For `planned` with a valid completed task plan, complete the normal pre-build alignment and confirmation, transition the record to `building`, then invoke `verify`; do not infer verification from checked boxes.
-3. For a `planned` normal change, read its `spec.md`, `requirements.md`, `estimate.md`, `tasks.md`, and `design.md` when required or present, then present a concise alignment summary: intended outcome, scope and non-goals, acceptance direction, planned tasks, and material assumptions or limits. Require the user's explicit confirmation before changing implementation, task completion, or lifecycle state. This is a mandatory stop in every progression mode, including decision-gated. If the user corrects the summary, stop for revision rather than commencing the build.
+   can be routed and recorded. If `building` has no uncompleted task, proceed to `verify`. For `distilled` with a valid completed task plan, complete the normal pre-build alignment and confirmation, transition the record to `building`, then invoke `verify`; do not infer verification from checked boxes.
+3. For a `distilled` normal change, read its `spec.md`, `requirements.md`, `estimate.md`, `tasks.md`, and `design.md` when required or present, then present a concise alignment summary: intended outcome, scope and non-goals, acceptance direction, planned tasks, and material assumptions or limits. Require the user's explicit confirmation before changing implementation, task completion, or lifecycle state. This is a mandatory stop in every progression mode, including decision-gated. If the user corrects the summary, stop for revision rather than commencing the build.
 4. For an explicitly named bugfix or refactor, register its name idempotently in the worktree-local sidecar registry under lifecycle policy before implementation. Preserve other entries and the normal selection; if registry validation or update fails, report it and stop. Read `tasks.md`; find the first uncompleted task (`- [ ]`).
-5. For each task, in order:
+5. Before implementation, consult the current `.specle/capability/` records relevant to the planned work and its design decisions. Preserve those records during build; completion applies the final capability proposal.
+6. For each task, in order:
    a. For a bugfix, reproduce the defect and write a failing regression test before the fix. For a refactor, establish its baseline and behaviour-preserving invariants before restructuring; retain equivalent coverage. For normal changes, use test-first development.
    b. Implement the task without speculative changes or intentional behaviour changes for refactors.
    c. Run the focused test and any project checks needed to keep the change safe.

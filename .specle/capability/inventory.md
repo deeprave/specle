@@ -1,0 +1,33 @@
+# Capability: Spec inventory and status
+
+## Purpose
+
+Inspect work and synchronize pending inventory without mixing in unrelated changes.
+
+## Requirement: Report work state
+
+### Scenario: List pending specs
+
+- **WHEN** a user runs `specle specs`
+- **THEN** the inventory reports pending names, dates, kinds, statuses, dependencies and next actions
+
+### Scenario: Inspect the current worktree
+
+- **WHEN** a user runs `specle status`
+- **THEN** it reports the selected spec, registered sidecars, worktree state and available context without changing them
+
+## Requirement: Synchronize inventory
+
+### Scenario: Deliver pending records
+
+- **WHEN** `syncspecs` delivers pending spec and archive records
+- **THEN** it follows project delivery policy and preserves unrelated worktree changes
+
+### Scenario: Check a request
+
+- **WHEN** an inventory change request is pending
+- **THEN** the skill records its identity and can check and finalise it after merge
+
+The async `SpecRecord` lazily reads spec artifacts with a bounded cache. Lifecycle next actions use the managed skills' declared graph, and status, kind and managed skill identifiers use string enums.
+
+Sources: `add-specle-changes-index`, `add-specle-status`, `consolidate-state-enums`, `rename-changes-to-specs`, `refactor-change-record`, and `add-syncspecs-skill` in `.specle/archive/`.

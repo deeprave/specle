@@ -11,22 +11,22 @@ usage: >-
 
 # Synchronise Specle inventory
 
-Deliver additions, changes, deletions and archive moves under `.specle/specs/` and `.specle/archive/`. These are file changes: do not distinguish cancellations, spec kinds or lifecycle statuses. Do not select, activate or complete a spec.
+Deliver additions, changes, deletions and archive moves under `.specle/specs/`, `.specle/archive/` and `.specle/capability/`. These are file changes: do not distinguish cancellations, spec kinds or lifecycle statuses. Do not select, activate or complete a spec.
 
 Use the current worktree root. Read `.agents/policies/{lifecycle,delivery}.md`, project delivery policy and `.agents/project/delivery.json`. The project determines the delivery model, target branch, optional remote, branch prefix, change-request integration and authority for external writes. If a required setting or operation is unavailable, report it and stop before the affected action. Git is the common interface; do not assume a hosting provider or particular client.
 
 ## Modes
 
-- **Preview:** list pending inventory paths and the delivery actions that would apply, without writing files, changing Git state or calling remote services. An optional spec name limits the listing to that spec under both directories. Preview remains available while work is active. Report blockers without changing them.
+- **Preview:** list pending inventory paths and the delivery actions that would apply, without writing files, changing Git state or calling remote services. An optional spec name limits the listing to that spec under `.specle/specs/` and `.specle/archive/`; do not infer a capability filename from the spec name. Preview remains available while work is active. Report blockers without changing them.
 - **Deliver:** use the delivery procedure below. The user’s request and project delivery policy govern authority for each operation.
 - **Check:** inspect the change request in `.specle/sync.json`, then finalize if merged or clear the record if closed without merge. Check may run on the recorded sync branch. Never treat an open request as merged.
 
 ## Inspect and preflight
 
-1. Inspect both directories using Git status with untracked files included and index refresh disabled, retaining both sides of renames. Preview each relevant addition, modification, deletion or archive move; show the configured delivery actions. If no inventory changes exist, report that and do not create a commit.
+1. Inspect all three inventory directories using Git status with untracked files included and index refresh disabled, retaining both sides of renames. Preview each relevant addition, modification, deletion or archive move; show the configured delivery actions. If no inventory changes exist, report that and do not create a commit.
 2. For delivery or check, first inspect `.specle/current-change` and stop immediately if a spec is selected, before inspecting or modifying `.specle/current-sidecars`. Then inspect the sidecar registry; no active sidecar is allowed. Validate sidecar names according to lifecycle policy. Remove and report entries whose spec directory no longer exists, preserving other entries; remaining entries block the operation. Preview reports these conditions without changing the registry.
 3. For delivery, require the configured default branch to be checked out. Check may run on the recorded sync branch. Reject unresolved inventory conflicts and paths with both staged and unstaged inventory changes; do not silently choose a version. Preserve unrelated staged, unstaged and untracked files. If a pending request is already recorded, check it before creating another.
-4. Confirm the entire selected change set is inside `.specle/specs/` and `.specle/archive/`. Never stage, commit or include `.specle/current-change`, `.specle/current-sidecars`, `.specle/context.json` or other paths. A cancellation is an archive move and needs no separate handling.
+4. Confirm the entire selected change set is inside `.specle/specs/`, `.specle/archive/` and `.specle/capability/`. Never stage, commit or include `.specle/current-change`, `.specle/current-sidecars`, `.specle/context.json` or other paths. A cancellation is an archive move and needs no separate handling.
 
 ## Deliver
 

@@ -9,19 +9,20 @@ usage: >-
   Use after normal requirements and any necessary design exist to create or reconcile an ordered TDD task plan; do not infer completed work from a diff.
 lifecycle:
   accepts:
+    - defined
     - planned
     - estimated
     - designed
   transitions:
     - from: planned
       to: planned
-      next: build
+      next: distil
     - from: estimated
       to: planned
-      next: build
+      next: distil
     - from: designed
       to: planned
-      next: build
+      next: distil
   routes:
     - statuses:
         - estimated
@@ -78,7 +79,9 @@ Tasks must be atomic and independently verifiable — one behaviour per cycle.
 
 ## Next
 
-After recording a complete plan for the selected target, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `build <spec-name>`; otherwise report it and wait. For a named unselected target, stop and report `activate <spec-name>`.
+When invoked by `distil` for preparation only, return to `distil` after this stage without automatically invoking another skill.
 
-- `build` — start executing the tasks with TDD.
+After recording a complete plan for the selected target, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `distil <spec-name>`, then `build <spec-name>`; otherwise report it and wait. For a named unselected target, stop and report `activate <spec-name>`.
+
+- `distil` — prepare the capability proposal before build.
 - `verify` — confirm the tasks cover every acceptance criterion.
