@@ -671,6 +671,7 @@ async def update_distribution(
     approved = list(plan.actions)
     if not approved:
         try:
+            await _update_runtime_ignores(target)
             await link_claude_skills(
                 Path(target), tuple(record.metadata.name for record in installed.skills)
             )
@@ -741,6 +742,7 @@ async def update_distribution(
         )
         await _remove_empty_parents(removals, agents_root)
     try:
+        await _update_runtime_ignores(target)
         current = await scan_managed_inventory(
             Path(agents_root), validate_dependencies=False
         )
@@ -1203,7 +1205,15 @@ async def _apply_staged_changes(
 
 
 async def _local_runtime_ignore_contents(destination: anyio.Path) -> str | None:
-    required = ("/current-change", "/context.json", "/current-sidecars", "/sync.json")
+    required = (
+        "/current-change",
+        "/context.json",
+        "/current-sidecars",
+        "/sync.json",
+        "/sessions.json",
+        "/sessions.lock",
+        "/.sessions.json.*.tmp",
+    )
     try:
         existing = await destination.read_text()
     except FileNotFoundError:
@@ -1217,6 +1227,14 @@ async def _local_runtime_ignore_contents(destination: anyio.Path) -> str | None:
         + "\n".join(missing)
         + "\n"
     )
+
+
+async def _update_runtime_ignores(target: anyio.Path) -> None:
+    destination = target / ".specle" / ".gitignore"
+    contents = await _local_runtime_ignore_contents(destination)
+    if contents is not None:
+        await destination.parent.mkdir(parents=True, exist_ok=True)
+        await replace_text(destination, contents)
 
 
 async def _discover_obsolete_managed_skills(

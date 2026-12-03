@@ -33,8 +33,9 @@ async def test_initialises_a_fresh_project_target_and_generates_an_index(
     assert (skills_root / "specle" / "resource.json").is_file()
     assert (target / ".agents" / "policies" / "testing.md").is_file()
     assert (
-        target / ".specle" / ".gitignore"
-    ).read_text() == "/current-change\n/context.json\n/current-sidecars\n/sync.json\n"
+        (target / ".specle" / ".gitignore").read_text()
+        == "/current-change\n/context.json\n/current-sidecars\n/sync.json\n/sessions.json\n/sessions.lock\n/.sessions.json.*.tmp\n"
+    )
     index = json.loads((skills_root / "specle" / "index.json").read_text())
     indexed_skills = [skill for group in index["groups"] for skill in group["skills"]]
     assert next(skill for skill in indexed_skills if skill["name"] == "define") == {
@@ -149,8 +150,29 @@ async def test_initialisation_preserves_existing_runtime_ignore_rules(
 
     assert (
         runtime_ignore.read_text()
-        == "/agent-cache\n/current-change\n/context.json\n/current-sidecars\n/sync.json\n"
+        == "/agent-cache\n/current-change\n/context.json\n/current-sidecars\n/sync.json\n/sessions.json\n/sessions.lock\n/.sessions.json.*.tmp\n"
     )
+
+
+@pytest.mark.anyio
+async def test_update_adds_session_registry_ignore_rules(tmp_path: Path) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    await initialise_distribution(source, target)
+    ignore = anyio.Path(target / ".specle/.gitignore")
+    await ignore.write_text("/user-cache\n")
+    await update_distribution(
+        source,
+        target,
+        await scan_managed_inventory(source),
+        await scan_managed_inventory(target / ".agents"),
+    )
+    rules = (await ignore.read_text()).splitlines()
+    assert "/user-cache" in rules
+    assert "/sessions.json" in rules
+    assert "/sessions.lock" in rules
+    assert "/.sessions.json.*.tmp" in rules
 
 
 @pytest.mark.anyio

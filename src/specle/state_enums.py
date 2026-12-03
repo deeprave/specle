@@ -89,6 +89,7 @@ class ManagedSkill(SpecleValue):
     RESOLVE = auto()
     REVIEW = auto()
     REVISE = auto()
+    SESSION = auto()
     SPECLE = auto()
     STATUS = auto()
     SUMMARY = auto()

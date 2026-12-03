@@ -20,6 +20,7 @@ ManagedSkill.DEFINE
 ManagedSkill.EXPLAIN
 ManagedSkill.ONBOARD
 ManagedSkill.REVISE
+ManagedSkill.SESSION
 ManagedSkill.RESOLVE
 ManagedSkill.REVIEW
 ManagedSkill.STATUS

@@ -49,6 +49,12 @@ from specle.schema_registry import (
     export_schemas,
     validate_instance,
 )
+from specle.session_registry import (
+    SessionRegistryError,
+    list_sessions,
+    register_session,
+    remove_session,
+)
 from specle.spec_record import ArtifactState, is_change_name
 from specle.state_enums import ChangeStatus, ManagedSkill
 from specle.status_report import report_status
@@ -108,6 +114,23 @@ def build_parser() -> argparse.ArgumentParser:
     specs.add_argument(
         "--pretty", action="store_true", help="Indent JSON output with two spaces."
     )
+    registry = commands.add_parser(
+        "session-registry", help="Manage local session associations."
+    )
+    registry_commands = registry.add_subparsers(dest="registry_command", required=True)
+    registry_commands.add_parser("list", help="List recorded session associations.")
+    register = registry_commands.add_parser(
+        "register", help="Record a session association."
+    )
+    for field in ("spec", "branch", "worktree", "client", "state"):
+        register.add_argument(f"--{field}", required=True)
+    register.add_argument("--session-id")
+    register.add_argument("--host-id")
+    remove = registry_commands.add_parser(
+        "remove", help="Remove a recorded association."
+    )
+    remove.add_argument("--worktree", required=True)
+    remove.add_argument("--revision", required=True)
     update.add_argument(
         "--dry-run", action="store_true", help="Report the update plan without writing."
     )
@@ -173,6 +196,26 @@ async def main(args: list[str] | None = None) -> None:
     if parsed.command == "status":
         await _preflight_project(Path.cwd())
         await report_status(Path.cwd(), markdown=parsed.markdown)
+        return
+
+    if parsed.command == "session-registry":
+        try:
+            if parsed.registry_command == "list":
+                print(json.dumps({"sessions": await list_sessions(Path.cwd())}))
+            elif parsed.registry_command == "register":
+                entry = {
+                    key: getattr(parsed, key)
+                    for key in ("spec", "branch", "worktree", "client", "state")
+                }
+                if parsed.session_id is not None:
+                    entry["session_id"] = parsed.session_id
+                if parsed.host_id is not None:
+                    entry["host_id"] = parsed.host_id
+                await register_session(Path.cwd(), entry)
+            else:
+                await remove_session(Path.cwd(), parsed.worktree, parsed.revision)
+        except (SessionRegistryError, OSError) as error:
+            raise SystemExit(str(error)) from error
         return
 
     if parsed.command in {"spec", "specs", "init", "update", "index"} or (
