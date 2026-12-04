@@ -1,0 +1,123 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-polish-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-after-build",
+      "reviewed_at": 1796337008,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "user-runtime-ignore",
+      "system": "user",
+      "kind": "direct-instruction",
+      "revision": "current-turn",
+      "findings": 1
+    },
+    {
+      "id": "independent-polish-rereview",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-after-revision",
+      "reviewed_at": 1796342478,
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": [
+    {
+      "id": "deferred-define-reconciliation",
+      "source_ids": [
+        "independent-polish-review"
+      ],
+      "severity": "P3",
+      "description": "Deferred define routes cannot be dispatched on reconciliation after follow-up.",
+      "evidence": "src/specle/blueprints/skills/resolve/SKILL.md",
+      "analysis": "Reconciliation from approved or committed prohibits dispatch, while define routes can be deliberately deferred until other work completes.",
+      "recommendation": "Allow dispatch of previously recorded deferred routes during reconciliation without allowing new decisions or bypassing lifecycle gates.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Permit dispatch of already-recorded deferred routes during reconciliation without bypassing lifecycle gates.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-specle-polish",
+        "follow_up": "build"
+      },
+      "outcome": "Implemented and independently reviewed."
+    },
+    {
+      "id": "diagram-committed-return",
+      "source_ids": [
+        "independent-polish-review"
+      ],
+      "severity": "P3",
+      "description": "The diagram routes committed-origin triage without follow-up to approved.",
+      "evidence": "src/specle/blueprints/skills/specle/SKILL.md",
+      "analysis": "A previously committed target returns to committed after no-action triage; the diagram currently shows only approved.",
+      "recommendation": "Show the two no-follow-up returns and distinguish their origins.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Show the local-review and committed-origin return states separately.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-specle-polish",
+        "follow_up": "build"
+      },
+      "outcome": "Implemented and independently reviewed."
+    },
+    {
+      "id": "runtime-ignore-rules",
+      "source_ids": [
+        "user-runtime-ignore"
+      ],
+      "severity": "P3",
+      "description": "Restore broad Specle runtime ignore rules and add the reviews directory.",
+      "evidence": ".specle/.gitignore and src/specle/inventory.py",
+      "analysis": "Installed rules list individual runtime files rather than ignoring top-level JSON, lock and temporary files.",
+      "recommendation": "Use the six user-specified rules and preserve existing project rules.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Explicit user direction.",
+      "outcome": "Implemented; focused tests and Git ignore checks passed.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-specle-polish",
+        "follow_up": "verified-focused"
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "dispatched",
+      "resolved_at": 1796342350,
+      "source_ids": [
+        "independent-polish-review",
+        "user-runtime-ignore"
+      ],
+      "item_ids": [
+        "deferred-define-reconciliation",
+        "diagram-committed-return",
+        "runtime-ignore-rules"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 3,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 3,
+        "completed": 3,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

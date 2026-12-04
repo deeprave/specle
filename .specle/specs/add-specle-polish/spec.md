@@ -6,4 +6,6 @@ Improve the `specle` workflow overview by presenting the status and skill flow a
 
 The `specle` skill should also provide focused help for a named installed skill, describing its purpose and supported modes or options. For example, `specle syncspecs` should explain `syncspecs` and its `preview` mode without invoking that skill.
 
+Restore the shared `.specle/.gitignore` rules for the current selectors, all top-level JSON, lock and temporary files, and the `/reviews/` directory. Apply the same rules to `specle init` and update while preserving existing user rules in installed projects.
+
 Keep this work independent of `add-session-skill`. Verify dependency documentation against the package metadata, exercise the resolve guidance against project timing and thread-resolution choices, check the diagram against lifecycle and skill declarations, and exercise named help against installed skill guidance.

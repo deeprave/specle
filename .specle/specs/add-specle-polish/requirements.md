@@ -13,6 +13,8 @@ The project technology guide omits runtime dependencies declared in `pyproject.t
 5. WHEN a user requests `specle <skill-name>`, THE `specle` skill SHALL provide focused read-only help describing that installed skill’s purpose and supported modes or options using its actual guidance. For example, `specle syncspecs` SHALL explain the `preview` mode without invoking the workflow. If the named skill or its guidance is unavailable, it SHALL report that rather than inventing details.
 6. The change SHALL update the packaged and installed skill guidance as applicable and preserve the existing skill index’s role as the source of the installed inventory.
 
+7. THE repository `.specle/.gitignore` and rules established by `specle init` and update SHALL ignore `/current-change`, `/current-sidecars`, `/*.json`, `/*.lock`, `/*.tmp` and `/reviews/`, preserving other existing project rules.
+
 ## Verification
 
-Compare the documented dependency list with `pyproject.toml`; check resolve behaviour for before/after timing, no-action findings, optional thread resolution and retry; verify the displayed diagram against current lifecycle and skill declarations; and exercise named help, including `specle syncspecs`, against the installed guidance. Use outcome-focused checks and run the project’s applicable quality gates.
+Compare the documented dependency list with `pyproject.toml`; check resolve behaviour for before/after timing, no-action findings, optional thread resolution and retry; verify the displayed diagram against current lifecycle and skill declarations; and exercise named help, including `specle syncspecs`, against the installed guidance. Verify Git ignores the requested paths, including registry temporary files, and that existing user rules survive installation. Use outcome-focused checks and run the project’s applicable quality gates.
