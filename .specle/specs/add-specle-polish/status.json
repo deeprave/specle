@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "progress": {
     "tasks_completed": 7,
     "tasks_total": 7
@@ -13,11 +13,17 @@
     "status": "pass",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/83",
+    "head_branch": "feature/add-specle-polish",
+    "target_branch": "main",
+    "commit": "c8219ad1438bd4311baa0fa8351ad4afe002e998",
+    "event": "pull-request-opened"
+  },
   "relationships": [],
   "dependencies": [],
   "created_at": 1796332429,
   "activated_at": 1796333136,
-  "updated_at": 1796342478,
+  "updated_at": 1796342559,
   "revision_note": "Handle deferred review routes and correct diagram; restore runtime ignore rules."
 }
