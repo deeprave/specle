@@ -23,10 +23,15 @@ Check completed implementation work and capture decisions on review feedback.
 - **WHEN** the user has decided all review findings
 - **THEN** resolve routes accepted work and preserves decisions and outcomes in the review record
 
-### Scenario: Close pull-request review threads
+### Scenario: Handle change-request feedback
 
-- **WHEN** triage targets a pull request
-- **THEN** resolve responds to and closes decided threads after triage, using the final decisions
+- **WHEN** triage targets a change request and all required decisions have been recorded
+- **THEN** resolve responds and resolves threads according to project-configured timing and choices, preserving pending actions for safe retry after follow-up work
+
+### Scenario: Reconcile pending review actions
+
+- **WHEN** follow-up work is ready and change-request review actions remain pending
+- **THEN** the next lifecycle action is `resolve` after PR follow-up is committed and all relevant recorded follow-up is complete or jointly committed with matching model-appropriate evidence and reciprocal links; unfinished work blocks completion and eligible grouped deferred routes return to resolve
 
 The review-findings JSON contract can retain sources, decisions, dispatch outcomes and resolution summaries. Structured elicitation may be used where supported, with conversational fallback.
 

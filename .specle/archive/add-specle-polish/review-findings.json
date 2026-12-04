@@ -169,15 +169,16 @@
       "route": "revise",
       "rationale": "Surface resolve through the lifecycle graph when recorded review actions are pending and follow-up is ready for reconciliation.",
       "review_actions": {
-        "response": "pending",
-        "resolution": "user-decision-pending"
+        "response": "disabled",
+        "resolution": "complete"
       },
       "dispatch": {
         "workflow": "revise",
         "state": "complete",
         "resulting_spec": "add-specle-polish",
         "follow_up": "build"
-      }
+      },
+      "outcome": "Implemented; thread was already resolved by the review service."
     },
     {
       "id": "duplicate-review-replies",
@@ -194,9 +195,10 @@
       "route": null,
       "rationale": "No additional retry or concurrent resolver handling is required.",
       "review_actions": {
-        "response": "pending",
-        "resolution": "user-decision-pending"
-      }
+        "response": "complete",
+        "resolution": "complete"
+      },
+      "outcome": "Declined; response posted and thread resolved."
     },
     {
       "id": "concurrent-deferred-define",
@@ -213,9 +215,10 @@
       "route": null,
       "rationale": "Concurrent agents resolving the same spec are outside the supported workflow.",
       "review_actions": {
-        "response": "pending",
-        "resolution": "user-decision-pending"
-      }
+        "response": "complete",
+        "resolution": "complete"
+      },
+      "outcome": "Declined; response posted and thread resolved."
     },
     {
       "id": "gitignore-negation",
@@ -232,9 +235,10 @@
       "route": null,
       "rationale": "Preserve user-controlled ignore exceptions; registry operations report files that are not ignored.",
       "review_actions": {
-        "response": "pending",
-        "resolution": "user-decision-pending"
-      }
+        "response": "complete",
+        "resolution": "complete"
+      },
+      "outcome": "Declined; response posted and thread resolved."
     },
     {
       "id": "blueprint-version",
@@ -251,9 +255,10 @@
       "route": null,
       "rationale": "Blueprint versions are managed at release; no version bump is authorised for this change.",
       "review_actions": {
-        "response": "pending",
-        "resolution": "user-decision-pending"
-      }
+        "response": "complete",
+        "resolution": "complete"
+      },
+      "outcome": "Declined; response posted and thread resolved."
     },
     {
       "id": "pending-pr-before-commit",
@@ -547,6 +552,30 @@
         "no_action": 1,
         "dispatched": 0,
         "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796365952,
+      "source_ids": [
+        "sourcery-pr83-6180889158"
+      ],
+      "item_ids": [
+        "pending-actions-next",
+        "duplicate-review-replies",
+        "concurrent-deferred-define",
+        "gitignore-negation",
+        "blueprint-version"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 4,
+        "dispatched": 1,
+        "completed": 1,
         "pending": 0,
         "failed": 0
       }

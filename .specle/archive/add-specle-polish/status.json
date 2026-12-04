@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "progress": {
     "tasks_completed": 17,
     "tasks_total": 17
@@ -18,12 +18,18 @@
     "head_branch": "feature/add-specle-polish",
     "target_branch": "main",
     "commit": "f0ec074",
-    "event": "pull-request-update"
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/83",
+      "head_branch": "feature/add-specle-polish",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
   "created_at": 1796332429,
   "activated_at": 1796333136,
-  "updated_at": 1796365516,
-  "revision_note": "Reconcile full review scope, grouped routes and model-appropriate joint delivery."
+  "updated_at": 1796365952,
+  "revision_note": "Reconcile full review scope, grouped routes and model-appropriate joint delivery.",
+  "archived_at": 1796379139
 }

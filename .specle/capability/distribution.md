@@ -11,6 +11,11 @@ Install, update and validate Specle's managed agent guidance in an explicit targ
 - **WHEN** `specle init` is run for an existing target directory
 - **THEN** it installs managed skills and policies, generates their index and establishes root and shared instruction entrypoints while preserving existing content
 
+### Scenario: Ignore local runtime files
+
+- **WHEN** Specle initialises or updates a project
+- **THEN** it establishes ignore rules for selectors, top-level JSON, lock and temporary files, and the reviews directory while preserving existing project rules
+
 ### Scenario: Enable Claude links
 
 - **WHEN** the target indicates Claude use
