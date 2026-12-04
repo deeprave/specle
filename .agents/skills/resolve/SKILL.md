@@ -16,6 +16,8 @@ usage: >-
 lifecycle:
   accepts:
     - triaged
+    - approved
+    - committed
   transitions:
     - from: triaged
       to: planned
@@ -26,6 +28,27 @@ lifecycle:
     - from: triaged
       to: committed
       next: complete
+  routes:
+    - statuses:
+        - committed
+      kinds:
+        - change
+        - bugfix
+        - refactor
+      when:
+        - review-actions-blocked
+      priority: 0
+      blocked: true
+    - statuses:
+        - approved
+        - committed
+      kinds:
+        - change
+        - bugfix
+        - refactor
+      when:
+        - review-actions-pending
+      priority: 1
 ---
 
 # Resolve triaged review findings
@@ -37,9 +60,9 @@ Dispatch recorded review decisions without revisiting the triage or silently imp
 ## Workflow
 
 1. Read `.specle/current-change` when present, the target `status.json`, `.agents/policies/{lifecycle,review}.md`, applicable `.agents/steering/` overrides, `.agents/project/{review,delivery}.md`, and the target's `review-findings.json`.
-2. Select the target. Default to the locally selected normal change. A non-selected target must be explicitly named. A committed normal change, bugfix, or refactor never replaces `.specle/current-change`. Require an active target with `status: "triaged"` and a decision for every current finding; otherwise, stop and direct the user to `triage`.
-3. When the triage target is a pull, merge, or other change request, consult `.agents/project/delivery.md` before dispatching follow-up work. Perform only the review-comment response and thread-resolution actions explicitly enabled there, following the project's instructions and the final recorded decisions. Treat responses and resolution as independent options. If either option is not established, do not perform that action; report the missing configuration. Report failed configured actions so they can be retried.
-4. Reconcile existing accepted or varied-action dispatches before dispatching new work. For each recorded resulting work item, determine whether it is complete, incomplete, or failed. Record completed outcomes and do not dispatch them again. Incomplete or failed follow-up work keeps the target `triaged`; report that work item's next step and `resolve <target>` as the reconciliation step after it completes.
+2. Select the target. Default to the locally selected normal change. A non-selected target must be explicitly named. A committed normal change, bugfix, or refactor never replaces `.specle/current-change`. Require a decision for every current finding. For an initial dispatch, require `status: "triaged"`; otherwise direct the user to `triage`. For a recorded pending change-request response or deferred `define` route after follow-up, allow reconciliation when the recorded follow-up is complete and the target has reached its applicable reviewed or committed state; preserve that state while completing the response. Dispatch a previously recorded deferred route only when its documented prerequisites are satisfied. Do not use reconciliation to introduce new decisions or bypass review or delivery.
+3. When the triage target is a pull, merge, or other change request, consult `.agents/project/delivery.md` for the timing, response and thread-resolution choices. Treat response and resolution as independent actions. If configuration is missing, report it and do not assume permission. If project guidance requires a user decision about thread resolution, obtain it before resolving; declining resolution does not prevent an enabled response. For before-follow-up timing, perform the configured actions against the recorded decisions before dispatch. For after-follow-up timing, record pending actions and retain their review scope, then dispatch and reconcile the work first. In each affected finding, use `review_actions.response: "pending"` for an enabled response awaiting delivery, and `review_actions.resolution: "user-decision-pending"` when resolution requires the user's choice, or `"pending"` when resolution is authorised but not yet performed. Mark successful actions `"complete"` and declined or disabled actions `"declined"` or `"disabled"` respectively. Once all applicable follow-up is complete, perform the pending actions before finalising this review; if no follow-up is needed, perform them immediately. Never describe pending work as complete. Record each successful reply and resolution against its thread so retries only perform missing actions. Report failures and retain pending actions for retry.
+4. Reconcile existing accepted or varied-action dispatches before dispatching new work. For each recorded resulting work item, determine whether it is complete, incomplete, or failed. Record completed outcomes and do not dispatch them again. When follow-up is incomplete or failed, preserve the downstream workflow's lifecycle state and the pending review scope; report that work item's next step and `resolve <target>` as the reconciliation step after it completes.
 5. Identify accepted or varied findings without a completed dispatch. Group ordinary follow-up routes by their recorded route and process groups in P1–P6 order. Keep an independent `define` route pending until every other current finding is terminally no-action or has a completed follow-up. Do not reopen declined, skipped, deferred, duplicate, or completed-dispatch findings.
 6. Dispatch each pending accepted or varied group according to its recorded route. Preserve whether its decision was `accept` or `vary`:
    - `revise` — revise the target normal change or explicitly named abbreviated target in place.
@@ -47,7 +70,7 @@ Dispatch recorded review decisions without revisiting the triage or silently imp
    - `bugfix` or `refactor` with `execution: "execute"` — execute the selected abbreviated workflow only when the user decision or automatic policy explicitly authorises it.
    - `define` — only after every other current finding is settled, create the independent normal change as unselected `defined` work. Do not complete the origin: restore it to `approved` when it has only local review history or `committed` when it has a submitted delivery, then direct it to its own delivery step. Until then, leave the route pending and report the remaining work. A named non-selected target must preserve the unrelated local selection.
 7. Update each dispatched finding in `review-findings.json` with its dispatch state, selected workflow, execution mode, resulting spec name when applicable, and any failure or deferred reason. Preserve all source history and decisions.
-8. Let each downstream workflow own its lifecycle transition. Do not mark the originating review target complete merely because accepted or varied decisions were dispatched. A committed normal change with accepted or varied implementation work returns through build, verification, review, approval, and commit. For active targets, when every current finding is terminally no-action (`decline`, `skip`, `defer`, or `duplicate`) or has a completed dispatched follow-up, record `review.status: "resolved"` with `findings: 0` and current Unix-second `updated_at`. Restore a previously committed target to `committed` and direct the user to `complete`; restore a locally reviewed target to `approved` and direct the user to `commit`. Only a target whose configured delivery outcome is already evidenced may become `complete`. Never change `.specle/current-change` for a named non-selected target. Report the terminal dispositions and every resulting work item.
+8. Let each downstream workflow own its lifecycle transition. Do not mark the originating review target complete merely because accepted or varied decisions were dispatched. A committed normal change with accepted or varied implementation work returns through build, verification, review, approval, and commit. When follow-up and any configured review actions are complete, for active targets whose findings are terminally no-action (`decline`, `skip`, `defer`, or `duplicate`) or have completed dispatched follow-up, record `review.status: "resolved"` with `findings: 0` and current Unix-second `updated_at`. Restore a previously committed target to `committed` and direct the user to `complete`; restore a locally reviewed target to `approved` and direct the user to `commit`. Only a target whose configured delivery outcome is already evidenced may become `complete`. Never change `.specle/current-change` for a named non-selected target. Report the terminal dispositions and every resulting work item.
 
 ## Resolution history
 

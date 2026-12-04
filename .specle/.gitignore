@@ -1,5 +1,6 @@
 /current-change
-/*.json
 /current-sidecars
-/sessions.lock
-/.sessions.json.*.tmp
+/*.json
+/*.lock
+/*.tmp
+/reviews/

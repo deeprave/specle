@@ -67,9 +67,315 @@ async def _record(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("unfinished", [True, False])
+async def test_pending_review_checks_local_findings_in_same_scope(
+    tmp_path: Path, unfinished: bool
+) -> None:
+    record = await _record(
+        "example",
+        tmp_path / "example",
+        {"kind": "change", "status": "committed"},
+        False,
+    )
+    await (anyio.Path(record.directory) / "review-findings.json").write_text(
+        json.dumps(
+            {
+                "items": [
+                    {
+                        "source_ids": ["review"],
+                        "decision": "decline",
+                        "review_actions": {"response": "pending"},
+                    },
+                    {
+                        "source_ids": ["review"],
+                        "decision": "accept",
+                        "route": "revise",
+                        "dispatch": {"state": "pending" if unfinished else "complete"},
+                    },
+                ]
+            }
+        )
+    )
+    assert await next_lifecycle_action(record, "example") == (
+        None if unfinished else "resolve"
+    )
+
+
+@pytest.mark.anyio
+async def test_multiple_deferred_findings_can_be_reconciled(tmp_path: Path) -> None:
+    record = await _record(
+        "example",
+        tmp_path / "example",
+        {"kind": "change", "status": "committed"},
+        False,
+    )
+    item = {
+        "decision": "accept",
+        "route": "define",
+        "dispatch": {"state": "pending"},
+        "review_actions": {"response": "pending"},
+    }
+    await (anyio.Path(record.directory) / "review-findings.json").write_text(
+        json.dumps({"items": [item, item]})
+    )
+    assert await next_lifecycle_action(record, "example") == "resolve"
+
+
+@pytest.mark.anyio
 async def test_packaged_lifecycle_has_no_graph_diagnostics() -> None:
     root = Path(__file__).parents[1] / "src" / "specle" / "blueprints" / "skills"
     assert (await scan_managed_inventory(root.parent)).lifecycle.diagnostics == ()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("status", "response", "expected"),
+    [
+        ("approved", "pending", "resolve"),
+        ("committed", "pending", "resolve"),
+        ("approved", "complete", "commit"),
+        ("committed", "complete", "complete"),
+        ("verified", "pending", "review"),
+    ],
+)
+async def test_pending_review_actions_route_after_follow_up(
+    tmp_path: Path, status: str, response: str, expected: str
+) -> None:
+    record = await _record(
+        "example", tmp_path / "example", {"kind": "change", "status": status}, False
+    )
+    await (anyio.Path(record.directory) / "review-findings.json").write_text(
+        json.dumps({"items": [{"review_actions": {"response": response}}]})
+    )
+    assert await next_lifecycle_action(record, "example") == expected
+
+
+@pytest.mark.anyio
+async def test_pending_thread_decision_routes_to_resolve(tmp_path: Path) -> None:
+    record = await _record(
+        "example",
+        tmp_path / "example",
+        {"kind": "change", "status": "committed"},
+        False,
+    )
+    await (anyio.Path(record.directory) / "review-findings.json").write_text(
+        json.dumps(
+            {"items": [{"review_actions": {"resolution": "user-decision-pending"}}]}
+        )
+    )
+    assert await next_lifecycle_action(record, "example") == "resolve"
+
+
+@pytest.mark.anyio
+async def test_approved_pr_followup_routes_to_commit_before_response(
+    tmp_path: Path,
+) -> None:
+    record = await _record(
+        "example",
+        tmp_path / "example",
+        {
+            "kind": "change",
+            "status": "approved",
+            "delivery": {"reference": "https://example.invalid/pr/1"},
+        },
+        False,
+    )
+    await (anyio.Path(record.directory) / "review-findings.json").write_text(
+        json.dumps({"items": [{"review_actions": {"response": "pending"}}]})
+    )
+    assert await next_lifecycle_action(record, "example") == "commit"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("sidecar_status", "ready"), [("building", False), ("complete", True)]
+)
+async def test_pending_review_waits_for_executed_sidecar(
+    tmp_path: Path, sidecar_status: str, ready: bool
+) -> None:
+    parent_dir = tmp_path / ".specle" / "specs" / "parent"
+    sidecar_dir = (
+        tmp_path
+        / ".specle"
+        / ("archive" if sidecar_status == "complete" else "specs")
+        / "repair"
+    )
+    await _record(
+        "parent", parent_dir, {"kind": "change", "status": "committed"}, False
+    )
+    await _record(
+        "repair",
+        sidecar_dir,
+        {"kind": "bugfix", "status": sidecar_status},
+        sidecar_status == "complete",
+    )
+    parent = SpecRecord("parent", parent_dir, False, root=tmp_path)
+    await (anyio.Path(parent_dir) / "review-findings.json").write_text(
+        json.dumps(
+            {
+                "items": [
+                    {
+                        "decision": "accept",
+                        "review_actions": {"response": "pending"},
+                        "dispatch": {
+                            "state": "complete",
+                            "execution": "execute",
+                            "resulting_spec": "repair",
+                        },
+                    }
+                ]
+            }
+        )
+    )
+    assert await next_lifecycle_action(parent, "parent") == (
+        "resolve" if ready else None
+    )
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("model", ["request", "local"])
+@pytest.mark.parametrize("mismatch", ["none", "commit", "relationship"])
+async def test_jointly_committed_sidecar_allows_review_reconciliation(
+    tmp_path: Path,
+    model: str,
+    mismatch: str,
+) -> None:
+    delivery = {
+        "commit": "abc",
+        **(
+            {
+                "reference": "https://example.invalid/pr/1",
+                "head_branch": "feature/parent",
+                "target_branch": "main",
+            }
+            if model == "request"
+            else {"branch": "feature/parent"}
+        ),
+    }
+    parent_dir = tmp_path / ".specle" / "specs" / "parent"
+    await _record(
+        "parent",
+        parent_dir,
+        {
+            "kind": "change",
+            "status": "committed",
+            "delivery": delivery,
+            "relationships": [
+                {
+                    "change": "repair",
+                    "type": "bugfix",
+                    "delivery": "with-related-change",
+                }
+            ],
+        },
+        False,
+    )
+    await _record(
+        "repair",
+        tmp_path / ".specle" / "specs" / "repair",
+        {
+            "kind": "bugfix",
+            "status": "committed",
+            "delivery": {**delivery, "commit": "different"}
+            if mismatch == "commit"
+            else delivery,
+            "relationships": []
+            if mismatch == "relationship"
+            else [
+                {
+                    "change": "parent",
+                    "type": "origin",
+                    "delivery": "with-related-change",
+                }
+            ],
+        },
+        False,
+    )
+    parent = SpecRecord("parent", parent_dir, False, root=tmp_path)
+    await (anyio.Path(parent_dir) / "review-findings.json").write_text(
+        json.dumps(
+            {
+                "items": [
+                    {
+                        "decision": "accept",
+                        "review_actions": {"response": "pending"},
+                        "dispatch": {
+                            "state": "complete",
+                            "execution": "execute",
+                            "resulting_spec": "repair",
+                        },
+                    }
+                ]
+            }
+        )
+    )
+    assert await next_lifecycle_action(parent, "parent") == (
+        "resolve" if mismatch == "none" else None
+    )
+
+
+@pytest.mark.anyio
+async def test_eligible_deferred_define_routes_to_resolve(tmp_path: Path) -> None:
+    record = await _record(
+        "example",
+        tmp_path / "example",
+        {"kind": "change", "status": "committed"},
+        False,
+    )
+    await (anyio.Path(record.directory) / "review-findings.json").write_text(
+        json.dumps(
+            {
+                "items": [
+                    {
+                        "decision": "accept",
+                        "route": "revise",
+                        "dispatch": {"state": "complete"},
+                        "review_actions": {"response": "pending"},
+                    },
+                    {
+                        "decision": "accept",
+                        "route": "define",
+                        "dispatch": {"state": "pending"},
+                        "review_actions": {"response": "pending"},
+                    },
+                ]
+            }
+        )
+    )
+    assert await next_lifecycle_action(record, "example") == "resolve"
+
+
+@pytest.mark.anyio
+async def test_deferred_define_waits_for_other_unfinished_followup(
+    tmp_path: Path,
+) -> None:
+    record = await _record(
+        "example",
+        tmp_path / "example",
+        {"kind": "change", "status": "committed"},
+        False,
+    )
+    await (anyio.Path(record.directory) / "review-findings.json").write_text(
+        json.dumps(
+            {
+                "items": [
+                    {
+                        "decision": "accept",
+                        "route": "revise",
+                        "dispatch": {"state": "pending"},
+                        "review_actions": {"response": "pending"},
+                    },
+                    {
+                        "decision": "accept",
+                        "route": "define",
+                        "dispatch": {"state": "pending"},
+                        "review_actions": {"response": "pending"},
+                    },
+                ]
+            }
+        )
+    )
+    assert await next_lifecycle_action(record, "example") is None
 
 
 @pytest.mark.anyio

@@ -8,6 +8,6 @@ The project uses a `src/` layout. The `specle` command is a small `argparse`-bas
 
 Use UK/AU spelling except for established software-industry exceptions such as `license`, `artifact`, and `color`. Do not hard-wrap Markdown prose paragraphs.
 
-The package uses AnyIO, jsonschema, python-dateutil and strictyaml as runtime dependencies, and `uv_build` as its build backend. No application framework beyond the documented Python libraries is established.
+The package uses AnyIO, filelock, jsonschema, packaging, python-dateutil and strictyaml as runtime dependencies, and `uv_build` as its build backend. No application framework beyond the documented Python libraries is established.
 
 Architectural decisions require the user’s direction; do not make them unilaterally.

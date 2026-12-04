@@ -34,7 +34,7 @@ async def test_initialises_a_fresh_project_target_and_generates_an_index(
     assert (target / ".agents" / "policies" / "testing.md").is_file()
     assert (
         (target / ".specle" / ".gitignore").read_text()
-        == "/current-change\n/context.json\n/current-sidecars\n/sync.json\n/sessions.json\n/sessions.lock\n/.sessions.json.*.tmp\n"
+        == "/current-change\n/current-sidecars\n/*.json\n/*.lock\n/*.tmp\n/reviews/\n"
     )
     index = json.loads((skills_root / "specle" / "index.json").read_text())
     indexed_skills = [skill for group in index["groups"] for skill in group["skills"]]
@@ -150,7 +150,7 @@ async def test_initialisation_preserves_existing_runtime_ignore_rules(
 
     assert (
         runtime_ignore.read_text()
-        == "/agent-cache\n/current-change\n/context.json\n/current-sidecars\n/sync.json\n/sessions.json\n/sessions.lock\n/.sessions.json.*.tmp\n"
+        == "/agent-cache\n/current-change\n/current-sidecars\n/*.json\n/*.lock\n/*.tmp\n/reviews/\n"
     )
 
 
@@ -170,9 +170,10 @@ async def test_update_adds_session_registry_ignore_rules(tmp_path: Path) -> None
     )
     rules = (await ignore.read_text()).splitlines()
     assert "/user-cache" in rules
-    assert "/sessions.json" in rules
-    assert "/sessions.lock" in rules
-    assert "/.sessions.json.*.tmp" in rules
+    assert "/*.json" in rules
+    assert "/*.lock" in rules
+    assert "/*.tmp" in rules
+    assert "/reviews/" in rules
 
 
 @pytest.mark.anyio

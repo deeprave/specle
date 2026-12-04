@@ -15,6 +15,12 @@ class SpecleValue(StrEnum):
         return None
 
 
+class ReviewReadiness(SpecleValue):
+    NONE = auto()
+    READY = auto()
+    BLOCKED = auto()
+
+
 class ChangeStatus(SpecleValue):
     DEFINED = auto()
     ESTIMATED = auto()
