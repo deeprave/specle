@@ -80,10 +80,13 @@ _SKILL_FRONTMATTER_SCHEMA = Map(
                                         "tasks-present",
                                         "tasks-complete",
                                         "tasks-incomplete",
+                                        "review-actions-pending",
+                                        "review-actions-blocked",
                                     )
                                 )
                             ),
                             "priority": Int(),
+                            Optional("blocked"): Bool(),
                         }
                     )
                 ),
@@ -181,6 +184,7 @@ class LifecycleRoute:
     kinds: tuple[str, ...]
     conditions: tuple[str, ...]
     priority: int
+    blocked: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -1029,6 +1033,7 @@ def _parse_lifecycle(value: object, path: Path) -> LifecycleDeclaration | None:
                 tuple(route["kinds"]),
                 tuple(route["when"]),
                 route["priority"],
+                route.get("blocked", False),
             )
             for route in value.get("routes", [])
         ),

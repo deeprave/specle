@@ -21,7 +21,7 @@ from specle.schema_registry import (
     SchemaRegistryError,
     validate_instance,
 )
-from specle.state_enums import ChangeKind, ChangeStatus
+from specle.state_enums import ChangeKind, ChangeStatus, ReviewReadiness
 
 if TYPE_CHECKING:
     from specle.lifecycle import Lifecycle
@@ -375,6 +375,110 @@ class SpecRecord:
             archived=self.archived,
             tolerant_archive_dates=self.tolerant_archive_dates,
         )
+
+    async def review_readiness(self) -> ReviewReadiness:
+        """Assess pending review actions and their recorded follow-up."""
+        executed: list[str] = []
+        pending = False
+        blocked = False
+        async with self._lock:
+            artifact = await self._artifact(ArtifactName.REVIEW_FINDINGS)
+            if artifact.state != ArtifactState.AVAILABLE or artifact.content is None:
+                return ReviewReadiness.NONE
+            try:
+                data = json.loads(artifact.content)
+            except json.JSONDecodeError:
+                self._artifacts.pop(ArtifactName.REVIEW_FINDINGS, None)
+                return ReviewReadiness.NONE
+            if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+                self._artifacts.pop(ArtifactName.REVIEW_FINDINGS, None)
+                return ReviewReadiness.NONE
+            for item in data["items"]:
+                if not isinstance(item, dict):
+                    continue
+                actions = item.get("review_actions")
+                if isinstance(actions, dict) and any(
+                    value in ("pending", "user-decision-pending")
+                    for value in actions.values()
+                ):
+                    pending = True
+                if item.get("decision") not in ("accept", "vary"):
+                    continue
+                dispatch = item.get("dispatch")
+                if (
+                    not isinstance(dispatch, dict)
+                    or dispatch.get("state") != "complete"
+                ):
+                    if item.get("route") == "define":
+                        pass
+                    else:
+                        blocked = True
+                    continue
+                if dispatch.get("execution") == "execute":
+                    name = dispatch.get("resulting_spec")
+                    if not isinstance(name, str) or not name or name == self.name:
+                        blocked = True
+                        continue
+                    executed.append(name)
+        if not pending:
+            return ReviewReadiness.NONE
+        parent, _ = await self.status()
+        delivery = parent.get("delivery") if parent else None
+        for name in executed:
+            try:
+                follow_up = await self.locate(self.root, name)
+                status, _ = await follow_up.status()
+            except (ChangeStateError, OSError):
+                blocked = True
+                continue
+            if status and status.get("status") == ChangeStatus.COMPLETE:
+                continue
+            other_delivery = status.get("delivery") if status else None
+            keys = (
+                ("reference", "head_branch", "target_branch", "commit")
+                if isinstance(delivery, dict) and delivery.get("reference")
+                else ("branch", "commit")
+                if isinstance(delivery, dict) and delivery.get("branch")
+                else ("commit",)
+            )
+            parent_links = parent.get("relationships", []) if parent else []
+            sidecar_links = status.get("relationships", []) if status else []
+            sidecar_kind = status.get("kind") if status else None
+            linked = (
+                isinstance(parent_links, list)
+                and isinstance(sidecar_links, list)
+                and sum(
+                    isinstance(link, dict)
+                    and link.get("change") == name
+                    and link.get("type") == sidecar_kind
+                    and link.get("delivery") == "with-related-change"
+                    for link in parent_links
+                )
+                == 1
+                and sum(
+                    isinstance(link, dict)
+                    and link.get("change") == self.name
+                    and link.get("type") == "origin"
+                    and link.get("delivery") == "with-related-change"
+                    for link in sidecar_links
+                )
+                == 1
+                and sidecar_kind in (ChangeKind.BUGFIX, ChangeKind.REFACTOR)
+            )
+            jointly_committed = (
+                status is not None
+                and status.get("status") == ChangeStatus.COMMITTED
+                and linked
+                and isinstance(delivery, dict)
+                and isinstance(other_delivery, dict)
+                and all(
+                    delivery.get(key) and delivery.get(key) == other_delivery.get(key)
+                    for key in keys
+                )
+            )
+            if not jointly_committed:
+                blocked = True
+        return ReviewReadiness.BLOCKED if blocked else ReviewReadiness.READY
 
     async def task_plan(self) -> tuple[Artifact, int | None]:
         """Return the task artifact and count of unfinished tasks when valid."""

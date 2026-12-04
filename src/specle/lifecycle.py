@@ -26,7 +26,13 @@ from specle.inventory import (
 )
 from specle.paths import ArtifactName, SpeclePaths
 from specle.spec_record import ArtifactState
-from specle.state_enums import SIDECAR_KINDS, ChangeKind, ChangeStatus, ManagedSkill
+from specle.state_enums import (
+    SIDECAR_KINDS,
+    ChangeKind,
+    ChangeStatus,
+    ManagedSkill,
+    ReviewReadiness,
+)
 
 CONCURRENT_DELIVERY = "with-related-change"
 
@@ -95,7 +101,7 @@ class Lifecycle:
                 if not await self._matches(condition, record, selected):
                     break
             else:
-                return action
+                return None if route.blocked else action
         candidates = [
             transition
             for _, transition in self._edges
@@ -134,6 +140,20 @@ class Lifecycle:
             return selected
         if condition == "unselected":
             return not selected
+        if condition in {"review-actions-pending", "review-actions-blocked"}:
+            current, _ = await record.status()
+            if (
+                current
+                and current.get("status") == ChangeStatus.APPROVED
+                and current.get("delivery")
+            ):
+                return False
+            readiness = await record.review_readiness()
+            return readiness == (
+                ReviewReadiness.READY
+                if condition == "review-actions-pending"
+                else ReviewReadiness.BLOCKED
+            )
         if condition.startswith(("estimate-", "design-")):
             _, size = await record.estimate_size()
             if condition == "estimate-missing":

@@ -25,6 +25,66 @@
       "reviewed_at": 1796342478,
       "outcome": "approve",
       "findings": 0
+    },
+    {
+      "id": "sourcery-pr83-6180889158",
+      "system": "sourcery",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/83#pullrequestreview-6180889158",
+      "revision": "e8d8ad65cc603bf2312e2372feca9ddb53f38c5c",
+      "findings": 5
+    },
+    {
+      "id": "independent-pending-route-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "pending-route-working-tree",
+      "reviewed_at": 1796346957,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "user-vertical-diagram",
+      "system": "user",
+      "kind": "direct-instruction",
+      "revision": "current-turn",
+      "findings": 1
+    },
+    {
+      "id": "independent-readiness-rereview",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "readiness-revision",
+      "reviewed_at": 1796358745,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-joint-route-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "joint-route-working-tree",
+      "reviewed_at": 1796363760,
+      "outcome": "request-changes",
+      "findings": 3
+    },
+    {
+      "id": "independent-full-scope-rereview",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "full-scope-readiness",
+      "reviewed_at": 1796365139,
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "user-completion-diagram-review",
+      "system": "user",
+      "kind": "local-review",
+      "revision": "sha256:02bbe4f0de66bd6c84d6ab56b76562be2679a0e9962b960e30e8d20dcfa63c10",
+      "reviewed_at": 1796365345,
+      "findings": 1,
+      "source_comments": 3
     }
   ],
   "items": [
@@ -93,6 +153,292 @@
         "resulting_spec": "add-specle-polish",
         "follow_up": "verified-focused"
       }
+    },
+    {
+      "id": "pending-actions-next",
+      "source_ids": [
+        "sourcery-pr83-6180889158"
+      ],
+      "severity": "P3",
+      "description": "Pending review actions are not surfaced as the next lifecycle step",
+      "evidence": "resolve/SKILL.md:20",
+      "thread_id": "PRRT_kwDOVw8giM6_dYMj",
+      "url": "https://github.com/deeprave/specle/pull/83#discussion_r4793371794",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Surface resolve through the lifecycle graph when recorded review actions are pending and follow-up is ready for reconciliation.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "user-decision-pending"
+      },
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-specle-polish",
+        "follow_up": "build"
+      }
+    },
+    {
+      "id": "duplicate-review-replies",
+      "source_ids": [
+        "sourcery-pr83-6180889158"
+      ],
+      "severity": "P3",
+      "description": "Retries or concurrency can duplicate review replies",
+      "evidence": "resolve/SKILL.md:44",
+      "thread_id": "PRRT_kwDOVw8giM6_dYMn",
+      "url": "https://github.com/deeprave/specle/pull/83#discussion_r4793371802",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "No additional retry or concurrent resolver handling is required.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "user-decision-pending"
+      }
+    },
+    {
+      "id": "concurrent-deferred-define",
+      "source_ids": [
+        "sourcery-pr83-6180889158"
+      ],
+      "severity": "P3",
+      "description": "Concurrent agents can duplicate deferred follow-up specs",
+      "evidence": "resolve/SKILL.md:43",
+      "thread_id": "PRRT_kwDOVw8giM6_dYMy",
+      "url": "https://github.com/deeprave/specle/pull/83#discussion_r4793371815",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Concurrent agents resolving the same spec are outside the supported workflow.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "user-decision-pending"
+      }
+    },
+    {
+      "id": "gitignore-negation",
+      "source_ids": [
+        "sourcery-pr83-6180889158"
+      ],
+      "severity": "P3",
+      "description": "Existing ignore negations can override required runtime patterns",
+      "evidence": "inventory.py:1211",
+      "thread_id": "PRRT_kwDOVw8giM6_dYM4",
+      "url": "https://github.com/deeprave/specle/pull/83#discussion_r4793371823",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Preserve user-controlled ignore exceptions; registry operations report files that are not ignored.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "user-decision-pending"
+      }
+    },
+    {
+      "id": "blueprint-version",
+      "source_ids": [
+        "sourcery-pr83-6180889158"
+      ],
+      "severity": "P3",
+      "description": "Matching skill versions prevent updated guidance being installed",
+      "evidence": "resolve/SKILL.md:42",
+      "thread_id": "PRRT_kwDOVw8giM6_dYM8",
+      "url": "https://github.com/deeprave/specle/pull/83#discussion_r4793371831",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Blueprint versions are managed at release; no version bump is authorised for this change.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "user-decision-pending"
+      }
+    },
+    {
+      "id": "pending-pr-before-commit",
+      "source_ids": [
+        "independent-pending-route-review"
+      ],
+      "severity": "P2",
+      "description": "Pending PR actions can route to resolve before reviewed follow-up is committed.",
+      "evidence": "src/specle/blueprints/skills/resolve/SKILL.md:32",
+      "analysis": "Previously committed PR work can return to approved after follow-up, at which point pending actions take priority over commit.",
+      "recommendation": "Route such work to commit until updated delivery is recorded.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "For previously committed PR work, route reviewed follow-up through commit before pending review responses.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-specle-polish",
+        "follow_up": "build"
+      }
+    },
+    {
+      "id": "pending-sidecar-readiness",
+      "source_ids": [
+        "independent-pending-route-review"
+      ],
+      "severity": "P3",
+      "description": "Pending review actions can route to resolve while sidecar follow-up is incomplete.",
+      "evidence": "src/specle/spec_record.py",
+      "analysis": "The origin can remain committed while an executed sidecar follow-up remains incomplete.",
+      "recommendation": "Evaluate recorded follow-up readiness before choosing resolve.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Consider recorded follow-up readiness before routing pending responses to resolve.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-specle-polish",
+        "follow_up": "build"
+      }
+    },
+    {
+      "id": "vertical-workflow-diagram",
+      "source_ids": [
+        "user-vertical-diagram"
+      ],
+      "severity": "P3",
+      "description": "Present the workflow diagram vertically and support host zoom and scrolling where available.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Explicit user direction.",
+      "outcome": "Diagram switched to vertical; controls depend on the host renderer.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-specle-polish",
+        "follow_up": "implemented"
+      }
+    },
+    {
+      "id": "joint-sidecar-readiness",
+      "source_ids": [
+        "independent-readiness-rereview"
+      ],
+      "severity": "P2",
+      "description": "Jointly committed sidecars are not treated as ready for response.",
+      "evidence": "src/specle/spec_record.py",
+      "analysis": "A jointly delivered sidecar remains committed until parent completion, causing the route to fall through to complete before review responses.",
+      "recommendation": "Treat a sidecar committed on the same delivery as ready and prevent unfinished follow-up from falling through to completion.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Treat a jointly committed sidecar on the same delivery as ready and block completion while follow-up is incomplete.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-specle-polish",
+        "follow_up": "build"
+      }
+    },
+    {
+      "id": "deferred-define-readiness",
+      "source_ids": [
+        "independent-readiness-rereview"
+      ],
+      "severity": "P2",
+      "description": "Eligible deferred define routes block reconciliation.",
+      "evidence": "src/specle/spec_record.py",
+      "analysis": "A pending deferred define route causes pending_review_actions to return false, so lifecycle can recommend complete and strand the route.",
+      "recommendation": "Treat eligible recorded deferred define routes as ready for reconciliation after other follow-up is complete.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Treat eligible deferred define routes as ready once other follow-up prerequisites are complete.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-specle-polish",
+        "follow_up": "build"
+      }
+    },
+    {
+      "id": "mixed-scope-followup",
+      "source_ids": [
+        "independent-joint-route-review"
+      ],
+      "severity": "P2",
+      "description": "Readiness ignores accepted findings without external actions",
+      "evidence": "src/specle/spec_record.py",
+      "analysis": "A pending PR response can be considered ready while a local finding in the same review scope has unfinished follow-up.",
+      "recommendation": "Check all relevant follow-up in the retained review scope.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Evaluate all relevant follow-up in the retained review scope before reconciliation.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-specle-polish",
+        "follow_up": "build"
+      },
+      "outcome": "Implemented and independently reviewed."
+    },
+    {
+      "id": "multiple-deferred-define",
+      "source_ids": [
+        "independent-joint-route-review"
+      ],
+      "severity": "P3",
+      "description": "Multiple deferred define findings block reconciliation",
+      "evidence": "src/specle/spec_record.py",
+      "analysis": "Counting deferred define items blocks grouped routes even when other prerequisites are complete.",
+      "recommendation": "Assess route prerequisites instead of the number of findings.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Assess prerequisites for grouped deferred routes rather than counting findings.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-specle-polish",
+        "follow_up": "build"
+      },
+      "outcome": "Implemented and independently reviewed."
+    },
+    {
+      "id": "joint-delivery-identity",
+      "source_ids": [
+        "independent-joint-route-review"
+      ],
+      "severity": "P3",
+      "description": "Matching PR and branches do not establish joint sidecar delivery",
+      "evidence": "src/specle/spec_record.py",
+      "analysis": "Joint delivery also requires reciprocal relationships and matching delivery evidence.",
+      "recommendation": "Check reciprocal links and delivery identity before considering a committed sidecar ready.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Use existing reciprocal joint-delivery relationships and matching delivery evidence appropriate to the configured model, without GitHub-specific assumptions.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "resulting_spec": "add-specle-polish",
+        "follow_up": "build"
+      },
+      "outcome": "Implemented and independently reviewed."
+    },
+    {
+      "id": "completion-diagram-labels",
+      "source_ids": [
+        "user-completion-diagram-review"
+      ],
+      "severity": "P4",
+      "description": "Completion skill and completion status have identical labels in the workflow diagram.",
+      "evidence": "src/specle/blueprints/skills/specle/SKILL.md:43 and .agents/skills/specle/SKILL.md:43",
+      "analysis": "The first node is the complete skill and the second is the complete lifecycle status; colours distinguish them, but their identical labels can appear ambiguous. Both source file comments and the overall comment describe the same diagram.",
+      "recommendation": "Retain both the skill and status but label them explicitly as skill and status.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Distinct skill and status styling makes their roles clear in the rendered diagram; review did not have the rendered context.",
+      "outcome": "Declined; existing diagram styling retained."
     }
   ],
   "resolutions": [
@@ -115,6 +461,92 @@
         "no_action": 0,
         "dispatched": 3,
         "completed": 3,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "dispatched",
+      "resolved_at": 1796348211,
+      "source_ids": [
+        "independent-pending-route-review",
+        "user-vertical-diagram"
+      ],
+      "item_ids": [
+        "pending-pr-before-commit",
+        "pending-sidecar-readiness",
+        "vertical-workflow-diagram"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 3,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 3,
+        "completed": 3,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "dispatched",
+      "resolved_at": 1796363053,
+      "source_ids": [
+        "independent-readiness-rereview"
+      ],
+      "item_ids": [
+        "joint-sidecar-readiness",
+        "deferred-define-readiness"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "dispatched",
+      "resolved_at": 1796364976,
+      "source_ids": [
+        "independent-joint-route-review"
+      ],
+      "item_ids": [
+        "mixed-scope-followup",
+        "multiple-deferred-define",
+        "joint-delivery-identity"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 2,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 3,
+        "completed": 3,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796365428,
+      "source_ids": [
+        "user-completion-diagram-review"
+      ],
+      "item_ids": [
+        "completion-diagram-labels"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 0,
+        "completed": 0,
         "pending": 0,
         "failed": 0
       }
