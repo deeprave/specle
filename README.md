@@ -64,6 +64,8 @@ Run `specle specs --markdown` to render the active spec inventory as a Markdown 
 
 Use `specle spec --spec`, `--requirements`, `--design`, `--capability`, `--tasks`, or `--status` to display an artifact for the selected spec; add a spec name to select an active or archived spec explicitly. Status is rendered as YAML. Use `specle spec <name>` without an artifact option to display a current capability record.
 
+Use `specle reconcile list` to discover collisions and invalid names, then `specle reconcile diagnose [<name>]` to see a concise recommendation and any unique files at risk. A name is optional when only one issue exists. After reviewing the diagnosis, select `--keep-archive`, `--keep-active`, `--rename-active <new-name>`, or `--repair` with `diagnose`. A keep action removes the other record and its unique files before repairing the survivor's name. `--repair` handles applicable status and name repairs and reports each outcome; use `--repair <new-name>` when the existing name cannot be repaired by lowercasing. Spec names must be lowercase and start and end with a letter or digit.
+
 Use the `syncspecs` skill to preview or deliver pending spec, archive and capability inventory changes, or to check an existing change request. Preview can focus on a named spec and is read-only. Delivery requires the configured default branch and no active work, and follows `.agents/project/delivery.json` and the project delivery policy without assuming a particular hosting backend.
 
 Use the `session` skill to start an independent session for a named spec, list known sessions across worktrees, or clean up a safely removable worktree. Session creation depends on the active host's capabilities and requires the spec to exist in the configured committed base.

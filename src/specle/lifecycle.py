@@ -188,17 +188,64 @@ async def load_lifecycle_skills(target: Path) -> tuple[SkillMetadata, ...]:
     return tuple(declarations.values())
 
 
-async def _reciprocal_relationship_count(sidecar: SpecRecord, parent_name: str) -> int:
-    relationships = ((await sidecar.status())[0] or {}).get("relationships")
+def relationship_count(status: dict[str, object], name: str, relation_type: str) -> int:
+    """Count concurrent-delivery declarations matching a name and type."""
+    relationships = status.get("relationships")
     if not isinstance(relationships, list):
         return 0
     return sum(
         isinstance(relationship, dict)
-        and relationship.get("change") == parent_name
-        and relationship.get("type") == "origin"
+        and relationship.get("change") == name
+        and relationship.get("type") == relation_type
         and relationship.get("delivery") == CONCURRENT_DELIVERY
         for relationship in relationships
     )
+
+
+def reciprocal_relationship(
+    first: dict[str, object],
+    first_name: str,
+    second: dict[str, object],
+    second_name: str,
+) -> bool:
+    """Determine whether a parent and sidecar have one compatible link each."""
+    first_kind, second_kind = first.get("kind"), second.get("kind")
+    if not isinstance(first_kind, str) or not isinstance(second_kind, str):
+        return False
+    if first_kind == ChangeKind.CHANGE and second_kind in SIDECAR_KINDS:
+        parent, parent_name, sidecar, sidecar_name = (
+            first,
+            first_name,
+            second,
+            second_name,
+        )
+    elif second_kind == ChangeKind.CHANGE and first_kind in SIDECAR_KINDS:
+        parent, parent_name, sidecar, sidecar_name = (
+            second,
+            second_name,
+            first,
+            first_name,
+        )
+    else:
+        return False
+
+    def links_to(status: dict[str, object], name: str) -> int:
+        links = status.get("relationships")
+        return (
+            sum(isinstance(link, dict) and link.get("change") == name for link in links)
+            if isinstance(links, list)
+            else 0
+        )
+
+    return (
+        links_to(parent, sidecar_name) == links_to(sidecar, parent_name) == 1
+        and relationship_count(parent, sidecar_name, str(sidecar["kind"])) == 1
+        and relationship_count(sidecar, parent_name, "origin") == 1
+    )
+
+
+async def _reciprocal_relationship_count(sidecar: SpecRecord, parent_name: str) -> int:
+    return relationship_count((await sidecar.status())[0] or {}, parent_name, "origin")
 
 
 def _sidecar_diagnostic(

@@ -22,7 +22,7 @@ lifecycle:
 
 Resolve a defect with a lightweight, reproduce-first flow without displacing unrelated active work.
 
-A spec name MUST be Unicode NFC-normalised and consist of non-empty components of Unicode alphanumeric characters or Unicode combining marks, separated by single ASCII hyphens (`-`); leading, trailing, and repeated hyphens are invalid. The entire name MUST NOT be `CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, or `LPT1`–`LPT9`, case-insensitively. A new slug SHOULD be verb-led, for example `fix-`, `add-`, or `create-`, but this is a recommendation rather than a validity requirement.
+A spec name MUST begin and end with a letter or digit, be lowercase, and be Unicode NFC-normalised and consist of non-empty components of Unicode alphanumeric characters or Unicode combining marks, separated by single ASCII hyphens (`-`); leading, trailing, and repeated hyphens are invalid. The entire name MUST NOT be `CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, or `LPT1`–`LPT9`, case-insensitively. A new slug SHOULD be verb-led, for example `fix-`, `add-`, or `create-`, but this is a recommendation rather than a validity requirement.
 
 ## Preparation-only hand-off
 

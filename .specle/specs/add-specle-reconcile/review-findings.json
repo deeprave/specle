@@ -1,0 +1,1426 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-reconcile-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-reconcile",
+      "reviewed_at": 1796383902,
+      "outcome": "request-changes",
+      "findings": 5
+    },
+    {
+      "id": "independent-reconcile-followup",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-followup",
+      "reviewed_at": 1796386829,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-reconcile-final-2",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-final-2",
+      "reviewed_at": 1796411997,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-reconcile-preview",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-preview",
+      "reviewed_at": 1796412203,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-reconcile-timestamp",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-timestamp",
+      "reviewed_at": 1796412398,
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-reconcile-digit",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-digit",
+      "reviewed_at": 1796412561,
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-reconcile-inventory",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-inventory",
+      "reviewed_at": 1796412700,
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "independent-reconcile-usability",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-usability",
+      "reviewed_at": 1796417473,
+      "outcome": "request-changes",
+      "findings": 3
+    },
+    {
+      "id": "independent-reconcile-ordering",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-ordering",
+      "reviewed_at": 1796425644,
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-reconcile-references",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-references",
+      "reviewed_at": 1796426248,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-reconcile-reciprocal",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-reciprocal",
+      "reviewed_at": 1796431856,
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-reconcile-missing-evidence",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-missing-evidence",
+      "reviewed_at": 1796432349,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-reconcile-all-rename",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-all-rename",
+      "reviewed_at": 1796433169,
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "review-6b1d-fresh",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "6b1d734cf2a0bc5a93cfd17f3af0a420bd54e08c-working-tree",
+      "reviewed_at": 1796433479,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-reconcile-multicopy",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-multicopy",
+      "reviewed_at": 1796435429,
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-reconcile-explicit-name",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-explicit-name",
+      "reviewed_at": 1796441479,
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "review-6b1d-next",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "6b1d734cf2a0bc5a93cfd17f3af0a420bd54e08c-working-tree-next",
+      "reviewed_at": 1796441864,
+      "outcome": "request-changes",
+      "findings": 3
+    },
+    {
+      "id": "independent-reconcile-scored",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-scored",
+      "reviewed_at": 1796455854,
+      "outcome": "request-changes",
+      "findings": 3
+    },
+    {
+      "id": "independent-reconcile-weights",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-weights",
+      "reviewed_at": 1796458629,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-reconcile-evidence-details",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-evidence-details",
+      "reviewed_at": 1796459380,
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-reconcile-completion-evidence",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree-completion-evidence",
+      "reviewed_at": 1796459681,
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "review-6b1d-third",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "6b1d734cf2a0bc5a93cfd17f3af0a420bd54e08c-working-tree-third",
+      "reviewed_at": 1796460037,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-unfiltered-reference-review",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "6b1d734cf2a0bc5a93cfd17f3af0a420bd54e08c-working-tree-unfiltered",
+      "reviewed_at": 1796469945,
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-invalid-duplicate-review",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "6b1d734cf2a0bc5a93cfd17f3af0a420bd54e08c-working-tree-invalid-duplicate",
+      "reviewed_at": 1796470646,
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-invalid-kind-review",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "6b1d734cf2a0bc5a93cfd17f3af0a420bd54e08c-working-tree-invalid-kind",
+      "reviewed_at": 1796471040,
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-invalid-kind-followup",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "working-tree-invalid-kind-followup",
+      "reviewed_at": 1796531550,
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "independent-full-origin-artifact-review",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "6b1d734cf2a0bc5a93cfd17f3af0a420bd54e08c-working-tree-full",
+      "reviewed_at": 1796532114,
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-artifact-comparison-review",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "working-tree-artifact-comparison",
+      "reviewed_at": 1796538532,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-scoring-undecided-followup",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "working-tree-evidence-scoring",
+      "reviewed_at": 1796540013,
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-scoring-final-review",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "working-tree-scoring-final",
+      "reviewed_at": 1796540037,
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "independent-full-review-escaped-names",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "6b1d734cf2a0bc5a93cfd17f3af0a420bd54e08c-working-tree-escaped",
+      "reviewed_at": 1796540116,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "decision-groups-precommit-review",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "working-tree-decision-groups",
+      "reviewed_at": 1796540382,
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": [
+    {
+      "id": "casefold-lookup",
+      "source_ids": [
+        "independent-reconcile-review"
+      ],
+      "severity": "P2",
+      "description": "Record lookup permits case-insensitive active/archive collisions",
+      "evidence": "src/specle/spec_record.py:231",
+      "analysis": "Unique record lookup uses exact spellings; names differing only in case can be treated as separate records and used without reconciliation.",
+      "recommendation": "Apply consistent case-insensitive identity checks to direct and snapshot lookup.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Apply consistent Unicode-normalised, case-insensitive duplicate identity checks to direct and snapshot lookup.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "classification-chronology",
+      "source_ids": [
+        "independent-reconcile-review"
+      ],
+      "severity": "P2",
+      "description": "Insufficient chronology can be classified as an authoritative archive",
+      "evidence": "src/specle/reconcile.py:105",
+      "analysis": "Missing or invalid date evidence can still produce archive-authoritative, although the plan calls for uncertainty when evidence is insufficient.",
+      "recommendation": "Clarify the required status evidence and classify invalid or insufficient evidence as uncertain.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Recommend a terminal archive for valid matching identities, report unavailable dates, and flag uncertainty when valid dates show active updates after archival.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "malformed-status-report",
+      "source_ids": [
+        "independent-reconcile-review"
+      ],
+      "severity": "P2",
+      "description": "Malformed active status blocks reconciliation report",
+      "evidence": "src/specle/reconcile.py",
+      "analysis": "Reference inspection parses every active status and can fail before reporting a target with invalid status, preventing evidence and override.",
+      "recommendation": "Allow a read-only report for invalid target evidence and separate reference inspection errors from comparison.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Treat corrupted data throughout reconciliation as untrustworthy and needing repair or replacement; use valid counterpart evidence where available and rely on remaining evidence when both copies are corrupted. Seek the simplest user-directed repair.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "duplicate-invalid-status",
+      "source_ids": [
+        "independent-reconcile-review"
+      ],
+      "severity": "P3",
+      "description": "Validation does not flag duplicate directories with malformed records",
+      "evidence": "src/specle/spec_record.py:200",
+      "analysis": "Duplicate validation currently considers successfully parsed records and can miss identities with invalid status files.",
+      "recommendation": "Detect duplicate valid directory names independently of status parsing.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Apply the same corruption policy: discount malformed data, identify duplicates independently of corrupt status, and advocate replacement with valid data.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "active-only-collisions",
+      "source_ids": [
+        "independent-reconcile-review"
+      ],
+      "severity": "P3",
+      "description": "A duplicated active-only identity points to a command that cannot analyse it",
+      "evidence": "src/specle/reconcile.py:67",
+      "analysis": "The inventory groups multiple case-fold-equivalent active directories while reconcile expects exactly one active and one archive.",
+      "recommendation": "Provide an actionable path for this duplicate rather than advertising an unsupported operation.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Support reporting and user-directed rename for case-insensitive collisions between active directories, including identifiable live references.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "schema-invalid-evidence",
+      "source_ids": [
+        "independent-reconcile-followup"
+      ],
+      "severity": "P2",
+      "description": "Schema-invalid status may be treated as authoritative evidence",
+      "evidence": "src/specle/reconcile.py:86",
+      "analysis": "A JSON object with invalid status fields may supply identity or terminal evidence without a diagnostic.",
+      "recommendation": "Validate evidence and report invalid fields before using them in classification.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Valid JSON is acceptable; strict schema compliance is not required because agents may introduce drift."
+    },
+    {
+      "id": "active-collision-references",
+      "source_ids": [
+        "independent-reconcile-followup"
+      ],
+      "severity": "P2",
+      "description": "Active-only collision rename rejects matching references",
+      "evidence": "src/specle/reconcile.py:447",
+      "analysis": "A rename stops whenever case-insensitive references exist, including those whose exact spelling matches the selected copy.",
+      "recommendation": "Handle references that can be attributed to the selected copy and preserve ambiguous ones.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Update references matching the selected active directory spelling and preserve ambiguous references for user resolution.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "invalid-created-evidence",
+      "source_ids": [
+        "independent-reconcile-final-2"
+      ],
+      "severity": "P2",
+      "description": "Invalid creation dates can be treated as identity conflicts",
+      "evidence": "src/specle/reconcile.py:150",
+      "analysis": "Differing creation values can trigger a rename recommendation even when one value is not a usable timestamp.",
+      "recommendation": "Discount invalid creation dates and report the available evidence.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Discount invalid creation dates and report them as unavailable evidence.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "collision-rename-preview",
+      "source_ids": [
+        "independent-reconcile-final-2"
+      ],
+      "severity": "P2",
+      "description": "Active collision report does not preview selected-copy reference updates",
+      "evidence": "src/specle/reconcile.py:113",
+      "analysis": "The read-only report does not show which references a selected rename updates or leaves ambiguous before the operation.",
+      "recommendation": "Expose a selected-copy preview showing reference changes and ambiguous spellings before confirmation.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Provide a selected-copy read-only preview of exact reference updates and ambiguous references before confirmation.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "creation-conflict-independent",
+      "source_ids": [
+        "independent-reconcile-preview"
+      ],
+      "severity": "P2",
+      "description": "Creation-date conflicts require both kinds to be valid",
+      "evidence": "src/specle/reconcile.py:204",
+      "analysis": "Two valid differing creation timestamps are not recognised as conflicting identity evidence if either kind is absent or invalid.",
+      "recommendation": "Evaluate valid creation conflicts independently of kind.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Evaluate valid creation timestamp conflicts independently of missing or invalid kind evidence.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "oversized-timestamp",
+      "source_ids": [
+        "independent-reconcile-preview"
+      ],
+      "severity": "P2",
+      "description": "Oversized timestamp can prevent the report",
+      "evidence": "src/specle/reconcile.py:95",
+      "analysis": "math.isfinite can raise OverflowError on an exceptionally large JSON integer.",
+      "recommendation": "Treat unusable timestamp values as unavailable without aborting the report.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Treat oversized unusable timestamps as unavailable without aborting the report.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "json-integer-digit-limit",
+      "source_ids": [
+        "independent-reconcile-timestamp"
+      ],
+      "severity": "P2",
+      "description": "JSON integers beyond Python digit limit abort reconciliation",
+      "evidence": "src/specle/reconcile.py:89",
+      "analysis": "json.loads raises ValueError for a timestamp containing more than the interpreter integer digit limit, before timestamp handling runs; reference inspection also parses status JSON.",
+      "recommendation": "Handle this parsing failure so the report can continue with unavailable evidence.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Handle JSON integer digit-limit parsing failures so reconciliation continues and reports unavailable evidence.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "digit-limit-inventory",
+      "source_ids": [
+        "independent-reconcile-digit"
+      ],
+      "severity": "P2",
+      "description": "Oversized JSON integers abort duplicate inventory",
+      "evidence": "src/specle/spec_record.py:340",
+      "analysis": "Status parsing catches JSONDecodeError but not the ValueError raised when an integer exceeds Python digit limits; inventory and validation may abort before reporting a duplicate.",
+      "recommendation": "Treat this parsing failure as malformed status when discovering records.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Treat integer digit-limit parsing failures as malformed status during inventory discovery and validation.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "archive-rename-ambiguous-references",
+      "source_ids": [
+        "independent-reconcile-usability"
+      ],
+      "severity": "P2",
+      "description": "Archive lowercase repair may rewrite ambiguous live references",
+      "evidence": "src/specle/reconcile.py:120",
+      "analysis": "When an active spec has the same spelling as the archived spec, automatic archive repair can rewrite references and the selector that belong to the active copy.",
+      "recommendation": "Preserve ambiguous live references and report them during archive repair.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Handle name repair according to the diagnosis: rename distinct specs to valid lowercase names; remove the obsolete duplicate before any necessary name repair. Flag uppercase names even without duplicates and provide a name repair path.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "findings-comparison-incomplete",
+      "source_ids": [
+        "independent-reconcile-usability"
+      ],
+      "severity": "P2",
+      "description": "Diagnosis does not fully compare findings records",
+      "evidence": "src/specle/reconcile.py:375",
+      "analysis": "Comparison omits one-sided findings files and changed content for matching finding IDs.",
+      "recommendation": "Report findings present on one side and content changes for shared IDs.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Report one-sided findings and changed entries with shared IDs without semantic interpretation.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "lone-archive-repair-outcome",
+      "source_ids": [
+        "independent-reconcile-usability"
+      ],
+      "severity": "P2",
+      "description": "A lone uppercase archive has no successful repair action",
+      "evidence": "src/specle/main.py:329",
+      "analysis": "A modifying action can repair an uppercase archive and then fail because its requested operation requires a duplicate or active spec.",
+      "recommendation": "Ensure the available workflow can successfully report standalone automatic archive repair.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Provide --repair-name for standalone uppercase active or archived specs, using lowercase when free and reporting collisions; follow duplicate repair ordering.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "distinct-active-archive-ambiguous-reference",
+      "source_ids": [
+        "independent-reconcile-ordering"
+      ],
+      "severity": "P2",
+      "description": "Renaming distinct active and archived specs may redirect ambiguous references",
+      "evidence": "src/specle/reconcile.py:648",
+      "analysis": "When distinct active and archived specs share a name, rename-active rewrites case-insensitive references without distinguishing which spec they refer to.",
+      "recommendation": "Preserve and report references that cannot be attributed to the active spec.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Update local active selectors and links supported by reciprocal relationship evidence; preserve and report references that cannot be attributed to the active spec.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "uncertain-rename-references",
+      "source_ids": [
+        "independent-reconcile-references"
+      ],
+      "severity": "P2",
+      "description": "Uncertain identity rename redirects ambiguous references",
+      "evidence": "src/specle/reconcile.py:664",
+      "analysis": "When identity evidence is uncertain and the user renames the active copy, dependencies and relationships are rewritten without attribution, although they may refer to the archive.",
+      "recommendation": "Apply the same attribution rule to uncertain active/archive renames.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Reuse the same attribution code for uncertain and distinct active/archive renames, updating active selectors and attributable reciprocal links while preserving ambiguous references.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "reciprocal-link-validation",
+      "source_ids": [
+        "independent-reconcile-references"
+      ],
+      "severity": "P2",
+      "description": "Reciprocal attribution checks names but not relationship compatibility",
+      "evidence": "src/specle/reconcile.py:667",
+      "analysis": "Matching names alone can classify incompatible or non-unique links as reciprocal without checking relationship types, kinds and delivery.",
+      "recommendation": "Attribute only compatible reciprocal relationships and report conflicts as ambiguous.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Reuse lifecycle relationship checks where possible; attribute only compatible reciprocal relationships and preserve and report conflicting links.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "unavailable-archive-link-evidence",
+      "source_ids": [
+        "independent-reconcile-reciprocal"
+      ],
+      "severity": "P2",
+      "description": "Unavailable archive status can cause ambiguous relationship redirection",
+      "evidence": "src/specle/reconcile.py:672",
+      "analysis": "A missing or malformed archive status is interpreted as no archive relationships; a reciprocal active link may be redirected even though archive evidence is unavailable.",
+      "recommendation": "Preserve and report links when the archived counterpart cannot be assessed.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Treat links as ambiguous when archive relationship evidence is unavailable, as with one-way dependencies; preserve and report them.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "authoritative-rename-ambiguous",
+      "source_ids": [
+        "independent-reconcile-missing-evidence"
+      ],
+      "severity": "P2",
+      "description": "Archive-authoritative rename bypasses conservative attribution",
+      "evidence": "src/specle/reconcile.py:670",
+      "analysis": "If the user overrides an archive-authoritative recommendation and renames the active copy, matching references are rewritten without attribution even when archive relationship evidence is unavailable.",
+      "recommendation": "Use the same attribution rules for every active/archive rename.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use the same conservative reference attribution for every active/archive rename, regardless of diagnosis.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "malformed-relationship-evidence",
+      "source_ids": [
+        "independent-reconcile-missing-evidence"
+      ],
+      "severity": "P2",
+      "description": "Malformed archived relationship entries may be treated as usable evidence",
+      "evidence": "src/specle/reconcile.py:689",
+      "analysis": "A list entry with a string change but invalid or missing relationship metadata is treated as available evidence, potentially allowing a live relationship to be redirected.",
+      "recommendation": "Treat unusable relationship evidence as ambiguous while respecting valid optional fields.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Treat archived relationship entries with unusable names or missing types as ambiguous while respecting optional fields.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "unsupported-collision-shapes",
+      "source_ids": [
+        "review-6b1d-fresh"
+      ],
+      "severity": "P2",
+      "description": "Some collisions listed by reconcile cannot be diagnosed or resolved",
+      "evidence": "src/specle/reconcile.py:270",
+      "analysis": "Multiple archived copies are listed but analyse requires an active/archive pair; multiple active copies can reach keep actions lacking required fields and raise KeyError.",
+      "recommendation": "Support the listed collision shapes or provide an actionable refusal.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Handle every listed collision shape or give an actionable refusal without guessing which copy to remove.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "session-command-compatibility",
+      "source_ids": [
+        "review-6b1d-fresh",
+        "independent-full-review-escaped-names"
+      ],
+      "severity": "P2",
+      "description": "Session command rename breaks old callers",
+      "evidence": "src/specle/main.py:161",
+      "analysis": "The user-directed rename to session removes the previous session-registry CLI spelling; older installed skills may still use it.",
+      "recommendation": "Provide a compatibility alias.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Unreleased product; rename was explicitly requested and no compatibility alias is needed."
+    },
+    {
+      "id": "implicit-active-copy-selection",
+      "source_ids": [
+        "independent-reconcile-multicopy"
+      ],
+      "severity": "P2",
+      "description": "Omitted name can implicitly choose an active copy",
+      "evidence": "src/specle/main.py:309",
+      "analysis": "For multiple active copies sharing a case-folded identity, the default identity can exactly match one directory and cause rename to choose it without explicit selection.",
+      "recommendation": "Require an explicit copy name when renaming a multiple-active collision.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Require an explicitly supplied exact active name to rename one of multiple active copies.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "hidden-artifact-diffs",
+      "source_ids": [
+        "review-6b1d-next"
+      ],
+      "severity": "P2",
+      "description": "Diagnosis suppresses artifact diffs",
+      "evidence": "src/specle/main.py:437",
+      "analysis": "Changed ordinary artifacts are listed by name but their computed diffs are not displayed before a keep action.",
+      "recommendation": "Show relevant differences in diagnosis.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Use deterministic weighted evidence for same-spec contenders and a concise recommendation with reasons and unique files; identify distinct specs before scoring, report uncertainty, and do not expose full diffs or delete automatically. Lifecycle and valid chronology outweigh weak file size and filesystem times.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "incorrect-reconcile-guidance",
+      "source_ids": [
+        "review-6b1d-next"
+      ],
+      "severity": "P2",
+      "description": "Lifecycle guidance gives an invalid reconcile command",
+      "evidence": ".agents/policies/lifecycle.md:18",
+      "analysis": "The policy directs agents to specle reconcile <name> but the CLI requires diagnose.",
+      "recommendation": "Align installed and packaged guidance with the actual command.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Update installed and packaged lifecycle guidance to use specle reconcile diagnose <name>.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "status-repair-archive-autofix",
+      "source_ids": [
+        "review-6b1d-next"
+      ],
+      "severity": "P2",
+      "description": "Status repair triggers archive name repair",
+      "evidence": "src/specle/main.py:390",
+      "analysis": "A modifying status repair also invokes automatic repair of unrelated uppercase archive names.",
+      "recommendation": "Assess against the explicit direction to repair detected uppercase archives during modifying actions.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Unify status and name repair under --repair, performing applicable repairs and reporting outcomes while preserving duplicate resolution ordering and ambiguity handling.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "findings-evidence-visibility",
+      "source_ids": [
+        "independent-reconcile-scored"
+      ],
+      "severity": "P2",
+      "description": "Diagnosis does not display structural findings differences",
+      "evidence": "src/specle/main.py:431",
+      "analysis": "The report computes changed and one-sided findings but the concise CLI does not display them.",
+      "recommendation": "Consider whether a short explanation is needed while preserving concise output.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Do not bombard users with findings differences or diffs; preserve concise diagnosis."
+    },
+    {
+      "id": "incomplete-evidence-scoring",
+      "source_ids": [
+        "independent-reconcile-scored"
+      ],
+      "severity": "P2",
+      "description": "Score omits planning-content differences and undecided findings",
+      "evidence": "src/specle/reconcile.py:254",
+      "analysis": "The score includes artifact presence and decision counts but does not directly account for differences in equally present planning artifacts or undecided findings.",
+      "recommendation": "Incorporate useful differences into deterministic scoring without treating size as proof of chronology.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Score relevant differences with greatest weight for status.json and lifecycle progression, strong weight for review findings and decisions, medium weight for capabilities, tasks, design and estimate, and lowest weight for spec; avoid treating file size as proof of chronology.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "alternate-winner-unique-files",
+      "source_ids": [
+        "independent-reconcile-scored"
+      ],
+      "severity": "P2",
+      "description": "Diagnosis hides unique files at risk when the user chooses the alternative",
+      "evidence": "src/specle/main.py:439",
+      "analysis": "Only unique files at risk under the recommended action are shown; the user may choose the other keep action and lose unlisted files.",
+      "recommendation": "Show or otherwise warn of the unique files at risk for the chosen action.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Keep diagnosis concise and report unique files removed by the selected keep action, without interactive confirmation.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "shared-entry-differences-unscored",
+      "source_ids": [
+        "independent-reconcile-weights"
+      ],
+      "severity": "P2",
+      "description": "Shared finding and planning differences lack scoring influence",
+      "evidence": "src/specle/reconcile.py:270",
+      "analysis": "Finding entries with shared IDs and equal decision counts do not influence the score; planning differences only influence it when lifecycle dates differ.",
+      "recommendation": "Use meaningful structural evidence without guessing direction from content or size.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use meaningful structural differences as evidence; report uncertainty when direction cannot be determined without guessing.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "status-progress-unscored",
+      "source_ids": [
+        "independent-reconcile-weights"
+      ],
+      "severity": "P2",
+      "description": "Status details beyond lifecycle state and dates do not affect scoring",
+      "evidence": "src/specle/reconcile.py:249",
+      "analysis": "Progress, verification, review and delivery fields do not contribute to the score.",
+      "recommendation": "Use valid status progress and lifecycle evidence according to the requested hierarchy.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Incorporate usable progress, verification, review and delivery evidence at the strongest weight; treat missing or invalid fields as unavailable.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "completion-delivery-evidence",
+      "source_ids": [
+        "independent-reconcile-evidence-details"
+      ],
+      "severity": "P2",
+      "description": "Completion delivery evidence does not affect status score",
+      "evidence": "src/specle/reconcile.py:239",
+      "analysis": "Status scoring reads top-level delivery reference or commit but ignores a valid nested completion reference; failures and review findings also require careful treatment as outcomes.",
+      "recommendation": "Consider usable completion delivery evidence without assuming failures imply a winner.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Include usable nested completion delivery evidence in scoring without assuming failed verification or review findings prove a winner.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Implemented, verified and independently reviewed."
+    },
+    {
+      "id": "standalone-uppercase-specs",
+      "source_ids": [
+        "review-6b1d-third"
+      ],
+      "severity": "P2",
+      "description": "Standalone uppercase active names are omitted from specs",
+      "evidence": "src/specle/main.py:735",
+      "analysis": "An invalid uppercase active name without a duplicate is filtered out of the specs output despite guidance to report it.",
+      "recommendation": "Report the invalid name and direct the user to reconciliation.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "List readable uppercase records using their actual name, display status invalid, next action reconcile and a diagnostic; specs does not apply case folding or naming validation.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "uppercase-unicode-discovery",
+      "source_ids": [
+        "review-6b1d-third"
+      ],
+      "severity": "P2",
+      "description": "Some uppercase Unicode names are omitted from reconciliation",
+      "evidence": "src/specle/reconcile.py:82",
+      "analysis": "Discovery requires the lowercase form to pass validation; lowercase Unicode can introduce combining marks at boundaries and make an existing uppercase name undiscoverable.",
+      "recommendation": "Discover invalid uppercase names independently of whether lowercasing produces a valid target; report the need for an appropriate valid rename.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Reconciliation must discover all existing directory names without filtering by name rules or by whether an automatically transformed name would be valid; flag invalid names and enable repair.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "invalid-name-reference-scan",
+      "source_ids": [
+        "independent-unfiltered-reference-review"
+      ],
+      "severity": "P3",
+      "description": "Reference updates skip active records with invalid directory names",
+      "evidence": "src/specle/reconcile.py:794",
+      "analysis": "Repairing a spec name skips identifiable references in otherwise readable active records whose directory names do not pass naming rules.",
+      "recommendation": "Inspect readable active records regardless of directory name and update identifiable references or report ambiguity.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Scan readable active records regardless of directory name so references are updated or ambiguity is reported.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "invalid-name-validation-duplicates",
+      "source_ids": [
+        "independent-invalid-duplicate-review"
+      ],
+      "severity": "P3",
+      "description": "Validation misses duplicates when both directory names are invalid",
+      "evidence": "src/specle/spec_record.py:324",
+      "analysis": "Invalid names whose lowercase form remains invalid are excluded from duplicate detection, so matching active and archive copies only report invalid names.",
+      "recommendation": "Include all invalid directories in duplicate detection.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Detect duplicate names case-insensitively during validation, including invalid names; duplicate status takes precedence over invalid in listings.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "invalid-kind-relationship-crash",
+      "source_ids": [
+        "independent-invalid-kind-review"
+      ],
+      "severity": "P3",
+      "description": "Unhashable kind in valid JSON crashes relationship attribution",
+      "evidence": "src/specle/lifecycle.py:212",
+      "analysis": "A linked record with kind [] raises TypeError instead of reporting an ambiguous relationship during rename.",
+      "recommendation": "Check the kind type before membership testing and preserve/report the ambiguous reference.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Ignore invalid kind for relationship attribution, preserve the reported ambiguous relationship, and retain the original kind for display.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "diagnosis-shared-artifact-names",
+      "source_ids": [
+        "independent-full-origin-artifact-review"
+      ],
+      "severity": "P2",
+      "description": "Diagnosis omits names of differing shared artifacts",
+      "evidence": "src/specle/main.py:446",
+      "analysis": "Diagnosis computes differing shared artifacts but does not display their names or copy locations. Earlier decisions favor a concise recommendation and reject full diffs and findings differences.",
+      "recommendation": "Consider whether a concise list of differing artifact names and locations adds useful context without full diffs.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "possible_duplicates": [
+        "hidden-artifact-diffs",
+        "findings-evidence-visibility"
+      ],
+      "rationale": "List compared artifacts with identical, concise added/removed diff counts, and missing locations; identify left and right copies, placing the higher-scored or most complete copy on the left. When contenders have equal evidence scores, use the archived copy as the tie-breaker.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "conflicting-status-chronology",
+      "source_ids": [
+        "independent-artifact-comparison-review"
+      ],
+      "severity": "P2",
+      "description": "Conflicting lifecycle progress and chronology can result in a confident winner",
+      "evidence": "src/specle/reconcile.py:636",
+      "analysis": "An active approved copy can be recommended over a later updated planned archive even though lifecycle and chronology favor different copies.",
+      "recommendation": "Treat independently directional conflicting evidence as uncertain.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Treat update timestamps as light evidence. Compare review sources, decisions and in-place revision dispatches for evidence of a later triage/resolve/revise cycle, without assuming a later timestamp proves rollback; preserve uncertainty when history does not establish ordering.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      }
+    },
+    {
+      "id": "findings-count-score-direction",
+      "source_ids": [
+        "independent-artifact-comparison-review",
+        "independent-scoring-undecided-followup"
+      ],
+      "severity": "P2",
+      "description": "Finding count can influence the winner without directional evidence",
+      "evidence": "src/specle/reconcile.py:322",
+      "analysis": "Scoring awards points for the count of findings and truthy decisions, including unresolved findings and invalid decision values.",
+      "recommendation": "Do not infer progression from findings count; use valid decisions and flag directionless differences as uncertain.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use the number of valid recorded decisions as the indicator; do not treat the number of findings or invalid decision values as progression evidence. Treat undirected differences as uncertain.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "outcome": "Side-only findings are assessed individually so shared decisions do not mask an undecided difference."
+    },
+    {
+      "id": "escaped-name-duplicate-listing",
+      "source_ids": [
+        "independent-full-review-escaped-names"
+      ],
+      "severity": "P2",
+      "description": "Duplicate matching compares raw names against escaped listing names",
+      "evidence": "src/specle/main.py:749",
+      "analysis": "For exact active/archive duplicates containing control characters, the already escaped listing name does not match the original directory name and the duplicate indication is omitted.",
+      "recommendation": "Match raw names before escaping display values.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The scenario is not realistic enough to warrant additional handling."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "follow-up-complete",
+      "resolved_at": 1796412700,
+      "source_ids": [
+        "independent-reconcile-review",
+        "independent-reconcile-followup",
+        "independent-reconcile-final-2",
+        "independent-reconcile-preview",
+        "independent-reconcile-timestamp",
+        "independent-reconcile-digit"
+      ],
+      "item_ids": [
+        "casefold-lookup",
+        "classification-chronology",
+        "malformed-status-report",
+        "duplicate-invalid-status",
+        "active-only-collisions",
+        "schema-invalid-evidence",
+        "active-collision-references",
+        "invalid-created-evidence",
+        "collision-rename-preview",
+        "creation-conflict-independent",
+        "oversized-timestamp",
+        "json-integer-digit-limit",
+        "digit-limit-inventory"
+      ],
+      "counts": {
+        "total": 13,
+        "accepted": 9,
+        "varied": 3,
+        "no_action": 1,
+        "dispatched": 12,
+        "completed": 12,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "follow-up-complete",
+      "resolved_at": 1796433169,
+      "source_ids": [
+        "independent-reconcile-usability",
+        "independent-reconcile-ordering",
+        "independent-reconcile-references",
+        "independent-reconcile-reciprocal",
+        "independent-reconcile-missing-evidence"
+      ],
+      "item_ids": [
+        "archive-rename-ambiguous-references",
+        "findings-comparison-incomplete",
+        "lone-archive-repair-outcome",
+        "distinct-active-archive-ambiguous-reference",
+        "uncertain-rename-references",
+        "reciprocal-link-validation",
+        "unavailable-archive-link-evidence",
+        "authoritative-rename-ambiguous",
+        "malformed-relationship-evidence"
+      ],
+      "counts": {
+        "total": 9,
+        "accepted": 7,
+        "varied": 2,
+        "no_action": 0,
+        "dispatched": 9,
+        "completed": 9,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "follow-up-complete",
+      "resolved_at": 1796441479,
+      "source_ids": [
+        "review-6b1d-fresh",
+        "independent-reconcile-multicopy"
+      ],
+      "item_ids": [
+        "unsupported-collision-shapes",
+        "implicit-active-copy-selection"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "follow-up-complete",
+      "resolved_at": 1796459681,
+      "source_ids": [
+        "review-6b1d-next",
+        "independent-reconcile-scored",
+        "independent-reconcile-weights",
+        "independent-reconcile-evidence-details"
+      ],
+      "item_ids": [
+        "hidden-artifact-diffs",
+        "incorrect-reconcile-guidance",
+        "status-repair-archive-autofix",
+        "incomplete-evidence-scoring",
+        "alternate-winner-unique-files",
+        "shared-entry-differences-unscored",
+        "status-progress-unscored",
+        "completion-delivery-evidence"
+      ],
+      "counts": {
+        "total": 8,
+        "accepted": 6,
+        "varied": 2,
+        "no_action": 0,
+        "dispatched": 8,
+        "completed": 8,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "follow-up-complete",
+      "resolved_at": 1796470646,
+      "source_ids": [
+        "independent-unfiltered-reference-review"
+      ],
+      "item_ids": [
+        "invalid-name-reference-scan"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "follow-up-complete",
+      "resolved_at": 1796471040,
+      "source_ids": [
+        "independent-invalid-duplicate-review"
+      ],
+      "item_ids": [
+        "invalid-name-validation-duplicates"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "follow-up-complete",
+      "resolved_at": 1796531550,
+      "source_ids": [
+        "independent-invalid-kind-review"
+      ],
+      "item_ids": [
+        "invalid-kind-relationship-crash"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "follow-up-complete",
+      "resolved_at": 1796540037,
+      "source_ids": [
+        "independent-artifact-comparison-review",
+        "independent-scoring-undecided-followup"
+      ],
+      "item_ids": [
+        "conflicting-status-chronology",
+        "findings-count-score-direction"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "no-follow-up",
+      "resolved_at": 1796540239,
+      "source_ids": [
+        "independent-full-review-escaped-names"
+      ],
+      "item_ids": [
+        "session-command-compatibility",
+        "escaped-name-duplicate-listing"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 2,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

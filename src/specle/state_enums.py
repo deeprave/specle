@@ -15,10 +15,34 @@ class SpecleValue(StrEnum):
         return None
 
 
+class ReviewDecision(SpecleValue):
+    ACCEPT = auto()
+    DECLINE = auto()
+    DEFER = auto()
+    VARY = auto()
+    SKIP = auto()
+    DUPLICATE = auto()
+
+    def is_no_action(self) -> bool:
+        return self in {self.DECLINE, self.DEFER, self.SKIP, self.DUPLICATE}
+
+    def is_followup(self) -> bool:
+        return self in {self.ACCEPT, self.VARY}
+
+
 class ReviewReadiness(SpecleValue):
     NONE = auto()
     READY = auto()
     BLOCKED = auto()
+
+
+class SpecReportStatus(SpecleValue):
+    INVALID = auto()
+    DUPLICATE = auto()
+
+
+class SpecReportAction(SpecleValue):
+    RECONCILE = auto()
 
 
 class ChangeStatus(SpecleValue):

@@ -217,7 +217,7 @@ async def test_registry_cli_registers_and_lists(
     monkeypatch.chdir(repository)
     await main(
         [
-            "session-registry",
+            "session",
             "register",
             "--spec",
             "example",
@@ -231,12 +231,12 @@ async def test_registry_cli_registers_and_lists(
             "ready",
         ]
     )
-    await main(["session-registry", "list"])
+    await main(["session", "list"])
     saved = json.loads(capsys.readouterr().out)["sessions"][0]
     assert saved["spec"] == "example"
     await main(
         [
-            "session-registry",
+            "session",
             "remove",
             "--worktree",
             "/tmp/example",

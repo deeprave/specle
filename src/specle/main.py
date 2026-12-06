@@ -21,7 +21,6 @@ from specle.change_state import (
     ChangeStateError,
     SpecRecord,
     read_active_sidecars,
-    refresh_record,
 )
 from specle.file_reading import read_regular_text
 from specle.file_writing import replace_text
@@ -44,6 +43,18 @@ from specle.lifecycle import (
 )
 from specle.markdown import table
 from specle.paths import ArtifactName, SpeclePaths
+from specle.reconcile import (
+    ReconcileError,
+    analyse,
+    collisions,
+    identity,
+    keep_active,
+    keep_archive,
+    rename_active,
+    repair_archive_names,
+    repair_name,
+    repair_status,
+)
 from specle.schema_registry import (
     SchemaRegistryError,
     export_schemas,
@@ -56,7 +67,12 @@ from specle.session_registry import (
     remove_session,
 )
 from specle.spec_record import ArtifactState, is_change_name
-from specle.state_enums import ChangeStatus, ManagedSkill
+from specle.state_enums import (
+    ChangeStatus,
+    ManagedSkill,
+    SpecReportAction,
+    SpecReportStatus,
+)
 from specle.status_report import report_status
 from specle.update_models import UpdatePlan
 
@@ -114,9 +130,35 @@ def build_parser() -> argparse.ArgumentParser:
     specs.add_argument(
         "--pretty", action="store_true", help="Indent JSON output with two spaces."
     )
-    registry = commands.add_parser(
-        "session-registry", help="Manage local session associations."
+    reconcile = commands.add_parser(
+        "reconcile", help="Analyse duplicate spec identities."
     )
+    reconcile.add_argument("operation", choices=("list", "diagnose"))
+    reconcile.add_argument("name", nargs="?", help="Spec name to reconcile.")
+    remedy = reconcile.add_mutually_exclusive_group()
+    remedy.add_argument(
+        "--keep-archive",
+        action="store_true",
+        help="Keep the archive and remove the active copy.",
+    )
+    remedy.add_argument(
+        "--keep-active",
+        action="store_true",
+        help="Keep the active copy and remove the archive.",
+    )
+    remedy.add_argument(
+        "--rename-active",
+        metavar="NAME",
+        help="Rename the active spec and its references.",
+    )
+    remedy.add_argument(
+        "--repair",
+        nargs="?",
+        const=True,
+        metavar="NAME",
+        help="Repair status or name; optionally supply a valid replacement name.",
+    )
+    registry = commands.add_parser("session", help="Manage local session associations.")
     registry_commands = registry.add_subparsers(dest="registry_command", required=True)
     registry_commands.add_parser("list", help="List recorded session associations.")
     register = registry_commands.add_parser(
@@ -198,7 +240,7 @@ async def main(args: list[str] | None = None) -> None:
         await report_status(Path.cwd(), markdown=parsed.markdown)
         return
 
-    if parsed.command == "session-registry":
+    if parsed.command == "session":
         try:
             if parsed.registry_command == "list":
                 print(json.dumps({"sessions": await list_sessions(Path.cwd())}))
@@ -218,17 +260,223 @@ async def main(args: list[str] | None = None) -> None:
             raise SystemExit(str(error)) from error
         return
 
-    if parsed.command in {"spec", "specs", "init", "update", "index"} or (
+    if parsed.command in {"spec", "specs", "reconcile", "init", "update", "index"} or (
         parsed.command == "validate"
         and not parsed.blueprint
         and parsed.target_directory
     ):
         target = (
             Path.cwd()
-            if parsed.command in {"spec", "specs"}
+            if parsed.command in {"spec", "specs", "reconcile"}
             else Path(parsed.target_directory)
         )
         await _preflight_project(target)
+
+    if parsed.command == "reconcile":
+        try:
+            issues = await collisions(Path.cwd())
+            if parsed.operation == "list":
+                if (
+                    parsed.name
+                    or parsed.keep_archive
+                    or parsed.keep_active
+                    or parsed.rename_active
+                    or parsed.repair
+                ):
+                    raise ReconcileError(
+                        "list does not accept a spec name or repair action"
+                    )
+                for issue in issues:
+                    print(
+                        f"{issue['name']}: "
+                        + ", ".join(
+                            f"{copy['location']}/{copy['name']}"
+                            for copy in issue["copies"]
+                        )
+                    )
+                    if issue["invalid_names"]:
+                        print("  invalid name: " + ", ".join(issue["invalid_names"]))
+                if not issues:
+                    print("No collisions or invalid names.")
+                return
+            if not parsed.name:
+                if len(issues) != 1:
+                    raise ReconcileError(
+                        "spec name required unless exactly one issue exists"
+                    )
+                if (
+                    parsed.rename_active
+                    and sum(
+                        copy["location"] == "active" for copy in issues[0]["copies"]
+                    )
+                    > 1
+                ):
+                    raise ReconcileError(
+                        "explicit exact active spec name required for multiple active copies"
+                    )
+                parsed.name = issues[0]["name"]
+            issue = next(
+                (
+                    item
+                    for item in issues
+                    if identity(item["name"]) == identity(parsed.name)
+                ),
+                None,
+            )
+            if (
+                parsed.keep_archive
+                or parsed.keep_active
+                or parsed.rename_active
+                or parsed.repair
+            ):
+                if parsed.keep_archive:
+                    removed = await keep_archive(Path.cwd(), parsed.name)
+                    print(
+                        json.dumps(
+                            {
+                                "name": parsed.name,
+                                "outcome": "archive-retained",
+                                "removed_unique_files": removed,
+                            }
+                        )
+                    )
+                elif parsed.keep_active:
+                    removed = await keep_active(Path.cwd(), parsed.name)
+                    print(
+                        json.dumps(
+                            {
+                                "name": parsed.name,
+                                "outcome": "active-retained",
+                                "removed_unique_files": removed,
+                            }
+                        )
+                    )
+                elif parsed.repair:
+                    if issue is None:
+                        raise ReconcileError("no collision or invalid name found")
+                    if len(issue["copies"]) == 1 and issue["invalid_names"]:
+                        for message in await repair_name(
+                            Path.cwd(),
+                            parsed.name,
+                            parsed.repair if isinstance(parsed.repair, str) else None,
+                        ):
+                            print(message)
+                    elif len(issue["copies"]) == 2 and {
+                        copy["location"] for copy in issue["copies"]
+                    } == {"active", "archive"}:
+                        report = await analyse(Path.cwd(), parsed.name)
+                        active_status, archive_status = (
+                            report["active"]["status"],
+                            report["archive"]["status"],
+                        )
+                        if (active_status is None) != (archive_status is None):
+                            source = await repair_status(Path.cwd(), parsed.name)
+                            print(
+                                json.dumps(
+                                    {
+                                        "name": parsed.name,
+                                        "outcome": "status-repaired",
+                                        "source": source,
+                                    }
+                                )
+                            )
+                        elif active_status is None:
+                            print(
+                                "Both statuses are unusable; no status repair is possible."
+                            )
+                        else:
+                            print(
+                                "Both statuses are usable; no status repair is needed."
+                            )
+                        if issue["invalid_names"]:
+                            print(
+                                "Resolve the duplicate before repairing its uppercase name."
+                            )
+                    else:
+                        raise ReconcileError("resolve multiple copies before repair")
+                else:
+                    warnings = await rename_active(
+                        Path.cwd(),
+                        parsed.name,
+                        parsed.rename_active,
+                    )
+                    print(
+                        json.dumps(
+                            {
+                                "name": parsed.name,
+                                "outcome": "active-renamed",
+                                "new_name": parsed.rename_active,
+                                "diagnostics": warnings,
+                            }
+                        )
+                    )
+                if parsed.keep_active or parsed.keep_archive:
+                    survivor_issues = await collisions(Path.cwd())
+                    if any(
+                        identity(item["name"]) == identity(parsed.name)
+                        and len(item["copies"]) == 1
+                        and item["invalid_names"]
+                        for item in survivor_issues
+                    ):
+                        for message in await repair_name(Path.cwd(), parsed.name):
+                            print(message)
+                for message in await repair_archive_names(Path.cwd()):
+                    print(message)
+            else:
+                report = await analyse(Path.cwd(), parsed.name)
+                if issue and issue["invalid_names"]:
+                    if any(
+                        copy["location"] == "active"
+                        and copy["name"] in issue["invalid_names"]
+                        for copy in issue["copies"]
+                    ):
+                        if len(issue["copies"]) == 1:
+                            report["recommendation"] = "repair"
+                        report.setdefault("diagnostics", []).append(
+                            "invalid active spec names require repair"
+                        )
+                    if any(
+                        copy["location"] == "archive"
+                        and copy["name"] in issue["invalid_names"]
+                        for copy in issue["copies"]
+                    ):
+                        report.setdefault("diagnostics", []).append(
+                            "invalid archive names require repair after resolving duplicates"
+                        )
+                print(f"{report['name']}: {report['classification']}")
+                print(f"Recommended action: {report['recommendation']}")
+                if report.get("reason"):
+                    print(f"Reason: {report['reason']}")
+                if comparison := report.get("comparison"):
+                    left_label, right_label = comparison["left"], comparison["right"]
+                    print(f"Left: {left_label} ({report[left_label]['path']})")
+                    print(f"Right: {right_label} ({report[right_label]['path']})")
+                    print("artifact | compared")
+                    for artifact in comparison["artifacts"]:
+                        print(
+                            f"{_safe_report_name(artifact['artifact'])} | {artifact['outcome']}"
+                        )
+                for copy in report.get("active_copies", []):
+                    print(f"active: {copy['path']}")
+                for copy in report.get("archive_copies", []):
+                    print(f"archive: {copy}")
+                for key in ("active_only", "archive_only"):
+                    value = report.get("artifacts", {}).get(key, [])
+                    recommendation = report["recommendation"]
+                    if value and (
+                        recommendation not in {"keep-active", "keep-archive"}
+                        or (recommendation == "keep-active" and key == "archive_only")
+                        or (recommendation == "keep-archive" and key == "active_only")
+                    ):
+                        print(
+                            f"Unique {key.replace('_only', '')} files: {', '.join(value)}"
+                        )
+                for key in ("diagnostics", "copies"):
+                    if report.get(key):
+                        print(f"{key}: {json.dumps(report[key])}")
+        except (ReconcileError, OSError) as error:
+            raise SystemExit(str(error)) from error
+        return
 
     if parsed.command == "spec":
         await _show_artifact(Path.cwd(), parsed.name, parsed.artifact)
@@ -447,7 +695,9 @@ async def _report_specs(
     pretty: bool = False,
 ) -> None:
     """Render one read-only deterministic view of durable change records."""
-    snapshot = await SpecRecord.snapshot(target, tolerant_archive_dates=True)
+    snapshot = await SpecRecord.snapshot(
+        target, tolerant_archive_dates=True, listing=True
+    )
     lifecycle = await Lifecycle.load(target)
     has_registry, active_sidecars, sidecar_diagnostics = await read_active_sidecars(
         target, snapshot
@@ -462,33 +712,53 @@ async def _report_specs(
     issues = snapshot.archived_issues if archived else snapshot.active_issues
     rows = []
     for record in records:
-        try:
-            record = await refresh_record(record)
-        except ChangeStateError as error:
-            rows.append(
-                _issue_row(
-                    ChangeIssue(
-                        record.name, record.directory, record.archived, str(error)
-                    )
-                )
-            )
-            continue
         timestamp, date, diagnostic = await _report_timestamp(record, archived=archived)
+        uppercase = record.name != record.name.lower()
         rows.append(
             {
-                "name": record.name,
+                "name": _safe_report_name(record.name),
                 "kind": ((await record.status())[0] or {}).get("kind"),
-                "status": ((await record.status())[0] or {}).get("status"),
+                "status": SpecReportStatus.INVALID
+                if uppercase
+                else ((await record.status())[0] or {}).get("status"),
                 "dependencies": ((await record.status())[0] or {}).get(
                     "dependencies", []
                 ),
                 "timestamp": timestamp,
                 "date": date,
-                "next_action": await record.next_action(lifecycle),
-                "diagnostic": _static_diagnostic(diagnostic) if diagnostic else None,
+                "next_action": SpecReportAction.RECONCILE
+                if uppercase
+                else await record.next_action(lifecycle),
+                "diagnostic": "uppercase spec name requires reconciliation"
+                if uppercase
+                else (_static_diagnostic(diagnostic) if diagnostic else None),
             }
         )
+    groups: dict[str, list[tuple[str, Path]]] = {}
+    for item in (
+        *snapshot.active,
+        *snapshot.archived,
+        *snapshot.active_issues,
+        *snapshot.archived_issues,
+    ):
+        groups.setdefault(item.name, []).append((item.name, item.directory))
     rows.extend(_issue_row(issue) for issue in issues)
+    for group in groups.values():
+        if len(group) < 2 or not any(path.parent.name == "specs" for _, path in group):
+            continue
+        names = {name for name, _ in group}
+        matched = [row for row in rows if row["name"] in names]
+        if not matched:
+            continue
+        representative = matched[0].copy()
+        representative.update(
+            status=SpecReportStatus.DUPLICATE,
+            next_action=SpecReportAction.RECONCILE,
+            diagnostic="duplicate locations: "
+            + ", ".join(f".specle/{path.parent.name}/{name}" for name, path in group),
+        )
+        rows = [row for row in rows if row["name"] not in names]
+        rows.append(representative)
     if not archived:
         rows = [
             row
@@ -570,7 +840,13 @@ async def _report_specs(
             values.append("yes" if row["name"] in active_sidecars else "—")
         if include_diagnostics:
             diagnostic = row["diagnostic"]
-            values.append(_static_diagnostic(diagnostic) if diagnostic else "")
+            values.append(
+                diagnostic
+                if row["status"] == SpecReportStatus.DUPLICATE
+                else _static_diagnostic(diagnostic)
+                if diagnostic
+                else ""
+            )
         rendered_rows.append(values)
     if as_markdown:
         print(await table(headers, rendered_rows))
@@ -599,6 +875,7 @@ def _static_diagnostic(value: object) -> str:
     """Return a stable text-report cause without embedded source data."""
     message = str(value)
     for reason in (
+        "uppercase spec name requires reconciliation",
         "unsupported kind",
         "unsupported status",
         "invalid dependencies",
@@ -658,10 +935,18 @@ def _timestamp_diagnostic(record: SpecRecord, field: str) -> str:
     return f"{record.directory / 'status.json'}: invalid {field}"
 
 
+def _safe_report_name(name: str) -> str:
+    """Keep all names visible without emitting terminal control characters."""
+    return "".join(
+        c if c.isprintable() else c.encode("unicode_escape").decode("ascii")
+        for c in name
+    )
+
+
 def _issue_row(issue: ChangeIssue) -> dict[str, object]:
     """Render a discoverable malformed record without making it look valid."""
     return {
-        "name": issue.name,
+        "name": _safe_report_name(issue.name),
         "kind": None,
         "status": None,
         "dependencies": [],

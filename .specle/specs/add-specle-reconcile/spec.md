@@ -2,16 +2,26 @@
 
 ## Problem
 
-Branch merges can leave active and archived copies of one stable spec name. Existing validation can detect the conflict, but agents need a safe, evidence-based way to understand and resolve it.
+An active and archived spec can share a name after Git restores an earlier copy, or unrelated work can collide. The current command exposes low-level options before making the collision and its likely remedy clear.
 
 ## Goal
 
-Add `specle reconcile <spec-name>` as a read-only-by-default, machine-readable diagnostic and explicitly confirmed recovery operation.
+Provide a non-interactive workflow to list collisions, diagnose the evidence and recommended action, and explicitly keep or rename the appropriate record. Favour a matching terminal archive or an identical archive, while showing unique files and conflicting evidence before an action is chosen. A name alone does not prove that two records represent the same work.
 
 ## Direction
 
-The command will compare both durable copies, inventory and diff artifacts, inspect local Git history, and present conservative candidate remedies. Ordinary workflows block on ambiguity. Apply modes are explicit, confirmation-gated, staged, and restricted to a user-selected winner; divergent copies never resolve automatically.
+Use `specle reconcile list` and `specle reconcile diagnose [<name>]`; omit the name when there is one collision. Offer `--keep-archive`, `--keep-active`, `--rename-active <new-name>` and `--repair`, without interactive prompts or a mandatory `--yes`. Repair performs applicable status and name repairs and reports their outcomes. Diagnose identity first, then use deterministic weighted evidence to recommend a winner with a brief explanation and any unique files at risk. Show an artifact comparison table with identical, added/removed counts or missing-side results, identifying both copies and putting the higher-scored copy on the left. Prefer the archive for equal scores, while retaining uncertainty for conflicting evidence. Do not show full diffs by default or delete automatically. Require lowercase filesystem-safe names for new and renamed specs and report existing uppercase names for repair.
+
+Weight status and lifecycle most heavily, valid recorded review decisions strongly, capabilities, tasks, design and estimate moderately, and spec.md least. Report unique files removed by the user's chosen keep action, including an alternative to the recommendation.
+
+Names must begin and end with a letter or digit. For duplicates, remove the obsolete copy before repairing the survivor's uppercase name; distinct specs are renamed as needed to preserve both. `--repair` handles a standalone uppercase active or archived spec when its lowercase destination is free.
+
+Reconciliation must discover existing names without filtering, flag invalid names and enable their repair. `specs` lists readable records as they exist without case folding or naming validation; an uppercase record remains visible with display status `invalid`, a reconciliation diagnostic and next action.
 
 ## Verification
 
-Test duplicate detection, read-only reports, exact-copy remediation, divergent-copy blocking, failure recovery, and restored validation after resolution.
+Verify collision and uppercase discovery, diagnosis and recommendations, explicit actions, corrupted and uncertain evidence, lowercase validation, reference updates, failure recovery and project quality gates.
+
+Validation detects case-insensitive duplicates even for invalid names; an exact duplicate in a listing takes precedence over an invalid-name status.
+
+Treat update timestamps as light evidence. Compare review sources, valid decisions and revision dispatches for evidence of a later triage/resolve/revise cycle, without inferring progression from finding counts or assuming the records prove an ordering they do not establish.
