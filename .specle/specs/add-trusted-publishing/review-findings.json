@@ -1,0 +1,24 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-review-add-trusted-publishing-1",
+      "system": "specle",
+      "kind": "local-review",
+      "reviewed_at": 1796566946,
+      "implementation_revision": "working-tree:592f1f2082ed6ecac00a66681143615df8dded1b",
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "independent-review-add-trusted-publishing-2",
+      "system": "specle",
+      "kind": "local-review",
+      "reviewed_at": 1796567776,
+      "implementation_revision": "working-tree:592f1f2082ed6ecac00a66681143615df8dded1b",
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": []
+}

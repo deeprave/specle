@@ -8,6 +8,13 @@ import pytest
 from specle.main import main
 
 
+@pytest.fixture(autouse=True)
+def clear_git_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep temporary repositories independent from a calling Git hook."""
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"):
+        monkeypatch.delenv(name, raising=False)
+
+
 def test_status_reports_context_and_git_without_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
