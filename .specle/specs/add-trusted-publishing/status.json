@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "progress": {
     "completed": 4,
     "total": 4
@@ -12,10 +12,16 @@
   "review": {
     "status": "pass"
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/87",
+    "head_branch": "feature/add-trusted-publishing",
+    "target_branch": "main",
+    "commit": "754feb81d98f2c3700bd551507957777751f54ae",
+    "event": "pull-request-open"
+  },
   "relationships": [],
   "dependencies": [],
   "created_at": 1796563558,
   "activated_at": 1796566049,
-  "updated_at": 1796567776
+  "updated_at": 1796587877
 }
