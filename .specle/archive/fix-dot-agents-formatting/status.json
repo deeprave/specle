@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1796469947,
   "activated_at": 1796549250,
-  "updated_at": 1796552610,
+  "updated_at": 1796553432,
   "progress": {
     "tasks_completed": 5,
     "tasks_total": 5
@@ -13,7 +13,8 @@
     "status": "pass"
   },
   "review": {
-    "status": "pass"
+    "status": "resolved",
+    "findings": 0
   },
   "delivery": {
     "reference": "https://github.com/deeprave/specle/pull/85",
@@ -28,5 +29,6 @@
     }
   },
   "relationships": [],
-  "dependencies": []
+  "dependencies": [],
+  "archived_at": 1796553628
 }
