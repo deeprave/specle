@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "progress": {
     "completed_tasks": 2,
     "total_tasks": 2
@@ -18,12 +18,18 @@
     "head_branch": "feature/add-trusted-publishing",
     "target_branch": "main",
     "commit": "ad994b646369c112ffe2821270003a28dc6ffaad",
-    "event": "pull-request-open"
+    "event": "pull-request-open",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/88",
+      "head_branch": "feature/add-trusted-publishing",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
   "created_at": 1796589441,
   "activated_at": 1796589441,
   "revision_note": "Added the accepted Git-subprocess test-removal bugfix and reconciled the plan.",
-  "updated_at": 1796592948
+  "updated_at": 1796592948,
+  "archived_at": 1796593044
 }
