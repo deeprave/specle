@@ -1,0 +1,18 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-review-20261207-add-trusted-publishing",
+      "kind": "independent-review",
+      "revision": "working-tree",
+      "outcome": "APPROVE"
+    },
+    {
+      "id": "independent-review-20261207-add-trusted-publishing-corrected",
+      "kind": "independent-review",
+      "revision": "working-tree-after-test-removal",
+      "outcome": "APPROVE"
+    }
+  ],
+  "findings": []
+}

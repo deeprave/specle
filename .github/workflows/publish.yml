@@ -1,0 +1,113 @@
+name: Build and Publish
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-release:
+    name: Validate release commit
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    permissions:
+      actions: read
+      contents: read
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5.0.0
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Require main and successful validation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "Releases must be dispatched from main." >&2
+            exit 1
+          fi
+          if ! gh run list --workflow Test --branch main --commit "$GITHUB_SHA" \
+            --status success --json databaseId --jq 'length > 0' | grep -qx true; then
+            echo "Test has not succeeded for $GITHUB_SHA on main." >&2
+            exit 1
+          fi
+
+      - name: Read package version
+        id: version
+        run: |
+          set -euo pipefail
+          version="$(python -c 'import pathlib, tomllib; print(tomllib.loads(pathlib.Path("pyproject.toml").read_text())["project"]["version"])')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Require an unreleased version
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+
+            async function requireMissing(description, request) {
+              try {
+                await request();
+              } catch (error) {
+                if (error.status === 404) {
+                  return;
+                }
+                throw error;
+              }
+              throw new Error(`${description} ${process.env.TAG} already exists.`);
+            }
+
+            await requireMissing("GitHub Release", () =>
+              github.rest.repos.getReleaseByTag({owner, repo, tag: process.env.TAG}),
+            );
+            await requireMissing("Git tag", () =>
+              github.rest.git.getRef({owner, repo, ref: `tags/${process.env.TAG}`}),
+            );
+
+  publish:
+    name: Publish to PyPI (trusted publishing)
+    needs: validate-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5.0.0
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+
+      - name: Build package
+        run: uv build
+
+      - name: Publish to PyPI via OIDC trusted publishing
+        run: uv publish --trusted-publishing always
+
+  create-release:
+    name: Create GitHub Release
+    needs: [validate-release, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.validate-release.outputs.tag }}
+        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --generate-notes
