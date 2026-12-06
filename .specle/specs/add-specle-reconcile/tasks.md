@@ -45,3 +45,7 @@ Tasks 1–16 record the prior implementation and review history. Their interface
 - [x] 40. Ignore invalid relationship kinds during attribution, retain and report ambiguous links, and preserve the original kind value for display.
 - [x] 41. Display labelled artifact comparison summaries with identical, added/removed counts and missing-side outcomes, ordered by evidence score; break equal scores in favour of the archive without overriding conflicting evidence, and verify behaviours and project checks.
 - [x] 42. Reduce update timestamps to light evidence; compare review history and valid decisions for evidence of subsequent revision without treating finding counts or unsupported ordering as progression; verify behaviour and project checks.
+- [x] 43. Audit evidence weights within the existing scoring model, including a meaningful corruption penalty; verify behaviour.
+- [x] 44. Defer automatic archive name repair when reference inspection reports ambiguity or unreadable records; report the reason and verify behaviour.
+- [x] 45. Require usable kind and status values for status-repair sources without requiring full schema compliance; verify behaviour.
+- [x] 46. Extend and use the SpecRecord artifact interface for reconciliation reads while preserving invalid-name discovery, arbitrary artifacts and partially valid status evidence; verify behaviour and project checks.

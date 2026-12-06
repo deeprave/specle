@@ -288,6 +288,34 @@
       "reviewed_at": 1796540382,
       "outcome": "approve",
       "findings": 0
+    },
+    {
+      "id": "sourcery-pr84-0719d31",
+      "system": "sourcery",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/84",
+      "revision": "0719d31e9eeeff771f1f41b13b7a6a645a315721",
+      "reviewed_at": 1796541148,
+      "outcome": "request-changes",
+      "findings": 21
+    },
+    {
+      "id": "independent-pr84-followup-review",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "working-tree-pr84-followup",
+      "reviewed_at": 1796545772,
+      "outcome": "request-changes",
+      "findings": 2
+    },
+    {
+      "id": "independent-pr84-followup-final",
+      "system": "codex",
+      "kind": "local-review",
+      "revision": "working-tree-pr84-followup-final",
+      "reviewed_at": 1796545830,
+      "outcome": "approve",
+      "findings": 0
     }
   ],
   "items": [
@@ -1195,6 +1223,523 @@
       "decision": "decline",
       "route": null,
       "rationale": "The scenario is not realistic enough to warrant additional handling."
+    },
+    {
+      "id": "pr84-sourcery-4815633005",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P2",
+      "description": "Symlinked spec root can affect the target during deletion",
+      "evidence": "src/specle/reconcile.py:739",
+      "analysis": "A spec-directory symlink is followed by comparison and deletion; deleting a staged symlink traverses its target. In a local reproduction, rollback restored file contents but removed an empty directory and rewrote files before failing.",
+      "recommendation": "Reject symlinked spec-directory roots before traversing or deleting.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDsh",
+      "comment_id": 4815633005,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633005",
+      "rationale": "User declined the symlink-related findings and does not want additional symlink safeguards.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633007",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P3",
+      "description": "Concurrent opposite keep operations can remove both copies",
+      "evidence": "src/specle/reconcile.py:760",
+      "analysis": "Opposite keep operations running simultaneously can independently remove both records.",
+      "recommendation": "Serialize competing keep actions.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDsj",
+      "comment_id": 4815633007,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633007",
+      "rationale": "Concurrent reconciliation of the same records is outside the supported workflow.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633009",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P2",
+      "description": "Interrupted mutation may leave reconciliation partially applied",
+      "evidence": "src/specle/reconcile.py:783",
+      "analysis": "A process or machine termination can bypass the in-memory rollback between moves, deletion and reference updates.",
+      "recommendation": "Add recovery across process termination.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDsl",
+      "comment_id": 4815633009,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633009",
+      "rationale": "Forced termination and its recovery are the user\u2019s responsibility; no persistent recovery journal is wanted.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633010",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P2",
+      "description": "Reference updates follow symlinked spec directories",
+      "evidence": "src/specle/reconcile.py:851",
+      "analysis": "Reference scanning follows a symlinked active spec directory and can write status.json in its target.",
+      "recommendation": "Avoid following symlinked spec directories when updating references.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDsm",
+      "comment_id": 4815633010,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633010",
+      "rationale": "User declined the symlink-related findings and does not want additional symlink safeguards.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633015",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P2",
+      "description": "Usable status alone can recommend a winner without identity",
+      "evidence": "src/specle/reconcile.py:730",
+      "analysis": "A sole parseable status causes a keep recommendation even when identity of the two records is not established.",
+      "recommendation": "Require identity evidence before recommending a keep, or suggest repair/user decision.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDsp",
+      "comment_id": 4815633015,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633015",
+      "rationale": "Extreme edge case not worth additional handling.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633020",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P3",
+      "description": "Concurrent status changes can be overwritten",
+      "evidence": "src/specle/reconcile.py:1044",
+      "analysis": "A concurrent status update can be overwritten between reading and replacing the status file.",
+      "recommendation": "Detect or prevent concurrent status write conflicts.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDsu",
+      "comment_id": 4815633020,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633020",
+      "rationale": "Concurrent operations on the same spec records are outside the supported workflow.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633025",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P3",
+      "description": "Rollback does not restore empty directories",
+      "evidence": "src/specle/reconcile.py:790",
+      "analysis": "Rollback recreates files but not empty directories removed before a failed deletion.",
+      "recommendation": "Restore empty directories on failed deletion.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDsy",
+      "comment_id": 4815633025,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633025",
+      "rationale": "Empty directories contain no spec artifacts and do not warrant additional rollback handling.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633029",
+      "source_ids": [
+        "sourcery-pr84-0719d31",
+        "independent-pr84-followup-review"
+      ],
+      "severity": "P2",
+      "description": "File size or mtime can break an evidence tie",
+      "evidence": "src/specle/reconcile.py:363",
+      "analysis": "Size and filesystem mtime contribute points and may decide a recommendation despite being weak evidence.",
+      "recommendation": "Prevent weak filesystem metadata from independently deciding a winner.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM7ARDs1",
+      "comment_id": 4815633029,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633029",
+      "rationale": "Keep the single weighted scoring model; audit and adjust the weights so evidence importance is represented appropriately rather than adding a separate scoring restriction.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      },
+      "outcome": "Review decisions outweigh individual planning artifacts within the same scoring model."
+    },
+    {
+      "id": "pr84-sourcery-4815633035",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P3",
+      "description": "Excessively nested JSON can escape corrupt-data handling",
+      "evidence": "src/specle/reconcile.py:220",
+      "analysis": "Deeply nested JSON can raise RecursionError rather than a reported malformed-data outcome.",
+      "recommendation": "Treat JSON recursion errors as corrupt input.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDs6",
+      "comment_id": 4815633035,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633035",
+      "rationale": "Excessively deep JSON is not a realistic Specle record and does not warrant additional handling.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633044",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P2",
+      "description": "Malformed review findings can crash scoring",
+      "evidence": "src/specle/reconcile.py:550",
+      "analysis": "Parsing failure may leave a findings dictionary missing before scoring.",
+      "recommendation": "Keep findings and sources initialized to empty defaults on parse failure.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM7ARDtA",
+      "comment_id": 4815633044,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633044",
+      "rationale": "Malformed artifacts must lower the affected copy\u2019s evidence score; audit the corruption penalty as part of the scoring-weight review. The reported KeyError did not reproduce.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633051",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P3",
+      "description": "Unreadable unrelated status blocks rename",
+      "evidence": "src/specle/reconcile.py:869",
+      "analysis": "An unreadable unrelated active status causes rename to fail rather than leave a warning.",
+      "recommendation": "Preserve unreadable status files and report ambiguous references while continuing.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDtF",
+      "comment_id": 4815633051,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633051",
+      "rationale": "Repair the unreadable record before rename; do not proceed while references cannot be inspected.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633053",
+      "source_ids": [
+        "sourcery-pr84-0719d31",
+        "independent-pr84-followup-review"
+      ],
+      "severity": "P2",
+      "description": "Automatic archive name repair proceeds despite ambiguous references",
+      "evidence": "src/specle/reconcile.py:150",
+      "analysis": "Archive name repair continues after ambiguous or unreadable references are reported.",
+      "recommendation": "Defer automatic archive rename when references are ambiguous or unreadable.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM7ARDtI",
+      "comment_id": 4815633053,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633053",
+      "rationale": "Defer automatic archive name repair when references are ambiguous or unreadable, and report the reason.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      },
+      "outcome": "Automatic archive-survivor repair now uses the ambiguity guard."
+    },
+    {
+      "id": "pr84-sourcery-4815633055",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P2",
+      "description": "Status repair can copy an incomplete JSON object",
+      "evidence": "src/specle/reconcile.py:222",
+      "analysis": "A parseable JSON object with missing lifecycle data may be treated as a usable repair source.",
+      "recommendation": "Require minimum usable lifecycle data before copying a status.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM7ARDtK",
+      "comment_id": 4815633055,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633055",
+      "rationale": "Require usable kind and status for the repair source without requiring full schema compliance.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633058",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P3",
+      "description": "Large artifact trees are read entirely into memory",
+      "evidence": "src/specle/reconcile.py:213",
+      "analysis": "Comparison retains all artifact bytes in memory.",
+      "recommendation": "Use bounded or streaming comparison.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDtN",
+      "comment_id": 4815633058,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633058",
+      "rationale": "Specle records are small documents; bounded or streaming analysis is unnecessary.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633063",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P3",
+      "description": "Reconciliation reads bypass the spec record artifact interface",
+      "evidence": "src/specle/reconcile.py:213",
+      "analysis": "Comparison and reference handling read artifacts outside the SpecRecord interface.",
+      "recommendation": "Reuse or extend the SpecRecord interface for artifact reads.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "thread_id": "PRRT_kwDOVw8giM7ARDtR",
+      "comment_id": 4815633063,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633063",
+      "rationale": "Extend and use the spec-specific artifact interface for reconciliation while preserving invalid-name discovery, arbitrary artifacts, and partially valid status handling.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "resulting_spec": "add-specle-reconcile"
+      },
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633068",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P3",
+      "description": "Control characters affect reconciliation and duplicate output",
+      "evidence": "src/specle/main.py:750",
+      "analysis": "Names containing control characters are displayed or matched inconsistently.",
+      "recommendation": "Escape displayed names and group by raw identity.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDtV",
+      "comment_id": 4815633068,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633068",
+      "rationale": "User already declined handling control-character spec directory names as an unrealistic scenario.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633071",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P3",
+      "description": "Exported schema permits names rejected by runtime validation",
+      "evidence": "src/specle/spec_record.py:53",
+      "analysis": "Exported JSON schema allows dependency names that runtime validation rejects.",
+      "recommendation": "Align exported schema and runtime name rules.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDtX",
+      "comment_id": 4815633071,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633071",
+      "rationale": "Do not duplicate the Unicode-aware authoritative runtime naming rule as an incomplete or divergent schema rule.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633075",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P3",
+      "description": "Removal-report test may not isolate selected action output",
+      "evidence": "tests/test_reconcile.py:221",
+      "analysis": "The test checks a filename in output without verifying the selected action result.",
+      "recommendation": "Check the selected action result specifically.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDta",
+      "comment_id": 4815633075,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633075",
+      "rationale": "The keep-action command prints the action result directly; it does not print diagnosis output first.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633080",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P3",
+      "description": "Rename tests do not assert absence of the original directory",
+      "evidence": "tests/test_reconcile.py:446",
+      "analysis": "The tests check destination content but do not assert removal of source directories.",
+      "recommendation": "Assert the original directory no longer exists.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDtc",
+      "comment_id": 4815633080,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633080",
+      "rationale": "User explicitly prohibits tests whose purpose is asserting removed or renamed items no longer exist.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633082",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P3",
+      "description": "Listing test may not check both case-distinct collections",
+      "evidence": "tests/test_reconcile.py:1140",
+      "analysis": "The test may not establish visibility of both case-distinct copies.",
+      "recommendation": "Check both case-distinct copies in the relevant collections.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDte",
+      "comment_id": 4815633082,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633082",
+      "rationale": "Do not add a separate archive-view assertion for this case.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
+    },
+    {
+      "id": "pr84-sourcery-4815633084",
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "severity": "P3",
+      "description": "Combined scoring test does not isolate its inputs",
+      "evidence": "tests/test_reconcile.py:87",
+      "analysis": "One combined test may pass when only one scoring input is effective.",
+      "recommendation": "Test each evidence input independently.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "thread_id": "PRRT_kwDOVw8giM7ARDtf",
+      "comment_id": 4815633084,
+      "url": "https://github.com/deeprave/specle/pull/84#discussion_r4815633084",
+      "rationale": "Do not add separate tests for these scoring inputs.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "resolved_by": "sourcery-ai[bot]"
+      }
     }
   ],
   "resolutions": [
@@ -1418,6 +1963,46 @@
         "no_action": 2,
         "dispatched": 0,
         "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "follow-up-complete",
+      "resolved_at": 1796548156,
+      "source_ids": [
+        "sourcery-pr84-0719d31"
+      ],
+      "item_ids": [
+        "pr84-sourcery-4815633005",
+        "pr84-sourcery-4815633007",
+        "pr84-sourcery-4815633009",
+        "pr84-sourcery-4815633010",
+        "pr84-sourcery-4815633015",
+        "pr84-sourcery-4815633020",
+        "pr84-sourcery-4815633025",
+        "pr84-sourcery-4815633029",
+        "pr84-sourcery-4815633035",
+        "pr84-sourcery-4815633044",
+        "pr84-sourcery-4815633051",
+        "pr84-sourcery-4815633053",
+        "pr84-sourcery-4815633055",
+        "pr84-sourcery-4815633058",
+        "pr84-sourcery-4815633063",
+        "pr84-sourcery-4815633068",
+        "pr84-sourcery-4815633071",
+        "pr84-sourcery-4815633075",
+        "pr84-sourcery-4815633080",
+        "pr84-sourcery-4815633082",
+        "pr84-sourcery-4815633084"
+      ],
+      "counts": {
+        "total": 21,
+        "accepted": 2,
+        "varied": 3,
+        "no_action": 16,
+        "dispatched": 5,
+        "completed": 5,
         "pending": 0,
         "failed": 0
       }

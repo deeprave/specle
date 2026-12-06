@@ -13,12 +13,25 @@ import anyio
 from specle.file_writing import replace_text
 from specle.lifecycle import reciprocal_relationship
 from specle.paths import ArtifactName, SpeclePaths
-from specle.spec_record import is_change_name, record_cache
+from specle.spec_record import ArtifactState, SpecRecord, is_change_name, record_cache
 from specle.state_enums import ChangeKind, ChangeStatus, ReviewDecision
 
 
 class ReconcileError(ValueError):
     """The requested reconciliation cannot be performed."""
+
+
+def usable_status(value: object) -> bool:
+    """Check only the lifecycle data required for a repair source."""
+    if not isinstance(value, dict):
+        return False
+    kind, status = value.get("kind"), value.get("status")
+    return (
+        isinstance(kind, str)
+        and ChangeKind.from_string(kind) is not None
+        and isinstance(status, str)
+        and ChangeStatus.from_string(status) is not None
+    )
 
 
 async def repair_status(root: Path, name: str) -> str:
@@ -30,38 +43,30 @@ async def repair_status(root: Path, name: str) -> str:
         raise ReconcileError("status repair requires one active and one archived copy")
     statuses = []
     for directory in (active[0], archived[0]):
-        try:
-            contents = await (directory / ArtifactName.STATUS).read_text()
-            statuses.append(
-                (contents, _status({str(ArtifactName.STATUS): contents.encode()}))
-            )
-        except (OSError, UnicodeDecodeError):
-            statuses.append(("", None))
-    if (statuses[0][1] is None) == (statuses[1][1] is None):
+        record = await SpecRecord.for_directory(root, Path(directory))
+        artifact = await record.artifact(ArtifactName.STATUS)
+        contents = artifact.content or ""
+        statuses.append(await SpecRecord.parse_status_evidence(contents.encode()))
+    if usable_status(statuses[0]) == usable_status(statuses[1]):
         raise ReconcileError("status repair requires exactly one usable status")
-    source_location = "active" if statuses[0][1] is not None else "archive"
+    source_location = "active" if usable_status(statuses[0]) else "archive"
     source, target = (
         (active[0], archived[0])
         if source_location == "active"
         else (archived[0], active[0])
     )
-    source_file = source / ArtifactName.STATUS
-    target_file = target / ArtifactName.STATUS
-    try:
-        contents = await source_file.read_text()
-        valid = _status({str(ArtifactName.STATUS): contents.encode()})
-    except (OSError, UnicodeDecodeError) as error:
-        raise ReconcileError("source status is unreadable") from error
-    if valid is None:
+    source_record = await SpecRecord.for_directory(root, Path(source))
+    artifact = await source_record.artifact(ArtifactName.STATUS)
+    contents = artifact.content or ""
+    if not usable_status(await SpecRecord.parse_status_evidence(contents.encode())):
         raise ReconcileError(
             "source status is invalid; use other evidence to repair it"
         )
-    try:
-        current = await target_file.read_text()
-        existing = _status({str(ArtifactName.STATUS): current.encode()})
-    except (OSError, UnicodeDecodeError):
-        existing = None
-    if existing is not None:
+    target_file = target / ArtifactName.STATUS
+    target_record = await SpecRecord.for_directory(root, Path(target))
+    target_artifact = await target_record.artifact(ArtifactName.STATUS)
+    current = target_artifact.content or ""
+    if usable_status(await SpecRecord.parse_status_evidence(current.encode())):
         raise ReconcileError("target status is valid; refusing to replace it")
     await replace_text(target_file, contents)
     await record_cache.invalidate(root, target.name)
@@ -99,7 +104,11 @@ async def collisions(root: Path) -> list[dict[str, Any]]:
 
 
 async def repair_archive_names(
-    root: Path, name: str | None = None, replacement: str | None = None
+    root: Path,
+    name: str | None = None,
+    replacement: str | None = None,
+    *,
+    automatic: bool = True,
 ) -> list[str]:
     """Repair detected uppercase archive names when their destination is free."""
     paths = SpeclePaths(root)
@@ -137,6 +146,12 @@ async def repair_archive_names(
             exact=True,
             known_names=frozenset({source.name, new_name}),
         )
+        if automatic and warnings:
+            messages.append(
+                f"Deferred archive name repair: {source.name}; references are ambiguous or unreadable"
+            )
+            messages.extend(warnings)
+            continue
         intermediate = folder / f".reconcile-{uuid4().hex}"
         target = folder / new_name
         applied = []
@@ -183,7 +198,7 @@ async def repair_name(
             "spec name needs an explicit valid replacement via --repair NAME"
         )
     if archived:
-        return await repair_archive_names(root, source.name, target)
+        return await repair_archive_names(root, source.name, target, automatic=False)
     warnings = await rename_active(root, source.name, target)
     return [f"Repaired active name: {source.name} -> {target}", *warnings]
 
@@ -200,26 +215,6 @@ async def _matches(directory: Path, name: str) -> list[anyio.Path]:
         ],
         key=lambda entry: entry.name,
     )
-
-
-async def _files(directory: anyio.Path) -> dict[str, bytes]:
-    result: dict[str, bytes] = {}
-    async for path in directory.rglob("*"):
-        if await path.is_symlink():
-            raise ReconcileError(f"cannot compare symbolic link: {path}")
-        if await path.is_file():
-            result[
-                str(Path(str(path)).relative_to(Path(str(directory))))
-            ] = await path.read_bytes()
-    return result
-
-
-def _status(files: dict[str, bytes]) -> dict[str, Any] | None:
-    try:
-        value = json.loads(files[str(ArtifactName.STATUS)])
-    except (KeyError, ValueError):
-        return None
-    return value if isinstance(value, dict) else None
 
 
 def _timestamp(value: object) -> bool:
@@ -325,7 +320,7 @@ def _evidence_scores(
             if isinstance(item.get("decision"), str)
             and (decision := ReviewDecision.from_string(item["decision"])) is not None
         )
-        scores[label] += min(decisions * 2, 6)
+        scores[label] += min(decisions * 5, 15)
         if decisions:
             reasons[label].append(f"{decisions} review decisions recorded")
         corrupt = 0
@@ -338,7 +333,7 @@ def _evidence_scores(
             except ValueError:
                 corrupt += 1
         if corrupt:
-            scores[label] -= min(corrupt * 2, 4)
+            scores[label] -= min(corrupt * 15, 45)
             reasons[label].append("corrupted artifacts")
     dates = [
         active.get("updated_at"),
@@ -386,12 +381,16 @@ async def analyse(
     if len(active) > 1:
         copies = []
         for entry in active:
-            files = await _files(entry)
+            files = await (
+                await SpecRecord.for_directory(root, Path(entry))
+            ).artifacts()
             copies.append(
                 {
                     "path": str(entry),
                     "name": entry.name,
-                    "status": _status(files),
+                    "status": await SpecRecord.parse_status_evidence(
+                        files.get(str(ArtifactName.STATUS), b"")
+                    ),
                     "artifacts": sorted(files),
                 }
             )
@@ -429,10 +428,18 @@ async def analyse(
             "expected one active and one archived spec with this identity"
         )
     try:
-        left, right = await _files(active[0]), await _files(archived[0])
+        active_record = await SpecRecord.for_directory(root, Path(active[0]))
+        archive_record = await SpecRecord.for_directory(root, Path(archived[0]))
+        left = await active_record.artifacts()
+        right = await archive_record.artifacts()
     except OSError as error:
         raise ReconcileError(f"unable to compare spec artifacts: {error}") from error
-    active_status, archive_status = _status(left), _status(right)
+    active_status = await SpecRecord.parse_status_evidence(
+        left.get(str(ArtifactName.STATUS), b"")
+    )
+    archive_status = await SpecRecord.parse_status_evidence(
+        right.get(str(ArtifactName.STATUS), b"")
+    )
     classification = "uncertain"
     if active_status and archive_status:
         kind_a, kind_b = active_status.get("kind"), archive_status.get("kind")
@@ -456,8 +463,18 @@ async def analyse(
             and _timestamp(created_b)
             and created_a == created_b
         ):
-            terminal = ChangeStatus.from_string(archive_status.get("status", ""))
-            active_state = ChangeStatus.from_string(active_status.get("status", ""))
+            archived_state = archive_status.get("status")
+            current_state = active_status.get("status")
+            terminal = (
+                ChangeStatus.from_string(archived_state)
+                if isinstance(archived_state, str)
+                else None
+            )
+            active_state = (
+                ChangeStatus.from_string(current_state)
+                if isinstance(current_state, str)
+                else None
+            )
             archived_at = archive_status.get(
                 "archived_at",
                 archive_status.get("cancelled_at", archive_status.get("updated_at")),
@@ -752,7 +769,8 @@ async def keep_archive(root: Path, name: str) -> list[str]:
         )
     active = anyio.Path(report["active"]["path"])
     archive = anyio.Path(report["archive"]["path"])
-    snapshot = await _files(active)
+    record = await SpecRecord.for_directory(root, Path(active))
+    snapshot = await record.artifacts()
     staged = active.parent / f".reconcile-{uuid4().hex}"
     selectors: dict[anyio.Path, str] = {}
     moved = False
@@ -804,7 +822,8 @@ async def keep_active(root: Path, name: str) -> list[str]:
             "multiple copies require manual inspection before choosing which to keep"
         )
     archive = anyio.Path(report["archive"]["path"])
-    snapshot = await _files(archive)
+    record = await SpecRecord.for_directory(root, Path(archive))
+    snapshot = await record.artifacts()
     staged = archive.parent / f".reconcile-{uuid4().hex}"
     await archive.rename(staged)
     try:
@@ -850,24 +869,23 @@ async def _reference_updates(
             if not await directory.is_dir():
                 continue
             file = directory / ArtifactName.STATUS
-            try:
-                contents = await file.read_text()
-                status = json.loads(contents)
-            except FileNotFoundError:
+            record = await SpecRecord.for_directory(root, Path(directory))
+            artifact = await record.artifact(ArtifactName.STATUS)
+            if artifact.state == ArtifactState.MISSING:
                 if tolerate_corruption:
                     errors.append(
                         f"missing active status: {file}; repair or replace it"
                     )
                 continue
-            except (OSError, ValueError) as error:
+            contents = artifact.content or ""
+            status = await SpecRecord.parse_status_evidence(contents.encode())
+            if artifact.state == ArtifactState.UNREADABLE or status is None:
                 if tolerate_corruption:
                     errors.append(
                         f"cannot inspect active references in {file}; repair or replace corrupted status"
                     )
                     continue
-                raise ReconcileError(
-                    f"cannot inspect active references: {file}"
-                ) from error
+                raise ReconcileError(f"cannot inspect active references: {file}")
             if not isinstance(status, dict):
                 if tolerate_corruption:
                     errors.append(
@@ -1000,15 +1018,17 @@ async def rename_active(root: Path, name: str, new_name: str) -> list[str]:
                 if isinstance(item, dict) and isinstance(item.get("change"), str)
             }
 
-        archive_status = (
-            report["archive"]["status"]
-            if "archive" in report
-            else (
-                _status(await _files(anyio.Path(archive_copies[0])))
-                if len(archive_copies) == 1
-                else None
+        archive_status = None
+        if "archive" in report:
+            archive_status = report["archive"]["status"]
+        elif len(archive_copies) == 1:
+            archive_record = await SpecRecord.for_directory(
+                root, Path(archive_copies[0])
             )
-        )
+            status_artifact = await archive_record.artifact(ArtifactName.STATUS)
+            archive_status = await SpecRecord.parse_status_evidence(
+                (status_artifact.content or "").encode()
+            )
         archive_relationships = (
             archive_status.get("relationships")
             if isinstance(archive_status, dict)

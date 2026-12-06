@@ -22,7 +22,7 @@ Add these scenarios to the existing inventory capability, preserving its other r
 ### Scenario: Repair an invalid record or name
 
 - **WHEN** exactly one duplicate has a usable status or a spec name is uppercase
-- **THEN** the `--repair` action can repair the invalid status from its usable counterpart or repair a standalone uppercase name when the lowercase destination is free, reporting each outcome
+- **THEN** the `--repair` action can repair the invalid status from its usable counterpart or repair a standalone uppercase name when the lowercase destination is free, reporting each outcome; automatic archive name repair is deferred if reference inspection is ambiguous or unreadable
 
 ### Scenario: Distinct work shares a name
 

@@ -1499,3 +1499,167 @@ async def test_shared_decision_does_not_hide_side_only_undecided_finding(
         (1000000000, 1000000000),
     )
     assert (await analyse(tmp_path, "example"))["classification"] == "uncertain"
+
+
+@pytest.mark.anyio
+async def test_corrupt_artifact_lowers_score_despite_weak_metadata(
+    tmp_path: Path,
+) -> None:
+    import os
+
+    for location, updated, payload, mtime in (
+        ("specs", 2, "bad malformed data", 2_000_000_000),
+        ("archive", 1, "{}", 1_000_000_000),
+    ):
+        directory = anyio.Path(tmp_path / ".specle" / location / "example")
+        await directory.mkdir(parents=True)
+        await (directory / "status.json").write_text(
+            json.dumps(
+                {
+                    "kind": "change",
+                    "status": "planned",
+                    "created_at": 1,
+                    "updated_at": updated,
+                }
+            )
+        )
+        await (directory / "evidence.json").write_text(payload)
+        os.utime(str(directory / "evidence.json"), (mtime, mtime))
+    result = await analyse(tmp_path, "example")
+    assert result["recommendation"] == "keep-archive"
+    assert any("malformed" in message for message in result["diagnostics"])
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "contents", ['{"kind":"change","status":"planned","dependencies":["eXample"]}', "{"]
+)
+async def test_automatic_archive_repair_defers_uninspectable_references(
+    tmp_path: Path, contents: str
+) -> None:
+    from specle.reconcile import repair_archive_names
+
+    archived = anyio.Path(tmp_path / ".specle/archive/Example")
+    parent = anyio.Path(tmp_path / ".specle/specs/parent")
+    await archived.mkdir(parents=True)
+    await parent.mkdir(parents=True)
+    await (archived / "status.json").write_text('{"kind":"change","status":"complete"}')
+    await (parent / "status.json").write_text(contents)
+    messages = await repair_archive_names(tmp_path)
+    assert any("defer" in message.lower() for message in messages)
+    assert (
+        await (archived / "status.json").read_text()
+        == '{"kind":"change","status":"complete"}'
+    )
+    assert await (parent / "status.json").read_text() == contents
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "unusable",
+    [
+        {},
+        {"kind": "change"},
+        {"status": "planned"},
+        {"kind": "unknown", "status": "planned"},
+        {"kind": "change", "status": "unknown"},
+    ],
+)
+async def test_status_repair_requires_usable_kind_and_status(
+    tmp_path: Path, unusable: dict
+) -> None:
+    for location, content in (("specs", "{"), ("archive", json.dumps(unusable))):
+        directory = anyio.Path(tmp_path / ".specle" / location / "example")
+        await directory.mkdir(parents=True)
+        await (directory / "status.json").write_text(content)
+    with pytest.raises(ReconcileError, match="usable"):
+        await repair_status(tmp_path, "example")
+    assert (
+        await (anyio.Path(tmp_path / ".specle/specs/example/status.json")).read_text()
+        == "{"
+    )
+
+
+@pytest.mark.anyio
+async def test_status_repair_accepts_partial_valid_source_and_repairs_incomplete_target(
+    tmp_path: Path,
+) -> None:
+    for location, data in (
+        ("specs", {}),
+        ("archive", {"kind": "change", "status": "planned"}),
+    ):
+        directory = anyio.Path(tmp_path / ".specle" / location / "example")
+        await directory.mkdir(parents=True)
+        await (directory / "status.json").write_text(json.dumps(data))
+    assert await repair_status(tmp_path, "example") == "archive"
+    assert json.loads(
+        await (anyio.Path(tmp_path / ".specle/specs/example/status.json")).read_text()
+    ) == {"kind": "change", "status": "planned"}
+
+
+@pytest.mark.anyio
+async def test_cli_repairs_incomplete_valid_json_status(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for location, data in (
+        ("specs", {}),
+        ("archive", {"kind": "change", "status": "complete"}),
+    ):
+        folder = anyio.Path(tmp_path / ".specle" / location / "example")
+        await folder.mkdir(parents=True)
+        await (folder / "status.json").write_text(json.dumps(data))
+    monkeypatch.chdir(tmp_path)
+    await main(["reconcile", "diagnose", "example", "--repair"])
+    assert '"outcome": "status-repaired"' in capsys.readouterr().out
+    assert (
+        json.loads(
+            await (
+                anyio.Path(tmp_path / ".specle/specs/example/status.json")
+            ).read_text()
+        )["status"]
+        == "complete"
+    )
+
+
+@pytest.mark.anyio
+async def test_keep_archive_defers_automatic_survivor_rename_with_unreadable_references(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = anyio.Path(tmp_path / ".specle")
+    for location, state in (("specs", "planned"), ("archive", "complete")):
+        directory = root / location / "Example"
+        await directory.mkdir(parents=True)
+        await (directory / "status.json").write_text(
+            json.dumps({"kind": "change", "status": state, "created_at": 1})
+        )
+    other = root / "specs" / "other"
+    await other.mkdir()
+    await (other / "status.json").write_text("{")
+    monkeypatch.chdir(tmp_path)
+    await main(["reconcile", "diagnose", "Example", "--keep-archive"])
+    assert "deferred" in capsys.readouterr().out.lower()
+    assert (
+        json.loads(await (root / "archive/Example/status.json").read_text())["status"]
+        == "complete"
+    )
+    assert await (other / "status.json").read_text() == "{"
+
+
+@pytest.mark.anyio
+async def test_review_decision_outweighs_individual_planning_artifacts(
+    tmp_path: Path,
+) -> None:
+    root = anyio.Path(tmp_path / ".specle")
+    for location in ("specs", "archive"):
+        folder = root / location / "example"
+        await folder.mkdir(parents=True)
+        await (folder / "status.json").write_text(
+            json.dumps({"kind": "change", "status": "planned", "created_at": 1})
+        )
+    await (root / "specs/example/review-findings.json").write_text(
+        json.dumps({"items": [{"id": "finding", "decision": "accept"}]})
+    )
+    await (root / "archive/example/design.md").write_text("design")
+    await (root / "archive/example/estimate.md").write_text("M")
+    result = await analyse(tmp_path, "example")
+    assert result["comparison"]["left"] == "active"

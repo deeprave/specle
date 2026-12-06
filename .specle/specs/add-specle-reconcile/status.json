@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "approved",
   "progress": {
-    "tasks_completed": 42,
-    "tasks_total": 42
+    "tasks_completed": 46,
+    "tasks_total": 46
   },
   "verification": {
     "status": "pass"
@@ -24,6 +24,6 @@
   "dependencies": [],
   "created_at": 1795160760,
   "activated_at": 1796379280,
-  "updated_at": 1796540459,
-  "revision_note": "Treat update dates as light evidence and evaluate valid review decisions and revision history."
+  "updated_at": 1796548156,
+  "revision_note": "Revise scoring, corruption handling, archive repair, status repair and SpecRecord access following PR review."
 }

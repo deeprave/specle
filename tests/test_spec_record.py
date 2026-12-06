@@ -6,7 +6,7 @@ import anyio
 import pytest
 
 from specle.paths import ArtifactName
-from specle.spec_record import SpecRecordCache, StaleSpecRecord
+from specle.spec_record import SpecRecord, SpecRecordCache, StaleSpecRecord
 
 
 @pytest.mark.anyio
@@ -416,3 +416,20 @@ async def test_invalidation_during_read_does_not_return_stale_data(
             await started.wait()
             await cache.invalidate(tmp_path, "example")
             resume.set()
+
+
+@pytest.mark.anyio
+async def test_record_reads_arbitrary_artifacts_from_invalid_named_directory(
+    tmp_path: Path,
+) -> None:
+    directory = anyio.Path(tmp_path / ".specle" / "specs" / "-invalid-")
+    await (directory / "nested").mkdir(parents=True)
+    await (directory / "status.json").write_text('{"kind":"change","status":"planned"}')
+    await (directory / "nested" / "data.bin").write_bytes(b"\x00\xff")
+    record = await SpecRecord.for_directory(tmp_path, Path(directory))
+    contents = await record.artifacts()
+    assert contents["status.json"] == b'{"kind":"change","status":"planned"}'
+    assert contents["nested/data.bin"] == b"\x00\xff"
+    assert (
+        await record.artifact(ArtifactName.STATUS)
+    ).content == '{"kind":"change","status":"planned"}'

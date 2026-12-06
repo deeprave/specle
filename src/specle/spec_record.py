@@ -127,6 +127,41 @@ class SpecRecord:
         self._lock = anyio.Lock()
         self._created = anyio.current_time()
 
+    @classmethod
+    async def for_directory(cls, root: Path, directory: Path) -> SpecRecord:
+        """Open a discovered spec directory, including one with an invalid name."""
+        return cls(
+            directory.name,
+            directory,
+            directory.parent == SpeclePaths(root).archive,
+            root=root,
+        )
+
+    @staticmethod
+    async def parse_status_evidence(contents: bytes) -> dict[str, object] | None:
+        """Read partial status JSON as evidence without imposing the status schema."""
+        try:
+            value = json.loads(contents)
+        except ValueError:
+            return None
+        return value if isinstance(value, dict) else None
+
+    async def artifacts(self) -> dict[str, bytes]:
+        """Read the spec's complete artifact inventory, including arbitrary files."""
+        async with self._lock:
+            self._ensure_current()
+            directory = anyio.Path(self.directory)
+            result: dict[str, bytes] = {}
+            async for artifact in directory.rglob("*"):
+                if await artifact.is_symlink():
+                    raise OSError(f"cannot compare symbolic link: {artifact}")
+                if await artifact.is_file():
+                    result[
+                        str(Path(artifact).relative_to(self.directory))
+                    ] = await artifact.read_bytes()
+            self._ensure_current()
+            return result
+
     def _ensure_current(self) -> None:
         if self._stale:
             raise StaleSpecRecord(

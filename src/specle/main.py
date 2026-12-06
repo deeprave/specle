@@ -54,6 +54,7 @@ from specle.reconcile import (
     repair_archive_names,
     repair_name,
     repair_status,
+    usable_status,
 )
 from specle.schema_registry import (
     SchemaRegistryError,
@@ -369,7 +370,9 @@ async def main(args: list[str] | None = None) -> None:
                             report["active"]["status"],
                             report["archive"]["status"],
                         )
-                        if (active_status is None) != (archive_status is None):
+                        if usable_status(active_status) != usable_status(
+                            archive_status
+                        ):
                             source = await repair_status(Path.cwd(), parsed.name)
                             print(
                                 json.dumps(
@@ -380,7 +383,7 @@ async def main(args: list[str] | None = None) -> None:
                                     }
                                 )
                             )
-                        elif active_status is None:
+                        elif not usable_status(active_status):
                             print(
                                 "Both statuses are unusable; no status repair is possible."
                             )
@@ -415,6 +418,7 @@ async def main(args: list[str] | None = None) -> None:
                     if any(
                         identity(item["name"]) == identity(parsed.name)
                         and len(item["copies"]) == 1
+                        and item["copies"][0]["location"] == "active"
                         and item["invalid_names"]
                         for item in survivor_issues
                     ):

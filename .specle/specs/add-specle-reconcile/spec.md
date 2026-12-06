@@ -25,3 +25,5 @@ Verify collision and uppercase discovery, diagnosis and recommendations, explici
 Validation detects case-insensitive duplicates even for invalid names; an exact duplicate in a listing takes precedence over an invalid-name status.
 
 Treat update timestamps as light evidence. Compare review sources, valid decisions and revision dispatches for evidence of a later triage/resolve/revise cycle, without inferring progression from finding counts or assuming the records prove an ordering they do not establish.
+
+Audit the existing evidence weights and ensure corrupted artifacts lower the affected copy’s score. Defer automatic archive rename if references cannot be inspected or are ambiguous. A status repair source needs usable kind and status values without strict schema compliance. Reconciliation reads use an extended spec-specific artifact interface while retaining invalid-name discovery, arbitrary artifact comparison and partial status handling.

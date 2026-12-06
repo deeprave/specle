@@ -45,3 +45,7 @@ Refresh the inventory capability proposal for discovery, diagnosis, explicit rem
 Validation retains all invalid directory entries for case-insensitive duplicate detection. Listing groups exact names and reports `duplicate` before `invalid`.
 
 When relationship attribution encounters an invalid kind, treat it as unavailable evidence, preserve the reference and report the relationship as ambiguous. Preserve the original kind value for display.
+
+## PR review follow-up
+
+Audit the existing scoring weights against their evidence importance, including a meaningful penalty for corrupted artifacts; retain one weighted scoring model. Defer automatic archive name repair when reference inspection reports ambiguity or unreadable records and report the reason. Treat a status-repair source as usable only if its kind and status are usable, without imposing full schema compliance. Extend and reuse the spec-specific SpecRecord artifact interface for reconciliation reads while preserving discovery of invalid names, arbitrary artifact comparisons, and partially valid status evidence.
