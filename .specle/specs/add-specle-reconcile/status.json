@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "progress": {
     "tasks_completed": 42,
     "tasks_total": 42
@@ -13,11 +13,17 @@
     "status": "resolved",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/84",
+    "head_branch": "feature/add-specle-reconcile",
+    "target_branch": "main",
+    "commit": "2e752cbcc997083ebddf2b586e64ed38d1461473",
+    "event": "pull-request-open"
+  },
   "relationships": [],
   "dependencies": [],
   "created_at": 1795160760,
   "activated_at": 1796379280,
-  "updated_at": 1796540239,
+  "updated_at": 1796540459,
   "revision_note": "Treat update dates as light evidence and evaluate valid review decisions and revision history."
 }
