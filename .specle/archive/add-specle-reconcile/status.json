@@ -1,0 +1,35 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "complete",
+  "progress": {
+    "tasks_completed": 46,
+    "tasks_total": 46
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "resolved",
+    "findings": 0
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/84",
+    "head_branch": "feature/add-specle-reconcile",
+    "target_branch": "main",
+    "commit": "6d82968e1091de50b0d922e781e516e43bf9e1b6",
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/84",
+      "head_branch": "feature/add-specle-reconcile",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "created_at": 1795160760,
+  "activated_at": 1796379280,
+  "updated_at": 1796548447,
+  "revision_note": "Revise scoring, corruption handling, archive repair, status repair and SpecRecord access following PR review.",
+  "archived_at": 1796548832
+}

@@ -962,7 +962,9 @@ async def test_reports_case_folded_duplicate_change_names(tmp_path: Path) -> Non
     diagnostics = await validate_runtime_records(target, _runtime_skills())
 
     assert {diagnostic.code for diagnostic in diagnostics} == {"invalid-runtime-state"}
-    assert "duplicate spec name" in diagnostics[0].message
+    assert any(
+        "duplicate spec name" in diagnostic.message for diagnostic in diagnostics
+    )
 
 
 @pytest.mark.anyio

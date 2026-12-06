@@ -50,6 +50,10 @@ def is_change_name(value: str) -> bool:
     """Return whether value is a safe Unicode name with ASCII dash separators."""
     if value in {"", ".", ".."} or "\x00" in value:
         return False
+    if value != value.lower():
+        return False
+    if not all(c.isalpha() or c.isdigit() for c in (value[0], value[-1])):
+        return False
     if os.sep in value or (os.altsep is not None and os.altsep in value):
         return False
     if unicodedata.normalize("NFC", value) != value:
@@ -123,6 +127,41 @@ class SpecRecord:
         self._lock = anyio.Lock()
         self._created = anyio.current_time()
 
+    @classmethod
+    async def for_directory(cls, root: Path, directory: Path) -> SpecRecord:
+        """Open a discovered spec directory, including one with an invalid name."""
+        return cls(
+            directory.name,
+            directory,
+            directory.parent == SpeclePaths(root).archive,
+            root=root,
+        )
+
+    @staticmethod
+    async def parse_status_evidence(contents: bytes) -> dict[str, object] | None:
+        """Read partial status JSON as evidence without imposing the status schema."""
+        try:
+            value = json.loads(contents)
+        except ValueError:
+            return None
+        return value if isinstance(value, dict) else None
+
+    async def artifacts(self) -> dict[str, bytes]:
+        """Read the spec's complete artifact inventory, including arbitrary files."""
+        async with self._lock:
+            self._ensure_current()
+            directory = anyio.Path(self.directory)
+            result: dict[str, bytes] = {}
+            async for artifact in directory.rglob("*"):
+                if await artifact.is_symlink():
+                    raise OSError(f"cannot compare symbolic link: {artifact}")
+                if await artifact.is_file():
+                    result[
+                        str(Path(artifact).relative_to(self.directory))
+                    ] = await artifact.read_bytes()
+            self._ensure_current()
+            return result
+
     def _ensure_current(self) -> None:
         if self._stale:
             raise StaleSpecRecord(
@@ -184,22 +223,30 @@ class SpecRecord:
 
     @classmethod
     async def snapshot(
-        cls, root: Path, *, tolerant_archive_dates: bool = False
+        cls, root: Path, *, tolerant_archive_dates: bool = False, listing: bool = False
     ) -> ChangeStateSnapshot:
         """Asynchronously read all discoverable state without changing the target."""
         target = await anyio.Path(root).expanduser()
         target = await target.resolve()
         diagnostics: list[str] = []
-        active, active_issues = await cls.discover(Path(target), False, diagnostics)
+        active, active_issues = await cls.discover(
+            Path(target), False, diagnostics, listing=listing
+        )
         archived, archived_issues = await cls.discover(
             Path(target),
             True,
             diagnostics,
             tolerant_archive_dates=tolerant_archive_dates,
+            listing=listing,
         )
-        _report_duplicate_names(active, archived, diagnostics)
+        if not listing:
+            _report_duplicate_names(
+                [*active, *archived, *active_issues, *archived_issues], diagnostics
+            )
         selected_name = await _read_current_change(
-            anyio.Path(SpeclePaths(Path(target)).current_change), diagnostics
+            anyio.Path(SpeclePaths(Path(target)).current_change),
+            diagnostics,
+            listing=listing,
         )
         if selected_name is not None and selected_name not in {
             record.name for record in (*active, *archived)
@@ -231,18 +278,33 @@ class SpecRecord:
     async def locate(
         cls, root: Path, name: str, *, tolerant_archive_dates: bool = False
     ) -> SpecRecord:
-        """Locate an exact active or archived spec without scanning other records."""
+        """Locate a unique active or archived spec by its stable identity."""
         if not is_change_name(name):
             raise ChangeStateError("invalid spec name")
         paths = SpeclePaths(root)
-        active = await anyio.Path(paths.specs / name).is_dir()
-        archived = await anyio.Path(paths.archive / name).is_dir()
-        if active and archived:
+        matches = []
+        for archived in (False, True):
+            directory = anyio.Path(paths.collection(archived))
+            if await directory.is_dir():
+                matches.extend(
+                    [
+                        (entry.name, archived)
+                        async for entry in directory.iterdir()
+                        if is_change_name(entry.name.lower())
+                        and entry.name.casefold() == name.casefold()
+                        and await entry.is_dir()
+                    ]
+                )
+        if len(matches) > 1:
             raise ChangeStateError(f"duplicate spec name: {name!r}")
-        if not active and not archived:
+        if not matches:
             raise ChangeStateError(f"no active or archived spec named {name!r}")
+        actual_name, archived = matches[0]
         return await record_cache.get(
-            root, name, archived=archived, tolerant_archive_dates=tolerant_archive_dates
+            root,
+            actual_name,
+            archived=archived,
+            tolerant_archive_dates=tolerant_archive_dates,
         )
 
     @classmethod
@@ -253,9 +315,14 @@ class SpecRecord:
         all_matches = [
             record
             for record in (*snapshot.active, *snapshot.archived)
-            if record.name == name
+            if record.name.casefold() == name.casefold()
         ]
-        if len(all_matches) > 1:
+        issue_matches = [
+            issue
+            for issue in (*snapshot.active_issues, *snapshot.archived_issues)
+            if issue.name.casefold() == name.casefold()
+        ]
+        if len(all_matches) + len(issue_matches) > 1:
             raise ChangeStateError(f"duplicate spec name: {name!r}")
         matches = [
             record for record in all_matches if allow_archived or not record.archived
@@ -274,6 +341,7 @@ class SpecRecord:
         diagnostics: list[str],
         *,
         tolerant_archive_dates: bool = False,
+        listing: bool = False,
     ) -> tuple[list[SpecRecord], list[ChangeIssue]]:
         collection = anyio.Path(SpeclePaths(root).collection(archived))
         if not await collection.exists():
@@ -288,15 +356,26 @@ class SpecRecord:
         ]
         for directory in sorted(directories, key=lambda path: path.name):
             path = Path(directory)
-            if not is_change_name(directory.name):
+            if not listing and not is_change_name(directory.name):
                 diagnostic = f"{directory}: invalid spec directory name"
                 diagnostics.append(diagnostic)
+                issues.append(ChangeIssue(directory.name, path, archived, diagnostic))
                 continue
-            record = await record_cache.get(
-                root,
-                directory.name,
-                archived=archived,
-                tolerant_archive_dates=tolerant_archive_dates,
+            record = (
+                cls(
+                    directory.name,
+                    path,
+                    archived,
+                    root=root,
+                    tolerant_archive_dates=tolerant_archive_dates,
+                )
+                if listing
+                else await record_cache.get(
+                    root,
+                    directory.name,
+                    archived=archived,
+                    tolerant_archive_dates=tolerant_archive_dates,
+                )
             )
             status, diagnostic = await record.status()
             if status is not None:
@@ -318,6 +397,8 @@ class SpecRecord:
             value = json.loads(contents)
         except json.JSONDecodeError as error:
             return None, f"{path}: malformed JSON: {error.msg}"
+        except ValueError:
+            return None, f"{path}: malformed JSON: invalid numeric value"
         if not isinstance(value, dict):
             return None, f"{path}: expected a JSON object"
         dependencies = value.get("dependencies")
@@ -665,7 +746,9 @@ class ChangeStateSnapshot:
     diagnostics: tuple[str, ...]
 
 
-async def _read_current_change(path: anyio.Path, diagnostics: list[str]) -> str | None:
+async def _read_current_change(
+    path: anyio.Path, diagnostics: list[str], *, listing: bool = False
+) -> str | None:
     try:
         contents = await read_regular_text(path)
     except FileNotFoundError:
@@ -674,17 +757,21 @@ async def _read_current_change(path: anyio.Path, diagnostics: list[str]) -> str 
         diagnostics.append(f"{path}: unreadable selector: {error}")
         return None
     lines = contents.splitlines()
-    if len(lines) != 1 or not is_change_name(lines[0]):
+    if (
+        len(lines) != 1
+        or (listing and any(c in lines[0] for c in ("/", "\\", "\x00")))
+        or (not listing and not is_change_name(lines[0]))
+    ):
         diagnostics.append(f"{path}: expected one stable spec name")
         return None
     return lines[0]
 
 
 def _report_duplicate_names(
-    active: list[SpecRecord], archived: list[SpecRecord], diagnostics: list[str]
+    records: list[SpecRecord | ChangeIssue], diagnostics: list[str]
 ) -> None:
     seen: set[str] = set()
-    for record in (*active, *archived):
+    for record in records:
         identity = unicodedata.normalize("NFC", record.name).casefold()
         if identity in seen:
             diagnostics.append(f"duplicate spec name: {record.name}")

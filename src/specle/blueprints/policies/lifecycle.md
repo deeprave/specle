@@ -11,9 +11,11 @@ skills apply these transitions and must not replace them with local rules. Chang
 
 ## Change names
 
-A spec name MUST be Unicode NFC-normalised and consist of non-empty components of Unicode alphanumeric characters or Unicode combining marks, separated by single ASCII hyphens (`-`); leading, trailing, and repeated hyphens are invalid. The entire name MUST NOT be `CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, or `LPT1`–`LPT9`, case-insensitively. Only directories with valid names are considered changes.
+A spec name MUST begin and end with a letter or digit, be lowercase, and be Unicode NFC-normalised and consist of non-empty components of Unicode alphanumeric characters or Unicode combining marks, separated by single ASCII hyphens (`-`); leading, trailing, and repeated hyphens are invalid. The entire name MUST NOT be `CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, or `LPT1`–`LPT9`, case-insensitively. Only directories with valid names are considered changes.
 
 New spec slugs SHOULD be verb-led, such as `add-`, `create-`, `fix-`, or `refactor-`. This is a strong recommendation, not a condition of validity.
+
+Before a lifecycle workflow mutates a spec, check for duplicate valid identities across active and archived directories using Unicode NFC normalisation and case folding. If the target is ambiguous, stop and direct the user to `specle reconcile diagnose <name>`; do not choose or change either record implicitly.
 
 ## States and next skill
 

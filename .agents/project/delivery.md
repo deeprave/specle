@@ -22,7 +22,7 @@ Use a shared upstream with branch-and-pull-request peer review.
 
 ## Change-request review handling
 
-For pull-request triage, `resolve` acts on final recorded decisions after completing the follow-up work. Responding to comments are independently enabled for this project. Ask the user if they wish to resolve review threads
+For pull-request triage, `resolve` acts on final recorded decisions only after any follow-up changes have been committed and pushed to the pull request. Local implementation, verification and review alone do not satisfy this condition. Until the follow-up commit is pushed, keep responses pending. If no follow-up changes are required, respond after triage without requiring a commit. Responding to comments is enabled for this project. Ask the user if they wish to resolve review threads.
 
 - **Respond:** For each unresolved thread with an accept, vary, decline, defer, or duplicate decision, reply with the decision and a concise rationale or planned route. For deferred work, state that it will be addressed in a future change. Distinguish planned work from completed work. Apply recorded decisions to previously triaged threads without asking again, and avoid duplicate replies on retry.
 - **Resolve:** If the user confirms, resolve each such thread after its response. Leave skipped or undecided threads open. Report failed responses or resolutions so they can be retried.

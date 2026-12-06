@@ -953,7 +953,7 @@ def test_init_installs_the_context_policy(tmp_path, capsys) -> None:
     ).read_text()
 
 
-def test_changes_excludes_invalid_names_and_rejects_invalid_dependencies(
+def test_changes_lists_names_and_rejects_invalid_dependencies(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
@@ -973,7 +973,7 @@ def test_changes_excludes_invalid_names_and_rejects_invalid_dependencies(
     monkeypatch.chdir(target)
     anyio.run(main, ["specs"])
     output = capsys.readouterr().out
-    assert "bad\tname" not in output
+    assert "bad\\tname" in output
     assert "bad\tdependency" not in output
     assert "valid" in output
     assert "invalid dependencies" in output
