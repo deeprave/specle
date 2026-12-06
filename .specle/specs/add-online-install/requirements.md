@@ -2,61 +2,60 @@
 
 ## Introduction
 
-Specle can currently be installed through its Python CLI, but a new user needs to arrange `uvx` first. Provide small platform-native entrypoints that can be streamed to the appropriate shell and delegate the actual installation to `uvx specle init`.
+Specle can be run through `uvx`, but an online installer should establish Specle as a reusable user tool rather than initialize an unknown target directory. Provide small platform-native entrypoints that install the published package through `uv tool install specle` and explain the explicit follow-up initialization command.
 
 ## Glossary
 
 - **Online installer:** a repository-distributed `install.sh` or `install.ps1` script executed through its platform-native shell from a remote stream or local checkout.
-- **Target directory:** the explicit existing directory that receives the `.agents/` distribution through `specle init`.
-- **Bootstrapped uvx:** an architecture-appropriate `uvx` executable downloaded temporarily from Astral when no usable `uvx` is on `PATH`.
+- **User tool:** the persistent Specle command installed by `uv tool install specle` in uv's user tool environment.
+- **Paired uv installation:** Astral's standard installation of both `uv` and `uvx` through its official platform-native installer.
 
 ## Requirements
 
 ### Requirement 1: Provide platform-native pipeable installers
 
-**User Story:** As a developer without a local Specle checkout, I want to pipe the appropriate platform-native script to my shell so I can initialise Specle in a chosen directory.
+**User Story:** As a developer without a local Specle checkout, I want to pipe the appropriate platform-native script to my shell so I can install Specle as a reusable command.
 
 #### Acceptance Criteria
 
 1. The repository SHALL provide an executable `install.sh` Bash script for macOS and Linux.
 2. The repository SHALL provide an `install.ps1` PowerShell script for native Windows.
-3. The Bash script SHALL support standard-input execution, including `curl -fsSL <published-script-url> | bash -s -- <target-directory>`.
-4. The PowerShell script SHALL support standard-input execution through PowerShell's documented remote-script invocation form, with an explicit target-directory argument.
-5. Each script SHALL require exactly one explicit target-directory argument and SHALL fail with concise usage guidance when it is missing or invalid.
-6. Neither script SHALL infer the current directory as the installation target.
-7. Each script SHALL pass the supplied target directory unchanged to `uvx specle init`.
+3. The Bash script SHALL support standard-input execution through `curl -fsSL <published-script-url> | bash`.
+4. The PowerShell script SHALL support standard-input execution through PowerShell's documented remote-script invocation form.
+5. Each script SHALL accept no positional target-directory argument and SHALL fail with concise usage guidance when unexpected arguments are supplied.
+6. Neither script SHALL infer a project directory or invoke `specle init`.
+7. Each script SHALL install the published Specle package with `uv tool install specle`.
 
-### Requirement 2: Use an existing uvx when available
+### Requirement 2: Use an existing uv when available
 
-**User Story:** As a developer with uv already installed, I want the installer to reuse my `uvx` command rather than download another copy.
+**User Story:** As a developer with uv already installed, I want the installer to reuse my `uv` command rather than download another copy.
 
 #### Acceptance Criteria
 
-1. IF a usable native `uvx` command is available on `PATH`, THEN the applicable script SHALL invoke that command to run `specle init`.
+1. IF a usable native `uv` command is available on `PATH`, THEN the applicable script SHALL use it to run `uv tool install specle`.
 2. Each script SHALL report the command it is using without verbose logging.
 3. Each script SHALL propagate the delegated command's non-zero exit status.
 
-### Requirement 3: Bootstrap uvx only when necessary
+### Requirement 3: Install paired uv tools only when necessary
 
-**User Story:** As a developer without uvx, I want the platform-native installer to obtain the appropriate official executable temporarily and continue the installation.
+**User Story:** As a developer without uv, I want the platform-native installer to install uv through Astral so Specle can become a reusable user tool.
 
 #### Acceptance Criteria
 
-1. IF `uvx` is unavailable, THEN the applicable script SHALL invoke Astral's official installer in a newly created temporary installation directory.
+1. IF `uv` is unavailable, THEN the applicable script SHALL invoke Astral's official installer using its standard persistent installation path.
 2. The Bash script SHALL use Astral's supported macOS/Linux installer path; the PowerShell script SHALL use Astral's supported Windows installer path.
-3. Each script SHALL invoke the resulting temporary `uvx` executable and remove the temporary directory on success, failure, or interruption.
-4. The bootstrap path SHALL not install uv globally, modify shell startup files, or permanently alter `PATH`.
-5. Platform and architecture selection SHALL remain the responsibility of Astral's official installer rather than a Specle-maintained archive mapping.
+3. Each script SHALL use the installed `uv` executable to run `uv tool install specle`.
+4. Platform and architecture selection SHALL remain the responsibility of Astral's official installer rather than a Specle-maintained archive mapping.
 
-### Requirement 4: Keep installation behaviour delegated to Specle
+### Requirement 4: Keep project initialization explicit
 
-**User Story:** As a Specle maintainer, I want the shell script to stay small and let the versioned Python package own installation semantics.
+**User Story:** As a developer installing Specle, I want clear next-step guidance so I choose the project directory before managed guidance is initialized.
 
 #### Acceptance Criteria
 
-1. The script SHALL invoke the published Specle package through `uvx specle init <target-directory>`.
-2. The script SHALL not copy skills, construct an index, or duplicate CLI installation preflight, replacement, or policy logic.
-3. The script SHALL preserve `specle init` output and actionable failures for the user.
+1. After successful installation, each script SHALL display a concise `specle init <target-directory>` next step.
+2. The script SHALL not copy skills, construct an index, or duplicate CLI initialization preflight, replacement, or policy logic.
+3. The script SHALL preserve `uv tool install` output and actionable failures for the user.
 
 ## Non-Functional Requirements
 

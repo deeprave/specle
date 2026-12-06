@@ -2,16 +2,16 @@
 
 ## Problem
 
-Installing Specle currently assumes that the developer already has `uvx` available and can invoke its CLI directly. That is inconvenient for first-time use from a remote repository page.
+New users must arrange uv themselves before they can install Specle as a reusable command-line tool. The existing explicit-target `specle init` command must remain a deliberate follow-up because an online installer cannot know which project should receive managed guidance.
 
 ## Goal
 
-Provide `install.sh` for macOS/Linux and `install.ps1` for native Windows. Each may be streamed to its native shell, requires an explicit target directory, reuses `uvx` when available, and otherwise temporarily bootstraps it through Astral's official platform-native installer before running `uvx specle init <target-directory>`.
+Provide `install.sh` for macOS/Linux and `install.ps1` for native Windows. Each may be streamed to its native shell, reuses `uv` when available, otherwise installs the paired `uv` and `uvx` tools through Astral's official platform-native installer, then runs `uv tool install specle`.
 
 ## Direction
 
-The scripts own platform selection, temporary bootstrap, and cleanup only. They must not duplicate Specle installation behaviour: the published package's `init` command remains responsible for managed skills, policies, index generation, collision handling, and target validation. Astral's official installers retain responsibility for operating-system and architecture archive selection, including platform-native signed executables.
+The scripts install only Specle as a user tool. They must not accept or infer an initialization target, invoke `specle init`, or duplicate managed-installation behavior. After installation they give concise guidance to run `specle init <target-directory>` explicitly. Astral's official installers retain responsibility for operating-system and architecture archive selection, including platform-native signed executables.
 
 ## Verification
 
-Test argument validation, existing-`uvx` delegation, platform-native Astral bootstrap invocation, delegated exit-status propagation, and temporary-directory cleanup. Confirm neither script performs a global installation or shell-configuration changes.
+Test no-argument validation, existing-`uv` delegation, platform-native Astral installation invocation, `uv tool install specle` exit-status propagation, and post-install guidance. Confirm neither script initializes a target or constructs managed output.

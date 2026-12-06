@@ -1,0 +1,27 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "bugfix",
+  "status": "approved",
+  "progress": {
+    "tasks_completed": 4,
+    "tasks_total": 4
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "pass"
+  },
+  "delivery": null,
+  "relationships": [
+    {
+      "change": "add-online-install",
+      "type": "origin",
+      "delivery": "with-related-change"
+    }
+  ],
+  "dependencies": [],
+  "created_at": 1796555245,
+  "activated_at": null,
+  "updated_at": 1796556234
+}

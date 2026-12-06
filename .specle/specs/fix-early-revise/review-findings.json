@@ -1,0 +1,14 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "local-review-fix-early-revise-1",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree:fix-early-revise",
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": []
+}

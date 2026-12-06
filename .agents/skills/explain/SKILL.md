@@ -29,6 +29,10 @@ Give a concise, evidence-based explanation of one Specle work item. This is a di
    - **Next action** — the lifecycle action derived from recorded status and evidence, or state that no action remains for an archived complete or cancelled item.
 5. Keep the explanation proportionate. Call out material trade-offs and open questions, but do not turn the response into a task plan unless the user asks.
 
+## Activation preflight
+
+When `activate` invokes this skill for a normal change, present the explanation before planning. Request the user's confirmation that the recorded intent, boundaries, and available preparation are correct. Do not continue the preparation chain until the user confirms; route corrections through `revise` or the appropriate planning stage. This preflight is separate from Build's implementation-alignment confirmation.
+
 ## Boundaries
 
 - Do not change `.specle/current-change`, `status.json`, artifacts, source files, or external systems.

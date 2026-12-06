@@ -1,0 +1,14 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "local-review-add-online-install-1",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree:add-online-install",
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": []
+}

@@ -98,6 +98,22 @@ jobs:
       - name: Test
         run: uv run --frozen pytest
 
+  windows-online-install:
+    if: github.event_name == 'push' || needs.classify.outputs.archive_only != 'true'
+    needs: classify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v5.0.0
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.15"
+          enable-cache: true
+      - name: Synchronise dependencies
+        run: uv sync --frozen --all-groups
+      - name: Test online installation
+        run: uv run --frozen pytest tests/test_online_install.py
+
   blueprint:
     if: github.event_name == 'push' || needs.classify.outputs.archive_only != 'true'
     needs: classify
@@ -139,6 +155,7 @@ jobs:
       - format
       - type-check
       - test
+      - windows-online-install
       - blueprint
       - archive-validation
     runs-on: ubuntu-latest
@@ -151,6 +168,7 @@ jobs:
           FORMAT_RESULT: ${{ needs.format.result }}
           TYPE_CHECK_RESULT: ${{ needs.type-check.result }}
           TEST_RESULT: ${{ needs.test.result }}
+          WINDOWS_ONLINE_INSTALL_RESULT: ${{ needs.windows-online-install.result }}
           BLUEPRINT_RESULT: ${{ needs.blueprint.result }}
           ARCHIVE_RESULT: ${{ needs.archive-validation.result }}
         run: |
@@ -160,5 +178,5 @@ jobs:
           if [[ "$ARCHIVE_ONLY" == true ]]; then
             [[ "$ARCHIVE_RESULT" == success ]]
           else
-            [[ "$LINT_RESULT" == success && "$FORMAT_RESULT" == success && "$TYPE_CHECK_RESULT" == success && "$TEST_RESULT" == success && "$BLUEPRINT_RESULT" == success ]]
+            [[ "$LINT_RESULT" == success && "$FORMAT_RESULT" == success && "$TYPE_CHECK_RESULT" == success && "$TEST_RESULT" == success && "$WINDOWS_ONLINE_INSTALL_RESULT" == success && "$BLUEPRINT_RESULT" == success ]]
           fi
