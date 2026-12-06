@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -156,11 +157,27 @@ WINDOWS_ONLY = pytest.mark.skipif(
 )
 
 
-def _windows_environment(tmp_path: Path) -> dict[str, str]:
+def _windows_environment(
+    tmp_path: Path, *, include_runner_path: bool = True
+) -> dict[str, str]:
     bin_directory = tmp_path / "bin"
     bin_directory.mkdir()
+    path_entries = [str(bin_directory)]
+    if include_runner_path:
+        path_entries.append(os.environ["PATH"])
+    else:
+        powershell = shutil.which("powershell.exe")
+        assert powershell is not None
+        system_root = Path(os.environ["SystemRoot"])
+        path_entries.extend(
+            (
+                str(Path(powershell).parent),
+                str(system_root / "System32"),
+                str(system_root),
+            )
+        )
     return os.environ | {
-        "PATH": str(bin_directory) + os.pathsep + os.environ["PATH"],
+        "PATH": os.pathsep.join(path_entries),
         "TRACE_FILE": str(tmp_path / "trace"),
         "UV_INSTALL_DIR": str(tmp_path / "uv-bin"),
         "INSTALL_PS1": str(INSTALL_PS1),
@@ -220,7 +237,7 @@ def test_powershell_installer_reuses_uv_and_prints_explicit_next_step(
 def test_powershell_installer_bootstraps_uv_then_installs_specle(
     tmp_path: Path,
 ) -> None:
-    environment = _windows_environment(tmp_path)
+    environment = _windows_environment(tmp_path, include_runner_path=False)
     mock_installer = tmp_path / "mock-installer.ps1"
     mock_installer.write_text(
         "New-Item -ItemType Directory -Force -Path $env:UV_INSTALL_DIR | Out-Null\n"
