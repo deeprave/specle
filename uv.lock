@@ -263,7 +263,7 @@ wheels = [
 
 [[package]]
 name = "specle"
-version = "0.2.0"
+version = "1.0.0b1"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },
