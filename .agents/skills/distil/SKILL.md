@@ -37,7 +37,6 @@ lifecycle:
       when:
         - selected
       priority: 45
-
 ---
 
 # Distil proposed capabilities

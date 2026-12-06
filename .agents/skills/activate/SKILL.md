@@ -124,8 +124,8 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
    - no `design.md` and estimate is M/L/XL — `design`;
    - no `tasks.md` — `tasks`;
    - required artifacts exist — retain `distilled` or set `status` to `planned`, invoke `distil` if not already distilled, then invoke `build`.
-   S-sized normal changes skip design; M/L/XL changes require design before tasks and distillation. If the estimate is missing or unclear, resolve it before proceeding.
-   Activation deliberately commences the selected change and invokes this stage regardless of manual or decision-gated progression policy. `build` owns the sole confirmation boundary before implementation.
+     S-sized normal changes skip design; M/L/XL changes require design before tasks and distillation. If the estimate is missing or unclear, resolve it before proceeding.
+     Activation deliberately commences the selected change and invokes this stage regardless of manual or decision-gated progression policy. `build` owns the sole confirmation boundary before implementation.
 
 ## Spike worktree option
 

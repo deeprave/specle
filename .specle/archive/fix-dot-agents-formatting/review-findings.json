@@ -1,0 +1,287 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "github-pr-85-sourcery",
+      "revision": "ac4a0237eff2f1088f8853b70d3178d54886a9dc",
+      "outcome": "COMMENTED",
+      "reference": "https://github.com/deeprave/specle/pull/85"
+    },
+    {
+      "id": "independent-local-review",
+      "revision": "cb5859d4455bf666e2038705d02874588e479dcde5c7739d04d81f33e4420e77",
+      "outcome": "APPROVE"
+    },
+    {
+      "id": "independent-local-review-onboarding-migration",
+      "revision": "f372dee9d7dcb6af1a9b2d8353e28e9c7bece18c83e5065ab158d1eb7a975968",
+      "outcome": "REQUEST_CHANGES"
+    },
+    {
+      "id": "independent-local-review-resolved-onboarding-migration",
+      "revision": "8fca4b605258959a44f6616116713e41726c6b145ab0bbd7bd99cbf79393cd0f",
+      "outcome": "APPROVE"
+    }
+  ],
+  "findings": [
+    {
+      "id": "sourcery-external-guidance-symlink",
+      "source_id": "github-pr-85-sourcery",
+      "severity": "P3",
+      "description": "Normalisation follows an external .agents/AGENTS.md symlink and may rewrite its target.",
+      "evidence": "https://github.com/deeprave/specle/pull/85#discussion_r4816315806",
+      "analysis": "The normaliser resolves symlinks before replacement. This follows the existing bootstrap model for shared guidance and does not introduce a new ownership boundary.",
+      "recommendation": "Restrict normalisation to in-target regular files or leave external symlink targets unchanged.",
+      "state": "resolved",
+      "decision": "decline",
+      "rationale": "User declined because shared guidance symlinks intentionally follow the existing bootstrap model.",
+      "review_actions": {
+        "thread_id": "PRRT_kwDOVw8giM7ASrkJ",
+        "response": "complete",
+        "response_reference": "https://github.com/deeprave/specle/pull/85#discussion_r4816350830",
+        "resolution": "complete"
+      }
+    },
+    {
+      "id": "sourcery-partial-update-on-normalisation-failure",
+      "source_id": "github-pr-85-sourcery",
+      "severity": "P3",
+      "description": "A normalisation failure after staged changes are applied can leave an update partially applied.",
+      "evidence": "https://github.com/deeprave/specle/pull/85#discussion_r4816315780",
+      "analysis": "Normalisation runs in the existing post-apply phase. Other post-apply operations already have the same non-transactional failure shape, and the change does not alter that update contract.",
+      "recommendation": "Move normalisation before apply or add rollback semantics.",
+      "state": "resolved",
+      "decision": "decline",
+      "rationale": "User declined because strengthening post-apply transaction guarantees is outside this formatting migration.",
+      "review_actions": {
+        "thread_id": "PRRT_kwDOVw8giM7ASrj0",
+        "response": "complete",
+        "response_reference": "https://github.com/deeprave/specle/pull/85#discussion_r4816349820",
+        "resolution": "complete"
+      }
+    },
+    {
+      "id": "sourcery-invalid-utf8-guidance",
+      "source_id": "github-pr-85-sourcery",
+      "severity": "P3",
+      "description": "Invalid UTF-8 in existing shared guidance can raise an uncaught decode error during update.",
+      "evidence": "https://github.com/deeprave/specle/pull/85#discussion_r4816315783",
+      "analysis": "The normaliser reads the shared Markdown document as text, and UnicodeDecodeError is not handled by the surrounding OSError handler. Managed Markdown is expected to be valid UTF-8.",
+      "recommendation": "Convert malformed guidance into a reported update failure.",
+      "state": "resolved",
+      "decision": "decline",
+      "rationale": "User declined because malformed host guidance is outside the formatter migration; valid UTF-8 is the managed Markdown contract.",
+      "review_actions": {
+        "thread_id": "PRRT_kwDOVw8giM7ASrj2",
+        "response": "complete",
+        "response_reference": "https://github.com/deeprave/specle/pull/85#discussion_r4816349981",
+        "resolution": "complete"
+      }
+    },
+    {
+      "id": "sourcery-dangling-guidance-symlink",
+      "source_id": "github-pr-85-sourcery",
+      "severity": "P3",
+      "description": "A dangling shared-guidance symlink can fail during normalisation.",
+      "evidence": "https://github.com/deeprave/specle/pull/85#discussion_r4816315786",
+      "analysis": "The normaliser follows the existing _ensure_directions pattern of treating an existing symlink as guidance to read. A dangling target is invalid guidance under that established behavior.",
+      "recommendation": "Treat a dangling shared-guidance symlink as absent.",
+      "state": "resolved",
+      "decision": "decline",
+      "rationale": "User declined because dangling guidance links are an existing invalid-guidance condition, not a formatter-specific regression.",
+      "review_actions": {
+        "thread_id": "PRRT_kwDOVw8giM7ASrj4",
+        "response": "complete",
+        "response_reference": "https://github.com/deeprave/specle/pull/85#discussion_r4816350093",
+        "resolution": "complete"
+      }
+    },
+    {
+      "id": "sourcery-guidance-line-endings",
+      "source_id": "github-pr-85-sourcery",
+      "severity": "P3",
+      "description": "Normalising a legacy block in CRLF guidance rewrites the document using LF line endings.",
+      "evidence": "https://github.com/deeprave/specle/pull/85#discussion_r4816315788",
+      "analysis": "Text reading normalises line endings and replacement writes the full document. The selected Prettier baseline uses LF.",
+      "recommendation": "Preserve the source file newline convention while replacing the canonical block.",
+      "state": "resolved",
+      "decision": "decline",
+      "rationale": "User declined because preserving alternate host line-ending conventions is outside the selected Prettier migration baseline.",
+      "review_actions": {
+        "thread_id": "PRRT_kwDOVw8giM7ASrj6",
+        "response": "complete",
+        "response_reference": "https://github.com/deeprave/specle/pull/85#discussion_r4816350206",
+        "resolution": "complete"
+      }
+    },
+    {
+      "id": "sourcery-normalisation-error-message",
+      "source_id": "github-pr-85-sourcery",
+      "severity": "P4",
+      "description": "A normalisation I/O failure is reported as a Claude skill-link failure.",
+      "evidence": "https://github.com/deeprave/specle/pull/85#discussion_r4816315792",
+      "analysis": "Normalisation is inside the existing broad post-update OSError handler, which reports one Claude-link message for several operations.",
+      "recommendation": "Split the post-update error handling so each operation reports its own failure.",
+      "state": "resolved",
+      "decision": "decline",
+      "rationale": "User declined because separating the existing broad post-update error handling is a distinct resilience change.",
+      "review_actions": {
+        "thread_id": "PRRT_kwDOVw8giM7ASrj8",
+        "response": "complete",
+        "response_reference": "https://github.com/deeprave/specle/pull/85#discussion_r4816350301",
+        "resolution": "complete"
+      }
+    },
+    {
+      "id": "sourcery-unicode-index-serialization",
+      "source_id": "github-pr-85-sourcery",
+      "severity": "P5",
+      "description": "Non-ASCII skill-index metadata remains JSON-escaped rather than being rendered as literal UTF-8.",
+      "evidence": "https://github.com/deeprave/specle/pull/85#discussion_r4816315794",
+      "analysis": "Changing ensure_ascii would alter index output representation beyond whitespace. The design preserves index data values and the existing serialization contract.",
+      "recommendation": "Set ensure_ascii=False in index renderers.",
+      "state": "resolved",
+      "decision": "decline",
+      "rationale": "User declined because literal Unicode serialization is an output-policy expansion, not a formatting correction.",
+      "review_actions": {
+        "thread_id": "PRRT_kwDOVw8giM7ASrj-",
+        "response": "complete",
+        "response_reference": "https://github.com/deeprave/specle/pull/85#discussion_r4816350414",
+        "resolution": "complete"
+      }
+    },
+    {
+      "id": "sourcery-markdown-instruction-scoping",
+      "source_id": "github-pr-85-sourcery",
+      "severity": "P5",
+      "description": "Formatter-adjusted indentation could be interpreted as nesting follow-up instructions under the preceding sub-bullet.",
+      "evidence": "https://github.com/deeprave/specle/pull/85#discussion_r4816315799",
+      "analysis": "The indentation is the selected Prettier Markdown output. Repository document checks and skill validation accept it, and no behavioral parsing defect was demonstrated.",
+      "recommendation": "Restructure the lists to make follow-up paragraphs outer-level siblings.",
+      "state": "resolved",
+      "decision": "decline",
+      "rationale": "User declined because this is a disagreement with the selected formatter baseline, not a verified instruction-scoping defect.",
+      "review_actions": {
+        "thread_id": "PRRT_kwDOVw8giM7ASrkC",
+        "response": "complete",
+        "response_reference": "https://github.com/deeprave/specle/pull/85#discussion_r4816350526",
+        "resolution": "complete"
+      }
+    },
+    {
+      "id": "sourcery-concurrent-guidance-edit",
+      "source_id": "github-pr-85-sourcery",
+      "severity": "P5",
+      "description": "A concurrent edit to shared guidance could be overwritten between normalisation read and replacement.",
+      "evidence": "https://github.com/deeprave/specle/pull/85#discussion_r4816315802",
+      "analysis": "The normaliser uses the same ordinary read-modify-replace pattern as existing guidance writers. The established update workflow has no concurrent writer.",
+      "recommendation": "Add comparison-before-replace or serialization for guidance writes.",
+      "state": "resolved",
+      "decision": "decline",
+      "rationale": "User declined because filesystem concurrency control is broader hardening outside this focused migration.",
+      "review_actions": {
+        "thread_id": "PRRT_kwDOVw8giM7ASrkF",
+        "response": "complete",
+        "response_reference": "https://github.com/deeprave/specle/pull/85#discussion_r4816350651",
+        "resolution": "complete"
+      }
+    },
+    {
+      "id": "onboarding-migration-scope",
+      "source_id": "independent-local-review-onboarding-migration",
+      "severity": "P3",
+      "description": "Normalisation can rewrite user-authored text outside the managed fenced example.",
+      "evidence": "src/specle/bootstrap.py:125",
+      "analysis": "The replacement matches the opening HTML comment and following canonical sentence without requiring the surrounding md fence or matching end marker, so the same text in prose or another example would be changed by an ordinary update.",
+      "recommendation": "Match the complete canonical fenced onboarding block, or parse and confirm the md fence and matching end marker, before inserting the blank line.",
+      "state": "resolved",
+      "decision": "accept",
+      "rationale": "User accepted the recommendation to restrict normalisation to the complete canonical fenced onboarding example.",
+      "route": "revise",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "outcome": "The migration now matches the complete canonical fenced onboarding block before normalising it."
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "Posted and resolved all nine declined Sourcery pull-request findings.",
+      "resolved_at": 1796553432,
+      "source_ids": [
+        "github-pr-85-sourcery"
+      ],
+      "item_ids": [
+        "sourcery-external-guidance-symlink",
+        "sourcery-partial-update-on-normalisation-failure",
+        "sourcery-invalid-utf8-guidance",
+        "sourcery-dangling-guidance-symlink",
+        "sourcery-guidance-line-endings",
+        "sourcery-normalisation-error-message",
+        "sourcery-unicode-index-serialization",
+        "sourcery-markdown-instruction-scoping",
+        "sourcery-concurrent-guidance-edit"
+      ],
+      "counts": {
+        "total": 9,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 9,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Triaged all nine Sourcery pull-request findings; each was declined as invalid-host-input handling, broader resilience work, output-policy expansion, or disagreement with the selected formatter baseline.",
+      "resolved_at": 1796553332,
+      "source_ids": [
+        "github-pr-85-sourcery"
+      ],
+      "item_ids": [
+        "sourcery-external-guidance-symlink",
+        "sourcery-partial-update-on-normalisation-failure",
+        "sourcery-invalid-utf8-guidance",
+        "sourcery-dangling-guidance-symlink",
+        "sourcery-guidance-line-endings",
+        "sourcery-normalisation-error-message",
+        "sourcery-unicode-index-serialization",
+        "sourcery-markdown-instruction-scoping",
+        "sourcery-concurrent-guidance-edit"
+      ],
+      "counts": {
+        "total": 9,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 9,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Accepted onboarding migration scope correction completed and independently approved.",
+      "resolved_at": 1796552417,
+      "source_ids": [
+        "independent-local-review-onboarding-migration",
+        "independent-local-review-resolved-onboarding-migration"
+      ],
+      "item_ids": [
+        "onboarding-migration-scope"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

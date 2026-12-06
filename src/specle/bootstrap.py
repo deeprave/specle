@@ -9,6 +9,17 @@ import anyio
 from specle.file_writing import replace_text
 
 _ROOT_POINTER = "Read `.agents/AGENTS.md` for the project agent workflow."
+_LEGACY_ONBOARDING_EXAMPLE = """```md
+<!-- agents-onboard:start -->
+This repository has not yet established `.agents/project/` guidance. Use the `onboard` skill before feature work, then remove this marked bootstrap block.
+<!-- agents-onboard:end -->
+```"""
+_FORMATTED_ONBOARDING_EXAMPLE = """```md
+<!-- agents-onboard:start -->
+
+This repository has not yet established `.agents/project/` guidance. Use the `onboard` skill before feature work, then remove this marked bootstrap block.
+<!-- agents-onboard:end -->
+```"""
 _SHARED_DIRECTIONS = (
     (".agents/policies", "Read the applicable guidance in `.agents/policies/`."),
     (".agents/steering", "Read applicable project overrides in `.agents/steering/`."),
@@ -111,6 +122,22 @@ async def _ensure_directions(
         await replace_text(path, content)
 
 
+async def normalise_shared_onboarding_example(target: Path) -> None:
+    """Add Prettier's blank line to the canonical legacy onboarding example."""
+    path = anyio.Path(target) / ".agents" / "AGENTS.md"
+    if not await path.exists() and not await path.is_symlink():
+        return
+    content = await path.read_text()
+    formatted = content.replace(
+        _LEGACY_ONBOARDING_EXAMPLE, _FORMATTED_ONBOARDING_EXAMPLE
+    )
+    if formatted == content:
+        return
+    destination = await path.resolve() if await path.is_symlink() else path
+    mode = stat.S_IMODE((await destination.stat()).st_mode)
+    await replace_text(destination, formatted, mode=mode)
+
+
 async def has_claude(target: Path) -> bool:
     root = anyio.Path(target)
     return await (root / ".claude").is_dir() or await (root / "CLAUDE.md").is_file()
@@ -135,6 +162,7 @@ async def bootstrap(target: Path, source: Path, *, claude: bool) -> None:
     await _ensure_directions(
         shared, "Shared agent workflow", _SHARED_DIRECTIONS, initial=initial
     )
+    await normalise_shared_onboarding_example(target)
     if claude:
         await _ensure_directions(
             root / "CLAUDE.md",

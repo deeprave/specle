@@ -19,7 +19,12 @@ from packaging.version import InvalidVersion, Version
 from strictyaml import Bool, Enum, Int, Map, Optional, Seq, Str, load
 from strictyaml.exceptions import StrictYAMLError
 
-from specle.bootstrap import bootstrap, has_claude, link_claude_skills
+from specle.bootstrap import (
+    bootstrap,
+    has_claude,
+    link_claude_skills,
+    normalise_shared_onboarding_example,
+)
 from specle.file_reading import read_regular_text
 from specle.file_writing import replace_text
 from specle.schema_registry import SCHEMA_IDENTIFIERS
@@ -676,6 +681,7 @@ async def update_distribution(
     if not approved:
         try:
             await _update_runtime_ignores(target)
+            await normalise_shared_onboarding_example(Path(target))
             await link_claude_skills(
                 Path(target), tuple(record.metadata.name for record in installed.skills)
             )
@@ -747,6 +753,7 @@ async def update_distribution(
         await _remove_empty_parents(removals, agents_root)
     try:
         await _update_runtime_ignores(target)
+        await normalise_shared_onboarding_example(Path(target))
         current = await scan_managed_inventory(
             Path(agents_root), validate_dependencies=False
         )

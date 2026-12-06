@@ -33,6 +33,20 @@ Install, update and validate Specle's managed agent guidance in an explicit targ
 - **WHEN** an unmanaged destination conflicts with an update
 - **THEN** the update requires confirmation and does not partially apply an unresolved plan
 
+## Requirement: Produce formatter-compatible managed output
+
+Specle's package-owned blueprints, managed installed documents and generated skill index use a consistent Prettier-compatible representation without changing document meaning, managed metadata or host-project content.
+
+### Scenario: Install formatted managed guidance
+
+- **WHEN** `specle init` installs Specle into an explicit target
+- **THEN** its package-managed `.agents/` documents and generated skill index satisfy the selected formatter baseline, while project-owned files remain unchanged
+
+### Scenario: Refresh formatted managed guidance
+
+- **WHEN** `specle update` refreshes a managed deployment or `specle index` regenerates its index
+- **THEN** the updated managed output uses the same formatter-compatible representation as fresh installation, preserving parsed index data and existing update safeguards
+
 ## Requirement: Validate and discover guidance
 
 ### Scenario: Validate an installation

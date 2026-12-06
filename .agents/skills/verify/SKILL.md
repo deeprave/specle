@@ -91,7 +91,7 @@ boundary values, error handling, and external-interface details.
 ## Step 5 — Gaps, completeness, and change adherence
 
 - **Coverage gaps** — any change requirement with no implementation and/or no test.
-- **Scope creep** — implementation behaviour that is *not* in the change (flag it; it may need a change
+- **Scope creep** — implementation behaviour that is _not_ in the change (flag it; it may need a change
   update or removal).
 - **Guidance adherence** — confirm the implementation follows the portable policy, steering overrides, and all
   applicable project standards, including dependency, API, testing, and secret-handling rules.
