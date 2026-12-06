@@ -10,7 +10,8 @@
     "status": "pass"
   },
   "review": {
-    "status": "pass"
+    "status": "resolved",
+    "findings": 0
   },
   "delivery": {
     "reference": "https://github.com/deeprave/specle/pull/88",
@@ -24,5 +25,5 @@
   "created_at": 1796589441,
   "activated_at": 1796589441,
   "revision_note": "Added the accepted Git-subprocess test-removal bugfix and reconciled the plan.",
-  "updated_at": 1796592127
+  "updated_at": 1796592948
 }

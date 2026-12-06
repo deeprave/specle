@@ -12,7 +12,75 @@
       "kind": "independent-review",
       "revision": "working-tree-after-test-removal",
       "outcome": "APPROVE"
+    },
+    {
+      "id": "sourcery-pr88-20261206",
+      "system": "Sourcery",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/88",
+      "revision": "ad994b646369c112ffe2821270003a28dc6ffaad",
+      "reviewed_at": 1796592407
     }
   ],
-  "findings": []
+  "findings": [
+    {
+      "id": "sourcery-pr88-concurrent-dispatch",
+      "source_ids": ["sourcery-pr88-20261206"],
+      "severity": "P2",
+      "description": "Concurrent manual dispatches for the same version can both pass the unreleased-version preflight; one can publish an older commit while the newer run fails after PyPI rejects the duplicate upload.",
+      "evidence": ".github/workflows/publish.yml:4, 49-99; Sourcery comment https://github.com/deeprave/specle/pull/88#discussion_r4818925086.",
+      "analysis": "The workflow has no per-version concurrency control or freshness guard between preflight and publication. This is outside the ghbot model that the change was required to follow exactly and would expand the release contract.",
+      "recommendation": "Defer to a dedicated release-recovery/concurrency change unless the release contract is intentionally expanded now.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "Declined as speculative Sourcery concurrency concern outside the exact ghbot-model scope.",
+      "route": null,
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "thread_id": "PRRT_kwDOVw8giM7AYzT9",
+        "reply_url": "https://github.com/deeprave/specle/pull/88#discussion_r4818972453"
+      }
+    },
+    {
+      "id": "sourcery-pr88-release-recovery",
+      "source_ids": ["sourcery-pr88-20261206"],
+      "severity": "P2",
+      "description": "A GitHub release-creation failure after PyPI publishing leaves no idempotent workflow path to create the missing release without retrying the package upload.",
+      "evidence": ".github/workflows/publish.yml:98-113; Sourcery comment https://github.com/deeprave/specle/pull/88#discussion_r4818925092.",
+      "analysis": "The publish and release jobs are intentionally sequential, but a failed final job makes a full re-run attempt a duplicate PyPI upload. Recovery behaviour is not in the approved ghbot model or current requirements.",
+      "recommendation": "Defer to a dedicated release-recovery change unless the release contract is intentionally expanded now.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "Declined; no recovery design is required for this exact ghbot-model change.",
+      "route": null,
+      "review_actions": {
+        "response": "complete",
+        "resolution": "complete",
+        "thread_id": "PRRT_kwDOVw8giM7AYzUA",
+        "reply_url": "https://github.com/deeprave/specle/pull/88#discussion_r4818972550"
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "Both Sourcery findings were declined, replied to, and resolved without implementation changes.",
+      "resolved_at": 1796592948,
+      "source_ids": ["sourcery-pr88-20261206"],
+      "item_ids": [
+        "sourcery-pr88-concurrent-dispatch",
+        "sourcery-pr88-release-recovery"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 2,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
 }
