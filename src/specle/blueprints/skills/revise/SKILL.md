@@ -49,8 +49,8 @@ Specs are independent by default. A queued or future spec must not create a depe
    - **Task impact** — the implementation plan no longer reaches the corrected requirements and
      design. Revise `tasks.md`.
    - **Abbreviated-contract impact** — for a bugfix, the defect description, expected behaviour, root cause, or fix approach is wrong or incomplete; for a refactor, the target state, behavioural invariants, baseline evidence, or approach is wrong or incomplete. Revise the abbreviated `spec.md`.
-   A finding may affect more than one artifact. Ask only when its intended contract cannot be
-   determined from the accepted disposition and repository evidence.
+     A finding may affect more than one artifact. Ask only when its intended contract cannot be
+     determined from the accepted disposition and repository evidence.
 4. Revise every affected artifact in place:
    - Update the requirements/change only when the contract needs correction; do not rewrite it for
      an implementation-only repair.

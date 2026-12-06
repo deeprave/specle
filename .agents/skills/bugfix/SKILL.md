@@ -15,7 +15,6 @@ lifecycle:
   creates:
     - defined
     - planned
-
 ---
 
 # Bugfix (abbreviated TDD)

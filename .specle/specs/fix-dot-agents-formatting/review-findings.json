@@ -1,0 +1,63 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-local-review",
+      "revision": "cb5859d4455bf666e2038705d02874588e479dcde5c7739d04d81f33e4420e77",
+      "outcome": "APPROVE"
+    },
+    {
+      "id": "independent-local-review-onboarding-migration",
+      "revision": "f372dee9d7dcb6af1a9b2d8353e28e9c7bece18c83e5065ab158d1eb7a975968",
+      "outcome": "REQUEST_CHANGES"
+    },
+    {
+      "id": "independent-local-review-resolved-onboarding-migration",
+      "revision": "8fca4b605258959a44f6616116713e41726c6b145ab0bbd7bd99cbf79393cd0f",
+      "outcome": "APPROVE"
+    }
+  ],
+  "findings": [
+    {
+      "id": "onboarding-migration-scope",
+      "source_id": "independent-local-review-onboarding-migration",
+      "severity": "P3",
+      "description": "Normalisation can rewrite user-authored text outside the managed fenced example.",
+      "evidence": "src/specle/bootstrap.py:125",
+      "analysis": "The replacement matches the opening HTML comment and following canonical sentence without requiring the surrounding md fence or matching end marker, so the same text in prose or another example would be changed by an ordinary update.",
+      "recommendation": "Match the complete canonical fenced onboarding block, or parse and confirm the md fence and matching end marker, before inserting the blank line.",
+      "state": "resolved",
+      "decision": "accept",
+      "rationale": "User accepted the recommendation to restrict normalisation to the complete canonical fenced onboarding example.",
+      "route": "revise",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "outcome": "The migration now matches the complete canonical fenced onboarding block before normalising it."
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "Accepted onboarding migration scope correction completed and independently approved.",
+      "resolved_at": 1796552417,
+      "source_ids": [
+        "independent-local-review-onboarding-migration",
+        "independent-local-review-resolved-onboarding-migration"
+      ],
+      "item_ids": [
+        "onboarding-migration-scope"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

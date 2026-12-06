@@ -15,7 +15,6 @@ lifecycle:
   creates:
     - defined
     - planned
-
 ---
 
 # Refactor (no behaviour change)
