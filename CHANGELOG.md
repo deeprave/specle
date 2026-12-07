@@ -9,4 +9,4 @@
 - Work on independent changes in sessions and worktrees, and synchronise spec inventories through the configured delivery model.
 - Export versioned schemas for Specle's shared records.
 
-See [the skills changelog](SKILLS-CHANGELOG.md) for the complete 1.0.0 skill inventory.
+See [the skills changelog](CHANGELOG-SKILLS.md) for the complete 1.0.0 skill inventory.

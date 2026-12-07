@@ -24,7 +24,7 @@ Specle keeps specs small and purposeful. A spec gives people and agents enough s
 
 The project is intended to support development workflows where documentation and agent instructions are first-class, rather than an afterthought.
 
-See [the lifecycle reference](docs/LIFECYCLE.md) for the lifecycle implemented today, including its workflow transitions and audit.
+See [the lifecycle reference](https://github.com/deeprave/specle/blob/main/docs/LIFECYCLE.md) for the lifecycle implemented today, including its workflow transitions and audit.
 
 ## Install as a user tool
 
@@ -78,7 +78,7 @@ In this repository, `src/specle/blueprints/` is the canonical source inventory o
 
 ## Command-line interface
 
-The `specle` CLI installs and updates managed guidance, inspects specs and worktree status, and provides tools for validation, troubleshooting and integrations. See [the CLI reference](SPECLE-CLI.md) for commands, options and examples. Agent skills such as `session` and `syncspecs` provide additional workflow coordination.
+The `specle` CLI installs and updates managed guidance, inspects specs and worktree status, and provides tools for validation, troubleshooting and integrations. See [the CLI reference](https://github.com/deeprave/specle/blob/main/SPECLE-CLI.md) for commands, options and examples. Agent skills such as `session` and `syncspecs` provide additional workflow coordination.
 
 ## Capability records
 

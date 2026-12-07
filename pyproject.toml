@@ -1,9 +1,11 @@
 [project]
 name = "specle"
-version = "1.0.0"
+version = "1.0.1"
 description = "Lightweight, change-driven development workflows for AI agents and their collaborators."
+readme = "README.md"
 requires-python = ">=3.13"
 license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "anyio>=4.0",
     "filelock>=4.3.2",
@@ -32,6 +34,12 @@ keywords = [
   "developer-tools",
   "spec-driven-development",
 ]
+
+[project.urls]
+Repository = "https://github.com/deeprave/specle"
+Documentation = "https://github.com/deeprave/specle/blob/main/SPECLE-CLI.md"
+Issues = "https://github.com/deeprave/specle/issues"
+Changelog = "https://github.com/deeprave/specle/blob/main/CHANGELOG.md"
 
 [project.scripts]
 specle = "specle.main:run"
