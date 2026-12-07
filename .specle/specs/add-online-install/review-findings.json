@@ -91,7 +91,7 @@
       },
       "outcome": "Implemented PATH-aware guidance without profile mutation.",
       "review_actions": {
-        "response": "pending",
+        "response": "complete",
         "resolution": "declined"
       }
     },
@@ -121,7 +121,7 @@
       },
       "outcome": "Implemented estimate-first normal revision and planned-to-distil sidecar continuation.",
       "review_actions": {
-        "response": "pending",
+        "response": "complete",
         "resolution": "declined"
       }
     },
@@ -140,7 +140,7 @@
       "route": null,
       "rationale": "User declined: download-pipeline failure handling is under the invoking user's control and does not warrant expanding the documented command.",
       "review_actions": {
-        "response": "pending",
+        "response": "complete",
         "resolution": "declined"
       }
     },
@@ -159,7 +159,7 @@
       "route": null,
       "rationale": "User declined speculative timeout hardening; the invoking user can interrupt a stalled download.",
       "review_actions": {
-        "response": "pending",
+        "response": "complete",
         "resolution": "declined"
       }
     },
@@ -178,7 +178,7 @@
       "route": null,
       "rationale": "User declined because estimate is the intended next action for a revised selected normal change; sidecars instead resume from planned at distil.",
       "review_actions": {
-        "response": "pending",
+        "response": "complete",
         "resolution": "declined"
       }
     }
