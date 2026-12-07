@@ -8,7 +8,179 @@
       "revision": "working-tree:add-online-install",
       "outcome": "approve",
       "findings": 0
+    },
+    {
+      "id": "github-pr-86-sourcery",
+      "system": "github",
+      "kind": "external-review",
+      "url": "https://github.com/deeprave/specle/pull/86#pullrequestreview-6210668947",
+      "revision": "73afd28e2dc792ed84ee8f02dec465ba723c1af0",
+      "reviewed_at": 1796598231,
+      "review_phase": "pull-request",
+      "implementation_revision": "73afd28e2dc792ed84ee8f02dec465ba723c1af0",
+      "findings": 7
+    },
+    {
+      "id": "local-review-add-online-install-2",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree:add-online-install-path-guidance",
+      "reviewed_at": 1796617485,
+      "review_phase": "post-revision",
+      "findings": 1
+    },
+    {
+      "id": "local-review-add-online-install-3",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree:add-online-install-final",
+      "reviewed_at": 1796618249,
+      "review_phase": "final",
+      "outcome": "approve",
+      "findings": 0
     }
   ],
-  "items": []
+  "items": [
+    {
+      "id": "local-path-mutation-after-bootstrap",
+      "severity": "P2",
+      "description": "The streamed PowerShell installer prepends uv's directory to the caller's PATH.",
+      "evidence": "install.ps1:37 assigns $env:PATH after running Astral's installer through irm | iex.",
+      "analysis": "The assignment remains in the invoking PowerShell session, bypasses the user's PATH ordering policy, and is unnecessary when the bootstrap directory can be resolved directly.",
+      "recommendation": "Resolve the bootstrapped uv executable directly from UV_INSTALL_DIR without changing PATH, propagate a failed uv tool dir --bin command, and cover streamed-session non-mutation.",
+      "source_ids": [
+        "local-review-add-online-install-2"
+      ],
+      "state": "resolved",
+      "decision": "accept",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "Accepted: the installer must preserve the invoking shell's PATH policy as well as avoid profile writes.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "add-online-install"
+      },
+      "outcome": "Resolved bootstrapped uv directly without mutating the invoking PowerShell session PATH and propagated tool-bin lookup failure."
+    },
+    {
+      "id": "sourcery-r4816787112",
+      "severity": "P2",
+      "description": "The installed Specle command may be unavailable from the invoking shell.",
+      "evidence": "https://github.com/deeprave/specle/pull/86#discussion_r4816787112; uv tool executables may be outside PATH.",
+      "analysis": "A piped Bash installer cannot update its parent shell's PATH. Automatically changing shell configuration would bypass user-owned PATH policy and is unsafe for customised shell startup layouts.",
+      "recommendation": "Do not invoke uv tool update-shell or otherwise edit shell configuration. Check whether uv's tool-bin is already on PATH; if it is absent, print a fully qualified Specle command and leave persistent PATH configuration to the user.",
+      "source_ids": [
+        "github-pr-86-sourcery"
+      ],
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "type": "current-change",
+        "action": "revise"
+      },
+      "rationale": "User requires no automatic shell-profile mutation. Preserve normal specle guidance when the tool-bin is already on PATH; otherwise provide a working fully qualified next command and explain that PATH ordering remains user-controlled.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "add-online-install"
+      },
+      "outcome": "Implemented PATH-aware guidance without profile mutation.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "declined"
+      }
+    },
+    {
+      "id": "sourcery-r4816787106",
+      "severity": "P3",
+      "description": "A pre-build revision can dispatch activate twice in decision-gated mode.",
+      "evidence": "https://github.com/deeprave/specle/pull/86#discussion_r4816787106; revise workflow items 6 and 8.",
+      "analysis": "Revision already operates on the selected normal change. Re-running activation would repeat selection and the initial explain gate despite the user having explicitly directed the revision.",
+      "recommendation": "Reset a selected normal change to defined and dispatch estimate directly. Reset a sidecar to planned, its post-activation state, and dispatch distil directly; neither route invokes activate or explain again.",
+      "source_ids": [
+        "github-pr-86-sourcery"
+      ],
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "type": "sidecar",
+        "name": "fix-early-revise",
+        "action": "revise"
+      },
+      "rationale": "User directed that a normal change resumes one stage after activation: it remains selected, resets to defined, and begins at estimate without a second explanation confirmation. A sidecar instead resets to planned and begins at distil, matching its post-activation state.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "fix-early-revise"
+      },
+      "outcome": "Implemented estimate-first normal revision and planned-to-distil sidecar continuation.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "declined"
+      }
+    },
+    {
+      "id": "sourcery-r4816787115",
+      "severity": "P3",
+      "description": "The documented Bash installation pipeline can report success when its download fails.",
+      "evidence": "https://github.com/deeprave/specle/pull/86#discussion_r4816787115.",
+      "analysis": "The documented command is an explicitly user-controlled shell invocation. Adding a wrapper shell and pipefail policy would make the quick-start command more complex without changing installer behaviour.",
+      "recommendation": "Document a pipefail-enabled wrapper around the download pipeline.",
+      "source_ids": [
+        "github-pr-86-sourcery"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User declined: download-pipeline failure handling is under the invoking user's control and does not warrant expanding the documented command.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "declined"
+      }
+    },
+    {
+      "id": "sourcery-r4816787119",
+      "severity": "P3",
+      "description": "Astral bootstrap downloads have no explicit overall timeout.",
+      "evidence": "https://github.com/deeprave/specle/pull/86#discussion_r4816787119.",
+      "analysis": "A fixed timeout would impose an arbitrary deadline on a user-controlled network operation across both platform wrappers.",
+      "recommendation": "Set explicit overall bootstrap-download timeouts.",
+      "source_ids": [
+        "github-pr-86-sourcery"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User declined speculative timeout hardening; the invoking user can interrupt a stalled download.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "declined"
+      }
+    },
+    {
+      "id": "sourcery-r4816787123",
+      "severity": "P3",
+      "description": "A revised normal change reports estimate rather than activate as its next action.",
+      "evidence": "https://github.com/deeprave/specle/pull/86#discussion_r4816787123; selected defined normal changes report estimate.",
+      "analysis": "The lifecycle resolver's current output matches the clarified revision flow: a normal change remains selected, resets to defined, and resumes at estimate. Activation and its explain gate are intentionally not repeated.",
+      "recommendation": "Make activate the next action after a pre-build revision.",
+      "source_ids": [
+        "github-pr-86-sourcery"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User declined because estimate is the intended next action for a revised selected normal change; sidecars instead resume from planned at distil.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "declined"
+      }
+    }
+  ]
 }

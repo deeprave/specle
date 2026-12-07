@@ -14,4 +14,4 @@ The scripts install only Specle as a user tool. They must not accept or infer an
 
 ## Verification
 
-Test no-argument validation, existing-`uv` delegation, platform-native Astral installation invocation, `uv tool install specle` exit-status propagation, and post-install guidance. Confirm neither script initializes a target or constructs managed output.
+Test no-argument validation, existing-`uv` delegation, platform-native Astral installation invocation, `uv tool install specle` and `uv tool dir --bin` exit-status propagation, and post-install guidance. Confirm neither script initializes a target, constructs managed output, or mutates the invoking shell's `PATH`.

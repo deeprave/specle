@@ -645,7 +645,7 @@ async def test_revise_accepts_every_prebuild_normal_change_state() -> None:
         in {"defined", "estimated", "designed", "planned", "distilled"}
     }
     assert prebuild_transitions == {
-        state: ("defined", "activate")
+        state: ("defined", "estimate")
         for state in ("defined", "estimated", "designed", "planned", "distilled")
     }
 

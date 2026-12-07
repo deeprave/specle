@@ -19,3 +19,8 @@
 - [x] 5. Document supported streamed installer commands and their limits. Files: `README.md`.
   - [x] 5.1 Show no-argument Bash and PowerShell installer commands plus the explicit post-install `specle init <target-directory>` command.
   - [x] 5.2 State that the wrappers install Specle as a user tool, do not initialize a project, and do not replace `specle init` behavior.
+
+- [x] 6. Preserve user-owned shell PATH configuration in post-install guidance. Files: `install.sh`, `install.ps1`, `README.md`, `tests/test_online_install.py`.
+  - [x] 6.1 Determine whether uv's tool-bin is already on PATH without modifying profiles or invoking `uv tool update-shell`.
+  - [x] 6.2 Print the ordinary command when present and a fully qualified executable otherwise; cover both outcomes on each platform.
+  - [x] 6.3 Resolve bootstrapped PowerShell uv without mutating the invoking session's `PATH`; propagate tool-bin lookup failure and cover streamed execution.

@@ -29,7 +29,11 @@ curl or PowerShell remote invocation
                 print: specle init <target-directory>
 ```
 
-`install.sh` uses Bash strict failure handling; `install.ps1` preserves native command failure status. Both use Astral's documented installer URL and normal persistent installation behavior, leaving platform and architecture selection with Astral. After bootstrap, each resolves the installed `uv` executable for the current process before running the tool installation.
+`install.sh` uses Bash strict failure handling; `install.ps1` preserves native command failure status. Both use Astral's documented installer URL, leaving platform and architecture selection with Astral. They set Astral's `UV_NO_MODIFY_PATH` control only while bootstrapping, so the installer does not write shell startup files. After bootstrap, each resolves the installed `uv` executable directly for the current process without mutating the caller's `PATH` before running the tool installation.
+
+## Shell-path guidance
+
+After installing Specle, each wrapper queries `uv tool dir --bin`, checks its exit status, and compares that directory with individual `PATH` entries. If it is already present, the wrapper prints the ordinary `specle init <target-directory>` command. Otherwise it prints the fully qualified executable command and tells the user to configure PATH using their own shell policy. The wrappers never invoke `uv tool update-shell`, write profile files, or mutate the invoking shell's `PATH`.
 
 ## API / data
 
@@ -46,10 +50,11 @@ Both scripts accept no positional arguments, reject unexpected arguments with sh
 | --- | --- |
 | Unexpected argument | Print usage and return a non-zero status before bootstrap or delegation. |
 | Existing `uv` available | Report reuse, invoke `uv tool install specle`, and propagate its exit status. |
-| `uv` unavailable | Invoke Astral's official installer and resolve its paired installed `uv` executable. |
+| `uv` unavailable | Invoke Astral's official installer and resolve its paired installed `uv` executable directly, without changing the invoking shell's `PATH`. |
 | Astral installation fails or no usable `uv` is available afterward | Return the failure without attempting tool installation. |
-| Delegated `uv tool install specle` fails | Preserve its output and non-zero status. |
-| Successful tool installation | Print the explicit `specle init <target-directory>` next step. |
+| Delegated `uv tool install specle` or `uv tool dir --bin` fails | Preserve its output and non-zero status. |
+| Successful tool installation with the tool bin on `PATH` | Print the explicit `specle init <target-directory>` next step. |
+| Successful tool installation with the tool bin absent from `PATH` | Print a shell-appropriate fully qualified `specle` command and leave persistent PATH configuration to the user. |
 
 ## Report/output rendering
 
@@ -69,4 +74,4 @@ All detailed tool-installation output is emitted unchanged by `uv tool install s
 
 ## Test strategy
 
-Add behavioral tests that run each script with controlled command shims to verify no-argument validation, existing-`uv` delegation, official installer invocation, delegated failure propagation, and post-install guidance. Exercise Bash directly on the current Linux runner and PowerShell natively on a Windows CI job or equivalent native PowerShell environment; do not test the installer by performing a live network installation. Keep the existing pytest, Ruff and ty gates, and validate the documented streamed invocation forms.
+Add behavioral tests that run each script with controlled command shims to verify no-argument validation, existing-`uv` delegation, official installer invocation, delegated failure propagation, both post-install PATH guidance outcomes, and PowerShell streamed-session PATH non-mutation. Exercise Bash directly on the current Linux runner and PowerShell natively on a Windows CI job or equivalent native PowerShell environment; do not test the installer by performing a live network installation. Keep the existing pytest, Ruff and ty gates, and validate the documented streamed invocation forms.

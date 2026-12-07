@@ -13,3 +13,7 @@
   - [x] 3.2 Preserve definition/requirements, estimate, design, task and capability artifacts for reconciliation, then require the preparation chain and re-distillation before Build resumes.
 
 - [x] 4. Run focused lifecycle regression coverage and established quality gates. Files: affected tests and project tooling.
+
+- [x] 5. Correct post-revision continuation. Files: revise skills, lifecycle policy and regression coverage.
+  - [x] 5.1 Resume selected normal changes at estimate without activation or a repeated explanation.
+  - [x] 5.2 Resume revised sidecars at planned then distillation.

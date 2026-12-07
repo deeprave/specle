@@ -19,19 +19,19 @@ lifecycle:
   transitions:
     - from: defined
       to: defined
-      next: activate
+      next: estimate
     - from: estimated
       to: defined
-      next: activate
+      next: estimate
     - from: designed
       to: defined
-      next: activate
+      next: estimate
     - from: planned
       to: defined
-      next: activate
+      next: estimate
     - from: distilled
       to: defined
-      next: activate
+      next: estimate
     - from: triaged
       to: planned
       next: distil
@@ -81,8 +81,8 @@ Specs are independent by default. A queued or future spec must not create a depe
      tasks whose claimed outcome is invalidated, and add precise unchecked tasks for new work.
      Remove only tasks made genuinely obsolete, noting why when that would otherwise be unclear.
    - For an abbreviated target, revise only its `spec.md` and `tasks.md`. Preserve valid completed tasks, reopen invalidated tasks, and add precise unchecked tasks for accepted changes.
-5. Regenerate a normal target's `spec.md` if the requirements changed. Update only its `status.json` with a concise revision note and current Unix-second `updated_at`. For a selected normal target in any pre-build state (`defined`, `estimated`, `designed`, `planned`, or `distilled`), invalidate prior verification and review and reset the lifecycle status to `defined`. Preserve existing planning artifacts for reconciliation, but require activation to revisit the whole pre-build chain. For a named committed normal target, update only its matching status to `planned`, retain its delivery reference, and preserve the local selection. For an abbreviated target, update only its `spec.md`, `tasks.md`, and status to `planned`; do not alter `.specle/current-change`.
-6. For a pre-build normal revision, invoke `activate <spec-name>` so it presents the explanation-and-confirmation preflight and then revisits estimate, design when required, tasks, and distillation. For a triaged or committed normal target, invoke `distil <spec-name>` after the revised artifacts reach `planned` to refresh the proposal and transition to `distilled` before continuing, including for sidecars. Preserve the existing selection.
+5. Regenerate a normal target's `spec.md` if the requirements changed. Update only its `status.json` with a concise revision note and current Unix-second `updated_at`. For a selected normal target in any pre-build state (`defined`, `estimated`, `designed`, `planned`, or `distilled`), invalidate prior verification and review and reset the lifecycle status to `defined`. Preserve existing planning artifacts for reconciliation, then revisit the pre-build chain from estimate. For a named committed normal target, update only its matching status to `planned`, retain its delivery reference, and preserve the local selection. For an abbreviated target, update only its `spec.md`, `tasks.md`, and status to `planned`; do not alter `.specle/current-change`.
+6. For a pre-build normal revision, preserve selection and invoke `estimate <spec-name>` directly; do not re-run activation or explanation. For an abbreviated target, revise its artifacts, set it to `planned`, then invoke `distil <spec-name>`. For a triaged or committed normal target, invoke `distil <spec-name>` after the revised artifacts reach `planned`. Preserve the existing selection.
 7. Report the accepted feedback, which artifacts changed, any reopened or added tasks, and the
    resulting next step.
 8. After a successful revision, read `.agents/project/automation.md`. In `decision-gated` mode, invoke the recorded next local skill with the selected target name; otherwise report it and wait.

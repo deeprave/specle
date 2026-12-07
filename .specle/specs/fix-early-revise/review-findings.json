@@ -8,7 +8,53 @@
       "revision": "working-tree:fix-early-revise",
       "outcome": "approve",
       "findings": 0
+    },
+    {
+      "id": "local-review-fix-early-revise-2",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree:fix-early-revise-continuation",
+      "reviewed_at": 1796618072,
+      "review_phase": "post-revision",
+      "findings": 1
+    },
+    {
+      "id": "local-review-fix-early-revise-3",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree:fix-early-revise-final",
+      "reviewed_at": 1796618249,
+      "review_phase": "final",
+      "outcome": "approve",
+      "findings": 0
     }
   ],
-  "items": []
+  "items": [
+    {
+      "id": "local-revise-frontmatter-next-action",
+      "severity": "P3",
+      "description": "The revise lifecycle metadata routes pre-build revisions to activation instead of estimate.",
+      "evidence": ".agents/skills/revise/SKILL.md:12 and its packaged blueprint use next: activate for every pre-build transition.",
+      "analysis": "The metadata contradicts the same skill's workflow and the accepted user decision that selected normal changes resume at estimate without reactivation or repeated explanation.",
+      "recommendation": "Change the source and packaged lifecycle metadata to next: estimate.",
+      "source_ids": [
+        "local-review-fix-early-revise-2"
+      ],
+      "state": "resolved",
+      "decision": "accept",
+      "route": {
+        "type": "sidecar",
+        "name": "fix-early-revise",
+        "action": "revise"
+      },
+      "rationale": "Already explicitly accepted by the user: a selected normal change resumes one step after activation, at estimate, without a second explanation.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "planned",
+        "resulting_change": "fix-early-revise"
+      },
+      "outcome": "Aligned lifecycle metadata with the accepted estimate-first continuation."
+    }
+  ]
 }

@@ -57,6 +57,16 @@ Specle can be run through `uvx`, but an online installer should establish Specle
 2. The script SHALL not copy skills, construct an index, or duplicate CLI initialization preflight, replacement, or policy logic.
 3. The script SHALL preserve `uv tool install` output and actionable failures for the user.
 
+### Requirement 5: Preserve user-owned PATH configuration
+
+After installation, each script SHALL inspect uv's tool-bin directory. If it is on PATH, it SHALL print `specle init <target-directory>`; otherwise it SHALL print a fully qualified executable command and leave persistent PATH configuration to the user. Neither script SHALL modify shell startup files or invoke `uv tool update-shell`.
+
+#### Acceptance Criteria
+
+1. Neither script SHALL modify the invoking shell process's `PATH`, including while resolving a newly bootstrapped uv executable.
+2. IF uv's tool-bin is already on `PATH`, THEN the applicable script SHALL print the ordinary `specle init <target-directory>` command.
+3. IF uv's tool-bin is absent from `PATH`, THEN the applicable script SHALL print a shell-appropriate fully qualified Specle executable command and leave persistent PATH configuration to the user.
+
 ## Non-Functional Requirements
 
 - `install.sh` is Bash, not a portable-POSIX-shell compatibility layer; `install.ps1` is PowerShell for native Windows.

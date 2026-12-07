@@ -28,6 +28,8 @@ Install Specle as a persistent user tool on macOS or Linux:
 curl -fsSL https://raw.githubusercontent.com/deeprave/specle/main/install.sh | bash
 ```
 
+The installer does not modify shell startup files. If uv's tool-bin is already on your `PATH`, run `specle init <target-directory>`; otherwise it prints a fully qualified command for that next step. Configure persistent PATH handling with your own shell policy.
+
 On native Windows PowerShell:
 
 ```powershell

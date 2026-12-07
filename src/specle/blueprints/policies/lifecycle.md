@@ -62,7 +62,7 @@ Before a lifecycle workflow mutates a spec, check for duplicate valid identities
 
 ## Pre-build revision
 
-`revise` accepts a selected normal change at every pre-build state: `defined`, `estimated`, `designed`, `planned`, and `distilled`. A revision at any of those states resets the record to `defined`, preserves planning artifacts for reconciliation, and returns it to `activate`. Activation must run `explain` and obtain confirmation before revisiting estimate, design where required, tasks, and distillation. This planning confirmation is separate from Build's implementation-alignment confirmation.
+`revise` accepts a selected normal change at every pre-build state: `defined`, `estimated`, `designed`, `planned`, and `distilled`. A revision at any of those states resets the record to `defined`, preserves planning artifacts for reconciliation, and resumes at `estimate` without re-running activation or explanation. A revised sidecar resumes at `planned` and distils again. Build retains its separate implementation-alignment confirmation.
 
 ## Invalidation
 

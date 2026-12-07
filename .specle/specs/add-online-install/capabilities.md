@@ -43,4 +43,18 @@ The installers keep console output concise and preserve delegated `uv tool insta
 - **WHEN** `uv tool install specle` succeeds
 - **THEN** the installer displays `specle init <target-directory>` guidance without initializing any project
 
+#### Requirement: Preserve user-owned shell PATH policy
+
+The installers do not modify shell startup files, invoke `uv tool update-shell`, or mutate the invoking shell's `PATH`. After installation, they query uv's tool-bin and print the ordinary Specle command only when that bin is already on `PATH`; otherwise they print a fully qualified command and leave persistent PATH configuration to the user.
+
+##### Scenario: Bootstrap without PATH mutation
+
+- **WHEN** a streamed installer bootstraps uv
+- **THEN** it resolves the installed uv executable directly without changing the invoking shell session's `PATH`
+
+##### Scenario: Tool bin is absent from PATH
+
+- **WHEN** Specle installs successfully and uv's tool-bin is not on `PATH`
+- **THEN** the installer prints a fully qualified command for explicit initialization and leaves PATH configuration to the user
+
 Sources: `add-online-install` requirements, design and tasks.

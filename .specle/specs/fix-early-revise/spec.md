@@ -10,7 +10,7 @@ When that Build alignment summary exposes a correction, Build directs the workfl
 
 After activation selects a normal change, the workflow uses `explain` to present the current change and requests confirmation before automatic pre-build planning starts. This early discussion complements, rather than replaces, Build’s later implementation-alignment confirmation.
 
-Every pre-build normal-change stage can be revised before implementation: definition and requirements, estimate, design, task plan and distilled capability proposal. A revision resets the active change to `defined`, preserves planning artifacts for reconciliation, and continues through estimate, design, tasks and distillation before Build presents a fresh alignment summary.
+Every pre-build normal-change stage can be revised before implementation: definition and requirements, estimate, design, task plan and distilled capability proposal. A revision resets the active change to `defined`, preserves planning artifacts for reconciliation, and continues through estimate, design, tasks and distillation before Build presents a fresh alignment summary. It does not re-run activation or explanation because the normal change remains selected. A revised sidecar resumes at `planned` and continues at distillation.
 
 ## Reproduction
 
