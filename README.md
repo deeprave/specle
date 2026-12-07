@@ -36,17 +36,17 @@ On native Windows PowerShell:
 powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/deeprave/specle/main/install.ps1 | iex"
 ```
 
-Each installer reuses `uv` or installs it through Astral. Choose a project to initialise after installation:
+Each installer reuses `uv` or installs it through Astral. If you already have uv, you can instead install Specle directly:
 
 ```console
-specle init <target-directory>
+uv tool install specle
 ```
 
-Alternatively, install directly with `uv tool install specle`, or run a command without a persistent installation using `uvx specle`.
+To run an individual command without installing the tool, use `uvx specle`, for example `uvx specle init <target-directory>`.
 
 ## Initialise an installation
 
-Initialise the reusable Specle distribution at an explicit, existing target directory:
+After installation, initialise the reusable Specle distribution at an explicit, existing target directory:
 
 ```console
 specle init /path/to/project
@@ -66,33 +66,13 @@ Managed skills and policies are updated when their installed `specle_version` is
 
 Standalone launcher, client-integration, and project-bootstrap commands are deliberately deferred to later changes.
 
-## JSON schemas
-
-Specle distributes versioned JSON Schema contracts for its shared agent-managed records. Export a portable schema tree for external tools or integrations with:
-
-```console
-specle schemas export /path/to/schemas
-```
-
-Use `--force` only when intentionally replacing an existing export. See [the layout and contract reference](docs/LAYOUT.md#json-contracts).
-
 ## Skill inventory
 
 In this repository, `src/specle/blueprints/` is the canonical source inventory of the portable `AGENTS.md`, reusable skill blueprints, and steering documents. Each skill blueprint declares a human-facing `specle_group`, concise `description`, detailed `usage`, and its direct `requires` dependencies in frontmatter. Skills and policies with `specle_managed: true` belong to the Specle managed inventory; `specle_group` groups managed skills.
 
-## Status
+## Command-line interface
 
-Run `specle status` to see the selected change, local sidecars, Git worktree summary, and concise optional context. The command is read-only and does not list changed paths. Use `specle status --markdown` to output Markdown source.
-
-Run `specle specs --markdown` to render the active spec inventory as a Markdown table. Add `--archive` to list archived specs instead. Markdown, CSV, and JSON output options are mutually exclusive.
-
-Use `specle spec --spec`, `--requirements`, `--design`, `--capability`, `--tasks`, or `--status` to display an artifact for the selected spec; add a spec name to select an active or archived spec explicitly. Status is rendered as YAML. Use `specle spec <name>` without an artifact option to display a current capability record.
-
-Use `specle reconcile list` to discover collisions and invalid names, then `specle reconcile diagnose [<name>]` to see a concise recommendation and any unique files at risk. A name is optional when only one issue exists. After reviewing the diagnosis, select `--keep-archive`, `--keep-active`, `--rename-active <new-name>`, or `--repair` with `diagnose`. A keep action removes the other record and its unique files before repairing the survivor's name. `--repair` handles applicable status and name repairs and reports each outcome; use `--repair <new-name>` when the existing name cannot be repaired by lowercasing. Spec names must be lowercase and start and end with a letter or digit.
-
-Use the `syncspecs` skill to preview or deliver pending spec, archive and capability inventory changes, or to check an existing change request. Preview can focus on a named spec and is read-only. Delivery requires the configured default branch and no active work, and follows `.agents/project/delivery.json` and the project delivery policy without assuming a particular hosting backend.
-
-Use the `session` skill to start an independent session for a named spec, list known sessions across worktrees, or clean up a safely removable worktree. Session creation depends on the active host's capabilities and requires the spec to exist in the configured committed base.
+The `specle` CLI installs and updates managed guidance, inspects specs and worktree status, and provides tools for validation, troubleshooting and integrations. See [the CLI reference](SPECLE-CLI.md) for commands, options and examples. Agent skills such as `session` and `syncspecs` provide additional workflow coordination.
 
 ## Capability records
 

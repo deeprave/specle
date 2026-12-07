@@ -21,13 +21,14 @@ Prepare a coherent first stable release whose package metadata, installation gui
 ### 3. Installation guidance
 
 1. Present online installation prominently in the README for supported platforms, with concise usable commands and explicit project initialization.
-2. Preserve accurate guidance about user-owned PATH configuration and supported installation alternatives without lengthy or duplicated instructions. `uvx` and direct `uv tool install` may be mentioned but SHALL NOT be featured over online installation.
+2. Present the online script and direct `uv tool install` as persistent installation methods, with online installation prominent. Mention `uvx` separately as a way to run individual commands, not as an equivalent persistent installation. Preserve accurate PATH guidance without lengthy or duplicated instructions.
 3. State that uv's tool directory must be on PATH to run `specle` by name, without prescribing shell configuration; preserve the installer's fully qualified fallback.
 
 ### 4. Documentation accuracy
 
 1. Audit and update the README, documents in `docs/`, and the packaged `specle` skill so they accurately reflect their respective purposes and the shipped product. The `specle` skill describes the installed workflow and inventory and SHALL NOT include installation instructions or a README reference.
 2. Keep the installed managed `specle` skill consistent with its packaged blueprint where applicable.
+3. Replace the README's status-focused section with a concise CLI overview and provide a complete `SPECLE-CLI.md` reference, covering all commands and options, with practical examples and guidance for common inspection, troubleshooting and integration workflows.
 
 ### 5. Skills changelog
 
