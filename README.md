@@ -4,6 +4,10 @@
 [![Maintenance](https://img.shields.io/badge/maintenance-active-brightgreen.svg)](https://github.com/deeprave/specle)
 [![Python versions](https://img.shields.io/badge/python-3.13%20%7C%203.14%20%7C%203.15-blue?logo=python&logoColor=white)](https://github.com/deeprave/specle/actions/workflows/test.yml)
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/deeprave/specle/main/specle-icon.svg" alt="Specle icon" width="397">
+</p>
+
 Specle is a set of AI-agent skills for lightweight, change-driven development. It provides a practical way to describe a focused change, work through it with an agent, and keep the resulting work clear and reviewable—without adding unnecessary process.
 
 ## What’s included
