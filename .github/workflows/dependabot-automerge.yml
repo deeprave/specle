@@ -1,5 +1,7 @@
 name: Dependabot auto-merge
 
+# Public repositories need an Actions event policy allowing pull_request_target for this workflow.
+# https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target
 on:
   pull_request_target:
     types:
