@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "bugfix",
-  "status": "approved",
+  "status": "committed",
   "progress": {
     "tasks_completed": 5,
     "tasks_total": 5
@@ -12,10 +12,16 @@
   "review": {
     "status": "pass"
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/90",
+    "head_branch": "feature/fix-automerge-mdlint",
+    "target_branch": "main",
+    "commit": "75a5403d79ec74db1468421148fcf77fcfbd32c8",
+    "event": "pull-request-create"
+  },
   "relationships": [],
   "dependencies": [],
   "created_at": 1796643120,
   "activated_at": null,
-  "updated_at": 1796646611
+  "updated_at": 1796646683
 }
