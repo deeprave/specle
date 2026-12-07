@@ -1,0 +1,23 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "local-metadata-review",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "bac5db9cd40c173a0ad2f6e9126971f1fe6d985b",
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "github-pr-91-sourcery",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/91",
+      "revision": "bac5db9cd40c173a0ad2f6e9126971f1fe6d985b",
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": []
+}
