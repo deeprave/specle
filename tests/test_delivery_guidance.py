@@ -29,6 +29,17 @@ def test_archived_records_are_immutable_to_triage_and_resolve() -> None:
     assert "Do not modify an archived record." in triage
 
 
+def test_activation_requires_explanation_confirmation_before_planning() -> None:
+    activate = _blueprint("activate")
+
+    assert "invoke `explain`" in activate
+    assert "confirmation before automatic pre-build planning" in activate
+    assert (
+        "does not replace Build’s later implementation-alignment confirmation"
+        in activate
+    )
+
+
 def _blueprint(name: str) -> str:
     return (
         Path(__file__).parents[1]

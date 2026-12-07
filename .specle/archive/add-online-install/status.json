@@ -1,0 +1,40 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "complete",
+  "progress": {
+    "tasks_completed": 6,
+    "tasks_total": 6
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "pass"
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/86",
+    "head_branch": "feature/add-online-install",
+    "target_branch": "main",
+    "commit": "8d60559b15fb3171b43c163487a5cb6dbd9004c5",
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/86",
+      "head_branch": "feature/add-online-install",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [
+    {
+      "change": "fix-early-revise",
+      "type": "bugfix",
+      "delivery": "with-related-change"
+    }
+  ],
+  "dependencies": [],
+  "created_at": 1795250220,
+  "activated_at": 1796554213,
+  "updated_at": 1796618788,
+  "revision_note": "Preserve the invoking shell PATH while resolving bootstrapped uv.",
+  "archived_at": 1796619733
+}

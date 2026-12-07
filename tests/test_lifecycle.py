@@ -626,6 +626,31 @@ async def test_archived_delivery_allows_only_completion_resumption() -> None:
 
 
 @pytest.mark.anyio
+async def test_revise_accepts_every_prebuild_normal_change_state() -> None:
+    root = Path(__file__).parents[1] / "src" / "specle" / "blueprints" / "skills"
+    skills = {
+        record.metadata.name: record.metadata
+        for record in (await scan_managed_inventory(root.parent)).skills
+    }
+
+    lifecycle = skills["revise"].lifecycle
+    assert lifecycle is not None
+    assert {"defined", "estimated", "designed", "planned", "distilled"} <= set(
+        lifecycle.accepts
+    )
+    prebuild_transitions = {
+        transition.source.status: (transition.target.status, transition.next_skill)
+        for transition in lifecycle.transitions
+        if transition.source.status
+        in {"defined", "estimated", "designed", "planned", "distilled"}
+    }
+    assert prebuild_transitions == {
+        state: ("defined", "estimate")
+        for state in ("defined", "estimated", "designed", "planned", "distilled")
+    }
+
+
+@pytest.mark.anyio
 async def test_reports_missing_next_skill_and_dead_end() -> None:
     skills = (
         _skill(

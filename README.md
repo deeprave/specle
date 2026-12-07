@@ -20,6 +20,28 @@ The project is intended to support development workflows where documentation and
 
 See [the lifecycle reference](docs/LIFECYCLE.md) for the lifecycle implemented today, including its workflow transitions and audit.
 
+## Install as a user tool
+
+Install Specle as a persistent user tool on macOS or Linux:
+
+```console
+curl -fsSL https://raw.githubusercontent.com/deeprave/specle/main/install.sh | bash
+```
+
+The installer does not modify shell startup files. If uv's tool-bin is already on your `PATH`, run `specle init <target-directory>`; otherwise it prints a fully qualified command for that next step. Configure persistent PATH handling with your own shell policy.
+
+On native Windows PowerShell:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/deeprave/specle/main/install.ps1 | iex"
+```
+
+Each installer reuses `uv` when available; otherwise, it uses Astral's official installer for the paired `uv` and `uvx` tools. It then runs `uv tool install specle`. The installers do not initialise a project or infer its directory. Choose the target yourself after installation:
+
+```console
+specle init <target-directory>
+```
+
 ## Initialise an installation
 
 Initialise the reusable Specle distribution at an explicit, existing target directory:
