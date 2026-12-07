@@ -1,6 +1,7 @@
 [project]
 name = "specle"
-version = "1.0.0b1"
+version = "1.0.0"
+description = "Lightweight, change-driven development workflows for AI agents and their collaborators."
 requires-python = ">=3.13"
 license = "MIT"
 dependencies = [
@@ -13,7 +14,7 @@ dependencies = [
 ]
 
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 5 - Production/Stable",
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Topic :: Software Development",
@@ -38,6 +39,21 @@ specle = "specle.main:run"
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+source-exclude = [
+    ".DS_Store", ".localized", "__MACOSX", ".AppleDouble", ".LSOverride", "._*",
+    ".DocumentRevisions-V100", ".fseventsd", ".Spotlight-V100", ".TemporaryItems",
+    ".Trashes", ".VolumeIcon.icns", ".com.apple.timemachine.donotpresent",
+    ".com.apple.timemachine.supported", ".PKInstallSandboxManager",
+    ".PKInstallSandboxManager-SystemSoftware", ".hotfiles.btree", ".vol", ".file",
+    ".disk_label*", 'lost\+found', ".AppleDB", ".AppleDesktop", 'Network\ Trash\ Folder',
+    'Temporary\ Items', ".apdisk", 'Desktop\ DB', 'Desktop\ DF', "TheFindByContentFolder",
+    "TheVolumeSettingsFolder", ".FBCIndex", ".FBCSemaphoreFile", ".FBCLockFolder",
+    ".quota.group", ".quota.user", ".quota.ops.group", ".quota.ops.user",
+    "Backups.backupdb", ".MobileBackups", ".MobileBackups.trash", "MobileBackups.trash",
+    "tmbootpicker.efi", "Icon\\\r", ".HFS\\+\\ Private\\ Directory\\ Data\\\r",
+]
 
 [dependency-groups]
 dev = [

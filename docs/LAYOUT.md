@@ -121,7 +121,7 @@ Paused spikes record their latest `paused_at` and `resumed_at` and append `spike
 
 ## Completed-work summaries
 
-`summary.md` is a Markdown artifact within the completed spec directory. It is deliberately human-facing, unlike a spike's agent-managed `findings.json`. It describes the outcome, evidenced verification and review where applicable, key decisions and limits, follow-up recommendations, and a concise update that can be adapted for an external system. Creating it does not change lifecycle state or publish anything externally.
+`summary.md` is a human-facing Markdown artifact within the completed spec directory. It provides a concise, copy-ready summary of the outcome, what changed, and any material decisions or limits. Creating it does not change lifecycle state or publish anything externally.
 
 ## Review findings
 

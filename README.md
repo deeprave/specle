@@ -10,7 +10,7 @@ Specle is a set of AI-agent skills for lightweight, change-driven development. I
 
 - Human-friendly Markdown files that document the workflow and its changes.
 - Agent skills for guiding the stages of change-driven development.
-- A small Python management script, designed to be run through `uvx`.
+- A Python CLI for installing and managing Specle guidance.
 
 ## Approach
 
@@ -28,7 +28,7 @@ Install Specle as a persistent user tool on macOS or Linux:
 curl -fsSL https://raw.githubusercontent.com/deeprave/specle/main/install.sh | bash
 ```
 
-The installer does not modify shell startup files. If uv's tool-bin is already on your `PATH`, run `specle init <target-directory>`; otherwise it prints a fully qualified command for that next step. Configure persistent PATH handling with your own shell policy.
+The installer does not modify shell startup files. To run `specle` by name, add uv's tool directory to your `PATH` if it is not already present. Otherwise, use the fully qualified command printed by the installer.
 
 On native Windows PowerShell:
 
@@ -36,18 +36,20 @@ On native Windows PowerShell:
 powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/deeprave/specle/main/install.ps1 | iex"
 ```
 
-Each installer reuses `uv` when available; otherwise, it uses Astral's official installer for the paired `uv` and `uvx` tools. It then runs `uv tool install specle`. The installers do not initialise a project or infer its directory. Choose the target yourself after installation:
+Each installer reuses `uv` or installs it through Astral. Choose a project to initialise after installation:
 
 ```console
 specle init <target-directory>
 ```
+
+Alternatively, install directly with `uv tool install specle`, or run a command without a persistent installation using `uvx specle`.
 
 ## Initialise an installation
 
 Initialise the reusable Specle distribution at an explicit, existing target directory:
 
 ```console
-uvx specle init /path/to/project
+specle init /path/to/project
 ```
 
 This installs the packaged skills and policies into `/path/to/project/.agents/`, generates `skills/specle/index.json`, and establishes root and shared `AGENTS.md` entrypoints without replacing existing instructions. It does not assume the current directory or create project guidance. If `.claude/` or `CLAUDE.md` exists, it also establishes a Claude entrypoint and missing links to managed skills. If a managed skill, policy document, or index already exists, the command stops before writing; rerun with `--force` to replace only those managed destinations.
@@ -57,7 +59,7 @@ This installs the packaged skills and policies into `/path/to/project/.agents/`,
 Preview a managed distribution update before writing it:
 
 ```console
-uvx specle update /path/to/project --dry-run
+specle update /path/to/project --dry-run
 ```
 
 Managed skills and policies are updated when their installed `specle_version` is missing or older than the blueprint version; retired managed entries are removed. Matching versions are left in place. A newer installed version blocks the whole update unless `--force` explicitly authorizes its replacement with the older blueprint. An unmanaged skill or policy collision requires confirmation. If any confirmation is required, the update reports all conflicts and makes no changes. Rerun with `--yes` to approve the conflicts, or use `--force` for the broader init-equivalent managed replacement. Version equality does not establish that installed content is unmodified.
@@ -69,7 +71,7 @@ Standalone launcher, client-integration, and project-bootstrap commands are deli
 Specle distributes versioned JSON Schema contracts for its shared agent-managed records. Export a portable schema tree for external tools or integrations with:
 
 ```console
-uvx specle schemas export /path/to/schemas
+specle schemas export /path/to/schemas
 ```
 
 Use `--force` only when intentionally replacing an existing export. See [the layout and contract reference](docs/LAYOUT.md#json-contracts).

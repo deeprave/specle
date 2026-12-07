@@ -1,0 +1,15 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "approved",
+  "progress": { "tasks_completed": 7, "tasks_total": 7 },
+  "verification": { "status": "pass" },
+  "review": { "status": "pass" },
+  "delivery": null,
+  "relationships": [],
+  "dependencies": [],
+  "created_at": 1796620374,
+  "activated_at": 1796620873,
+  "updated_at": 1796623413,
+  "revision_note": "Exclude macOS metadata, clarify PATH guidance, and remove installation guidance from the specle skill."
+}
