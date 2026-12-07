@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0
+## 1.0.0 - 2026-12-08
 
 - Install Specle as a user tool with online installers for macOS, Linux and Windows, then initialise a project explicitly.
 - Guide changes, bugfixes, refactors and investigations through planning, implementation, review and delivery with reusable agent skills.
