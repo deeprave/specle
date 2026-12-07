@@ -1,15 +1,21 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "progress": { "tasks_completed": 7, "tasks_total": 7 },
   "verification": { "status": "pass" },
   "review": { "status": "pass" },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/89",
+    "head_branch": "feature/release-1-0-0",
+    "target_branch": "main",
+    "commit": "e75b4ca9eb0e699f0ac113bc4018a5a21160dc19",
+    "event": "pull-request-open"
+  },
   "relationships": [],
   "dependencies": [],
   "created_at": 1796620374,
   "activated_at": 1796620873,
-  "updated_at": 1796623413,
+  "updated_at": 1796623863,
   "revision_note": "Exclude macOS metadata, clarify PATH guidance, and remove installation guidance from the specle skill."
 }
