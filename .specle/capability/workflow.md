@@ -6,7 +6,17 @@ Manage focused work through durable spec records and an explicit lifecycle.
 
 ## Requirement: Prepare a normal change
 
-A normal change follows the defined planning and implementation workflow.
+A normal change follows the defined planning and implementation workflow. After selection, Specle explains the change and obtains confirmation before automatic preparation; Build retains its separate implementation confirmation.
+
+### Scenario: Confirm planning before preparation
+
+- **WHEN** a normal change is activated
+- **THEN** Specle invokes `explain` and waits for confirmation before estimate, design, task planning or distillation
+
+### Scenario: Revise any pre-build planning artifact
+
+- **WHEN** a selected normal change's definition, requirements, estimate, design, task plan or capability proposal is corrected before implementation
+- **THEN** `revise` resets it to `defined`, preserves unaffected artifacts and resumes at estimate without repeating activation or explanation, refreshing downstream preparation before Build
 
 ### Scenario: Start work
 

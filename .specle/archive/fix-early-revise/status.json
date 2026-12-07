@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "bugfix",
-  "status": "committed",
+  "status": "complete",
   "progress": {
     "tasks_completed": 5,
     "tasks_total": 5
@@ -17,7 +17,12 @@
     "head_branch": "feature/add-online-install",
     "target_branch": "main",
     "commit": "8d60559b15fb3171b43c163487a5cb6dbd9004c5",
-    "event": "pull-request-update"
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/86",
+      "head_branch": "feature/add-online-install",
+      "target_branch": "main"
+    }
   },
   "relationships": [
     {
@@ -30,5 +35,6 @@
   "created_at": 1796555245,
   "activated_at": null,
   "updated_at": 1796618788,
-  "revision_note": "Align revise lifecycle metadata with estimate-first continuation."
+  "revision_note": "Align revise lifecycle metadata with estimate-first continuation.",
+  "archived_at": 1796619733
 }
