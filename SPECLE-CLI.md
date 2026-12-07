@@ -67,7 +67,7 @@ specle index /path/to/project
 
 ### `reconcile`
 
-Discover and diagnose duplicate spec identities and invalid names. Start with the read-only list and diagnosis; they show the recommended action and unique files at risk.
+Discover and diagnose duplicate spec identities and invalid names as can happen during some git operations such as rebase, or branch merge. Start with the read-only list and diagnosis; they show the recommended action and unique files at risk.
 
 ```console
 specle reconcile list
@@ -77,12 +77,12 @@ specle reconcile diagnose my-change --rename-active new-name
 
 `diagnose` accepts an optional name only when exactly one issue exists. Its mutually exclusive action options make changes:
 
-- `--keep-archive` keeps the archive and removes the active copy.
-- `--keep-active` keeps the active copy and removes the archive. Both keep actions report unique files removed and may repair the survivor's name.
+- `--keep-archive` keeps the archive and removes the active copy (most likely outcome).
+- `--keep-active` keeps the active copy and removes the archive. Both keep actions report unique files removed and may repair the survivor's name should it contain invalid characters.
 - `--rename-active NAME` renames the active spec and identifiable references.
 - `--repair [NAME]` repairs applicable status or invalid-name problems; supply a replacement name when automatic lowercase repair is unsuitable.
 
-These actions can remove records and unique files. Review the diagnosis and preserve anything needed before selecting one. `list` does not accept a name or action.
+These actions can remove records and unique files. Review the diagnosis and preserve anything needed before selecting one.
 
 ### `schemas export`
 
