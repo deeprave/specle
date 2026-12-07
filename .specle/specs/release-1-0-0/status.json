@@ -2,20 +2,20 @@
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
   "status": "committed",
-  "progress": { "tasks_completed": 7, "tasks_total": 7 },
+  "progress": { "tasks_completed": 9, "tasks_total": 9 },
   "verification": { "status": "pass" },
   "review": { "status": "pass" },
   "delivery": {
     "reference": "https://github.com/deeprave/specle/pull/89",
     "head_branch": "feature/release-1-0-0",
     "target_branch": "main",
-    "commit": "e75b4ca9eb0e699f0ac113bc4018a5a21160dc19",
-    "event": "pull-request-open"
+    "commit": "db17225e85841f6d39fdb8b88de4c1d1237550c5",
+    "event": "pull-request-update"
   },
   "relationships": [],
   "dependencies": [],
   "created_at": 1796620374,
   "activated_at": 1796620873,
-  "updated_at": 1796623863,
-  "revision_note": "Exclude macOS metadata, clarify PATH guidance, and remove installation guidance from the specle skill."
+  "updated_at": 1796637288,
+  "revision_note": "Distinguish persistent installation from one-off uvx command execution."
 }
