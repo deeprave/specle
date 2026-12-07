@@ -1,0 +1,130 @@
+0# Specle CLI reference
+
+The `specle` command installs and manages Specle guidance and inspects a project's work. Run `specle --help` or `specle <command> --help` for a concise synopsis. `-h` and `--help` display help without running a command. Inspection commands use the current project; run them from its worktree.
+
+## Inspect work
+
+### `status`
+
+Show the selected spec, its lifecycle and next action, active sidecars, a compact Git worktree summary and available local context. This is read-only and does not list individual changed files.
+
+```console
+specle status
+specle status --markdown
+```
+
+`--markdown` renders Markdown source instead of the default console presentation.
+
+### `specs`
+
+List active specs and their recorded state, dependencies and next actions. Use `--archive` for archived records instead.
+
+```console
+specle specs
+specle specs --archive --markdown
+specle specs --json --pretty
+specle specs --csv
+```
+
+`--json`, `--csv` and `--markdown` select mutually exclusive output formats. `--pretty` indents JSON and requires `--json`. Without a format option the command uses its normal console presentation.
+
+### `spec`
+
+Display a spec artifact or a current capability record. Select at most one artifact option: `--spec`, `--requirements`, `--design`, `--capability` (the spec's capability proposal), `--tasks`, or `--status` (rendered as YAML). With an artifact option, omit the name to use the selected spec, or supply a name for an active or archived spec.
+
+```console
+specle spec --requirements
+specle spec --tasks add-online-install
+specle spec --status add-online-install
+specle spec workflow
+```
+
+Without an artifact option, `name` is required and identifies a current capability document, not a spec. The command reports missing or unreadable artifacts rather than changing them.
+
+## Troubleshooting and integrations
+
+### `validate`
+
+Check an installed Specle target for inventory, lifecycle and managed-resource problems, or validate the packaged blueprints before distribution. Validation is read-only.
+
+```console
+specle validate /path/to/project
+specle validate /path/to/project --verbose
+specle validate --blueprint --verbose
+```
+
+Supply exactly one of `target_directory` or `--blueprint`. `--verbose` reports completed validation areas and counts; `--blueprint` checks the packaged inventory instead of an installed target.
+
+### `index`
+
+Regenerate the installed skill index when its inventory needs refreshing. The target must be an existing deployment directory.
+
+```console
+specle index /path/to/project
+```
+
+`--force` permits regeneration despite lifecycle diagnostics. Inspect those diagnostics before using it. The command writes the generated `skills/specle/index.json` under the target's `.agents` directory.
+
+### `reconcile`
+
+Discover and diagnose duplicate spec identities and invalid names. Start with the read-only list and diagnosis; they show the recommended action and unique files at risk.
+
+```console
+specle reconcile list
+specle reconcile diagnose my-change
+specle reconcile diagnose my-change --rename-active new-name
+```
+
+`diagnose` accepts an optional name only when exactly one issue exists. Its mutually exclusive action options make changes:
+
+- `--keep-archive` keeps the archive and removes the active copy.
+- `--keep-active` keeps the active copy and removes the archive. Both keep actions report unique files removed and may repair the survivor's name.
+- `--rename-active NAME` renames the active spec and identifiable references.
+- `--repair [NAME]` repairs applicable status or invalid-name problems; supply a replacement name when automatic lowercase repair is unsuitable.
+
+These actions can remove records and unique files. Review the diagnosis and preserve anything needed before selecting one. `list` does not accept a name or action.
+
+### `schemas export`
+
+Export versioned JSON Schema contracts and their registry for external integrations or offline validation.
+
+```console
+specle schemas export /path/to/schemas
+```
+
+The destination is created and must not already exist unless `--force` is supplied. With `--force`, Specle stages the complete export before replacing the existing destination. See [JSON contracts](docs/LAYOUT.md#json-contracts) for the schema identifiers.
+
+### `session`
+
+Manage local session associations used by host integrations. For the higher-level workflow that creates or cleans up worktrees, use the `session` skill.
+
+```console
+specle session list
+specle session register --spec my-change --branch feature/my-change --worktree /path/to/worktree --client codex --state ready
+specle session remove --worktree /path/to/worktree --revision REVISION
+```
+
+`list` outputs recorded associations as JSON. `register` requires `--spec`, `--branch`, `--worktree`, `--client` and `--state` (`pending` or `ready`); optional `--session-id` and `--host-id` identify the associated session and host. `remove` requires the worktree and its current `--revision` from the registry, preventing removal of a changed association. It removes the association, not the worktree.
+
+## Install and update guidance
+
+### `init`
+
+Initialise an existing target directory with managed skills and policies, a generated index, and shared instruction entrypoints. Existing instructions are preserved; a target indicating Claude use also receives the applicable Claude entrypoint and missing links.
+
+```console
+specle init /path/to/project
+```
+
+`--force` replaces distribution-managed destinations when they already exist. Without it, managed collisions stop initialization before changes are made.
+
+### `update`
+
+Update a deployment from the packaged blueprints. Managed documents with missing or older versions are updated, matching versions are retained, and retired managed entries are removed. Newer installed versions block the update unless forced; unmanaged collisions require confirmation.
+
+```console
+specle update /path/to/project --dry-run
+specle update /path/to/project
+```
+
+`--dry-run` reports the plan without writing. `--yes` approves all confirmation-required actions in that plan. `--force` replaces managed content, including locally modified resources, and allows replacement of newer managed versions. Review the preview before using either option. Project-owned steering and guidance are not managed by this update.

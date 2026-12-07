@@ -33,7 +33,7 @@ Local approval, delivery, and archival finalisation are distinct. After planning
 | Workflow command | Status transition |
 | --- | --- |
 | `define` | Creates an unselected change, bugfix, or refactor as `defined`, reports its concise summary, and does not select, register, plan, or commence it. |
-| `activate` | The sole workflow writer of ignored local `current-change`. It selects a resumable normal change or spike; normal preparation uses estimate → design for M/L/XL → tasks → distil before build. It prepares and builds a named bugfix or refactor without changing the normal selection. |
+| `activate` | The sole workflow writer of ignored local `current-change`. It selects a resumable normal change or spike; for normal work it explains the change and obtains confirmation before estimate → design for M/L/XL → tasks → distil. It prepares and builds a named bugfix or refactor without changing the normal selection. |
 | `estimate` | Marks the selected target `estimated`; selected S-sized normal work continues to tasks and M/L/XL work continues to design then tasks, while a named unselected target writes only its advisory estimate and remains unselected. |
 | `design` | Marks the selected normal change `designed`; a named unselected target writes only its design and remains unselected. |
 | `tasks` | Requires a design for M/L/XL work; S-sized work may skip it. Marks the selected normal change `planned`; a named unselected target writes only its task plan and remains unselected. |
@@ -45,7 +45,7 @@ Local approval, delivery, and archival finalisation are distinct. After planning
 | `cancel` | Requires an explicit active target name. It presents direct dependents, explicitly reciprocal concurrent-delivery partners, and user-owned in-flight work; requires separate confirmation before removing direct dependency entries or unlinking each partner; then writes `cancelled` and `cancelled_at`, archives the named record, and clears only a matching selector. It does not perform cleanup, delivery, or external actions without separate direction and authorisation. |
 | `triage` | Sets a fully decided active target `triaged`. Archived records are immutable and do not enter triage. |
 | `resolve` | Reconciles previously dispatched accepted work, then dispatches any pending accepted follow-up. It reports `resolve <target>` as the later reconciliation step for incomplete follow-ups. A local no-action outcome returns to `approved`; a previously committed no-action outcome returns to `committed`. |
-| `revise` | Reconciles accepted feedback and returns eligible active work to the earliest viable planning state. Archived records are immutable; a later defect requires independent work. |
+| `revise` | Reconciles accepted feedback. A selected pre-build normal change returns to `defined` and resumes at estimate without repeating activation; a revised sidecar returns to `planned` and distils. Archived records are immutable; a later defect requires independent work. |
 | `bugfix` / `refactor` | Prepare the named abbreviated contract and invoke `distil` before named `build`; preparation-only calls do not execute tasks. |
 | Spike investigation | `define` creates an unselected brief, `estimate` sizes the investigation, and `activate` conducts it and records findings, the outcome, and the disposition of experiments. |
 
@@ -63,7 +63,7 @@ Every non-terminal state has an owning workflow command and a valid next transit
 | `planned` | `distil` for selected work or named `activate` when unselected. | Has an exit. |
 | `distilled` | `build` for selected work or named `activate` when unselected. | Has an exit. |
 | `building` | Further build work or `verify`. | Has an exit. |
-| `spiking` | `activate` records findings and completes the investigation. | Has an exit. |
+| `spiking` | Continue the investigation; `commit` pauses it or records its final disposition. | Has an exit. |
 | `verified` | `review` either approves or creates review findings. | Has an exit. |
 | `approved` | `commit` applies the selected delivery policy. | Has an exit. |
 | `committed` | `complete` archives delivery, or named `triage` handles external feedback. | Has an exit. |
