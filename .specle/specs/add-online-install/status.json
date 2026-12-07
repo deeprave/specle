@@ -3,8 +3,8 @@
   "kind": "change",
   "status": "committed",
   "progress": {
-    "tasks_completed": 5,
-    "tasks_total": 5
+    "tasks_completed": 6,
+    "tasks_total": 6
   },
   "verification": {
     "status": "pass"
@@ -16,8 +16,8 @@
     "reference": "https://github.com/deeprave/specle/pull/86",
     "head_branch": "feature/add-online-install",
     "target_branch": "main",
-    "commit": "8be5f5ce519acc1c72827e09ad00b8015783b41f",
-    "event": "pull-request-open"
+    "commit": "8d60559b15fb3171b43c163487a5cb6dbd9004c5",
+    "event": "pull-request-update"
   },
   "relationships": [
     {
@@ -29,6 +29,6 @@
   "dependencies": [],
   "created_at": 1795250220,
   "activated_at": 1796554213,
-  "updated_at": 1796560553,
-  "revision_note": "Install Specle as a uv user tool and leave project initialization as explicit guidance."
+  "updated_at": 1796618788,
+  "revision_note": "Preserve the invoking shell PATH while resolving bootstrapped uv."
 }
