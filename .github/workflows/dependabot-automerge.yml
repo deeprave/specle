@@ -2,8 +2,6 @@ name: Dependabot auto-merge
 
 on:
   pull_request_target:
-    branches:
-      - main
     types:
       - opened
       - reopened
@@ -15,6 +13,11 @@ permissions:
   pull-requests: read
   statuses: read
 
+env:
+  DEFAULT_BRANCH: main
+  CHECKS_DELAY: 30s
+  CHECKS_TIMEOUT_MINUTES: 15
+
 jobs:
   enable-automerge:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
@@ -25,42 +28,68 @@ jobs:
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.8.0
         with:
           github-token: ${{ github.token }}
-      - name: Wait for required checks
+      - name: Wait for PR status
+        timeout-minutes: ${{ fromJSON(env.CHECKS_TIMEOUT_MINUTES) }}
         if: >-
-          (steps.metadata.outputs.package-ecosystem == 'uv' &&
+          github.event.pull_request.base.ref == env.DEFAULT_BRANCH &&
+          ((steps.metadata.outputs.package-ecosystem == 'uv' &&
           (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
           steps.metadata.outputs.update-type == 'version-update:semver-minor')) ||
           (steps.metadata.outputs.package-ecosystem == 'github-actions' &&
           (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
           steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-major'))
+          steps.metadata.outputs.update-type == 'version-update:semver-major')))
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr checks "$PR_URL" --required --watch --fail-fast
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          sleep "$CHECKS_DELAY"
+          while true; do
+            # GraphQL variables are expanded by GitHub, not the shell.
+            # shellcheck disable=SC2016
+            status=$(gh api graphql \
+              -f query='query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { mergeStateStatus statusCheckRollup { state } } } }' \
+              -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}" -F number="$PR_NUMBER" \
+              --jq '.data.repository.pullRequest | [.mergeStateStatus, (.statusCheckRollup.state // "EXPECTED")] | join(" ")')
+            read -r merge_state ci_state <<< "$status"
+            echo "PR merge state: $merge_state; CI state: $ci_state"
+            case "$ci_state" in
+              FAILURE|ERROR) exit 1 ;;
+              PENDING|EXPECTED) sleep "$CHECKS_DELAY"; continue ;;
+              SUCCESS) ;;
+              *) echo "Unexpected CI state: $ci_state"; exit 1 ;;
+            esac
+            case "$merge_state" in
+              CLEAN) break ;;
+              BLOCKED|UNKNOWN) sleep "$CHECKS_DELAY" ;;
+              *) echo "PR is not ready to merge: $merge_state"; exit 1 ;;
+            esac
+          done
       - name: Create GitHub App token for merge
         id: app-token
         if: >-
-          (steps.metadata.outputs.package-ecosystem == 'uv' &&
+          github.event.pull_request.base.ref == env.DEFAULT_BRANCH &&
+          ((steps.metadata.outputs.package-ecosystem == 'uv' &&
           (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
           steps.metadata.outputs.update-type == 'version-update:semver-minor')) ||
           (steps.metadata.outputs.package-ecosystem == 'github-actions' &&
           (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
           steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-major'))
+          steps.metadata.outputs.update-type == 'version-update:semver-major')))
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.0.0
         with:
           app-id: ${{ vars.AUTOMERGE_APP_CLIENT_ID }}
           private-key: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}
       - name: Enable merge-commit auto-merge
         if: >-
-          (steps.metadata.outputs.package-ecosystem == 'uv' &&
+          github.event.pull_request.base.ref == env.DEFAULT_BRANCH &&
+          ((steps.metadata.outputs.package-ecosystem == 'uv' &&
           (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
           steps.metadata.outputs.update-type == 'version-update:semver-minor')) ||
           (steps.metadata.outputs.package-ecosystem == 'github-actions' &&
           (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
           steps.metadata.outputs.update-type == 'version-update:semver-minor' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-major'))
+          steps.metadata.outputs.update-type == 'version-update:semver-major')))
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           PR_URL: ${{ github.event.pull_request.html_url }}

@@ -1,0 +1,147 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "local-automerge-review-1",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree:fix-automerge-mdlint",
+      "outcome": "request-changes",
+      "findings": 4
+    },
+    {
+      "id": "local-pr-status-review-2",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree:pr-status-gate",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "local-pr-status-review-3",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "working-tree:blocked-wait",
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": [
+    {
+      "id": "same-name-check-status",
+      "severity": "P1",
+      "description": "A successful check run can mask a failing or pending commit status with the same required context.",
+      "evidence": ".github/scripts/required_checks.py evaluate chooses only the first matching result; GitHub requires both kinds when they share a required name.",
+      "analysis": "The current first-match evaluation can report success while another required result fails or remains pending.",
+      "recommendation": "Consider both check runs and commit statuses and inspect collision behavior without workflow tests.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "sidecar",
+        "name": "fix-automerge-mdlint",
+        "action": "revise"
+      },
+      "rationale": "The user requires failures to be checked across all required results and prohibits workflow tests.",
+      "source_ids": [
+        "local-automerge-review-1"
+      ],
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "resulting_spec": "fix-automerge-mdlint"
+      },
+      "outcome": "The PR-level status approach replaced the individual-check helper."
+    },
+    {
+      "id": "merge-commit-checks",
+      "severity": "P2",
+      "description": "Required checks may apply to the PR test merge commit rather than the head commit.",
+      "evidence": ".github/scripts/required_checks.py only queries the PR head SHA and raw runs can differ from GitHub's PR-specific evaluation.",
+      "state": "decided",
+      "decision": "superseded",
+      "route": null,
+      "source_ids": [
+        "local-automerge-review-1"
+      ],
+      "rationale": "The user-directed PR-level status design replaced the removed required-check helper and its commit and app matching logic."
+    },
+    {
+      "id": "wildcard-app",
+      "severity": "P2",
+      "description": "Legacy app_id -1 means any app, but is treated as a literal app ID.",
+      "evidence": ".github/scripts/required_checks.py requires nonzero integration_id to match an app ID.",
+      "state": "decided",
+      "decision": "superseded",
+      "route": null,
+      "source_ids": [
+        "local-automerge-review-1"
+      ],
+      "rationale": "The user-directed PR-level status design replaced the removed required-check helper and its commit and app matching logic."
+    },
+    {
+      "id": "status-app-identity",
+      "severity": "P2",
+      "description": "App-pinned commit statuses cannot match because the converted status omits app identity.",
+      "evidence": ".github/scripts/required_checks.py converts status objects without app_id.",
+      "state": "decided",
+      "decision": "superseded",
+      "route": null,
+      "source_ids": [
+        "local-automerge-review-1"
+      ],
+      "rationale": "The user-directed PR-level status design replaced the removed required-check helper and its commit and app matching logic."
+    },
+    {
+      "id": "blocked-before-required-check",
+      "severity": "P2",
+      "description": "A successful rollup can coincide with a blocked PR while a required check has not appeared.",
+      "evidence": ".github/workflows/dependabot-automerge.yml exits on BLOCKED after SUCCESS, although required checks may not have reported yet.",
+      "analysis": "The initial delay does not guarantee all required checks have appeared; the original early-exit problem can recur.",
+      "recommendation": "Wait on BLOCKED within the existing timeout while the PR is otherwise awaiting readiness.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "type": "sidecar",
+        "name": "fix-automerge-mdlint",
+        "action": "revise"
+      },
+      "source_ids": [
+        "local-pr-status-review-2"
+      ],
+      "rationale": "Wait for BLOCKED to clear, bounded by the configured 15-minute timeout; stop on CI failure or error.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "resulting_spec": "fix-automerge-mdlint"
+      },
+      "outcome": "The workflow waits on BLOCKED within the configured timeout and stops on CI failure."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796646611,
+      "source_ids": [
+        "local-automerge-review-1",
+        "local-pr-status-review-2"
+      ],
+      "item_ids": [
+        "same-name-check-status",
+        "merge-commit-checks",
+        "wildcard-app",
+        "status-app-identity",
+        "blocked-before-required-check"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 3,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}
