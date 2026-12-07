@@ -24,6 +24,15 @@
       "revision": "working-tree:blocked-wait",
       "outcome": "approve",
       "findings": 0
+    },
+    {
+      "id": "github-pr-90-sourcery-f2c17ac",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/90",
+      "revision": "f2c17ac671885966f5e032fb1883957e6490cff9",
+      "outcome": "commented",
+      "findings": 3
     }
   ],
   "items": [
@@ -115,6 +124,72 @@
         "resulting_spec": "fix-automerge-mdlint"
       },
       "outcome": "The workflow waits on BLOCKED within the configured timeout and stops on CI failure."
+    },
+    {
+      "id": "pr90-behind",
+      "severity": "P3",
+      "description": "BEHIND exits instead of waiting for the branch to become current.",
+      "evidence": "https://github.com/deeprave/specle/pull/90#discussion_r4825362755",
+      "analysis": "Polling does not itself update a behind branch; the current ruleset does not require branches to be up to date.",
+      "recommendation": "Decline: let a branch update trigger a fresh run; retrying BEHIND cannot make it current.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "source_ids": [
+        "github-pr-90-sourcery-f2c17ac"
+      ],
+      "review_thread_id": "PRRT_kwDOVw8giM7AoCdP",
+      "review_comment_url": "https://github.com/deeprave/specle/pull/90#discussion_r4825362755",
+      "rationale": "Waiting does not update an out-of-date branch; a branch update triggers a fresh workflow run, and this repository does not require the branch to be current.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "declined",
+        "response_id": 4830649308
+      }
+    },
+    {
+      "id": "pr90-approval",
+      "severity": "P3",
+      "description": "Approval after the timeout does not retrigger the workflow.",
+      "evidence": "https://github.com/deeprave/specle/pull/90#discussion_r4825362763",
+      "analysis": "The current ruleset requires zero approvals; the comment concerns repositories configured differently.",
+      "recommendation": "Consider whether approval-triggered retries belong in the reusable workflow.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "source_ids": [
+        "github-pr-90-sourcery-f2c17ac"
+      ],
+      "review_thread_id": "PRRT_kwDOVw8giM7AoCdX",
+      "review_comment_url": "https://github.com/deeprave/specle/pull/90#discussion_r4825362763",
+      "rationale": "The configured ruleset requires no approvals; supporting approval-gated repositories is outside the intended scope.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "declined",
+        "response_id": 4830650913
+      }
+    },
+    {
+      "id": "pr90-changelog-date",
+      "severity": "P5",
+      "description": "The changelog date was in the future when the review was submitted.",
+      "evidence": "https://github.com/deeprave/specle/pull/90#discussion_r4825362773",
+      "analysis": "The user explicitly specified 2026-12-08; that date has now arrived in the user timezone.",
+      "recommendation": "Decline: retain the explicitly requested date.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "source_ids": [
+        "github-pr-90-sourcery-f2c17ac"
+      ],
+      "review_thread_id": "PRRT_kwDOVw8giM7AoCdc",
+      "review_comment_url": "https://github.com/deeprave/specle/pull/90#discussion_r4825362773",
+      "rationale": "The user explicitly requested 2026-12-08, which has arrived in their timezone.",
+      "review_actions": {
+        "response": "complete",
+        "resolution": "declined",
+        "response_id": 4830652436
+      }
     }
   ],
   "resolutions": [
@@ -139,6 +214,28 @@
         "no_action": 3,
         "dispatched": 2,
         "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796670665,
+      "source_ids": [
+        "github-pr-90-sourcery-f2c17ac"
+      ],
+      "item_ids": [
+        "pr90-behind",
+        "pr90-approval",
+        "pr90-changelog-date"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 3,
+        "dispatched": 0,
+        "completed": 0,
         "pending": 0,
         "failed": 0
       }
