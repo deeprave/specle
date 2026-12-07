@@ -1,0 +1,35 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "complete",
+  "created_at": 1796686905,
+  "activated_at": null,
+  "updated_at": 1796686905,
+  "progress": {
+    "tasks_completed": 3,
+    "tasks_total": 3
+  },
+  "verification": {
+    "status": "pass",
+    "evidence": "PR #91 CI and locally inspected 1.0.1 wheel and source distribution"
+  },
+  "review": {
+    "status": "pass"
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/91",
+    "head_branch": "feature/release-1-0-1",
+    "target_branch": "main",
+    "commit": "bac5db9cd40c173a0ad2f6e9126971f1fe6d985b",
+    "event": "pull-request-create",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/91",
+      "head_branch": "feature/release-1-0-1",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "reconstructed": true,
+  "archived_at": 1796686917
+}
