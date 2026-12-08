@@ -8,7 +8,9 @@ The handover also needs to convey more than a history of milestones. A new agent
 
 ## Outcome
 
-Tie milestone maintenance to durable state transitions and archive events, rather than assuming that invocation of a particular skill means an event occurred. When context maintenance is enabled, record first activation, creation of a new delivery from an approved change, and archival with its actual outcome. A completed delivery is recorded when a committed item is archived as complete; archival from any other status, including cancellation, also records its actual outcome. An archive event produces one milestone even when it fits more than one description.
+Tie milestone maintenance to durable state transitions and archive events, rather than assuming that invocation of a particular skill means an event occurred. When context maintenance is enabled, record first activation, creation of a new delivery from an approved change, and archival with its actual outcome. A committed item archived as complete records archive finalisation and the evidenced delivery state; final delivery may still be pending, for example while a pull request awaits merge. Archival from any other status, including cancellation, also records its actual outcome. An archive event produces one milestone even when it fits more than one description.
+
+First activation is distinct from estimating an unselected normal change. For spikes as well as normal and abbreviated work, preserve the first-activation distinction on resumption.
 
 The handover stays optional, ignored and worktree-local. Durable lifecycle and delivery records remain authoritative, and retries must not duplicate a milestone. Existing project settings and permissions for maintaining handover context still apply. The current retention policy remains in force unless revised through the normal design process.
 
