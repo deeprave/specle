@@ -1,0 +1,23 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "bugfix",
+  "status": "approved",
+  "created_at": 1796761740,
+  "activated_at": 1796762280,
+  "updated_at": 1796762624,
+  "progress": {
+    "tasks_completed": 3,
+    "tasks_total": 3
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "pass",
+    "findings": 0
+  },
+  "delivery": null,
+  "relationships": [],
+  "dependencies": [],
+  "revision_note": "Accepted spike activation ordering clarification; review responses pending delivery."
+}

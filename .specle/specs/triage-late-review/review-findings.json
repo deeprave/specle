@@ -1,0 +1,207 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "sourcery-4840280804",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/94#discussion_r4840280804",
+      "revision": "17ead8d1318594cfd89280a0202cf8dd4388c13b"
+    },
+    {
+      "id": "sourcery-4840280673",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/94#discussion_r4840280673",
+      "revision": "17ead8d1318594cfd89280a0202cf8dd4388c13b"
+    },
+    {
+      "id": "sourcery-4840280694",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/94#discussion_r4840280694",
+      "revision": "17ead8d1318594cfd89280a0202cf8dd4388c13b"
+    },
+    {
+      "id": "sourcery-4840280753",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/94#discussion_r4840280753",
+      "revision": "17ead8d1318594cfd89280a0202cf8dd4388c13b"
+    },
+    {
+      "id": "sourcery-4840280745",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/94#discussion_r4840280745",
+      "revision": "17ead8d1318594cfd89280a0202cf8dd4388c13b"
+    },
+    {
+      "id": "sourcery-4840280770",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/94#discussion_r4840280770",
+      "revision": "17ead8d1318594cfd89280a0202cf8dd4388c13b"
+    },
+    {
+      "id": "sourcery-4840280783",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/94#discussion_r4840280783",
+      "revision": "17ead8d1318594cfd89280a0202cf8dd4388c13b"
+    },
+    {
+      "id": "independent-correction-review",
+      "system": "independent-agent",
+      "kind": "local-review",
+      "reviewed_at": 1796762624,
+      "revision": "sha256:791418ac41e720e9bbd5dd49c3be04a4894b883dcf276819f61fcadcbdabd7cd",
+      "outcome": "approve"
+    }
+  ],
+  "items": [
+    {
+      "id": "spike-order",
+      "source_ids": [
+        "sourcery-4840280804"
+      ],
+      "severity": "P3",
+      "description": "Spike activation instructions place reconciliation before the described status write.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:144",
+      "analysis": "The phrase \"After that update\" appears before the instructions that set activated_at and status, making the chronological steps unclear.",
+      "recommendation": "Clarify the sequence: record activated_at and the status first, then reconcile the milestone.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Clarify that the durable spike status write precedes milestone reconciliation.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "declined"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "same-change",
+        "detail": "Wording corrected, verified and independently reviewed."
+      },
+      "outcome": "Accepted correction implemented and reviewed; response pending delivery."
+    },
+    {
+      "id": "cancel-order",
+      "source_ids": [
+        "sourcery-4840280673"
+      ],
+      "severity": "P3",
+      "description": "Cancellation milestone may be recorded before the archive move.",
+      "evidence": "src/specle/blueprints/skills/cancel/SKILL.md:69",
+      "analysis": "The existing instruction says to reconcile after the record is durably archived, although it appears before the following step that moves the directory.",
+      "recommendation": "Assess whether the explicit after-archive condition already resolves the claim.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The existing instruction explicitly requires the record to be durably archived before reconciliation.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "declined"
+      }
+    },
+    {
+      "id": "archive-evidence",
+      "source_ids": [
+        "sourcery-4840280694"
+      ],
+      "severity": "P3",
+      "description": "Completed archives lack archive timestamp evidence.",
+      "evidence": "src/specle/blueprints/skills/complete/SKILL.md:52",
+      "analysis": "The completion instructions explicitly set archived_at; the archived original record contains it.",
+      "recommendation": "Decline the claim unless contrary evidence is established.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Completion guidance sets archived_at and the archived original record contains it.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "declined"
+      }
+    },
+    {
+      "id": "cancel-permission",
+      "source_ids": [
+        "sourcery-4840280753"
+      ],
+      "severity": "P3",
+      "description": "Cancellation retry may bypass context write permissions.",
+      "evidence": "src/specle/blueprints/skills/cancel/SKILL.md:64",
+      "analysis": "The context policy already applies permission rules, but the archived-retry sentence does not repeat the policy check.",
+      "recommendation": "Assess whether the existing general policy is sufficient before adding specific wording.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The shared context policy already governs all maintenance, including cancellation retry.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "declined"
+      }
+    },
+    {
+      "id": "delivery-identity",
+      "source_ids": [
+        "sourcery-4840280745"
+      ],
+      "severity": "P3",
+      "description": "Non-PR delivery updates can obscure original identity.",
+      "evidence": "src/specle/blueprints/policies/context.md:35",
+      "analysis": "Previously declined as an ambiguity that does not justify expanding delivery records.",
+      "recommendation": "Preserve the earlier decision.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Previously declined by the user during review of the original change; retained without reopening.",
+      "previous_decision": ".specle/archive/fix-milestone-updates/review-findings.json",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "declined"
+      }
+    },
+    {
+      "id": "sidecar-resumption",
+      "source_ids": [
+        "sourcery-4840280770"
+      ],
+      "severity": "P3",
+      "description": "Resuming a previously started sidecar can gain a new activation date.",
+      "evidence": "src/specle/blueprints/skills/build/SKILL.md:69",
+      "analysis": "The user previously declined special handling for this case.",
+      "recommendation": "Preserve the earlier decision.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Previously declined by the user during review of the original change; retained without reopening.",
+      "previous_decision": ".specle/archive/fix-milestone-updates/review-findings.json",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "declined"
+      }
+    },
+    {
+      "id": "concurrent-context",
+      "source_ids": [
+        "sourcery-4840280783"
+      ],
+      "severity": "P3",
+      "description": "Concurrent context updates can overwrite milestones.",
+      "evidence": "src/specle/blueprints/policies/context.md:35",
+      "analysis": "The user previously declined a concurrency requirement in the PR #92 review.",
+      "recommendation": "Preserve the earlier decision.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Previously declined by the user during review of the original change; retained without reopening.",
+      "previous_decision": "PR #92 review triage",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "declined"
+      }
+    }
+  ]
+}
