@@ -75,8 +75,9 @@
       "route": "revise",
       "rationale": "Clarify that the durable spike status write precedes milestone reconciliation.",
       "review_actions": {
-        "response": "pending",
-        "resolution": "declined"
+        "response": "complete",
+        "resolution": "declined",
+        "reply_url": "https://github.com/deeprave/specle/pull/94#discussion_r4847572610"
       },
       "dispatch": {
         "state": "complete",
@@ -84,7 +85,7 @@
         "execution": "same-change",
         "detail": "Wording corrected, verified and independently reviewed."
       },
-      "outcome": "Accepted correction implemented and reviewed; response pending delivery."
+      "outcome": "Correction delivered in PR #95; response sent."
     },
     {
       "id": "cancel-order",
@@ -101,9 +102,11 @@
       "route": null,
       "rationale": "The existing instruction explicitly requires the record to be durably archived before reconciliation.",
       "review_actions": {
-        "response": "pending",
-        "resolution": "declined"
-      }
+        "response": "complete",
+        "resolution": "declined",
+        "reply_url": "https://github.com/deeprave/specle/pull/94#discussion_r4847573017"
+      },
+      "outcome": "Declined; response sent."
     },
     {
       "id": "archive-evidence",
@@ -120,9 +123,11 @@
       "route": null,
       "rationale": "Completion guidance sets archived_at and the archived original record contains it.",
       "review_actions": {
-        "response": "pending",
-        "resolution": "declined"
-      }
+        "response": "complete",
+        "resolution": "declined",
+        "reply_url": "https://github.com/deeprave/specle/pull/94#discussion_r4847573305"
+      },
+      "outcome": "Declined; response sent."
     },
     {
       "id": "cancel-permission",
@@ -139,9 +144,11 @@
       "route": null,
       "rationale": "The shared context policy already governs all maintenance, including cancellation retry.",
       "review_actions": {
-        "response": "pending",
-        "resolution": "declined"
-      }
+        "response": "complete",
+        "resolution": "declined",
+        "reply_url": "https://github.com/deeprave/specle/pull/94#discussion_r4847573561"
+      },
+      "outcome": "Declined; response sent."
     },
     {
       "id": "delivery-identity",
@@ -159,9 +166,11 @@
       "rationale": "Previously declined by the user during review of the original change; retained without reopening.",
       "previous_decision": ".specle/archive/fix-milestone-updates/review-findings.json",
       "review_actions": {
-        "response": "pending",
-        "resolution": "declined"
-      }
+        "response": "complete",
+        "resolution": "declined",
+        "reply_url": "https://github.com/deeprave/specle/pull/94#discussion_r4847573779"
+      },
+      "outcome": "Declined; response sent."
     },
     {
       "id": "sidecar-resumption",
@@ -179,9 +188,11 @@
       "rationale": "Previously declined by the user during review of the original change; retained without reopening.",
       "previous_decision": ".specle/archive/fix-milestone-updates/review-findings.json",
       "review_actions": {
-        "response": "pending",
-        "resolution": "declined"
-      }
+        "response": "complete",
+        "resolution": "declined",
+        "reply_url": "https://github.com/deeprave/specle/pull/94#discussion_r4847574073"
+      },
+      "outcome": "Declined; response sent."
     },
     {
       "id": "concurrent-context",
@@ -199,8 +210,44 @@
       "rationale": "Previously declined by the user during review of the original change; retained without reopening.",
       "previous_decision": "PR #92 review triage",
       "review_actions": {
-        "response": "pending",
-        "resolution": "declined"
+        "response": "complete",
+        "resolution": "declined",
+        "reply_url": "https://github.com/deeprave/specle/pull/94#discussion_r4847574330"
+      },
+      "outcome": "Declined; response sent."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796763191,
+      "source_ids": [
+        "sourcery-4840280804",
+        "sourcery-4840280673",
+        "sourcery-4840280694",
+        "sourcery-4840280753",
+        "sourcery-4840280745",
+        "sourcery-4840280770",
+        "sourcery-4840280783"
+      ],
+      "item_ids": [
+        "spike-order",
+        "cancel-order",
+        "archive-evidence",
+        "cancel-permission",
+        "delivery-identity",
+        "sidecar-resumption",
+        "concurrent-context"
+      ],
+      "counts": {
+        "total": 7,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 6,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
       }
     }
   ]

@@ -4,7 +4,7 @@
   "status": "committed",
   "created_at": 1796761740,
   "activated_at": 1796762280,
-  "updated_at": 1796763157,
+  "updated_at": 1796763191,
   "progress": {
     "tasks_completed": 3,
     "tasks_total": 3
@@ -13,7 +13,7 @@
     "status": "pass"
   },
   "review": {
-    "status": "pass",
+    "status": "resolved",
     "findings": 0
   },
   "delivery": {
@@ -25,5 +25,5 @@
   },
   "relationships": [],
   "dependencies": [],
-  "revision_note": "Accepted spike activation ordering clarification; review responses pending delivery."
+  "revision_note": "Accepted spike ordering correction delivered; PR #94 review responses sent."
 }
