@@ -2,9 +2,9 @@
 
 ## Transition-driven updates
 
-1. When handover maintenance is enabled, the system SHALL record a milestone for a spec’s first activation when it enters its initial workflow, including the transition into estimation for a normal change or planned preparation for an abbreviated change. Resuming an already activated spec SHALL NOT produce another first-activation milestone.
+1. When handover maintenance is enabled, the system SHALL record a milestone for a spec’s first activation, using the durable first-activation record to distinguish it from subsequent resumes. This applies to normal changes, sidecars and spikes. Estimating an unselected normal change SHALL NOT itself produce an activation milestone.
 2. When a spec transitions from approved to committed and a new delivery is established, the system SHALL record a delivery milestone tied to that delivery. Retrying or updating the same delivery SHALL NOT create a duplicate new-delivery milestone.
-3. When a committed spec is archived as complete, the system SHALL record one milestone for its completed delivery at archival.
+3. When a committed spec is archived as complete, the system SHALL record one milestone for archive finalisation that reflects the evidenced delivery state. It SHALL NOT describe delivery as complete when the configured final delivery event, such as merging an open pull request, has not occurred.
 4. When a spec is archived from any other eligible state, the system SHALL record one milestone reflecting the actual archival outcome, including cancellation. A single archive event SHALL NOT produce multiple milestones merely because it matches more than one rule.
 5. These milestones SHALL be based on durable transitions and actual archive events, independently of which skill initiates them. Invoking or retrying a skill without the corresponding event SHALL NOT create a milestone.
 
