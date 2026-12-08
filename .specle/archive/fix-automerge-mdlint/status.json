@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "bugfix",
-  "status": "approved",
+  "status": "cancelled",
   "progress": {
     "tasks_completed": 5,
     "tasks_total": 5
@@ -17,5 +17,6 @@
   "dependencies": [],
   "created_at": 1796643120,
   "activated_at": null,
-  "updated_at": 1796646611
+  "updated_at": 1796720388,
+  "cancelled_at": 1796720388
 }
