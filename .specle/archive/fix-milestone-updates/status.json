@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1796719173,
   "activated_at": 1796725996,
   "updated_at": 1796730356,
@@ -21,9 +21,15 @@
     "head_branch": "feature/fix-milestone-updates",
     "target_branch": "main",
     "commit": "17ead8d1318594cfd89280a0202cf8dd4388c13b",
-    "event": "pull-request-created"
+    "event": "pull-request-created",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/94",
+      "head_branch": "feature/fix-milestone-updates",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
-  "revision_note": "Applied user-directed document-version and approximate retention corrections; reverified and independently reviewed."
+  "revision_note": "Applied user-directed document-version and approximate retention corrections; reverified and independently reviewed.",
+  "archived_at": 1796730545
 }
