@@ -1,0 +1,293 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-review-1",
+      "system": "independent-agent",
+      "kind": "local-review",
+      "reviewed_at": 1796728306,
+      "review_phase": "post-verification",
+      "revision": "28fa40b31695d75188e11a48fd77a9fa2859f266042b9274be3901004bbb1bd6"
+    },
+    {
+      "id": "guide-atlas-gpt-6-2-astra-v1",
+      "system": "guide",
+      "kind": "independent-review",
+      "path": "/Users/davidn/.cache/mcp-guide/reviews/fe1e57873e710a6a7b5989dec6684c8d3f21f8b4466199da060f07350bc0cf99/fix-milestone-updates/atlas-gpt-6-2-astra.json",
+      "revision": "sha256:4639fffe356f60c76dd22bdfed6714d56604f4436d7fa51c74a71d6e812135e2",
+      "review_phase": "post-verification"
+    },
+    {
+      "id": "guide-sable-gpt-6-2-sol-v1",
+      "system": "guide",
+      "kind": "independent-review",
+      "path": "/Users/davidn/.cache/mcp-guide/reviews/fe1e57873e710a6a7b5989dec6684c8d3f21f8b4466199da060f07350bc0cf99/fix-milestone-updates/sable-gpt-6-2-sol.json",
+      "revision": "sha256:b04749c23dc008619915db1d258de137b643fcf4de070815a58a961016abce53",
+      "review_phase": "post-verification"
+    },
+    {
+      "id": "independent-review-2",
+      "system": "independent-agent",
+      "kind": "local-review",
+      "reviewed_at": 1796729834,
+      "review_phase": "post-correction",
+      "revision": "b5a23bdc6865c811ddcc021e75ecd66819a5c6f4fcd5bdbf562b71f8254c3ccf",
+      "outcome": "approve"
+    }
+  ],
+  "items": [
+    {
+      "id": "F1",
+      "source_ids": [
+        "independent-review-1",
+        "guide-atlas-gpt-6-2-astra-v1",
+        "guide-sable-gpt-6-2-sol-v1"
+      ],
+      "severity": "P3",
+      "description": "Legacy active sidecars may be recorded as first activated during resumption.",
+      "evidence": "src/specle/blueprints/skills/build/SKILL.md:69",
+      "analysis": "Existing sidecars may have null activated_at despite having started under earlier guidance; recording the current time as first activation invents history.",
+      "recommendation": "Distinguish new commencement from progressed legacy sidecars; preserve unknown activation when evidence is insufficient.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User declined concern about previously started sidecars.",
+      "outcome": "Declined; no follow-up.",
+      "source_items": {
+        "guide-atlas-gpt-6-2-astra-v1": [
+          "atlas-1"
+        ],
+        "guide-sable-gpt-6-2-sol-v1": [
+          "legacy-sidecar-resume-fabricates-activation"
+        ]
+      }
+    },
+    {
+      "id": "F2",
+      "source_ids": [
+        "independent-review-1",
+        "guide-atlas-gpt-6-2-astra-v1",
+        "guide-sable-gpt-6-2-sol-v1"
+      ],
+      "severity": "P3",
+      "description": "Some failed context maintenance has no permitted retry path.",
+      "evidence": "src/specle/blueprints/skills/commit/SKILL.md:53; src/specle/blueprints/skills/complete/SKILL.md:48",
+      "analysis": "Commit normally accepts approved targets, and some archived deliveries cannot resume complete; context failure after the durable event cannot always be reconciled through those workflows.",
+      "recommendation": "Provide an authorised context-only reconciliation path without repeating delivery or modifying archives.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Existing context policy already permits agents to reconcile context directly; no separate retry mechanism is needed.",
+      "outcome": "Declined; no follow-up.",
+      "source_items": {
+        "guide-atlas-gpt-6-2-astra-v1": [
+          "atlas-2",
+          "atlas-3"
+        ],
+        "guide-sable-gpt-6-2-sol-v1": [
+          "delivery-retry-rejects-committed-target",
+          "archive-retry-unavailable-for-terminal-targets"
+        ]
+      }
+    },
+    {
+      "id": "F3",
+      "source_ids": [
+        "independent-review-1"
+      ],
+      "severity": "P3",
+      "description": "Identity metadata is described as optional for new lifecycle milestones despite retry deduplication relying on it.",
+      "evidence": "src/specle/blueprints/policies/context.md:35",
+      "analysis": "If new entries omit event identity, retries may not be able to distinguish the same event.",
+      "recommendation": "Require event identity on new lifecycle milestones while accepting existing entries without it.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User confirms lifecycle milestone identity metadata remains optional.",
+      "outcome": "Declined; no follow-up."
+    },
+    {
+      "id": "F4",
+      "source_ids": [
+        "guide-atlas-gpt-6-2-astra-v1",
+        "guide-sable-gpt-6-2-sol-v1"
+      ],
+      "source_items": {
+        "guide-atlas-gpt-6-2-astra-v1": [
+          "atlas-4"
+        ],
+        "guide-sable-gpt-6-2-sol-v1": [
+          "non-pr-update-loses-original-delivery-id"
+        ]
+      },
+      "severity": "P3",
+      "description": "Non-PR delivery corrections may replace the original delivery identity.",
+      "evidence": "src/specle/blueprints/policies/context.md:35; src/specle/blueprints/skills/commit/SKILL.md:57",
+      "analysis": "The policy uses the initial commit for deduplication, while delivery updates can record a later commit. If the original context entry is unavailable, the first identity may not be recoverable from the current record.",
+      "recommendation": "Assess whether the original delivery identity must be preserved when a non-PR delivery is updated.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Existing guidance handles ambiguous evidence without expanding delivery records.",
+      "outcome": "Declined; no follow-up."
+    },
+    {
+      "id": "F5",
+      "source_ids": [
+        "guide-atlas-gpt-6-2-astra-v1",
+        "guide-sable-gpt-6-2-sol-v1"
+      ],
+      "source_items": {
+        "guide-atlas-gpt-6-2-astra-v1": [
+          "atlas-5"
+        ],
+        "guide-sable-gpt-6-2-sol-v1": [
+          "managed-versions-bumped-before-project-release"
+        ]
+      },
+      "severity": "P3",
+      "description": "Managed document versions are ahead of the current package release.",
+      "evidence": "src/specle/blueprints/policies/context.md:2; pyproject.toml:3",
+      "analysis": "Blueprints advertise 1.0.2 while the package is 1.0.1. If documents change again before release, version-based update behaviour may treat an installed early 1.0.2 document as current.",
+      "recommendation": "Review when managed document versions should be assigned for the upcoming release.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User instructed that managed-document versions change during release preparation only.",
+      "outcome": "Original version fields restored at user request.",
+      "dispatch": {
+        "workflow": "direct-user-correction",
+        "state": "complete"
+      }
+    },
+    {
+      "id": "F6",
+      "source_ids": [
+        "guide-atlas-gpt-6-2-astra-v1",
+        "guide-sable-gpt-6-2-sol-v1"
+      ],
+      "source_items": {
+        "guide-atlas-gpt-6-2-astra-v1": [
+          "atlas-6"
+        ],
+        "guide-sable-gpt-6-2-sol-v1": [
+          "release-edits-before-preflight-and-branch"
+        ]
+      },
+      "severity": "P3",
+      "description": "Release documentation may be prepared before synchronising the release base.",
+      "evidence": ".agents/skills/release/SKILL.md:17",
+      "analysis": "Preparing release documentation on a stale checkout before the release base is synchronised may omit changes already on the delivery branch.",
+      "recommendation": "Assess when documentation should be prepared or refreshed against the final release base.",
+      "possible_duplicates": [
+        "F7"
+      ],
+      "scope": "unrelated release-skill edit",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Release-skill work is separate; user explicitly requested documentation preparation before preflight.",
+      "outcome": "Declined; no follow-up."
+    },
+    {
+      "id": "F7",
+      "source_ids": [
+        "guide-sable-gpt-6-2-sol-v1"
+      ],
+      "source_items": {
+        "guide-sable-gpt-6-2-sol-v1": [
+          "release-edits-before-preflight-and-branch"
+        ]
+      },
+      "severity": "P3",
+      "description": "Release preparation may modify files before release preflight rejects the operation.",
+      "evidence": ".agents/skills/release/SKILL.md:15",
+      "analysis": "The release skill places documentation work before checks for active work and other release blockers, so a rejected release could leave edits behind.",
+      "recommendation": "Assess whether preflight should precede documentation changes.",
+      "possible_duplicates": [
+        "F6"
+      ],
+      "scope": "unrelated release-skill edit",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User explicitly chose release documentation preparation before preflight; release work is separate.",
+      "outcome": "Declined; no follow-up."
+    },
+    {
+      "id": "F8",
+      "source_ids": [
+        "guide-sable-gpt-6-2-sol-v1"
+      ],
+      "source_items": {
+        "guide-sable-gpt-6-2-sol-v1": [
+          "retention-retry-may-reinsert-pruned-milestone"
+        ]
+      },
+      "severity": "P4",
+      "description": "A retry may reinsert an older milestone that was already pruned.",
+      "evidence": "src/specle/blueprints/policies/context.md:33",
+      "analysis": "A missing retained entry can represent a failed write or a milestone removed by the ten-entry limit; durable evidence alone may not distinguish these situations.",
+      "recommendation": "Reword retention guidance to target roughly 8\u201312 milestones without an exact limit.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "User wants a flexible target of roughly 8\u201312 milestones, pruning to prevent unbounded growth rather than an exact limit.",
+      "outcome": "Updated policy, specification and design to use an approximate 8\u201312 milestone target.",
+      "dispatch": {
+        "workflow": "direct-user-correction",
+        "state": "complete"
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved-no-action",
+      "resolved_at": 1796728661,
+      "source_ids": [
+        "independent-review-1"
+      ],
+      "item_ids": [
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 3,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796729834,
+      "source_ids": [
+        "guide-atlas-gpt-6-2-astra-v1",
+        "guide-sable-gpt-6-2-sol-v1",
+        "independent-review-2"
+      ],
+      "item_ids": [
+        "F4",
+        "F5",
+        "F6",
+        "F7",
+        "F8"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 1,
+        "varied": 1,
+        "no_action": 3,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

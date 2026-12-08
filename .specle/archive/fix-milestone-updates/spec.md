@@ -12,7 +12,7 @@ Tie milestone maintenance to durable state transitions and archive events, rathe
 
 First activation is distinct from estimating an unselected normal change. For spikes as well as normal and abbreviated work, preserve the first-activation distinction on resumption.
 
-The handover stays optional, ignored and worktree-local. Durable lifecycle and delivery records remain authoritative, and retries must not duplicate a milestone. Existing project settings and permissions for maintaining handover context still apply. The current retention policy remains in force unless revised through the normal design process.
+The handover stays optional, ignored and worktree-local. Durable lifecycle and delivery records remain authoritative, and retries must not duplicate a milestone. Existing project settings and permissions for maintaining handover context still apply. Keep roughly 8–12 recent, relevant milestones, pruning older entries to prevent unbounded growth without imposing a strict limit.
 
 Clarify the context policy so that agents maintain a concise, useful handoff as well as milestones. Current focus, relevant decisions and their rationale, unresolved questions or blockers, and useful next steps are examples of context that may help a successor; the contents should reflect what is actually useful rather than duplicating the specs or requiring empty sections.
 
