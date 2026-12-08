@@ -13,7 +13,7 @@
 6. Milestone updates SHALL be idempotent for the same spec and event, including retries and recovery from partial work. Distinct new deliveries SHALL remain distinguishable.
 7. Updates SHALL respect project context-maintenance and reviewer permissions, preserve existing unrelated handover content, and keep the handover optional, ignored, worktree-local and non-authoritative.
 8. Milestones SHALL describe only outcomes supported by durable state and delivery evidence. They SHALL NOT invent prior transitions or imply verification, delivery or completion that has not occurred.
-9. Existing bounded, recent-milestone retention SHALL remain unless a separately agreed design changes it.
+9. The handover SHALL retain a concise recent milestone history, normally roughly 8–12 entries, and prune older entries to prevent unbounded growth without enforcing an exact limit.
 10. The context policy SHALL explain that the handover provides actionable context for a new agent, beyond a history of milestones. It SHALL guide agents to capture and maintain relevant current focus, decisions and rationale, unresolved questions or blockers, and useful next steps when applicable.
 11. Handover guidance SHALL encourage concise, current information that complements durable specs and project guidance, removing or updating stale context rather than duplicating authoritative records or requiring irrelevant entries.
 
