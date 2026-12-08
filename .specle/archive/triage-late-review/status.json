@@ -1,0 +1,35 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "bugfix",
+  "status": "complete",
+  "created_at": 1796761740,
+  "activated_at": 1796762280,
+  "updated_at": 1796763191,
+  "progress": {
+    "tasks_completed": 3,
+    "tasks_total": 3
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "resolved",
+    "findings": 0
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/95",
+    "head_branch": "feature/triage-late-review",
+    "target_branch": "main",
+    "commit": "fa5297222fd74f4f32e4acc6d41b8ecef7023bf0",
+    "event": "pull-request-created",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/95",
+      "head_branch": "feature/triage-late-review",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "revision_note": "Accepted spike ordering correction delivered; PR #94 review responses sent.",
+  "archived_at": 1796763341
+}
