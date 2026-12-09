@@ -76,15 +76,7 @@
       "state": "decided",
       "decision": "decline",
       "route": "none",
-      "rationale": "User declined because the direct directory move is the relevant archive preservation mechanism; reconciliation-specific coverage would not strengthen this contract.",
-      "review_actions": {
-        "response": "complete",
-        "resolution": "complete",
-        "thread_id": "PRRT_kwDOVw8giM7Bu2KE",
-        "response_id": "PRRC_kwDOVw8giM8AAAABIeDe9A",
-        "response_reference": "https://github.com/deeprave/specle/pull/100#discussion_r4863352564",
-        "resolved_at": 1796849099
-      }
+      "rationale": "User declined because the direct directory move is the relevant archive preservation mechanism; reconciliation-specific coverage would not strengthen this contract."
     },
     {
       "id": "unstarted-specs-out-of-scope",
@@ -138,15 +130,7 @@
       "state": "decided",
       "decision": "decline",
       "route": "none",
-      "rationale": "User agreed the requested capability is outside this repository and rejected the claim as unsupported.",
-      "review_actions": {
-        "response": "complete",
-        "resolution": "complete",
-        "thread_id": "PRRT_kwDOVw8giM7Bu2JI",
-        "response_id": "PRRC_kwDOVw8giM8AAAABIeDYpg",
-        "response_reference": "https://github.com/deeprave/specle/pull/100#discussion_r4863350950",
-        "resolved_at": 1796849099
-      }
+      "rationale": "User agreed the requested capability is outside this repository and rejected the claim as unsupported."
     },
     {
       "id": "reference-symlink-boundary",
@@ -162,15 +146,7 @@
       "state": "decided",
       "decision": "decline",
       "route": "none",
-      "rationale": "User previously explicitly rejected this symlink scenario as unrealistic and unsupported.",
-      "review_actions": {
-        "response": "complete",
-        "resolution": "complete",
-        "thread_id": "PRRT_kwDOVw8giM7Bu2JX",
-        "response_id": "PRRC_kwDOVw8giM8AAAABIeDaRQ",
-        "response_reference": "https://github.com/deeprave/specle/pull/100#discussion_r4863351365",
-        "resolved_at": 1796849099
-      }
+      "rationale": "User previously explicitly rejected this symlink scenario as unrealistic and unsupported."
     },
     {
       "id": "reference-reconciliation-copying",
@@ -186,15 +162,7 @@
       "state": "decided",
       "decision": "decline",
       "route": "none",
-      "rationale": "User declined automatic merging of references from a discarded duplicate.",
-      "review_actions": {
-        "response": "complete",
-        "resolution": "complete",
-        "thread_id": "PRRT_kwDOVw8giM7Bu2Jk",
-        "response_id": "PRRC_kwDOVw8giM8AAAABIeDbvQ",
-        "response_reference": "https://github.com/deeprave/specle/pull/100#discussion_r4863351741",
-        "resolved_at": 1796849099
-      }
+      "rationale": "User declined automatic merging of references from a discarded duplicate."
     },
     {
       "id": "ignored-reference-sync-discovery",
@@ -210,15 +178,7 @@
       "state": "decided",
       "decision": "decline",
       "route": "none",
-      "rationale": "User declined expansion beyond the Git-backed inventory contract.",
-      "review_actions": {
-        "response": "complete",
-        "resolution": "complete",
-        "thread_id": "PRRT_kwDOVw8giM7Bu2Ju",
-        "response_id": "PRRC_kwDOVw8giM8AAAABIeDdNg",
-        "response_reference": "https://github.com/deeprave/specle/pull/100#discussion_r4863352118",
-        "resolved_at": 1796849099
-      }
+      "rationale": "User declined expansion beyond the Git-backed inventory contract."
     },
     {
       "id": "references-excluded-from-reconciliation-evidence",
@@ -240,12 +200,6 @@
         "state": "complete",
         "execution": "in-place",
         "outcome": "Excluded reference contents from reconciliation evidence parsing, diagnostics, and scoring with regression coverage."
-      },
-      "review_actions": {
-        "response": "complete",
-        "resolution": "complete",
-        "thread_id": "PRRT_kwDOVw8giM7Bu2J5",
-        "resolution_note": "Sourcery marked this addressed and resolved after the follow-up push."
       }
     },
     {
@@ -262,15 +216,7 @@
       "state": "decided",
       "decision": "decline",
       "route": "none",
-      "rationale": "User previously explicitly declined this expansion as unnecessary.",
-      "review_actions": {
-        "response": "complete",
-        "resolution": "complete",
-        "thread_id": "PRRT_kwDOVw8giM7Bu2KN",
-        "response_id": "PRRC_kwDOVw8giM8AAAABIeDheA",
-        "response_reference": "https://github.com/deeprave/specle/pull/100#discussion_r4863353208",
-        "resolved_at": 1796849099
-      }
+      "rationale": "User previously explicitly declined this expansion as unnecessary."
     },
     {
       "id": "reference-comparison-interpretation",
@@ -441,57 +387,6 @@
         "no_action": 0,
         "dispatched": 2,
         "completed": 2,
-        "pending": 0,
-        "failed": 0
-      }
-    },
-    {
-      "outcome": "Posted the recorded PR #100 dispositions after the follow-up push; six thread-resolution choices remain pending.",
-      "resolved_at": 1796849037,
-      "source_ids": [
-        "sourcery-pr-100-9321b8a"
-      ],
-      "item_ids": [
-        "reference-text-instruction-injection",
-        "reference-symlink-boundary",
-        "reference-reconciliation-copying",
-        "ignored-reference-sync-discovery",
-        "references-excluded-from-reconciliation-evidence",
-        "reference-preservation-workflow-coverage",
-        "named-target-reference-discovery"
-      ],
-      "counts": {
-        "total": 7,
-        "accepted": 1,
-        "varied": 0,
-        "no_action": 6,
-        "dispatched": 1,
-        "completed": 1,
-        "pending": 6,
-        "failed": 0
-      }
-    },
-    {
-      "outcome": "Resolved the six replied declined PR #100 threads after user confirmation.",
-      "resolved_at": 1796849099,
-      "source_ids": [
-        "sourcery-pr-100-9321b8a"
-      ],
-      "item_ids": [
-        "reference-text-instruction-injection",
-        "reference-symlink-boundary",
-        "reference-reconciliation-copying",
-        "ignored-reference-sync-discovery",
-        "reference-preservation-workflow-coverage",
-        "named-target-reference-discovery"
-      ],
-      "counts": {
-        "total": 6,
-        "accepted": 0,
-        "varied": 0,
-        "no_action": 6,
-        "dispatched": 0,
-        "completed": 6,
         "pending": 0,
         "failed": 0
       }
