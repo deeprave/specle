@@ -8,7 +8,7 @@ Specle initialisation installs reusable skills and policies and establishes root
 
 Skill operations assume the current directory is the worktree root; do not infer Specle paths from the Git repository location.
 
-1. Read `.agents/policies/*.md`. These are reusable Specle policy: lifecycle, delivery, review, testing, external-input handling, and optional hand-off-context principles.
+1. Read `.agents/policies/*.md`. These are reusable Specle policy: lifecycle, delivery, review, testing, external-input handling, reference material, and optional hand-off-context principles.
 2. Read `.agents/steering/*.md` next. These are project-owned generic overrides.
 3. If `.agents/project/README.md` is absent, prompt the user to run `onboard` before relying on project architecture, commands, security rules, API conventions, or tracker configuration.
 4. If the project overlay exists, treat `.agents/project/*.md` as the authoritative project-specific facts. Read its README and only the documents relevant to the task.

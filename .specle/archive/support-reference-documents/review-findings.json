@@ -1,0 +1,395 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-local-review-reference-documents",
+      "system": "codex",
+      "kind": "independent-review",
+      "revision": "sha256:6746d4c1bfc5d48947dac8607cd4875e5f6f35b785274c335d5647d05ab999c7",
+      "reviewed_at": 1796813435,
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "user-supplied-review-reference-documents",
+      "system": "user-supplied",
+      "kind": "review-comments",
+      "reviewed_at": 1796816230,
+      "review_phase": "external-feedback",
+      "implementation_revision": "working-tree:staged-review",
+      "outcome": "request-changes",
+      "findings": 3
+    },
+    {
+      "id": "independent-local-review-reference-documents-revision",
+      "system": "codex",
+      "kind": "independent-review",
+      "revision": "sha256:8941153bafd645ff36f916ce257b70f601673d67e3ab1c3eef4300c4d6ad293c",
+      "reviewed_at": 1796816687,
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "sourcery-pr-100-9321b8a",
+      "system": "sourcery",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/100",
+      "revision": "9321b8a0647db4d716e37fc57493d34dd5725c05",
+      "reviewed_at": 1796843329,
+      "review_phase": "external-feedback",
+      "implementation_revision": "9321b8a0647db4d716e37fc57493d34dd5725c05",
+      "outcome": "request-changes",
+      "findings": 7
+    },
+    {
+      "id": "independent-local-review-reference-reconciliation",
+      "system": "codex",
+      "kind": "independent-review",
+      "revision": "sha256:a3ea505ef6764dd0f7ca184c37dbe6e9680830b3344f85f929064073156710ad",
+      "reviewed_at": 1796844133,
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-local-review-reference-metadata",
+      "system": "codex",
+      "kind": "independent-review",
+      "revision": "sha256:8cefe7475c5aa936bc77a5d0187008a847c9795faaed4aa9654aebc9a575b8d5",
+      "reviewed_at": 1796845022,
+      "outcome": "request-changes",
+      "findings": 1
+    }
+  ],
+  "items": [
+    {
+      "id": "reference-preservation-workflow-coverage",
+      "source_ids": [
+        "user-supplied-review-reference-documents",
+        "sourcery-pr-100-9321b8a"
+      ],
+      "severity": "P3",
+      "category": "testing",
+      "description": "The reference-preservation test directly renames a spec directory rather than exercising a Specle workflow entry point.",
+      "evidence": "tests/test_spec_artifacts.py:113",
+      "analysis": "The suggested `spec` command is read-only and cannot test archival. However, the production reconciliation paths do rename and remove complete spec directories, so focused reconciliation coverage would verify the preservation contract more directly than a raw rename.",
+      "recommendation": "Vary the suggestion: add reconciliation coverage that retains nested reference material during its directory operation.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "User declined because the direct directory move is the relevant archive preservation mechanism; reconciliation-specific coverage would not strengthen this contract."
+    },
+    {
+      "id": "unstarted-specs-out-of-scope",
+      "source_ids": [
+        "user-supplied-review-reference-documents"
+      ],
+      "severity": "P5",
+      "category": "scope",
+      "description": "The review requests implementation of the separate create-convert-sdd-skill and support-control-plane specs.",
+      "evidence": ".specle/specs/create-convert-sdd-skill/status.json; .specle/specs/support-control-plane/status.json",
+      "analysis": "Both records are separate, unselected changes with status `defined`; neither is part of this change's requirements, task plan, or delivery scope.",
+      "recommendation": "Keep the separate specs unstarted and out of this delivery.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "User directed that the create-convert-sdd-skill-related comment be discarded."
+    },
+    {
+      "id": "reference-policy-grammar",
+      "source_ids": [
+        "user-supplied-review-reference-documents"
+      ],
+      "severity": "P5",
+      "category": "documentation",
+      "description": "Both policy copies use the ungrammatical phrase ‘not as instructions.’",
+      "evidence": ".agents/policies/references.md:12; src/specle/blueprints/policies/references.md:12",
+      "analysis": "The wording matches the earlier clarification but is grammatically awkward. The installed and blueprint copies remain aligned.",
+      "recommendation": "Replace the phrase in both policy copies with ‘not instructions.’",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted the grammar correction while retaining installed and blueprint alignment.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "documentation"
+      },
+      "outcome": "Updated both policy copies to use ‘not instructions.’"
+    },
+    {
+      "id": "reference-text-instruction-injection",
+      "source_ids": [
+        "sourcery-pr-100-9321b8a"
+      ],
+      "severity": "P2",
+      "category": "security",
+      "description": "The review claims that inspecting untrusted reference text can allow prompt injection to authorise actions.",
+      "evidence": "https://github.com/deeprave/specle/pull/100#discussion_r4856120359",
+      "analysis": "The policy already treats references as untrusted data and forbids following their instructions. Isolating input context or enforcing tool permissions requires agent-host runtime capabilities, not a Specle policy or CLI change.",
+      "recommendation": "Decline as a non-actionable host-platform concern outside this change.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "User agreed the requested capability is outside this repository and rejected the claim as unsupported."
+    },
+    {
+      "id": "reference-symlink-boundary",
+      "source_ids": [
+        "sourcery-pr-100-9321b8a"
+      ],
+      "severity": "P2",
+      "category": "security",
+      "description": "The review proposes rejecting reference symlinks that resolve outside the selected spec directory.",
+      "evidence": "https://github.com/deeprave/specle/pull/100#discussion_r4856120382",
+      "analysis": "This change adds policy only; it does not implement a reference-reading command. A user who places a link in their own reference directory already controls whether their agent can read its target, so the proposed traversal policy does not address an implemented exposure.",
+      "recommendation": "Decline as unsupported speculation outside the delivered behavior.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "User previously explicitly rejected this symlink scenario as unrealistic and unsupported."
+    },
+    {
+      "id": "reference-reconciliation-copying",
+      "source_ids": [
+        "sourcery-pr-100-9321b8a"
+      ],
+      "severity": "P3",
+      "category": "data-ownership",
+      "description": "The review proposes merging unique references from a duplicate spec copy that the user chose to discard.",
+      "evidence": "https://github.com/deeprave/specle/pull/100#discussion_r4856120396",
+      "analysis": "Reconciliation requires a user choice of a complete surviving directory. Automatically combining user-owned references from the losing directory would violate the policy against copying or interpreting them and could silently combine contradictory material.",
+      "recommendation": "Decline; users preserve or reconcile their material before choosing which duplicate to remove.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "User declined automatic merging of references from a discarded duplicate."
+    },
+    {
+      "id": "ignored-reference-sync-discovery",
+      "source_ids": [
+        "sourcery-pr-100-9321b8a"
+      ],
+      "severity": "P3",
+      "category": "delivery-scope",
+      "description": "The review proposes that syncspecs detect ignored reference files before synchronizing the Git inventory.",
+      "evidence": "https://github.com/deeprave/specle/pull/100#discussion_r4856120412",
+      "analysis": "syncspecs deliberately scopes delivery to Git-reported inventory changes. Ignored reference files are intentionally outside that scope; preservation applies to tracked directory moves and synchronization, not conversion of ignored user material into delivered content.",
+      "recommendation": "Decline; a user who wants a reference delivered must make it Git-deliverable.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "User declined expansion beyond the Git-backed inventory contract."
+    },
+    {
+      "id": "references-excluded-from-reconciliation-evidence",
+      "source_ids": [
+        "sourcery-pr-100-9321b8a"
+      ],
+      "severity": "P3",
+      "category": "correctness",
+      "description": "Reference files are currently parsed and scored as reconciliation evidence.",
+      "evidence": "https://github.com/deeprave/specle/pull/100#discussion_r4856120425",
+      "analysis": "SpecRecord.artifacts() includes arbitrary nested files, and reconciliation parses JSON and UTF-8 across that inventory. Malformed reference material can therefore lower a duplicate's evidence score or create a diagnostic, contradicting the policy that reconciliation does not interpret references.",
+      "recommendation": "Exclude references/** from reconciliation evidence parsing and scoring while retaining them in inventory output and directory operations.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted the demonstrated conflict between the policy and reconciliation evidence handling.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "in-place",
+        "outcome": "Excluded reference contents from reconciliation evidence parsing, diagnostics, and scoring with regression coverage."
+      }
+    },
+    {
+      "id": "named-target-reference-discovery",
+      "source_ids": [
+        "sourcery-pr-100-9321b8a"
+      ],
+      "severity": "P3",
+      "category": "workflow-scope",
+      "description": "The review proposes requiring reference discovery for explicitly named, non-selected specs.",
+      "evidence": "https://github.com/deeprave/specle/pull/100#discussion_r4856120454",
+      "analysis": "The policy's selected-spec wording is intentional best-fit guidance. Workflows already use their applicable artifacts and handoff context; expanding discovery to every named target would impose a new requirement beyond the requested selected-spec behavior.",
+      "recommendation": "Decline; retain selected-spec discovery guidance.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "User previously explicitly declined this expansion as unnecessary."
+    },
+    {
+      "id": "reference-comparison-interpretation",
+      "source_ids": [
+        "independent-local-review-reference-reconciliation"
+      ],
+      "severity": "P3",
+      "category": "correctness",
+      "description": "Reconciliation still UTF-8 decodes and line-diffs reference contents for its comparison output instead of using content-free metadata.",
+      "evidence": "src/specle/reconcile.py:631-660",
+      "analysis": "This contradicts the revised reference boundary: references remain inventory-visible but their contents must not be parsed or interpreted during reconciliation.",
+      "recommendation": "Keep references/** in comparison output using path presence and byte sizes only; do not decode or line-diff their contents, and cover differing or non-UTF-8 files.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "User varied the remedy: retain filenames and byte sizes in comparison output while excluding reference contents from decoding and line diffs.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "in-place",
+        "outcome": "Retained reference filenames and byte sizes in comparisons without decoding or line-diffing content."
+      }
+    },
+    {
+      "id": "reference-content-equality",
+      "source_ids": [
+        "independent-local-review-reference-metadata"
+      ],
+      "severity": "P3",
+      "category": "correctness",
+      "description": "Whole-inventory equality and artifact differences still compare raw reference bytes.",
+      "evidence": "src/specle/reconcile.py:506-510",
+      "analysis": "Same-sized but different reference contents can change duplicate classification and artifact-difference output, violating the metadata-only comparison boundary.",
+      "recommendation": "Exclude references/** from whole-inventory equality and content-difference checks; report their paths and byte sizes only, with same-size non-UTF-8 regression coverage.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "User declined: reconciliation does not need a content comparison, and the proposed additional change is not worthwhile."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "Triaged supplied review comments for reference documents.",
+      "resolved_at": 1796816317,
+      "source_ids": [
+        "user-supplied-review-reference-documents"
+      ],
+      "item_ids": [
+        "reference-preservation-workflow-coverage",
+        "unstarted-specs-out-of-scope",
+        "reference-policy-grammar"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 2,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 1,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Resolved the accepted policy grammar correction after independent re-review.",
+      "resolved_at": 1796816687,
+      "source_ids": [
+        "user-supplied-review-reference-documents",
+        "independent-local-review-reference-documents-revision"
+      ],
+      "item_ids": [
+        "reference-preservation-workflow-coverage",
+        "unstarted-specs-out-of-scope",
+        "reference-policy-grammar"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 2,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Triaged Sourcery PR #100 feedback for reference documents.",
+      "resolved_at": 1796843565,
+      "source_ids": [
+        "sourcery-pr-100-9321b8a"
+      ],
+      "item_ids": [
+        "reference-text-instruction-injection",
+        "reference-symlink-boundary",
+        "reference-reconciliation-copying",
+        "ignored-reference-sync-discovery",
+        "references-excluded-from-reconciliation-evidence",
+        "reference-preservation-workflow-coverage",
+        "named-target-reference-discovery"
+      ],
+      "counts": {
+        "total": 7,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 6,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 1,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Triaged the independent comparison-output finding with metadata-only comparison.",
+      "resolved_at": 1796844712,
+      "source_ids": [
+        "independent-local-review-reference-reconciliation"
+      ],
+      "item_ids": [
+        "reference-comparison-interpretation"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 1,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Triaged the independent whole-inventory equality finding.",
+      "resolved_at": 1796847847,
+      "source_ids": [
+        "independent-local-review-reference-metadata"
+      ],
+      "item_ids": [
+        "reference-content-equality"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Completed the accepted and varied reference reconciliation follow-ups; PR responses await the follow-up push.",
+      "resolved_at": 1796848741,
+      "source_ids": [
+        "sourcery-pr-100-9321b8a",
+        "independent-local-review-reference-reconciliation"
+      ],
+      "item_ids": [
+        "references-excluded-from-reconciliation-evidence",
+        "reference-comparison-interpretation"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

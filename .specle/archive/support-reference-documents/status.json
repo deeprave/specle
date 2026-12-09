@@ -1,0 +1,36 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "complete",
+  "created_at": 1796761993,
+  "activated_at": 1796810797,
+  "updated_at": 1796848853,
+  "progress": {
+    "tasks_completed": 6,
+    "tasks_total": 6
+  },
+  "verification": {
+    "status": "pass",
+    "findings": 0
+  },
+  "review": {
+    "status": "resolved",
+    "findings": 0
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/100",
+    "head_branch": "feature/support-reference-documents",
+    "target_branch": "main",
+    "commit": "5ff7359",
+    "event": "pull-request-updated",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/100",
+      "head_branch": "feature/support-reference-documents",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "revision_note": "Limited reconciliation comparison of references to filenames and byte sizes.",
+  "archived_at": 1796849783
+}
