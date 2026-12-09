@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "bugfix",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1796777145,
   "activated_at": 1796777248,
   "updated_at": 1796808786,
@@ -21,9 +21,15 @@
     "head_branch": "feature/improve-specle-status",
     "target_branch": "main",
     "commit": "8455fd7",
-    "event": "pull-request-updated"
+    "event": "pull-request-updated",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/99",
+      "head_branch": "feature/improve-specle-status",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
-  "revision_note": "Delivered the accepted PR #99 follow-up; review responses remain pending."
+  "revision_note": "Archived final status work on its original PR after resolved review follow-up.",
+  "archived_at": 1796809278
 }

@@ -29,7 +29,7 @@ Inspect work and synchronize pending inventory without mixing in unrelated chang
 ### Scenario: Inspect the current worktree
 
 - **WHEN** a user runs `specle status`
-- **THEN** it reports the selected spec, registered sidecars, worktree state and available context without changing them
+- **THEN** it reports the selected spec, registered sidecars and worktree state without changing them; optional context sections are omitted unless requested
 
 ### Scenario: Discover and diagnose a collision
 
