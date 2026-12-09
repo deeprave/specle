@@ -124,8 +124,9 @@
       "route": null,
       "rationale": "The context file is local and optional. A user who creates a symlink and invokes status already has permission to read the target, so displaying it is not an actionable secret-disclosure path.",
       "review_actions": {
-        "response": "pending",
-        "resolution": "user-decision-pending"
+        "response": "complete",
+        "resolution": "user-decision-pending",
+        "reply_url": "https://github.com/deeprave/specle/pull/99#discussion_r4854408664"
       }
     },
     {
@@ -143,8 +144,9 @@
       "route": null,
       "rationale": "Ordinary status remains available. Silently ignoring an explicitly requested, unavailable section would conceal an invalid request.",
       "review_actions": {
-        "response": "pending",
-        "resolution": "user-decision-pending"
+        "response": "complete",
+        "resolution": "user-decision-pending",
+        "reply_url": "https://github.com/deeprave/specle/pull/99#discussion_r4854408879"
       }
     },
     {
@@ -162,8 +164,9 @@
       "route": null,
       "rationale": "The renderer intentionally uses available familiar fields for best-fit concise output, as it already does for the unplanned handoff section; unplanned entry shapes need not be forced into generic rendering.",
       "review_actions": {
-        "response": "pending",
-        "resolution": "user-decision-pending"
+        "response": "complete",
+        "resolution": "user-decision-pending",
+        "reply_url": "https://github.com/deeprave/specle/pull/99#discussion_r4854409168"
       }
     },
     {
@@ -181,8 +184,9 @@
       "route": "revise",
       "rationale": "The test should prove that an unknown dynamic status option is rejected rather than merely that execution stops.",
       "review_actions": {
-        "response": "pending",
-        "resolution": "user-decision-pending"
+        "response": "complete",
+        "resolution": "user-decision-pending",
+        "reply_url": "https://github.com/deeprave/specle/pull/99#discussion_r4854409442"
       },
       "dispatch": {
         "state": "complete",
