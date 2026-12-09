@@ -1,17 +1,17 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "approved",
   "created_at": 1796761993,
   "activated_at": 1796810797,
-  "updated_at": 1796817278,
+  "updated_at": 1796848741,
   "progress": {
-    "completed_tasks": 5,
-    "total_tasks": 5
+    "tasks_completed": 6,
+    "tasks_total": 6
   },
   "verification": {
     "status": "pass",
-    "findings": 3
+    "findings": 0
   },
   "review": {
     "status": "resolved",
@@ -26,5 +26,5 @@
   },
   "relationships": [],
   "dependencies": [],
-  "revision_note": "Corrected the reference-policy grammar in installed and blueprint copies."
+  "revision_note": "Limited reconciliation comparison of references to filenames and byte sizes."
 }

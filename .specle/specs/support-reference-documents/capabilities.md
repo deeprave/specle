@@ -21,4 +21,9 @@ Reference documents are optional, user-provided supporting material under a spec
 - **WHEN** Specle archives, synchronizes, or reconciles a spec directory containing `references/`
 - **THEN** it preserves that directory and its contents with the spec without reconstructing, replacing, or interpreting them
 
+### Scenario: Reconcile reference material without evidence parsing
+
+- **WHEN** reconciliation inventories duplicate spec directories containing reference files
+- **THEN** it reports their paths and byte sizes but does not decode, line-diff, parse, diagnose, or score their contents as lifecycle evidence
+
 Source: this spec's `requirements.md`, `design.md`, and `tasks.md`.

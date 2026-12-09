@@ -226,6 +226,11 @@ def _timestamp(value: object) -> bool:
         return False
 
 
+def _is_reference_artifact(filename: str) -> bool:
+    """Return whether an artifact belongs to optional supporting material."""
+    return Path(filename).parts[:1] == ("references",)
+
+
 def _status_detail_score(status: dict[str, Any]) -> int:
     """Score usable recorded progress and outcomes, ignoring invalid fields."""
     score = 0
@@ -325,6 +330,8 @@ def _evidence_scores(
             reasons[label].append(f"{decisions} review decisions recorded")
         corrupt = 0
         for filename, content in files.items():
+            if _is_reference_artifact(filename):
+                continue
             try:
                 if filename.endswith(".json"):
                     json.loads(content)
@@ -504,7 +511,11 @@ async def analyse(
     diagnostics = []
     for label, files in (("active", left), ("archive", right)):
         for filename, content in files.items():
-            if filename.endswith(".json") and filename != ArtifactName.STATUS:
+            if (
+                filename.endswith(".json")
+                and filename != ArtifactName.STATUS
+                and not _is_reference_artifact(filename)
+            ):
                 try:
                     json.loads(content)
                 except ValueError:
@@ -530,6 +541,8 @@ async def analyse(
     diagnostics.extend(reference_errors)
     observations = {}
     for key in sorted(set(left) | set(right)):
+        if _is_reference_artifact(key):
+            continue
         if key in shared and left[key] == right[key]:
             continue
         details = {}
@@ -620,7 +633,16 @@ async def analyse(
             ordered_files[left_label].get(filename),
             ordered_files[right_label].get(filename),
         )
-        if first is None and second is None:
+        if _is_reference_artifact(filename):
+            if first is None:
+                outcome = f"missing left ({len(second or b'')} bytes)"
+            elif second is None:
+                outcome = f"missing right ({len(first)} bytes)"
+            elif len(first) == len(second):
+                outcome = f"both {len(first)} bytes"
+            else:
+                outcome = f"left {len(first)} bytes / right {len(second)} bytes"
+        elif first is None and second is None:
             outcome = "missing both"
         elif first is None:
             outcome = "missing left"

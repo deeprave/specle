@@ -5,3 +5,4 @@
 - [x] 3. Make lifecycle guidance explicit that whole-directory archival, synchronisation, and reconciliation preserve optional reference material without interpreting or rebuilding it. Files: affected installed skills and matching `src/specle/blueprints/skills/` copies.
 - [x] 4. Document the per-spec `references/` convention, intended use, safe linking, optional absence, and archival behaviour. Files: `docs/spec-records.md`, `README.md` if navigation needs an entry point.
 - [x] 5. Run focused tests and the required quality gates; verify installed and blueprint guidance remain aligned. Files: project tooling.
+- [x] 6. Retain `references/` filenames and byte sizes in duplicate comparisons while excluding their contents from decoding, semantic evidence, diagnostics, and scoring; cover malformed, differing, and non-UTF-8 reference content. Files: `src/specle/reconcile.py`, `tests/test_reconcile.py`.

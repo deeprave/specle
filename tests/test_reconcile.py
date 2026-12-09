@@ -1531,6 +1531,54 @@ async def test_corrupt_artifact_lowers_score_despite_weak_metadata(
 
 
 @pytest.mark.anyio
+async def test_malformed_reference_is_inventory_not_reconciliation_evidence(
+    tmp_path: Path,
+) -> None:
+    root = anyio.Path(tmp_path / ".specle")
+    for location, completed in (("specs", 4), ("archive", 0)):
+        directory = root / location / "example"
+        await directory.mkdir(parents=True)
+        await (directory / "status.json").write_text(
+            json.dumps(
+                {
+                    "kind": "change",
+                    "status": "planned",
+                    "created_at": 1,
+                    "updated_at": 1,
+                    "progress": {"tasks_completed": completed, "tasks_total": 4},
+                }
+            )
+        )
+    reference = root / "specs/example/references/background.json"
+    await reference.parent.mkdir()
+    await reference.write_text("{")
+
+    result = await analyse(tmp_path, "example")
+
+    assert result["recommendation"] == "keep-active"
+    assert "references/background.json" in result["artifacts"]["active_only"]
+    assert not any(
+        "references/background.json" in message for message in result["diagnostics"]
+    )
+    comparison = {
+        entry["artifact"]: entry["outcome"]
+        for entry in result["comparison"]["artifacts"]
+    }
+    assert comparison["references/background.json"] == "missing right (1 bytes)"
+
+    archive_reference = root / "archive/example/references/background.json"
+    await archive_reference.parent.mkdir()
+    await archive_reference.write_bytes(b"\xff\x00")
+
+    result = await analyse(tmp_path, "example")
+    comparison = {
+        entry["artifact"]: entry["outcome"]
+        for entry in result["comparison"]["artifacts"]
+    }
+    assert comparison["references/background.json"] == "left 1 bytes / right 2 bytes"
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize(
     "contents", ['{"kind":"change","status":"planned","dependencies":["eXample"]}', "{"]
 )
