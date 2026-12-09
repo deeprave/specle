@@ -1,0 +1,95 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-local-review",
+      "system": "codex",
+      "kind": "independent-review",
+      "revision": "d999efa1b903f513a73e3ed375da1ffb41eab7f53450b561d0f4c4d2e7a111b4",
+      "reviewed_at": 1796779834,
+      "outcome": "REQUEST_CHANGES"
+    },
+    {
+      "id": "independent-verbose-review",
+      "system": "codex",
+      "kind": "independent-review",
+      "revision": "547a1b911b71dbea8e0526a7b4aacdd2bc9f88a238fae1f418b61ac80a302cb6",
+      "reviewed_at": 1796794087,
+      "outcome": "REQUEST_CHANGES"
+    },
+    {
+      "id": "independent-mixed-review",
+      "system": "codex",
+      "kind": "independent-review",
+      "revision": "dc77c4280f113f93dfee77fd4f88ab084881b9bfb707b19833c6c3254780fcea",
+      "reviewed_at": 1796794345,
+      "outcome": "APPROVE"
+    }
+  ],
+  "items": [
+    {
+      "id": "custom-list-content-omitted",
+      "source_id": "independent-local-review",
+      "severity": "P3",
+      "description": "Custom list entries containing familiar fields silently lose other fields when rendered.",
+      "evidence": "src/specle/status_report.py:200",
+      "analysis": "A list of objects with a subject or another familiar field takes the specialised rendering path, which omits arbitrary extra fields, including nested content.",
+      "recommendation": "Preserve extra fields or render unrecognised object shapes generically; cover mixed familiar and custom fields.",
+      "state": "resolved",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "User accepted the finding with a variation: omit detail and other additional entry fields by default; --verbose displays them fully, including structured values.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "improve-specle-status"
+      },
+      "outcome": "Implemented and independently reviewed."
+    },
+    {
+      "id": "mixed-list-details-shown",
+      "source_id": "independent-verbose-review",
+      "severity": "P3",
+      "description": "A custom list with mixed entry shapes can show details by default.",
+      "evidence": "src/specle/status_report.py:207",
+      "analysis": "One nonstandard entry causes the whole list to use generic JSON output, exposing detail and extra fields on otherwise standard entries without verbose.",
+      "recommendation": "Render each list entry according to its own shape and cover a mixed list.",
+      "state": "resolved",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted the mixed-list fix and additionally requested an ellipsis whenever output lines are truncated.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "improve-specle-status"
+      },
+      "outcome": "Implemented and independently reviewed."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1796794345,
+      "source_ids": [
+        "independent-local-review",
+        "independent-verbose-review"
+      ],
+      "item_ids": [
+        "custom-list-content-omitted",
+        "mixed-list-details-shown"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

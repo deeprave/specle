@@ -1,0 +1,23 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "bugfix",
+  "status": "approved",
+  "created_at": 1796777145,
+  "activated_at": 1796777248,
+  "updated_at": 1796794345,
+  "progress": {
+    "tasks_completed": 11,
+    "tasks_total": 11
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "resolved",
+    "findings": 0
+  },
+  "delivery": null,
+  "relationships": [],
+  "dependencies": [],
+  "revision_note": "Accepted mixed-list rendering and explicit truncation markers."
+}

@@ -1,19 +1,24 @@
 0# Specle CLI reference
 
-The `specle` command installs and manages Specle guidance and inspects a project's work. Run `specle --help` or `specle <command> --help` for a concise synopsis. `-h` and `--help` display help without running a command. Inspection commands use the current project; run them from its worktree.
+The `specle` command installs and manages Specle guidance and inspects a project's work. Run `specle --help` or `specle <command> --help` for a concise synopsis. `-h` and `--help` display help without running a command; `-v` and `--version` report the installed version. Inspection commands use the current project; run them from its worktree.
 
 ## Inspect work
 
 ### `status`
 
-Show the selected spec, its lifecycle and next action, active sidecars, a compact Git worktree summary and available local context. This is read-only and does not list individual changed files.
+Show the selected spec, its lifecycle and next action, active sidecars and a compact Git worktree summary. Context is optional; the command is read-only and does not list individual changed files.
 
 ```console
 specle status
 specle status --markdown
+specle status --milestones --todos
+specle status --all
+specle status --todos --verbose
 ```
 
 `--markdown` renders Markdown source instead of the default console presentation.
+
+Select any top-level context section by its key, such as `--milestones`, `--todos`, `--ideas` or `--notes`. Keys are discovered from the local context; `--all` displays every section. Entries are concise by default; `--verbose` includes details and additional fields, including structured values. Built-in options are reserved.
 
 ### `specs`
 

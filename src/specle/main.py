@@ -16,6 +16,7 @@ from typing import cast
 import anyio
 from strictyaml.ruamel import YAML
 
+from specle import __version__
 from specle.change_state import (
     ChangeIssue,
     ChangeStateError,
@@ -74,7 +75,7 @@ from specle.state_enums import (
     SpecReportAction,
     SpecReportStatus,
 )
-from specle.status_report import report_status
+from specle.status_report import read_context, report_status
 from specle.update_models import UpdatePlan
 
 
@@ -83,6 +84,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="specle",
         description="Manage Specle agent skills.",
+        allow_abbrev=False,
+    )
+    parser.add_argument(
+        "--version", "-v", action="version", version=f"%(prog)s {__version__}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
     initialise = commands.add_parser(
@@ -104,10 +109,19 @@ def build_parser() -> argparse.ArgumentParser:
         "target_directory", help="Existing directory containing the Specle deployment."
     )
     status = commands.add_parser(
-        "status", help="Report current spec and worktree status."
+        "status",
+        help="Report current spec and worktree status.",
+        allow_abbrev=False,
+        epilog="Select context sections directly using --<key>, for example --todos.",
     )
     status.add_argument(
         "--markdown", action="store_true", help="Render Markdown source."
+    )
+    status.add_argument(
+        "--all", action="store_true", help="Display all context sections."
+    )
+    status.add_argument(
+        "--verbose", action="store_true", help="Include context entry details."
     )
     spec = commands.add_parser("spec", help="Display a spec artifact or capability.")
     artifacts = spec.add_mutually_exclusive_group()
@@ -234,11 +248,27 @@ def build_parser() -> argparse.ArgumentParser:
 async def main(args: list[str] | None = None) -> None:
     """Run the asynchronous Specle command-line application."""
     parser = build_parser()
-    parsed = parser.parse_args(args)
+    parsed, unknown = parser.parse_known_args(args)
+    sections: set[str] = set()
+    if parsed.command == "status" and unknown:
+        context = await read_context(Path.cwd())
+        for option in unknown:
+            key = option[2:] if option.startswith("--") else ""
+            if not key or key not in context or key.startswith("$"):
+                parser.error(f"unrecognized arguments: {option}")
+            sections.add(key)
+    elif unknown:
+        parser.error(f"unrecognized arguments: {' '.join(unknown)}")
 
     if parsed.command == "status":
         await _preflight_project(Path.cwd())
-        await report_status(Path.cwd(), markdown=parsed.markdown)
+        await report_status(
+            Path.cwd(),
+            markdown=parsed.markdown,
+            sections=sections,
+            all_sections=parsed.all,
+            verbose=parsed.verbose,
+        )
         return
 
     if parsed.command == "session":
