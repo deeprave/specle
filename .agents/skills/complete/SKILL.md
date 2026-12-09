@@ -38,7 +38,7 @@ lifecycle:
 
 # Complete delivery
 
-`complete` is the sole normal finalisation workflow. A branch-and-pull-request delivery archive-finalises on its original open PR, pushes that archival update, and requests auto-merge. It creates a `<delivery-branch>-complete` recovery PR only when the original PR has already merged before archival delivery.
+`complete` is the sole normal finalisation workflow. A branch-and-pull-request delivery archive-finalises on its original open PR, pushes that archival update, and requests auto-merge. It creates a `<delivery-branch>-complete` recovery PR only when the original PR has already merged before archival delivery. Archive the complete spec directory, including any user-owned `references/` material, without interpreting or reconstructing it.
 
 ## Workflow
 

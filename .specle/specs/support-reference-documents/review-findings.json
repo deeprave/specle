@@ -1,0 +1,136 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-local-review-reference-documents",
+      "system": "codex",
+      "kind": "independent-review",
+      "revision": "sha256:6746d4c1bfc5d48947dac8607cd4875e5f6f35b785274c335d5647d05ab999c7",
+      "reviewed_at": 1796813435,
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "user-supplied-review-reference-documents",
+      "system": "user-supplied",
+      "kind": "review-comments",
+      "reviewed_at": 1796816230,
+      "review_phase": "external-feedback",
+      "implementation_revision": "working-tree:staged-review",
+      "outcome": "request-changes",
+      "findings": 3
+    },
+    {
+      "id": "independent-local-review-reference-documents-revision",
+      "system": "codex",
+      "kind": "independent-review",
+      "revision": "sha256:8941153bafd645ff36f916ce257b70f601673d67e3ab1c3eef4300c4d6ad293c",
+      "reviewed_at": 1796816687,
+      "outcome": "approve",
+      "findings": 0
+    }
+  ],
+  "items": [
+    {
+      "id": "reference-preservation-workflow-coverage",
+      "source_ids": [
+        "user-supplied-review-reference-documents"
+      ],
+      "severity": "P3",
+      "category": "testing",
+      "description": "The reference-preservation test directly renames a spec directory rather than exercising a Specle workflow entry point.",
+      "evidence": "tests/test_spec_artifacts.py:113",
+      "analysis": "The suggested `spec` command is read-only and cannot test archival. However, the production reconciliation paths do rename and remove complete spec directories, so focused reconciliation coverage would verify the preservation contract more directly than a raw rename.",
+      "recommendation": "Vary the suggestion: add reconciliation coverage that retains nested reference material during its directory operation.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "User declined because the direct directory move is the relevant archive preservation mechanism; reconciliation-specific coverage would not strengthen this contract."
+    },
+    {
+      "id": "unstarted-specs-out-of-scope",
+      "source_ids": [
+        "user-supplied-review-reference-documents"
+      ],
+      "severity": "P5",
+      "category": "scope",
+      "description": "The review requests implementation of the separate create-convert-sdd-skill and support-control-plane specs.",
+      "evidence": ".specle/specs/create-convert-sdd-skill/status.json; .specle/specs/support-control-plane/status.json",
+      "analysis": "Both records are separate, unselected changes with status `defined`; neither is part of this change's requirements, task plan, or delivery scope.",
+      "recommendation": "Keep the separate specs unstarted and out of this delivery.",
+      "state": "decided",
+      "decision": "decline",
+      "route": "none",
+      "rationale": "User directed that the create-convert-sdd-skill-related comment be discarded."
+    },
+    {
+      "id": "reference-policy-grammar",
+      "source_ids": [
+        "user-supplied-review-reference-documents"
+      ],
+      "severity": "P5",
+      "category": "documentation",
+      "description": "Both policy copies use the ungrammatical phrase ‘not as instructions.’",
+      "evidence": ".agents/policies/references.md:12; src/specle/blueprints/policies/references.md:12",
+      "analysis": "The wording matches the earlier clarification but is grammatically awkward. The installed and blueprint copies remain aligned.",
+      "recommendation": "Replace the phrase in both policy copies with ‘not instructions.’",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted the grammar correction while retaining installed and blueprint alignment.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "execution": "documentation"
+      },
+      "outcome": "Updated both policy copies to use ‘not instructions.’"
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "Triaged supplied review comments for reference documents.",
+      "resolved_at": 1796816317,
+      "source_ids": [
+        "user-supplied-review-reference-documents"
+      ],
+      "item_ids": [
+        "reference-preservation-workflow-coverage",
+        "unstarted-specs-out-of-scope",
+        "reference-policy-grammar"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 2,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 1,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Resolved the accepted policy grammar correction after independent re-review.",
+      "resolved_at": 1796816687,
+      "source_ids": [
+        "user-supplied-review-reference-documents",
+        "independent-local-review-reference-documents-revision"
+      ],
+      "item_ids": [
+        "reference-preservation-workflow-coverage",
+        "unstarted-specs-out-of-scope",
+        "reference-policy-grammar"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 2,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

@@ -100,6 +100,23 @@ async def test_spec_reads_archived_record_and_reports_duplicate(
 
 
 @pytest.mark.anyio
+async def test_archive_move_preserves_optional_reference_material(
+    workspace: Path,
+) -> None:
+    root = anyio.Path(workspace) / ".specle"
+    references = root / "specs/example/references"
+    await references.mkdir()
+    source = references / "background.md"
+    await source.write_text("# Background\n")
+    await (root / "archive").mkdir()
+
+    await (root / "specs/example").rename(root / "archive/example")
+
+    archived_reference = root / "archive/example/references/background.md"
+    assert await archived_reference.read_text() == "# Background\n"
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("archived", [False, True])
 @pytest.mark.parametrize("invalid_status", [None, "not json"])
 async def test_spec_document_available_when_status_invalid(
