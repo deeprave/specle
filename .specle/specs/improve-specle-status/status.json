@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "bugfix",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1796777145,
   "activated_at": 1796777248,
-  "updated_at": 1796794345,
+  "updated_at": 1796802949,
   "progress": {
     "tasks_completed": 11,
     "tasks_total": 11
@@ -16,7 +16,13 @@
     "status": "resolved",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/99",
+    "head_branch": "feature/improve-specle-status",
+    "target_branch": "main",
+    "commit": "8ea4c12",
+    "event": "pull-request-created"
+  },
   "relationships": [],
   "dependencies": [],
   "revision_note": "Accepted mixed-list rendering and explicit truncation markers."
