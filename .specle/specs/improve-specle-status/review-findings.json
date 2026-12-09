@@ -125,9 +125,10 @@
       "rationale": "The context file is local and optional. A user who creates a symlink and invokes status already has permission to read the target, so displaying it is not an actionable secret-disclosure path.",
       "review_actions": {
         "response": "complete",
-        "resolution": "user-decision-pending",
+        "resolution": "complete",
         "reply_url": "https://github.com/deeprave/specle/pull/99#discussion_r4854408664"
-      }
+      },
+      "outcome": "Declined; response posted and thread resolved by Sourcery."
     },
     {
       "id": "unavailable-context-section",
@@ -145,9 +146,10 @@
       "rationale": "Ordinary status remains available. Silently ignoring an explicitly requested, unavailable section would conceal an invalid request.",
       "review_actions": {
         "response": "complete",
-        "resolution": "user-decision-pending",
+        "resolution": "complete",
         "reply_url": "https://github.com/deeprave/specle/pull/99#discussion_r4854408879"
-      }
+      },
+      "outcome": "Declined; response posted and thread resolved by Sourcery."
     },
     {
       "id": "custom-entry-classification",
@@ -165,9 +167,10 @@
       "rationale": "The renderer intentionally uses available familiar fields for best-fit concise output, as it already does for the unplanned handoff section; unplanned entry shapes need not be forced into generic rendering.",
       "review_actions": {
         "response": "complete",
-        "resolution": "user-decision-pending",
+        "resolution": "complete",
         "reply_url": "https://github.com/deeprave/specle/pull/99#discussion_r4854409168"
-      }
+      },
+      "outcome": "Declined; response posted and thread resolved by Sourcery."
     },
     {
       "id": "unknown-option-test-assertion",
@@ -185,7 +188,7 @@
       "rationale": "The test should prove that an unknown dynamic status option is rejected rather than merely that execution stops.",
       "review_actions": {
         "response": "complete",
-        "resolution": "user-decision-pending",
+        "resolution": "complete",
         "reply_url": "https://github.com/deeprave/specle/pull/99#discussion_r4854409442"
       },
       "dispatch": {
@@ -194,7 +197,7 @@
         "execution": "in-place",
         "spec": "improve-specle-status"
       },
-      "outcome": "Implemented and verified; pull-request response remains pending follow-up delivery."
+      "outcome": "Implemented and verified; response posted and thread resolved by Sourcery."
     },
     {
       "id": "status-skill-option-modes",
@@ -283,6 +286,32 @@
         "no_action": 4,
         "dispatched": 2,
         "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "external-review-actions-complete",
+      "resolved_at": 1796809043,
+      "source_ids": [
+        "sourcery-4853335471",
+        "sourcery-4853335480",
+        "sourcery-4853335489",
+        "sourcery-4853335503"
+      ],
+      "item_ids": [
+        "context-symlink-rendering",
+        "unavailable-context-section",
+        "custom-entry-classification",
+        "unknown-option-test-assertion"
+      ],
+      "counts": {
+        "total": 4,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 3,
+        "dispatched": 1,
+        "completed": 1,
         "pending": 0,
         "failed": 0
       }
