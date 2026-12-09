@@ -23,6 +23,10 @@ def _text(value: object) -> str:
     return "".join(char if char.isprintable() else " " for char in value)
 
 
+def _short(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
 async def _git(target: Path, *args: str) -> bytes | None:
     try:
         result = await anyio.run_process(
@@ -33,7 +37,14 @@ async def _git(target: Path, *args: str) -> bytes | None:
     return result.stdout if result.returncode == 0 else None
 
 
-async def report_status(target: Path, *, markdown: bool = False) -> None:
+async def report_status(
+    target: Path,
+    *,
+    markdown: bool = False,
+    sections: set[str] | None = None,
+    all_sections: bool = False,
+    verbose: bool = False,
+) -> None:
     """Display current work, local sidecars, Git state and optional context."""
     snapshot = await SpecRecord.snapshot(target)
     lifecycle = await Lifecycle.load(target)
@@ -129,7 +140,14 @@ async def report_status(target: Path, *, markdown: bool = False) -> None:
             if b"R" in code or b"C" in code:
                 next(entries, None)
         print(" | ".join(f"{key}: {value}" for key, value in counts.items()))
-    await _context(target, markdown=markdown)
+    if sections or all_sections:
+        await _context(
+            target,
+            markdown=markdown,
+            sections=sections or set(),
+            all_sections=all_sections,
+            verbose=verbose,
+        )
 
 
 async def _dates(status: dict[str, object], *, markdown: bool) -> None:
@@ -156,7 +174,23 @@ def _date(value: object) -> str:
         return text
 
 
-async def _context(target: Path, *, markdown: bool) -> None:
+async def read_context(target: Path) -> dict[str, object]:
+    """Read optional context for discovery of section names."""
+    try:
+        data = json.loads(await (anyio.Path(SpeclePaths(target).context)).read_text())
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+async def _context(
+    target: Path,
+    *,
+    markdown: bool,
+    sections: set[str],
+    all_sections: bool,
+    verbose: bool,
+) -> None:
     try:
         data = json.loads(await (anyio.Path(SpeclePaths(target).context)).read_text())
     except FileNotFoundError:
@@ -169,20 +203,30 @@ async def _context(target: Path, *, markdown: bool) -> None:
     keys = [key for key in ("milestones", "todos") if key in data]
     keys.extend(key for key in data if key not in {"milestones", "todos"})
     for key in keys:
+        if key.startswith("$") or (not all_sections and key not in sections):
+            continue
         entries = data[key]
-        if not isinstance(entries, list) or not entries:
-            continue
-        objects = [entry for entry in entries if isinstance(entry, dict)]
-        if not objects:
-            continue
-        heading = _text(key)[:78]
+        heading = _short(_text(key), 78)
         print(f"\n### {heading.capitalize()}\n" if markdown else f"\n{heading}")
+        if not isinstance(entries, list):
+            print(
+                entries
+                if isinstance(entries, str)
+                else json.dumps(entries, ensure_ascii=False, indent=2)
+            )
+            continue
         previous_date = None
         previous_name = None
-        for entry in objects:
+        for entry in entries:
+            if not isinstance(entry, dict) or not any(
+                field in entry
+                for field in ("subject", "change", "detail", "date_added")
+            ):
+                print(json.dumps(entry, ensure_ascii=False, indent=2))
+                previous_date = previous_name = None
+                continue
             date = _date(entry.get("date_added"))
             name = _text(entry.get("change" if key == "milestones" else "subject"))
-            detail = _text(entry.get("detail")) if key != "milestones" else ""
             subject = _text(entry.get("subject")) if key == "milestones" else ""
             if date != previous_date:
                 if date:
@@ -198,19 +242,29 @@ async def _context(target: Path, *, markdown: bool) -> None:
                     label = f"`{name}`" if key == "milestones" else name
                     print(f"- {label}")
                 else:
-                    print(f"  {name[:77]}")
+                    print(f"  {_short(name, 77)}")
             if subject:
                 prefix = (
                     ("  - " if name else "- ")
                     if markdown
                     else ("    " if name else "  ")
                 )
-                print(prefix + subject[: 79 - len(prefix)])
-            if detail:
+                print(prefix + _short(subject, 79 - len(prefix)))
+            if verbose:
                 prefix = (
                     ("  - " if name else "- ")
                     if markdown
                     else ("    " if name else "  ")
                 )
-                print(prefix + detail[: 79 - len(prefix)])
+                displayed = {"date_added", "subject"}
+                if key == "milestones":
+                    displayed.add("change")
+                for field, value in entry.items():
+                    if field not in displayed:
+                        rendered = (
+                            value
+                            if isinstance(value, str)
+                            else json.dumps(value, ensure_ascii=False)
+                        )
+                        print(f"{prefix}{field}: {rendered}")
             previous_name = name
