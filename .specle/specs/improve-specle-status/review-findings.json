@@ -24,6 +24,48 @@
       "revision": "dc77c4280f113f93dfee77fd4f88ab084881b9bfb707b19833c6c3254780fcea",
       "reviewed_at": 1796794345,
       "outcome": "APPROVE"
+    },
+    {
+      "id": "sourcery-4853335471",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/99#discussion_r4853335471",
+      "revision": "8ea4c12cf00f342c41cdf1bebc5cf1bfbaab5fd4"
+    },
+    {
+      "id": "sourcery-4853335480",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/99#discussion_r4853335480",
+      "revision": "8ea4c12cf00f342c41cdf1bebc5cf1bfbaab5fd4"
+    },
+    {
+      "id": "sourcery-4853335489",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/99#discussion_r4853335489",
+      "revision": "8ea4c12cf00f342c41cdf1bebc5cf1bfbaab5fd4"
+    },
+    {
+      "id": "sourcery-4853335503",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/99#discussion_r4853335503",
+      "revision": "8ea4c12cf00f342c41cdf1bebc5cf1bfbaab5fd4"
+    },
+    {
+      "id": "user-status-skill-options",
+      "system": "user",
+      "kind": "follow-up-requirement",
+      "revision": "a2c47c2fe2415ac46c8633d3fc22b6073f6e7e00"
+    },
+    {
+      "id": "independent-followup-review",
+      "system": "independent-agent",
+      "kind": "local-review",
+      "reviewed_at": 1796808323,
+      "revision": "working-tree-follow-up",
+      "outcome": "REQUEST_CHANGES"
     }
   ],
   "items": [
@@ -66,6 +108,126 @@
         "spec": "improve-specle-status"
       },
       "outcome": "Implemented and independently reviewed."
+    },
+    {
+      "id": "context-symlink-rendering",
+      "source_ids": [
+        "sourcery-4853335471"
+      ],
+      "severity": "P3",
+      "description": "Status follows a symlinked local context file and can render its JSON through context-section options.",
+      "evidence": "src/specle/status_report.py:180; https://github.com/deeprave/specle/pull/99#discussion_r4853335471",
+      "analysis": "read_context reads the configured context path directly, so a local symlink is followed. The worktree ignores .specle JSON, so a normal pull request does not add this file; the remaining question is whether local context must be constrained to regular files.",
+      "recommendation": "Decline: reading user-controlled local context does not create a cross-trust-boundary disclosure.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The context file is local and optional. A user who creates a symlink and invokes status already has permission to read the target, so displaying it is not an actionable secret-disclosure path.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "user-decision-pending"
+      }
+    },
+    {
+      "id": "unavailable-context-section",
+      "source_ids": [
+        "sourcery-4853335480"
+      ],
+      "severity": "P3",
+      "description": "An explicitly requested context section is rejected when optional context cannot be read.",
+      "evidence": "src/specle/main.py:254; https://github.com/deeprave/specle/pull/99#discussion_r4853335480",
+      "analysis": "Dynamic status options are validated against read_context. Missing, malformed, or unreadable context produces an empty mapping, causing parser.error for every requested section while ordinary status remains available.",
+      "recommendation": "Decline: requested sections that cannot be identified from optional context should remain invalid options.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Ordinary status remains available. Silently ignoring an explicitly requested, unavailable section would conceal an invalid request.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "user-decision-pending"
+      }
+    },
+    {
+      "id": "custom-entry-classification",
+      "source_ids": [
+        "sourcery-4853335489"
+      ],
+      "severity": "P3",
+      "description": "Some custom context entries may be classified as concise records even though their populated fields are not displayed.",
+      "evidence": "src/specle/status_report.py:221; https://github.com/deeprave/specle/pull/99#discussion_r4853335489",
+      "analysis": "The classifier accepts subject, change, detail, or date_added, while concise rendering prints only selected record fields. An entry with only a non-rendered accepted field can therefore produce incomplete concise output.",
+      "recommendation": "Decline: retain best-fit classification using familiar fields.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The renderer intentionally uses available familiar fields for best-fit concise output, as it already does for the unplanned handoff section; unplanned entry shapes need not be forced into generic rendering.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "user-decision-pending"
+      }
+    },
+    {
+      "id": "unknown-option-test-assertion",
+      "source_ids": [
+        "sourcery-4853335503"
+      ],
+      "severity": "P3",
+      "description": "The unknown context-option test accepts a successful SystemExit.",
+      "evidence": "tests/test_status_options.py:42; https://github.com/deeprave/specle/pull/99#discussion_r4853335503",
+      "analysis": "The test establishes that an exception occurs but does not assert a non-zero parser exit or the reported argument, so it would not detect a regression to SystemExit(0).",
+      "recommendation": "Accept a focused test assertion for non-zero exit status and the rejected option.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "The test should prove that an unknown dynamic status option is rejected rather than merely that execution stops.",
+      "review_actions": {
+        "response": "pending",
+        "resolution": "user-decision-pending"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "improve-specle-status"
+      },
+      "outcome": "Implemented and verified; pull-request response remains pending follow-up delivery."
+    },
+    {
+      "id": "status-skill-option-modes",
+      "source_ids": [
+        "user-status-skill-options"
+      ],
+      "severity": "P4",
+      "description": "The status skill does not state the abbreviated, named-section, and all-sections invocation modes.",
+      "evidence": ".agents/skills/status/SKILL.md:10; src/specle/blueprints/skills/status/SKILL.md:10",
+      "analysis": "The skill explains that context sections are available on request, but its usage text does not make the three requested modes explicit for an agent invoking the workflow.",
+      "recommendation": "Document the three modes in both installed and blueprint status skills: status for abbreviated output, status <section> to include one section, and status <all> to include every section.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User-directed requirement: the status skill must explicitly reflect these same options without a version bump.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "improve-specle-status"
+      },
+      "outcome": "Implemented and verified; pull-request response remains pending follow-up delivery."
+    },
+    {
+      "id": "status-skill-cli-option-syntax",
+      "source_ids": [
+        "independent-followup-review"
+      ],
+      "severity": "P3",
+      "description": "The new status-skill examples use positional section syntax although the CLI accepts option syntax.",
+      "evidence": ".agents/skills/status/SKILL.md:19; src/specle/blueprints/skills/status/SKILL.md:19; src/specle/main.py:115",
+      "analysis": "The skill examples say status <section> and status <all>, whereas the CLI discovers sections as --<key> and provides --all. If interpreted as CLI invocations, the documented forms are rejected as positional arguments.",
+      "recommendation": "Decline: the documented forms are skill arguments, not CLI invocations.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The status skill interprets its own arguments directly. It is not a wrapper that documents or translates CLI argument syntax, so the requested skill interface is correct."
     }
   ],
   "resolutions": [
@@ -85,6 +247,36 @@
         "accepted": 1,
         "varied": 1,
         "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "local-follow-up-complete",
+      "resolved_at": 1796808645,
+      "source_ids": [
+        "sourcery-4853335471",
+        "sourcery-4853335480",
+        "sourcery-4853335489",
+        "sourcery-4853335503",
+        "user-status-skill-options",
+        "independent-followup-review"
+      ],
+      "item_ids": [
+        "context-symlink-rendering",
+        "unavailable-context-section",
+        "custom-entry-classification",
+        "unknown-option-test-assertion",
+        "status-skill-option-modes",
+        "status-skill-cli-option-syntax"
+      ],
+      "counts": {
+        "total": 6,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 4,
         "dispatched": 2,
         "completed": 2,
         "pending": 0,

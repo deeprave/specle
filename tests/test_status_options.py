@@ -38,8 +38,10 @@ def test_status_selects_context_keys(tmp_path: Path, monkeypatch, capsys) -> Non
         value in output for value in ("Todo example", "Custom note", "Idea example")
     )
 
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit) as result:
         anyio.run(main, ["status", "--typo"])
+    assert result.value.code == 2
+    assert "unrecognized arguments: --typo" in capsys.readouterr().err
 
 
 def test_status_missing_or_malformed_context(

@@ -13,6 +13,12 @@ usage: >-
 
 Provide a concise, read-only orientation report for this checkout. This is not a pending-work inventory; use `specs` for that.
 
+## Invocation modes
+
+- `status` provides abbreviated status: current work, active sidecars, and worktree state.
+- `status <section>` provides abbreviated status and the named optional context section.
+- `status <all>` provides abbreviated status and every available optional context section.
+
 ## Workflow
 
 1. Read `.specle/current-change` when present, `.agents/policies/lifecycle.md`, and the selected spec's `status.json` when the selector names a directory under `.specle/specs/` or `.specle/archive/`. For an `estimated` spec, also read its recorded size from `estimate.md` before deriving a size-dependent next action.

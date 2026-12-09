@@ -1,13 +1,13 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "bugfix",
-  "status": "committed",
+  "status": "approved",
   "created_at": 1796777145,
   "activated_at": 1796777248,
-  "updated_at": 1796802949,
+  "updated_at": 1796808645,
   "progress": {
-    "tasks_completed": 11,
-    "tasks_total": 11
+    "tasks_completed": 14,
+    "tasks_total": 14
   },
   "verification": {
     "status": "pass"
@@ -25,5 +25,5 @@
   },
   "relationships": [],
   "dependencies": [],
-  "revision_note": "Accepted mixed-list rendering and explicit truncation markers."
+  "revision_note": "Resolved the local PR #99 follow-up; delivery and review responses await the follow-up push."
 }

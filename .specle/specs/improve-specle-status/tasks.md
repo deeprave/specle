@@ -11,3 +11,6 @@
 - [x] Add focused regression coverage for mixed context entries and visible ellipses when output is truncated.
 - [x] Render mixed entries individually and indicate all truncated output with an ellipsis.
 - [x] Run regression tests and project quality checks for the follow-up.
+- [x] Strengthen unknown-option coverage to require a non-zero parser exit and identify the rejected option.
+- [x] Document the abbreviated, named-section, and all-sections status modes in the installed skill and blueprint without a version bump.
+- [x] Run focused regression coverage and project quality checks for the review follow-up.

@@ -12,6 +12,8 @@ Users and agents may add other sections to the permissive context document. Inte
 
 For entries with standard fields, show concise identifying information by default and omit `detail` and additional fields. `--verbose` includes those fields in full, preserving structured values and working with individually requested sections and `--all`. Custom sections with other shapes remain readable.
 
+The status skill must make the matching agent-facing modes explicit: `status` provides abbreviated status, `status <section>` adds the requested context section, and `status <all>` adds every available context section. Keep the installed skill and its blueprint aligned without changing their managed version metadata.
+
 Interpret entries in mixed lists individually so a nonstandard item does not cause standard entries' detail to appear without `--verbose`. Where output lines are shortened, end them with an ellipsis to make truncation visible.
 
 The top-level `specle --version` and `specle -v` options must report the installed Specle version. These options are currently missing.
