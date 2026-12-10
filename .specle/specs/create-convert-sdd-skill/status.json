@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1796761993,
   "activated_at": 1796851347,
-  "updated_at": 1796891093,
+  "updated_at": 1796891612,
   "progress": {
     "tasks_completed": 5,
     "tasks_total": 5
@@ -21,8 +21,8 @@
     "reference": "https://github.com/deeprave/specle/pull/101",
     "head_branch": "feature/create-convert-sdd-skill",
     "target_branch": "main",
-    "commit": "362109b1c903b91f73f54ec796f385894e810f11",
-    "event": "pull-request-created"
+    "commit": "902ac78021238556e94160f532314defea75d837",
+    "event": "pull-request-updated"
   },
   "relationships": [],
   "dependencies": [],
