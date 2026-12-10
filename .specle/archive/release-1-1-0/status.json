@@ -1,0 +1,31 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "complete",
+  "created_at": 1796905806,
+  "activated_at": null,
+  "updated_at": 1796905806,
+  "progress": {},
+  "verification": {
+    "status": "not-recorded"
+  },
+  "review": {
+    "status": "not-recorded"
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/102",
+    "head_branch": "chore/release_1.1.0",
+    "target_branch": "main",
+    "commit": "e649838bed56a545659bfdcab102c694f8afe825",
+    "event": "pull-request-created",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/102",
+      "head_branch": "chore/release_1.1.0",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "reconstructed": true,
+  "archived_at": 1796907210
+}

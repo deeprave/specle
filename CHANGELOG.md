@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 - 2026-12-10
+
+- Preserve optional per-spec reference documents through lifecycle, archival and reconciliation workflows.
+- Improve worktree hand-off context and lifecycle milestone handling.
+- Make `specle status` context output explicit and selectable.
+
 ## 1.0.0 - 2026-12-08
 
 - Install Specle as a user tool with online installers for macOS, Linux and Windows, then initialise a project explicitly.
@@ -9,4 +15,4 @@
 - Work on independent changes in sessions and worktrees, and synchronise spec inventories through the configured delivery model.
 - Export versioned schemas for Specle's shared records.
 
-See [the skills changelog](CHANGELOG-SKILLS.md) for the complete 1.0.0 skill inventory.
+See [the skills changelog](CHANGELOG-SKILLS.md) for the skill inventory.
