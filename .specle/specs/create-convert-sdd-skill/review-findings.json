@@ -1,0 +1,227 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-local-review",
+      "revision": "working-tree",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-local-rereview",
+      "revision": "working-tree-after-capability-correction",
+      "outcome": "approve"
+    },
+    {
+      "id": "origin-main-review",
+      "system": "local",
+      "kind": "independent-review",
+      "revision": "51b0ede8a4fe6e972acbcadbaf8361d8e035dc56+working-tree",
+      "reviewed_at": 1796872874,
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-local-rereview-after-review-resolution",
+      "system": "local",
+      "kind": "independent-review",
+      "revision": "working-tree-after-review-resolution",
+      "reviewed_at": 1796873945,
+      "outcome": "approve"
+    },
+    {
+      "id": "origin-main-rereview",
+      "system": "local",
+      "kind": "independent-review",
+      "revision": "51b0ede8a4fe6e972acbcadbaf8361d8e035dc56+working-tree-after-review-resolution",
+      "reviewed_at": 1796876291,
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-local-rereview-after-ignore-rule-correction",
+      "system": "local",
+      "kind": "independent-review",
+      "revision": "working-tree-after-ignore-rule-correction",
+      "reviewed_at": 1796877113,
+      "outcome": "request-changes"
+    }
+  ],
+  "items": [
+    {
+      "id": "independent-local-review-capability-proposal",
+      "source_id": "independent-local-review",
+      "severity": "P3",
+      "description": "Map imported capability evidence to the target capabilities proposal.",
+      "evidence": "src/specle/blueprints/skills/convert-sdd/SKILL.md:47",
+      "state": "resolved",
+      "decision": "accept",
+      "route": "implemented",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "result": "Updated the conversion guidance to map current source capabilities into the initial capability dataset."
+      }
+    },
+    {
+      "id": "origin-main-review-index",
+      "source_id": "origin-main-review",
+      "severity": "P2",
+      "description": "Regenerate the installed skill index for convert-sdd.",
+      "evidence": ".agents/skills/specle/index.json omits convert-sdd.",
+      "analysis": "The installed managed-skill index must include the new managed skill so installed validation and discovery remain valid.",
+      "recommendation": "Regenerate and include the installed index.",
+      "state": "resolved",
+      "decision": "accept",
+      "decision_rationale": "The managed index must represent the installed convert-sdd skill.",
+      "route": "revise",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "result": "Regenerated the installed managed-skill index and verified it with the focused and full quality suites."
+      }
+    },
+    {
+      "id": "origin-main-review-capability-import",
+      "source_id": "origin-main-review",
+      "severity": "P2",
+      "description": "Import current source capabilities into the Specle capability records.",
+      "evidence": "src/specle/blueprints/skills/convert-sdd/SKILL.md:47 maps current capability evidence only to the per-spec proposal.",
+      "analysis": "Conversion should establish a new Specle capability dataset from the source system's current capabilities; a per-spec proposal does not make that current state available.",
+      "recommendation": "Provide an explicit capability-record import path.",
+      "state": "resolved",
+      "decision": "vary",
+      "decision_rationale": "Import current source capabilities as conversion support. Do not add conflict handling for the normal clean conversion case.",
+      "route": "revise",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "result": "Added direct initial capability-dataset import guidance and verified it with the focused and full quality suites."
+      }
+    },
+    {
+      "id": "origin-main-rereview-ignore-rule",
+      "source_id": "origin-main-rereview",
+      "severity": "P3",
+      "description": "Discover why ignored project guidance is ignored.",
+      "evidence": "src/specle/blueprints/skills/convert-sdd/SKILL.md:62 omits the required reason discovery from requirements.md:21.",
+      "analysis": "The conversion guidance must establish the applicable ignore rule's reason before explaining the required remediation for durable project guidance.",
+      "recommendation": "Add a conditional ignore-rule discovery and reporting step.",
+      "state": "resolved",
+      "decision": "accept",
+      "decision_rationale": "The requirement explicitly requires discovery of the ignore reason.",
+      "route": "revise",
+      "outcome": "Implemented and verified conditional .agents ignore-rule discovery.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "result": "Updated the source and installed skills, regenerated the index, and passed the focused and full quality suites."
+      }
+    },
+    {
+      "id": "origin-main-rereview-resolution-record",
+      "source_id": "origin-main-rereview",
+      "severity": "P3",
+      "description": "Complete the recorded review resolution.",
+      "evidence": "review-findings.json:42-75 records the completed follow-up as in-progress while status.json is approved.",
+      "analysis": "The durable review record must reconcile completed dispatches and record its resolution before the change returns to approved delivery readiness.",
+      "recommendation": "Reconcile the completed dispatches and append the resolution summary.",
+      "state": "resolved",
+      "decision": "accept",
+      "decision_rationale": "The review history must reflect the completed follow-up work.",
+      "route": "resolve",
+      "outcome": "Reconciled completed dispatches and recorded their scoped resolution summaries.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "resolve",
+        "execution": "record-reconciliation",
+        "result": "The durable review history now records the completed follow-up work."
+      }
+    },
+    {
+      "id": "ignore-rule-dispatch-reconciliation",
+      "source_id": "independent-local-rereview-after-ignore-rule-correction",
+      "severity": "P3",
+      "description": "Reconcile the accepted ignore-rule correction in the durable review record.",
+      "evidence": "review-findings.json records the accepted ignore-rule finding as triaged without a dispatch, while status.json records verified implementation.",
+      "analysis": "The completed revise follow-up requires a completed dispatch and a scoped resolution summary before delivery.",
+      "recommendation": "Record the completed dispatch and its resolution summary.",
+      "state": "resolved",
+      "decision": "accept",
+      "decision_rationale": "The accepted ignore-rule correction was already implemented and required only durable-record reconciliation.",
+      "route": "resolve",
+      "outcome": "Recorded the completed ignore-rule dispatch and scoped resolution summary.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "resolve",
+        "execution": "record-reconciliation",
+        "result": "The lifecycle and review records now agree."
+      }
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "completed",
+      "resolved_at": 1796876740,
+      "source_ids": [
+        "origin-main-review"
+      ],
+      "item_ids": [
+        "origin-main-review-index",
+        "origin-main-review-capability-import"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1796877242,
+      "source_ids": [
+        "origin-main-rereview"
+      ],
+      "item_ids": [
+        "origin-main-rereview-ignore-rule",
+        "origin-main-rereview-resolution-record"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1796877242,
+      "source_ids": [
+        "independent-local-rereview-after-ignore-rule-correction"
+      ],
+      "item_ids": [
+        "ignore-rule-dispatch-reconciliation"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

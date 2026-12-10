@@ -1,0 +1,24 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "approved",
+  "created_at": 1796761993,
+  "activated_at": 1796851347,
+  "updated_at": 1796877242,
+  "progress": {
+    "tasks_completed": 5,
+    "tasks_total": 5
+  },
+  "verification": {
+    "status": "pass",
+    "findings": 0
+  },
+  "review": {
+    "status": "resolved",
+    "findings": 0
+  },
+  "delivery": null,
+  "relationships": [],
+  "dependencies": [],
+  "revision_note": "Added conditional .agents ignore-rule discovery after accepted review."
+}

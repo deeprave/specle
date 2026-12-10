@@ -3,11 +3,15 @@
   "language": "en-GB",
   "dictionaries": ["softwareTerms"],
   "words": [
+    "bmad",
     "frontmatter",
+    "kiro",
+    "openspec",
     "resumable",
     "Specle",
     "specle",
     "syncspecs",
+    "tessl",
     "toplevel",
     "worktrees"
   ]

@@ -109,6 +109,7 @@ class ManagedSkill(SpecleValue):
     SPECS = auto()
     COMMIT = auto()
     COMPLETE = auto()
+    CONVERT_SDD = "convert-sdd"
     DEFINE = auto()
     DESIGN = auto()
     DISTIL = auto()
