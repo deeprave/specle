@@ -1,0 +1,11 @@
+# Tasks: Create an SDD conversion skill
+
+- [x] 1. Research GitHub Spec Kit, OpenSpec, Kiro, Tessl, GSD, Superpowers, and BMAD-METHOD from their authoritative material. Record only evidence-backed default source locations, artifact roles, progress semantics, capability records, archive characteristics, and material layout variations for the bundled offline mappings.
+  - Spec Kit is project-scoped around `.specify/`; OpenSpec keeps current specs and change/archive deltas; Kiro keeps requirements, design, and tasks in `.kiro/specs/<feature>/`.
+  - Tessl and Superpowers are skill-oriented systems; their repository skill directories and project guidance are conversion inputs, not an assumed change-record format.
+  - GSD's former `gsd-build/get-shit-done` repository is archived and directs users to GSD Core, so discovery must establish the actual installed layout.
+  - BMAD is workflow and agent oriented; its planning can include briefs, PRDs, architecture, epics, and stories, which must be reported rather than forced into a hierarchy.
+- [x] 2. Extend focused tests for the one-argument skill contract, managed-inventory discovery, generated installed-index output, unknown-system discovery, source-control safety gates, user-decision boundaries, conditional `.agents/` ignore-rule discovery, create-or-compatible-append destination handling, unfinished-work allocation to active specs and requirements, task-complete precedence for capability import, full and sparse archive handling, hierarchy reporting, and reference-material handling. Touch the focused skill, inventory, and installation test modules.
+- [x] 3. Make the task 2 tests pass: update the source `convert-sdd` skill with task-complete precedence for capability allocation. Touch `src/specle/blueprints/skills/convert-sdd/SKILL.md`.
+- [x] 4. Install the matching managed copy without changing its blueprint version, regenerate the installed managed-skill index if it changes, and confirm source/installed parity. Touch `.agents/skills/convert-sdd/SKILL.md` and `.agents/skills/specle/index.json` only if regeneration changes it.
+- [x] 5. Run the focused conversion and inventory tests, then `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, and `uv run ty check`; correct any failures without broadening the conversion scope.

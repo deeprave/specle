@@ -17,7 +17,7 @@ def test_init_installs_and_indexes_coordination_skills(tmp_path: Path) -> None:
     anyio.run(main, ["init", str(target)])
     index = json.loads((target / ".agents/skills/specle/index.json").read_text())
     names = {skill["name"] for group in index["groups"] for skill in group["skills"]}
-    for name in ("syncspecs", "distil"):
+    for name in ("convert-sdd", "syncspecs", "distil"):
         assert name in names
         assert (target / ".agents/skills" / name / "SKILL.md").is_file()
 

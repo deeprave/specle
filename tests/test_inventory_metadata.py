@@ -58,6 +58,57 @@ async def test_every_packaged_skill_declares_a_specle_group() -> None:
     assert all(skill.specle_group for skill in metadata)
 
 
+def test_packaged_inventory_includes_convert_sdd() -> None:
+    source_root = Path(__file__).parents[1] / "src" / "specle" / "blueprints" / "skills"
+
+    names = {path.parent.name for path in source_root.glob("*/SKILL.md")}
+
+    assert "convert-sdd" in names
+
+
+def test_convert_sdd_skill_declares_safe_conversion_contract() -> None:
+    skill = (
+        Path(__file__).parents[1]
+        / "src"
+        / "specle"
+        / "blueprints"
+        / "skills"
+        / "convert-sdd"
+        / "SKILL.md"
+    )
+
+    metadata = _metadata(skill)
+    contents = skill.read_text()
+
+    assert metadata.name == "convert-sdd"
+    assert "convert-sdd <sdd>" in contents
+    for identifier in (
+        "spec-kit",
+        "openspec",
+        "kiro",
+        "tessl",
+        "gsd",
+        "superpowers",
+        "bmad-method",
+    ):
+        assert f"`{identifier}`" in contents
+    assert "unknown SDD" in contents
+    assert "uncommitted changes" in contents
+    assert "hierarchy" in contents
+    assert "references/" in contents
+    assert "source-reported" in contents
+    assert ".specle/capability/" in contents
+    assert "unchecked tasks" in contents
+    assert "completed or task-complete" in contents
+    assert "task-complete eligibility takes precedence" in contents
+    assert "Create an absent approved target" in contents
+    assert "compatible existing approved target" in contents
+    assert "Fully retained" in contents
+    assert "sparse archives" in contents
+    assert "applicable ignore rule" in contents
+    assert "Do not establish competing active specification systems." in contents
+
+
 @pytest.mark.anyio
 async def test_lifecycle_owners_declare_lifecycle_metadata() -> None:
     project_root = Path(__file__).parents[1]

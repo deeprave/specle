@@ -40,6 +40,7 @@ ChangeKind.is_sidecar
 ManagedSkill.ACTIVATE
 ManagedSkill.BUILD
 ManagedSkill.VERIFY
+ManagedSkill.CONVERT_SDD
 
 # Public cache interface for invalidation after external writes.
 SpecRecordCache.invalidate

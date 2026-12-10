@@ -1,0 +1,19 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "defined",
+  "created_at": 1796801691,
+  "activated_at": null,
+  "updated_at": 1796802260,
+  "progress": {},
+  "verification": {
+    "status": "not-run"
+  },
+  "review": {
+    "status": "not-run"
+  },
+  "delivery": null,
+  "relationships": [],
+  "dependencies": [],
+  "revision_note": "Use CLI-assigned IDs and register each session worktree as a distinct owner."
+}
