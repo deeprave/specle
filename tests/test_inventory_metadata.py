@@ -98,6 +98,11 @@ def test_convert_sdd_skill_declares_safe_conversion_contract() -> None:
     assert "references/" in contents
     assert "source-reported" in contents
     assert ".specle/capability/" in contents
+    assert "unchecked tasks" in contents
+    assert "completed or task-complete" in contents
+    assert "task-complete eligibility takes precedence" in contents
+    assert "Create an absent approved target" in contents
+    assert "compatible existing approved target" in contents
     assert "Fully retained" in contents
     assert "sparse archives" in contents
     assert "applicable ignore rule" in contents
