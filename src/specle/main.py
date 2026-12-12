@@ -22,6 +22,9 @@ from specle.change_state import (
     ChangeStateError,
     SpecRecord,
     read_active_sidecars,
+    read_active_sidecars_in_order,
+    read_change_state,
+    resolve_optional_spec,
 )
 from specle.file_reading import read_regular_text
 from specle.file_writing import replace_text
@@ -123,13 +126,29 @@ def build_parser() -> argparse.ArgumentParser:
     status.add_argument(
         "--verbose", action="store_true", help="Include context entry details."
     )
-    spec = commands.add_parser("spec", help="Display a spec artifact or capability.")
+    spec = commands.add_parser(
+        "spec", help="Display current spec context or an artifact."
+    )
     artifacts = spec.add_mutually_exclusive_group()
-    for option in ("spec", "requirements", "design", "capability", "tasks", "status"):
+    for option in (
+        "spec",
+        "requirements",
+        "design",
+        "capabilities",
+        "tasks",
+        "status",
+    ):
         artifacts.add_argument(
             f"--{option}", dest="artifact", action="store_const", const=option
         )
-    spec.add_argument("name", nargs="?", help="Spec or capability name.")
+    artifacts.add_argument(
+        "--list", dest="artifact", action="store_const", const="list"
+    )
+    spec.add_argument("name", nargs="?", help="Spec name when selecting an artifact.")
+    capability = commands.add_parser(
+        "capability", help="List capability records or display one record."
+    )
+    capability.add_argument("name", nargs="?", help="Capability name to display.")
     specs = commands.add_parser("specs", help="List active or archived Specle specs.")
     specs.add_argument(
         "--archive", action="store_true", help="List archived specs instead."
@@ -513,7 +532,19 @@ async def main(args: list[str] | None = None) -> None:
         return
 
     if parsed.command == "spec":
-        await _show_artifact(Path.cwd(), parsed.name, parsed.artifact)
+        if parsed.artifact is None:
+            if parsed.name is None:
+                await _show_current_context(Path.cwd())
+            else:
+                await _show_artifact(Path.cwd(), parsed.name, "spec")
+        elif parsed.artifact == "list":
+            await _show_artifact_list(Path.cwd(), parsed.name)
+        else:
+            await _show_artifact(Path.cwd(), parsed.name, parsed.artifact)
+        return
+
+    if parsed.command == "capability":
+        await _show_capability(Path.cwd(), parsed.name)
         return
 
     if parsed.command == "specs":
@@ -669,27 +700,60 @@ def _diagnostic(message: str) -> LifecycleDiagnostic:
     return LifecycleDiagnostic("invalid-index", message)
 
 
-async def _show_artifact(target: Path, name: str | None, artifact: str | None) -> None:
-    """Display a capability or a selected spec artifact without modifying it."""
-    paths = SpeclePaths(target)
-    if artifact is None:
-        if not name or not is_change_name(name):
-            raise SystemExit("a valid capability name is required")
-        path = anyio.Path(paths.capability) / f"{name}.md"
+async def _show_current_context(target: Path, name: str | None = None) -> None:
+    """Display the selected spec and registered sidecars without mutation."""
+    snapshot = await read_change_state(target, tolerant_archive_dates=True)
+    _, sidecars, issues = await read_active_sidecars_in_order(target, snapshot)
+    if name is None:
+        selected = snapshot.selected_name
+    else:
         try:
-            contents = await read_regular_text(path)
-        except FileNotFoundError as error:
-            raise SystemExit(f"capability not found: {name}") from error
-        except (OSError, UnicodeDecodeError) as error:
-            raise SystemExit(f"cannot read capability {name}: {error}") from error
-        print(contents, end="")
-        return
+            selected = (await resolve_optional_spec(target, name)).name
+        except ChangeStateError as error:
+            raise SystemExit(str(error)) from error
+    print(selected or "-")
+    for index, sidecar_name in enumerate(sidecars):
+        branch = "└" if index == len(sidecars) - 1 else "├"
+        print(f"  {branch} {sidecar_name}")
+    for issue in (*snapshot.diagnostics, *issues):
+        print(f"diagnostic: {issue}")
 
+
+async def _show_capability(target: Path, name: str | None) -> None:
+    """List capability records or display one validated record."""
+    capability_directory = anyio.Path(SpeclePaths(target).capability)
+    if name is None:
+        try:
+            entries = [
+                entry
+                async for entry in capability_directory.iterdir()
+                if entry.suffix == ".md"
+                and is_change_name(entry.stem)
+                and await entry.is_file()
+            ]
+        except FileNotFoundError:
+            return
+        except OSError as error:
+            raise SystemExit(f"cannot list capabilities: {error}") from error
+        for entry in sorted(entries, key=lambda entry: entry.name):
+            print(entry.stem)
+        return
+    if not is_change_name(name):
+        raise SystemExit("a valid capability name is required")
+    path = capability_directory / f"{name}.md"
     try:
-        selected = name or await SpecRecord.selected(target)
-        if not selected:
-            raise ChangeStateError("no spec selected; provide a spec name")
-        record = await SpecRecord.locate(target, selected, tolerant_archive_dates=True)
+        contents = await read_regular_text(path)
+    except FileNotFoundError as error:
+        raise SystemExit(f"capability not found: {name}") from error
+    except (OSError, UnicodeDecodeError) as error:
+        raise SystemExit(f"cannot read capability {name}: {error}") from error
+    print(contents, end="")
+
+
+async def _show_artifact(target: Path, name: str | None, artifact: str) -> None:
+    """Display an explicit spec artifact without modifying it."""
+    try:
+        record = await resolve_optional_spec(target, name)
     except ChangeStateError as error:
         raise SystemExit(str(error)) from error
     if artifact == "status":
@@ -708,15 +772,39 @@ async def _show_artifact(target: Path, name: str | None, artifact: str | None) -
         "spec": ArtifactName.SPEC,
         "requirements": ArtifactName.REQUIREMENTS,
         "design": ArtifactName.DESIGN,
-        "capability": ArtifactName.CAPABILITIES,
+        "capabilities": ArtifactName.CAPABILITIES,
         "tasks": ArtifactName.TASKS,
     }[artifact]
     result = await record.artifact(artifact_name)
     if result.state == ArtifactState.MISSING:
-        raise SystemExit(f"missing artifact: {artifact_name}")
+        raise SystemExit(f"{record.name} has no artifact: {artifact_name}")
     if result.state == ArtifactState.UNREADABLE:
         raise SystemExit(f"cannot read artifact {artifact_name}: {result.diagnostic}")
     print(result.content or "", end="")
+
+
+async def _show_artifact_list(target: Path, name: str | None) -> None:
+    """List the readable standard artifacts available for one spec."""
+    try:
+        record = await resolve_optional_spec(target, name)
+    except ChangeStateError as error:
+        raise SystemExit(str(error)) from error
+    filenames: list[str] = []
+    for artifact in (
+        ArtifactName.SPEC,
+        ArtifactName.REQUIREMENTS,
+        ArtifactName.ESTIMATE,
+        ArtifactName.DESIGN,
+        ArtifactName.CAPABILITIES,
+        ArtifactName.TASKS,
+        ArtifactName.STATUS,
+    ):
+        result = await record.artifact(artifact)
+        if result.state not in {ArtifactState.MISSING, ArtifactState.UNREADABLE}:
+            filenames.append(str(artifact))
+    print(f"{record.name} has:")
+    for filename in filenames:
+        print(f"  {filename}")
 
 
 async def _report_specs(

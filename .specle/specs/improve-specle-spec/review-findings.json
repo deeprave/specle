@@ -1,0 +1,136 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-review-2026-12-12",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "uncommitted-worktree",
+      "outcome": "request-changes",
+      "findings": 1
+    },
+    {
+      "id": "independent-review-corrected-2026-12-12",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "uncommitted-worktree-corrected",
+      "outcome": "approve",
+      "findings": 0
+    },
+    {
+      "id": "independent-review-rereview-2026-12-12",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "uncommitted-worktree-after-list-and-capability-tests",
+      "outcome": "request-changes",
+      "findings": 3,
+      "reviewed_at": 1797077705,
+      "review_phase": "local-review"
+    },
+    {
+      "id": "independent-review-final-2026-12-12",
+      "system": "specle",
+      "kind": "local-review",
+      "revision": "uncommitted-worktree-after-unreadable-registry-regression",
+      "outcome": "approve",
+      "findings": 0,
+      "reviewed_at": 1797078077,
+      "review_phase": "local-review"
+    }
+  ],
+  "items": [
+    {
+      "id": "unreadable-input-coverage",
+      "source_ids": [
+        "independent-review-2026-12-12"
+      ],
+      "severity": "P3",
+      "description": "Required unreadable-input coverage is missing.",
+      "evidence": "tests/test_spec_artifacts.py:165 and tests/test_spec_artifacts.py:229 cover invalid or stale sidecars and invalid or missing capabilities, but not unreadable sidecar registries or capability records.",
+      "analysis": "The requirements and task plan require actionable diagnostics and no mutation for unreadable sidecar registries and capability records. The implementation has those error paths, but they are not protected by regression tests.",
+      "recommendation": "Add regression cases that make .specle/current-sidecars and the named capability path unreadable, asserting the existing actionable diagnostics and no mutation.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Missing-file coverage exercises the intended user-visible absence handling. Separate unreadable-path coverage is not required for this bounded CLI change."
+    },
+    {
+      "id": "singular-proposal-flag-compatibility",
+      "source_ids": [
+        "independent-review-rereview-2026-12-12"
+      ],
+      "severity": "P2",
+      "description": "The reviewer proposed retaining the singular `--capability` proposal-artifact flag.",
+      "evidence": "src/specle/main.py parser setup and tests/test_spec_artifacts.py singular-flag test.",
+      "analysis": "The active requirement, design, task plan, and explicit user correction require `--capabilities`, matching `capabilities.md`. The dedicated top-level command replaces only the old bare positional capability overload.",
+      "recommendation": "Decline; retaining the singular flag would restore the intentionally removed interface.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The documented and explicitly requested public flag is plural."
+    },
+    {
+      "id": "unreadable-sidecar-registry-coverage",
+      "source_ids": [
+        "independent-review-rereview-2026-12-12"
+      ],
+      "severity": "P3",
+      "description": "Unreadable `.specle/current-sidecars` handling lacks a regression test.",
+      "evidence": "src/specle/change_state.py has the unreadable-registry path, but tests/test_spec_artifacts.py does not assert its diagnostic or read-only behaviour.",
+      "analysis": "Requirement 1 and the test strategy require unreadable registry handling to be reported without mutation. The existing test suite covers malformed, duplicate, and stale entries, but not a registry read failure.",
+      "recommendation": "Accept and revise the active change with an isolated regression test for the established diagnostic.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "This is a bounded test gap in explicitly required behaviour.",
+      "dispatch": {
+        "state": "completed",
+        "workflow": "revise",
+        "execution": "execute",
+        "target": "improve-specle-spec",
+        "outcome": "Regression coverage added and independently approved."
+      },
+      "outcome": "Regression coverage added and independently approved."
+    },
+    {
+      "id": "artifact-list-scope",
+      "source_ids": [
+        "independent-review-rereview-2026-12-12"
+      ],
+      "severity": "P3",
+      "description": "The reviewer characterised `specle spec --list` as unplanned scope expansion.",
+      "evidence": "src/specle/main.py and SPECLE-CLI.md add list parsing and rendering.",
+      "analysis": "Requirement 4, the revised design, the task plan, and the distilled capability proposal all explicitly define `--list`, its output, and its tests. The reviewer only inspected tracked diffs, while these active planning artifacts are untracked by design.",
+      "recommendation": "Decline; retain the implemented, tested requirement.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "`--list` is in-scope accepted work, not expansion."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "Accepted unreadable-sidecar regression coverage completed; remaining rereview findings declined with recorded rationale.",
+      "resolved_at": 1797078077,
+      "source_ids": [
+        "independent-review-rereview-2026-12-12",
+        "independent-review-final-2026-12-12"
+      ],
+      "item_ids": [
+        "singular-proposal-flag-compatibility",
+        "unreadable-sidecar-registry-coverage",
+        "artifact-list-scope"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 2,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}
