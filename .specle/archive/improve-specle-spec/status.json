@@ -1,10 +1,11 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1797073240,
   "activated_at": 1797073466,
   "updated_at": 1797110572,
+  "archived_at": 1797111105,
   "progress": {
     "tasks_completed": 7,
     "tasks_total": 7
@@ -21,7 +22,12 @@
     "head_branch": "feature/improve-specle-spec",
     "target_branch": "main",
     "commit": "9262785",
-    "event": "pull-request-updated"
+    "event": "pull-request-updated",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/103",
+      "head_branch": "feature/improve-specle-spec",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": []

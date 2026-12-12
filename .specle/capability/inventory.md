@@ -16,15 +16,22 @@ Inspect work and synchronize pending inventory without mixing in unrelated chang
 - **WHEN** a user runs `specle specs --markdown`, optionally with `--archive`
 - **THEN** Specle renders the selected inventory as a Markdown table with its existing fields and conditional information
 
-### Scenario: Display a spec artifact
+## Requirement: Inspect spec context and artifacts
 
-- **WHEN** a user runs `specle spec` with a spec artifact option and an explicit or selected spec
-- **THEN** Specle displays the requested artifact, rendering status as YAML, without modifying the record
+Bare `specle spec` SHALL display the selected spec and its registered sidecars as a read-only tree. `specle spec <SPEC>` SHALL display that explicit spec's `spec.md`. Explicit artifact options and `--list` SHALL resolve an explicit or selected spec through shared optional-spec resolution. Capability browsing is no longer part of this command, and the proposal artifact flag is `--capabilities`.
 
-### Scenario: Display a capability record
+### Scenarios
 
-- **WHEN** a user runs `specle spec <name>` without an artifact option
-- **THEN** Specle displays the named current capability document
+- **WHEN** a user runs `specle spec <SPEC>`
+  **THEN** it validates and renders that explicit spec's `spec.md` without capability lookup.
+- **WHEN** a user runs `specle spec` with no selected spec
+  **THEN** it renders `-` without changing local state.
+- **WHEN** a user runs a spec artifact option without a name
+  **THEN** it resolves the current selected spec or reports an actionable no-selection diagnostic.
+- **WHEN** a user runs `specle spec [SPEC] --list`
+  **THEN** it renders `<spec> has:` followed by readable standard artifact filenames in standard-artifact order, without changing local state.
+- **WHEN** a requested standard artifact is absent
+  **THEN** it reports `<spec> has no artifact: <filename>`.
 
 ### Scenario: Inspect the current worktree
 
