@@ -15,7 +15,7 @@ Use a shared upstream with branch-and-pull-request peer review.
   - **Summary:** concise description of the change.
   - **Changes:** very brief list of what changed.
   - **Impact:** assessment of the impact of the changes.
-  - **Notes:** optional items of interest to the reviewer.
+  - **Notes:** optional items of interest to the reviewer. When a PR includes an active spec's `capabilities.md`, state that it is a proposed delta applied to `.specle/capability/` by `complete`, not a missing current-ledger edit.
   Do not include testing or verification detail; CI checks provide that evidence. Do not include bragging, gaslighting, or agent co-author trailers such as `Co-authored-by`.
 - Final delivery event: the pull request is merged and the local `main` checkout is updated.
 - Agent authority for external writes: agents may create branches, commit, push, create or update pull requests, merge approved pull requests, and synchronise local `main`; each external write still requires explicit user authorisation for the action.

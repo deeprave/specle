@@ -57,7 +57,14 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
    - **Error handling** — map each failure to its documented policy.
    - **Report/output rendering** — if the feature has output, show relevant output shapes.
    - **Test strategy** — the behavioural tests and project quality gates to run.
+
 6. For a selected target, update its `status.json` according to `lifecycle.md`: record that design is present, preserve `planned` when repairing a missing or invalid design for an already planned target, otherwise set its status to `designed`, and write `updated_at` as current Unix seconds. For a named unselected target, write only its design artifact and retain `status: "defined"`.
+
+## Test-strategy constraint
+
+Plan tests only for supported, observable behaviour and specified error contracts. Never propose, plan, or add a test whose purpose is to prove that a removed, renamed, deprecated, refactored, or otherwise absent feature, function, class, symbol, file, CLI command, or argument no longer exists or is rejected.
+
+When an interface is replaced, test the supported replacement behaviour only. Before finalising the test strategy, remove every negative-existence assertion, including claims that an old flag is rejected or an old symbol is absent.
 
 Keep the design faithful to every requirement — `verify` later checks design coverage.
 

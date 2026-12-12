@@ -16,6 +16,15 @@ Allow a bounded bugfix or refactor to proceed alongside a normal change without 
 - **WHEN** a sidecar and normal change are active together
 - **THEN** reciprocal relationship records link them for concurrent delivery
 
+## Requirement: Report locally active sidecars
+
+The current-context CLI renderer SHALL preserve valid sidecar registry order and report invalid, duplicate, stale, terminal, non-sidecar, missing, or unreadable entries without changing the registry. Existing lifecycle registration and sorted-reader behaviour remain unchanged.
+
+### Scenario: Display registered sidecars
+
+- **WHEN** a user runs `specle spec` and the local sidecar registry contains valid and invalid entries
+- **THEN** it renders valid sidecars in recorded order and reports the registry diagnostics without repair.
+
 ## Requirement: Complete only delivered work
 
 ### Scenario: Complete together

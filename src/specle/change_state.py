@@ -29,9 +29,11 @@ __all__ = [
     "SpecRecord",
     "is_change_name",
     "read_active_sidecars",
+    "read_active_sidecars_in_order",
     "read_change_state",
     "refresh_record",
     "resolve_change",
+    "resolve_optional_spec",
 ]
 
 
@@ -39,6 +41,20 @@ async def read_active_sidecars(
     target_directory: Path, snapshot: ChangeStateSnapshot
 ) -> tuple[bool, tuple[str, ...], tuple[str, ...]]:
     """Read worktree-local sidecars without interpreting membership as delivery."""
+    return await _read_active_sidecars(target_directory, snapshot, ordered=False)
+
+
+async def read_active_sidecars_in_order(
+    target_directory: Path, snapshot: ChangeStateSnapshot
+) -> tuple[bool, tuple[str, ...], tuple[str, ...]]:
+    """Read worktree-local sidecars in registry order for presentation."""
+    return await _read_active_sidecars(target_directory, snapshot, ordered=True)
+
+
+async def _read_active_sidecars(
+    target_directory: Path, snapshot: ChangeStateSnapshot, *, ordered: bool
+) -> tuple[bool, tuple[str, ...], tuple[str, ...]]:
+    """Read and validate the sidecar registry without changing it."""
     try:
         contents = await read_sidecar_registry(target_directory)
     except FileNotFoundError:
@@ -72,7 +88,17 @@ async def read_active_sidecars(
             issues.append(f"stale sidecar: {name}")
         else:
             names.append(name)
-    return True, tuple(sorted(names)), tuple(issues)
+    return True, tuple(names if ordered else sorted(names)), tuple(issues)
+
+
+async def resolve_optional_spec(target_directory: Path, name: str | None) -> SpecRecord:
+    """Locate an explicit spec or require the worktree's selected spec."""
+    resolved_name = name or await SpecRecord.selected(target_directory)
+    if resolved_name is None:
+        raise ChangeStateError("no spec selected; provide a spec name")
+    return await SpecRecord.locate(
+        target_directory, resolved_name, tolerant_archive_dates=True
+    )
 
 
 async def read_sidecar_registry(target_directory: Path) -> str:
