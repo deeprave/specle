@@ -35,16 +35,26 @@ specle specs --csv
 
 ### `spec`
 
-Display a spec artifact or a current capability record. Select at most one artifact option: `--spec`, `--requirements`, `--design`, `--capability` (the spec's capability proposal), `--tasks`, or `--status` (rendered as YAML). With an artifact option, omit the name to use the selected spec, or supply a name for an active or archived spec.
+Display an explicitly named or selected spec and registered local sidecars as a read-only tree. When no spec is selected, display `-`. Select at most one artifact option to display a spec artifact: `--spec`, `--requirements`, `--design`, `--capabilities` (the spec's capability proposal), `--tasks`, or `--status` (rendered as YAML). `--list` displays the readable standard artifacts available for a selected or explicitly named spec. With an artifact option or `--list`, omit the name to use the selected spec, or supply a name for an active or archived spec.
 
 ```console
 specle spec --requirements
 specle spec --tasks add-online-install
 specle spec --status add-online-install
-specle spec workflow
+specle spec add-online-install --list
+specle spec
 ```
 
-Without an artifact option, `name` is required and identifies a current capability document, not a spec. The command reports missing or unreadable artifacts rather than changing them.
+The command reports missing or unreadable artifacts rather than changing them. `--list` reports only readable present standard artifacts in this order: `spec.md`, `requirements.md`, `estimate.md`, `design.md`, `capabilities.md`, `tasks.md`, and `status.json`. Use `specle capability` for capability records.
+
+### `capability`
+
+List current capability records, or display one validated record by name. The command is read-only.
+
+```console
+specle capability
+specle capability workflow
+```
 
 ## Troubleshooting and integrations
 
