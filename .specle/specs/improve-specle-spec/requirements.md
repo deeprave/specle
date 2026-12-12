@@ -45,6 +45,28 @@
 2. The listing SHALL include only readable, present standard artifacts in deterministic standard-artifact order and SHALL remain read-only.
 3. `--list` SHALL be mutually exclusive with an artifact-selection flag.
 
+## Requirement 5: Explain proposed capability changes to reviewers
+
+**User Story:** As a reviewer, I want clear repository guidance about per-spec capability proposals, so I do not mistake them for missing current-ledger changes.
+
+### Acceptance Criteria
+
+1. `.specle/specs/README.md` SHALL explain that this directory contains active durable work records and that each spec's `capabilities.md` is a proposal, not the current capability ledger.
+2. The README SHALL identify `.specle/capability/` as the current ledger and explain that `complete` applies a delivered change's proposal.
+3. `.agents/project/delivery.md` SHALL direct PR authors to add a Notes clarification when a PR includes a capability proposal whose current-ledger application is intentionally deferred to `complete`.
+4. Tests SHALL cover supported current CLI behaviour only; they SHALL not assert that a removed or renamed interface is unavailable.
+
+## Requirement 6: Prohibit non-existence tests in design planning
+
+**User Story:** As a developer, I want the Design workflow to prohibit tests for removed interfaces, so task plans focus only on supported, observable behaviour.
+
+### Acceptance Criteria
+
+1. The managed Design skill SHALL prohibit proposing, planning, or adding tests whose purpose is to prove that a removed, renamed, deprecated, refactored, or otherwise absent feature, function, class, symbol, file, CLI command, or argument no longer exists or is rejected.
+2. The Design skill SHALL direct test strategies to assert supported observable behaviour and specified error contracts only.
+3. The Design skill SHALL require removal of negative-existence assertions before finalising a test strategy.
+4. The installed Design skill and its distributable blueprint SHALL remain identical.
+
 ## Boundaries
 
 - The established selector is `.specle/current-change`; this change does not create or migrate a `.specle/current-spec` file.

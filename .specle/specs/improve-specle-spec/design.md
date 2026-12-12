@@ -28,7 +28,8 @@ specle capability [NAME]
 3. Introduce a shared asynchronous optional-spec resolver near the existing `SpecRecord` lookup boundary. Given a target root and an optional explicit name, it obtains the current selected name only when omitted, preserves explicit-name validation and duplicate detection through `SpecRecord.locate`, and raises an actionable no-selection diagnostic when selection is required but absent. Apply it to every existing CLI path that accepts an optional identifier whose semantic type is a spec; do not apply it to capability, directory, path, session, reconciliation-operation, or other argument types.
 4. Add a read-only current-context renderer. It reads the current selector and uses an ordered sidecar-registry interpretation that preserves valid registry order while retaining existing diagnostics for unreadable, invalid, duplicate, missing, terminal, or non-sidecar entries. It renders `-` when no normal spec is selected, then renders valid sidecars beneath the selected name with `├` and `└` branches. Registry diagnostics appear separately and no registry or selection data is changed.
 5. Reuse existing record snapshot and lifecycle validation rather than inferring sidecar status from directory names. The current sorted `read_active_sidecars` API remains suitable for existing callers; the new ordered rendering path does not alter its ordering contract.
-6. Update CLI help, capability and inventory documentation/contracts, and focused tests. Keep installed and blueprint material aligned only where the public command help is represented there.
+6. Update CLI help, capability and inventory documentation/contracts, and focused tests. Add repository-level reviewer guidance under `.specle/specs/` describing active records, proposed capability deltas, the current ledger, and Complete's application role. Add a conditional PR Notes reminder to project delivery guidance. Keep installed and blueprint material aligned only where the public command help is represented there.
+7. Update the installed and blueprint Design skills with an explicit test-strategy prohibition on assertions that removed or renamed interfaces do not exist. Require supported observable behaviour and specified error contracts instead, and a final scan that removes negative-existence assertions.
 
 ## API / data
 
@@ -44,6 +45,8 @@ specle capability [NAME]
 
 - `specle capability` emits one capability name per line for its listing and emits the stored Markdown document for a named capability. The spec proposal flag is `--capabilities`, matching `capabilities.md`.
 - `specle spec [SPEC] --list` emits `<spec> has:` followed by two-space-indented readable standard artifact filenames in the documented standard-artifact order.
+- `.specle/specs/README.md` is repository guidance, not an active spec or capability record; it explains how to interpret active spec artifacts during review.
+- The Design skill's planning rule applies to every test strategy, including command-line options and internal symbols; its installed and blueprint copies are identical managed resources.
 
 ## Error handling
 
@@ -91,6 +94,8 @@ workflow
 - Cover every retained spec artifact option with explicit and selected names, no-selection errors, archived records, invalid names, and duplicate identities.
 - Cover `specle capability` deterministic empty and populated listings, named display, invalid names, missing files, unreadable files, and help output.
 - Cover bare and explicitly named `specle spec` context rendering, including explicit-name validation and lookup diagnostics; assert it never performs capability lookup.
-- Cover `--capabilities` and reject the obsolete singular flag.
+- Cover supported `--capabilities` behaviour without asserting that the obsolete singular spelling is rejected.
 - Cover `--list` with explicit and selected specs, no selection, mutual exclusion, missing and unreadable artifacts, and the documented standard-artifact order.
+- Review `.specle/specs/README.md` and `.agents/project/delivery.md` for the proposed-capability lifecycle explanation and conditional PR Notes prompt.
+- Verify the installed and blueprint Design skills contain identical prohibition and final test-strategy scan language.
 - Run `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run ty check`, and `uv run specle validate . --verbose`.

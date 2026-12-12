@@ -6,7 +6,7 @@
   - [x] 1.3 Add a regression test for an unreadable sidecar registry, asserting the established diagnostic and no mutation.
 
 - [x] 2. Cover and implement named `spec` defaults and spec artifact selection in `tests/test_spec_artifacts.py` and `src/specle/main.py`.
-  - [x] 2.1 Add regression tests proving `specle spec <SPEC>` displays that record's `spec.md`, all retained artifact flags use selected fallback, the singular proposal flag is rejected, and absent artifacts name both the spec and filename.
+  - [x] 2.1 Add regression tests proving `specle spec <SPEC>` displays that record's `spec.md`, all retained artifact flags use selected fallback, and absent artifacts name both the spec and filename.
   - [x] 2.2 Implement or correct parser and display dispatch so named and selected spec artifact views share one resolver and never perform capability lookup.
 
 - [x] 3. Cover and implement available-artifact listing in `tests/test_spec_artifacts.py`, `src/specle/main.py`, and `SPECLE-CLI.md`.
@@ -20,3 +20,12 @@
 - [x] 5. Verify the completed change.
   - [x] 5.1 Run the focused artifact tests and manual CLI examples for named default display, missing artifacts, and `--list`.
   - [x] 5.2 Run `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run ty check`, and `uv run specle validate . --verbose`; resolve failures within this change.
+
+- [x] 6. Add reviewer guidance and remove obsolete-interface rejection coverage.
+  - [x] 6.1 Add `.specle/specs/README.md` explaining active records, proposed `capabilities.md` deltas, the current ledger, and Complete's application step.
+  - [x] 6.2 Add the conditional PR Notes guidance to `.agents/project/delivery.md` and remove the test that asserts rejection of `--capability`.
+  - [x] 6.3 Run focused and repository quality checks for the documentation and test update.
+
+- [x] 7. Prohibit non-existence tests in Design planning.
+  - [x] 7.1 Update the installed and blueprint Design skills with identical supported-behaviour-only and negative-existence-test prohibition language.
+  - [x] 7.2 Verify managed-skill metadata and resource alignment, then run the repository quality checks.

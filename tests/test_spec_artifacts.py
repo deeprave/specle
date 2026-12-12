@@ -270,12 +270,6 @@ async def test_named_spec_reports_spec_lookup_error(workspace: Path) -> None:
 
 
 @pytest.mark.anyio
-async def test_singular_capability_artifact_flag_is_rejected(workspace: Path) -> None:
-    with pytest.raises(SystemExit):
-        await main(["spec", "--capability"])
-
-
-@pytest.mark.anyio
 async def test_capability_lists_records_in_filename_order(
     workspace: Path, capsys
 ) -> None:

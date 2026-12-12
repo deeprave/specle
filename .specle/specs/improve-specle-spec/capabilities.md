@@ -47,4 +47,22 @@ Source: Requirement 1; Design architecture and error handling.
 - **WHEN** a user runs `specle capability <name>`
   **THEN** it validates and displays that capability record, or reports an actionable read diagnostic.
 
-Source: Requirement 3; Design API and output rendering.
+### Requirement: Explain proposed capability deltas
+
+Repository guidance SHALL distinguish a spec's proposed `capabilities.md` delta from the current `.specle/capability/` ledger, and SHALL explain that Complete applies the proposal after delivery.
+
+### Scenario
+
+- **WHEN** a pull request includes `.specle/specs/<name>/capabilities.md`
+  **THEN** its review guidance identifies the file as a proposal and does not require a premature current-ledger edit.
+
+### Requirement: Plan supported behaviour tests
+
+The Design workflow SHALL direct test strategies to supported observable behaviour and specified error contracts, and SHALL prohibit tests whose purpose is to prove that a removed or renamed interface no longer exists or is rejected.
+
+### Scenario
+
+- **WHEN** a design changes, renames, or removes an interface
+  **THEN** its test strategy covers the supported replacement behaviour without asserting the old interface's absence.
+
+Source: Requirements 3, 5, and 6; Design API, output rendering, reviewer-guidance architecture, and test strategy.
