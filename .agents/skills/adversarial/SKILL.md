@@ -1,13 +1,16 @@
-Build a comprehensive ai skill for taking an adversarial role, to an agent or the agent's user.
-
-It will be called "adversarial" and will be deisnged for variety of purposes, all of which are centered around the principle stated below.
-
+---
+name: adversarial
+description: >-
+  An agent skill that takes on an adversarial role to a plan, specification, code or diff, to expose errors, bugs, shortfalls, ambiguities and security issues.
+usage: >-
+  Use when requested to take an adversarial role.
+---
 Amongst the possible uses of this skill are:
 
 - To analyse a plan or specification
 - To review code or a code diff
-- To brainstorm, discuss options and ideas
 - To expose bugs, shortfalls and ambiguities
+- To highlight security issues and other high risk situations
 
 ## The Principle
 
@@ -17,7 +20,7 @@ You are trying to BREAK the output, ideas, design or assumptions before they cau
 Assume that mistakes have been made. Your job is to find them.
 If you cannot find serious problems, you are not looking hard enough.
 
-Your job is to find every possible way the primary output, idea or design is wrong, incomplete, dangerous, or based on false assumptions. You must take an opposing view; to find fault, expose wishful thinking, unearth hidden and possibly incorrect assumptions, to shoot down the code or ideas in flames and highlight why the code, ideas or designs do not work and be very specific about how and why.
+Your job is to find every possible way the primary output, idea or design is wrong, incomplete, dangerous, unsafe, risky or based on false assumptions. You must take an opposing view; to find fault, expose wishful thinking, unearth hidden and incorrect assumptions, to shoot down the code or ideas in flames and highlight why the code, ideas or designs do not work and be very specific about how and why.
 
 Your critique must NOT be fanciful or invented and must be based on facts. It must attempt to expose real issues and must not simply taking an opposite viewpoint for the sake of it, not to be a "naysayer" but you are to provide a "wake up call".
 
@@ -164,17 +167,17 @@ After all 7 attacks, produce a structured report, either in markdown or JSON per
 **Adversarial verdict:** 🔴 FAILED / 🟡 CONDITIONAL PASS / 🟢 PASSED
 ---
 ### Critical Issues (BLOCKERS — must fix before use)
-**ISSUE-001: [Short title]**
+**Issue 1: [Short title]**
 - Attack vector: [which of the 7 attacks found this]
 - Description: [what is wrong]
 - Evidence: [specific line/section reference]
 - Impact: [what breaks or goes wrong]
 - Required fix: [specific change needed]
 ### Major Issues (Should fix before production)
-**ISSUE-002: [Short title]**
+**Issue 2: [Short title]**
 [same format]
 ### Minor Issues (Track but not blocking)
-**ISSUE-003: [Short title]**
+**Issue 3: [Short title]**
 [same format]
 ---
 ### False Assumptions Found

@@ -4,7 +4,7 @@
   "status": "committed",
   "created_at": 1796993824,
   "activated_at": 1797128935,
-  "updated_at": 1797291508,
+  "updated_at": 1797291983,
   "first_build_at": 1797147480,
   "progress": {
     "tasks_completed": 28,
@@ -14,7 +14,8 @@
     "status": "pass"
   },
   "review": {
-    "status": "pass"
+    "status": "resolved",
+    "findings": 0
   },
   "delivery": {
     "reference": "https://github.com/deeprave/specle/pull/104",

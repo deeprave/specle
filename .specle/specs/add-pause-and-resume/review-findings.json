@@ -181,6 +181,13 @@
       "review_phase": "post-correction-verification",
       "implementation_revision": "working-tree",
       "outcome": "approve"
+    },
+    {
+      "id": "user-supplied-pr104-review-2026-12-15",
+      "system": "user-supplied",
+      "kind": "external-review",
+      "url": "https://github.com/deeprave/specle/pull/104",
+      "implementation_revision": "73969b6"
     }
   ],
   "items": [
@@ -755,10 +762,10 @@
         "independent-review-fresh-sidecar-2026-12-14"
       ],
       "severity": "P2",
-      "description": "Clean pauses can lose the parent\u2019s reportable status.",
+      "description": "Clean pauses can lose the parent’s reportable status.",
       "evidence": "src/specle/blueprints/skills/pause-spec/SKILL.md:21; src/specle/spec_record.py:206",
       "analysis": "A clean feature-branch pause can have no stash while its committed status is missing or older on the default branch; the parent marker does not preserve that status.",
-      "recommendation": "Save the parent\u2019s own status in its marker and use that evidence while paused.",
+      "recommendation": "Save the parent’s own status in its marker and use that evidence while paused.",
       "state": "decided",
       "decision": "vary",
       "route": {
@@ -803,7 +810,7 @@
       "severity": "P2",
       "description": "An unavailable protected ref can still be reported as recoverable.",
       "evidence": "src/specle/spec_record.py:295; src/specle/lifecycle.py:410",
-      "analysis": "If reading the parent\u2019s saved ref fails and a matching status exists on disk, the status lookup falls back and validation can offer activate even though protected work is unavailable.",
+      "analysis": "If reading the parent’s saved ref fails and a matching status exists on disk, the status lookup falls back and validation can offer activate even though protected work is unavailable.",
       "recommendation": "Diagnose an inaccessible recorded ref instead of silently falling back to local status.",
       "state": "decided",
       "decision": "vary",
@@ -826,7 +833,7 @@
       "severity": "P2",
       "description": "Parent recovery can overwrite another active selection.",
       "evidence": ".agents/skills/activate/SKILL.md:128",
-      "analysis": "Marker-first recovery returns before the ordinary selector check. If change A is paused while change B is active, activating A can switch or restore work and replace B\u2019s selector.",
+      "analysis": "Marker-first recovery returns before the ordinary selector check. If change A is paused while change B is active, activating A can switch or restore work and replace B’s selector.",
       "recommendation": "Check the existing selection and work before recovery mutations, and stop for the user to resolve an active conflict.",
       "state": "decided",
       "decision": "accept",
@@ -863,13 +870,13 @@
         "independent-review-selection-followup-2026-12-14"
       ],
       "severity": "P2",
-      "description": "A sidecar cannot be reported as resumable when its former change\u2019s protected ref is missing.",
+      "description": "A sidecar cannot be reported as resumable when its former change’s protected ref is missing.",
       "evidence": "src/specle/lifecycle.py:456; src/specle/spec_record.py:217",
-      "analysis": "Sidecar validation requires the change status, which is unavailable when the change\u2019s ref is missing, even though the sidecar has its own saved status and restart spec.",
-      "recommendation": "Validate the sidecar against its own pause record and the change\u2019s pause record without requiring the change\u2019s status or protected ref.",
+      "analysis": "Sidecar validation requires the change status, which is unavailable when the change’s ref is missing, even though the sidecar has its own saved status and restart spec.",
+      "recommendation": "Validate the sidecar against its own pause record and the change’s pause record without requiring the change’s status or protected ref.",
       "state": "decided",
       "decision": "accept",
-      "rationale": "The user already expressly directed that activating a sidecar must not use its former change\u2019s refs and that it starts fresh from its own pause record.",
+      "rationale": "The user already expressly directed that activating a sidecar must not use its former change’s refs and that it starts fresh from its own pause record.",
       "route": {
         "workflow": "direct",
         "state": "pending"
@@ -879,7 +886,7 @@
         "workflow": "direct",
         "execution": "in-place"
       },
-      "outcome": "Sidecar validation reads its own and its change\u2019s pause records without requiring change status or ref; a disposable-repository check confirmed fresh activation remains available when the change ref is missing."
+      "outcome": "Sidecar validation reads its own and its change’s pause records without requiring change status or ref; a disposable-repository check confirmed fresh activation remains available when the change ref is missing."
     },
     {
       "id": "independent-review-active-status-2026-12-14-001-cancelled-validation",
@@ -889,7 +896,7 @@
       "severity": "P2",
       "description": "Validation rejected an active cancelled normal change after pause recovery.",
       "evidence": "src/specle/lifecycle.py:388",
-      "analysis": "The previous active-record check treated cancelled status alone as invalid, contrary to the user\u2019s rule that no recorded status blocks an active, unarchived change.",
+      "analysis": "The previous active-record check treated cancelled status alone as invalid, contrary to the user’s rule that no recorded status blocks an active, unarchived change.",
       "recommendation": "Accept active, unarchived normal changes at any recorded status.",
       "state": "decided",
       "decision": "accept",
@@ -976,6 +983,81 @@
         "execution": "in-place"
       },
       "outcome": "Cancellation status is durable before temporary recovery information is removed; retries complete remaining cleanup and archival."
+    },
+    {
+      "id": "pr104-review-001-cancellation-confirmation",
+      "source_ids": [
+        "user-supplied-pr104-review-2026-12-15"
+      ],
+      "severity": "P3",
+      "description": "Require an additional confirmation before cancellation resets sidecars and removes change-owned refs and branches.",
+      "evidence": ".agents/skills/cancel/SKILL.md:70-75",
+      "analysis": "Explicitly named cancellation already authorizes the requested cleanup; ambiguous ownership requires user direction and interruption retains recovery information.",
+      "recommendation": "Decline the additional confirmation.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "User declined as recommended: the existing explicit cancellation request authorizes cleanup and no additional confirmation is needed.",
+      "route": null
+    },
+    {
+      "id": "pr104-review-002-nonstring-sidecar-validation",
+      "source_ids": [
+        "user-supplied-pr104-review-2026-12-15"
+      ],
+      "severity": "P5",
+      "description": "Non-string sidecar entries may raise TypeError during pause validation.",
+      "evidence": "src/specle/lifecycle.py:428; src/specle/spec_record.py:388; src/specle/schemas/pause-marker/1.0.json:36",
+      "analysis": "Pause records are schema-validated before inclusion in the lookup and the schema requires string sidecar entries, so the reported inputs do not reach the lookups.",
+      "recommendation": "Decline because the stated failure is already prevented by schema validation.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "User declined the proposed duplicate guard after confirming schema validation precedes the lookup.",
+      "route": null
+    },
+    {
+      "id": "pr104-review-003-negative-cancellation-tests",
+      "source_ids": [
+        "user-supplied-pr104-review-2026-12-15"
+      ],
+      "severity": "P5",
+      "description": "Add negative-path tests for malformed cancellation recovery records.",
+      "evidence": "tests/test_lifecycle.py:750; .specle/specs/add-pause-and-resume/tasks.md:44",
+      "analysis": "The suggested tests exercise invalid cancellation records; the user explicitly excludes negative regression tests for this change.",
+      "recommendation": "Decline the proposed negative regression tests.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "User declined as recommended under the negative-regression policy.",
+      "route": null
+    },
+    {
+      "id": "pr104-review-004-activation-api-test",
+      "source_ids": [
+        "user-supplied-pr104-review-2026-12-15"
+      ],
+      "severity": "P5",
+      "description": "Replace the manual Git recovery test with an activation command or API test.",
+      "evidence": "tests/test_pause_git_integration.py:223; src/specle/main.py:93; .agents/skills/activate/SKILL.md",
+      "analysis": "The test exercises Git restoration and reporting, while activate is an agent skill and no activation CLI or API is available.",
+      "recommendation": "Decline the proposed unavailable command or API test.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "User declined as recommended because the proposed activation command or API does not exist.",
+      "route": null
+    },
+    {
+      "id": "pr104-review-005-adversarial-typo",
+      "source_ids": [
+        "user-supplied-pr104-review-2026-12-15"
+      ],
+      "severity": "P4",
+      "description": "Correct a grammatical typo in the adversarial skill description.",
+      "evidence": ".agents/skills/adversarial/SKILL.md:4; git diff origin/main...HEAD",
+      "analysis": "The typo exists in an unrelated unstaged local change and is not part of the PR diff.",
+      "recommendation": "Decline for this PR.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "User declined because the typo belongs to a separate uncommitted change outside this PR.",
+      "route": null
     }
   ],
   "resolutions": [
@@ -1220,6 +1302,30 @@
         "no_action": 0,
         "dispatched": 1,
         "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "All five supplied review findings were declined; no follow-up work was dispatched.",
+      "resolved_at": 1797291983,
+      "source_ids": [
+        "user-supplied-pr104-review-2026-12-15"
+      ],
+      "item_ids": [
+        "pr104-review-001-cancellation-confirmation",
+        "pr104-review-002-nonstring-sidecar-validation",
+        "pr104-review-003-negative-cancellation-tests",
+        "pr104-review-004-activation-api-test",
+        "pr104-review-005-adversarial-typo"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 5,
+        "dispatched": 0,
+        "completed": 0,
         "pending": 0,
         "failed": 0
       }

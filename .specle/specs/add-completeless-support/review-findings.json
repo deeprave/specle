@@ -1,0 +1,165 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "adversarial-2026-12-12",
+      "system": "adversarial",
+      "kind": "plan-review",
+      "reviewed_at": 1797043669,
+      "review_phase": "pre-build"
+    }
+  ],
+  "items": [
+    {
+      "id": "AR-001",
+      "severity": "P2",
+      "description": "A non-current committed record with an open request is routed to archive even though archive must reject it.",
+      "evidence": "Requirements 4.3 rejects open requests while Requirement 5.2 assigns archive to every non-current committed record.",
+      "analysis": "Complete may release an unmerged request, leaving active non-current committed work whose displayed next action is guaranteed to fail.",
+      "recommendation": "Derive the next action from evidenced request state: selected committed to complete; non-current open committed to activate or complete; confirmed merged non-current committed to archive.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "category": "lifecycle-routing",
+      "affected_areas": [
+        "requirements",
+        "design",
+        "lifecycle",
+        "inventory",
+        "status"
+      ]
+    },
+    {
+      "id": "AR-002",
+      "severity": "P2",
+      "description": "The complete and archive plan assumes a PR/MR, excluding existing local-only, local-branch, local-branch-with-upstream, and direct-upstream delivery models.",
+      "evidence": "Commit currently supports all of those models, while the revised requirements describe request inspection as the only completion and archive evidence.",
+      "analysis": "Committed non-PR records would lack a valid route to complete capability reconciliation, dependency cleanup, selection release, or archive.",
+      "recommendation": "Define model-specific completion and archive evidence and routes, using recorded branch, commit, target ancestry, and upstream state where no request exists.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "category": "delivery-model-coverage",
+      "affected_areas": [
+        "requirements",
+        "design",
+        "complete",
+        "archive",
+        "tests"
+      ]
+    },
+    {
+      "id": "AR-003",
+      "severity": "P3",
+      "description": "Archive cannot safely promise one-step cancellation for a closed unmerged request because cancel may require additional independent decisions.",
+      "evidence": "The archive plan confirms then delegates to cancel; cancel separately handles dependent, sidecar, worktree, branch, and request consequences.",
+      "analysis": "A cancellation hand-off can pause after archive's initial confirmation, leaving active committed work until cancel receives its own required direction.",
+      "recommendation": "Make archive-to-cancel a resumable transfer: archive confirms cancellation intent, invokes cancel, and reports cancel's specific pending decision or next action.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "category": "cancellation-recovery",
+      "affected_areas": [
+        "requirements",
+        "design",
+        "archive",
+        "cancel",
+        "tests"
+      ]
+    },
+    {
+      "id": "AR-004",
+      "severity": "P2",
+      "description": "The merged capability-conflict recovery state is not yet defined under the revised complete-for-now flow.",
+      "evidence": "Complete must release committed work after merge while a capability conflict must preserve a safe retry path.",
+      "analysis": "The underlying conflict class predates this change. Capability action mapping and ordering validation must establish the conflict-resolution foundation before this change selects a lifecycle recovery state.",
+      "recommendation": "Defer recovery-state design until refactor-specle-validate defines capability action mapping, dependency ordering, and validation outcomes.",
+      "state": "decided",
+      "decision": "defer",
+      "route": "refactor-specle-validate",
+      "category": "capability-conflict-recovery",
+      "affected_areas": [
+        "capability-merge",
+        "complete",
+        "refactor-specle-validate"
+      ]
+    },
+    {
+      "id": "AR-005",
+      "severity": "P3",
+      "description": "Capability proposal freshness needs an integrity guard, but complete must not become a second proposal generator or validator.",
+      "evidence": "A stored distillation digest can become inconsistent with a proposal or its planning inputs only through an out-of-band edit or stale planning replay.",
+      "analysis": "Distil is the sole authorised writer of capabilities.md. It records the digest of the distilled proposal and its planning inputs. Complete only verifies that recorded integrity before applying the proposal to the capability ledger.",
+      "recommendation": "On any digest mismatch, complete stops without capability application and requires revise followed by the normal planning replay; it neither repairs nor reinterprets capabilities.md.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "category": "capability-proposal-integrity",
+      "affected_areas": [
+        "distil",
+        "complete",
+        "capability-merge",
+        "status",
+        "tests"
+      ]
+    },
+    {
+      "id": "AR-006",
+      "severity": "P3",
+      "description": "Portable request-state checks need an explicit unavailable or unauthorised integration path.",
+      "evidence": "Hosted providers normally expose approval, check, and mergeability data, but a Git remote alone does not establish provider API, authentication, permissions, or resolvable request identity.",
+      "analysis": "The project may use GitHub-capable access, but Specle must not infer request state for a project where provider integration or authority is unavailable.",
+      "recommendation": "Report unavailable request state with actionable guidance, never infer mergeability or approvals, and allow only user-directed manual continuation where project policy authorises it.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "category": "external-integration-fallback",
+      "affected_areas": [
+        "complete",
+        "archive",
+        "delivery-policy",
+        "tests"
+      ]
+    },
+    {
+      "id": "AR-007",
+      "severity": "P2",
+      "description": "Completion and archive operations need coordinated access to mutable spec and delivery state when more than one actor may operate on it.",
+      "evidence": "The proposed complete-for-now and archive flows can inspect and update the same status, delivery evidence, selection, and archive records.",
+      "analysis": "A narrow archive snapshot fix would not establish a safe coordination model for the other operations that mutate or reconcile a spec. The protocol must distinguish short-lived operation locks from longer-lived reservations, identify owners, and provide recovery without silently taking over another actor's work.",
+      "recommendation": "Defer the coordination design to add-spec-lock-protocol, where the locking protocol will be defined after activation and dedicated brainstorming.",
+      "state": "decided",
+      "decision": "defer",
+      "route": "add-spec-lock-protocol",
+      "category": "spec-operation-coordination",
+      "affected_areas": [
+        "complete",
+        "archive",
+        "activate",
+        "status",
+        "delivery-evidence"
+      ]
+    },
+    {
+      "id": "AR-008",
+      "severity": "P2",
+      "description": "Recorded branch and pull- or merge-request identifiers require validation and safe handling, and delivery evidence must model their repository-scoped history rather than single values.",
+      "evidence": "Activation, completion, and archive may later use persisted branch and request values to select delivery state or query a provider. A spec can affect multiple repositories, each with multiple branches and requests over time.",
+      "analysis": "Treating evidence as one mutable branch or request loses earlier delivery context and makes reopening or reconciling a multi-repository change ambiguous. Treating recorded values as executable input also creates path and command-injection risk. Repository identity is the binding key; each repository keeps newest-first histories of its associated branches and requests.",
+      "recommendation": "Use structured, repository-scoped newest-first delivery-evidence stacks; validate identifier shapes and pass values only through argument-safe Git and provider interfaces. Reject malformed or ambiguous evidence rather than interpreting it.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "category": "delivery-evidence-integrity",
+      "affected_areas": [
+        "delivery-evidence",
+        "commit",
+        "activate",
+        "complete",
+        "archive",
+        "status",
+        "tests"
+      ]
+    }
+  ]
+}

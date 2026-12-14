@@ -1,0 +1,22 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "defined",
+  "created_at": 1796993824,
+  "activated_at": 1797008403,
+  "updated_at": 1797048996,
+  "progress": {
+    "tasks_completed": 0,
+    "tasks_total": 11
+  },
+  "verification": {
+    "status": "not-run"
+  },
+  "review": {
+    "status": "not-run"
+  },
+  "delivery": null,
+  "relationships": [],
+  "dependencies": [],
+  "revision_note": "Accepted adversarial revisions add model-aware delivery, repository-scoped evidence stacks, safe evidence handling, resumable cancellation, and distillation digest integrity; lock coordination and capability conflict recovery remain deferred."
+}
