@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1796993824,
   "activated_at": 1797128935,
-  "updated_at": 1797288947,
+  "updated_at": 1797291508,
   "first_build_at": 1797147480,
   "progress": {
     "tasks_completed": 28,
@@ -16,7 +16,12 @@
   "review": {
     "status": "pass"
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/104",
+    "head_branch": "feature/add-pause-and-resume",
+    "target_branch": "main",
+    "event": "pull-request-created"
+  },
   "relationships": [],
   "dependencies": [],
   "revision_note": "Keep cancellation recovery until cancelled status is durable before final cleanup and archive."
