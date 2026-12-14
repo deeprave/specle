@@ -116,6 +116,7 @@ class ManagedSkill(SpecleValue):
     ESTIMATE = auto()
     EXPLAIN = auto()
     ONBOARD = auto()
+    PAUSE_SPEC = "pause-spec"
     REFACTOR = auto()
     RESOLVE = auto()
     REVIEW = auto()

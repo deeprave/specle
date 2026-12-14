@@ -42,6 +42,8 @@ from specle.inventory import (
 from specle.lifecycle import (
     Lifecycle,
     LifecycleDiagnostic,
+    load_lifecycle_skills,
+    pause_marker_report,
     read_runtime_snapshot,
     validate_runtime_records,
 )
@@ -71,8 +73,14 @@ from specle.session_registry import (
     register_session,
     remove_session,
 )
-from specle.spec_record import ArtifactState, is_change_name
+from specle.spec_record import (
+    INTERRUPTED_CANCELLATION,
+    MISSING_PAUSE_REF,
+    ArtifactState,
+    is_change_name,
+)
 from specle.state_enums import (
+    ChangeKind,
     ChangeStatus,
     ManagedSkill,
     SpecReportAction,
@@ -757,15 +765,40 @@ async def _show_artifact(target: Path, name: str | None, artifact: str) -> None:
     except ChangeStateError as error:
         raise SystemExit(str(error)) from error
     if artifact == "status":
+        diagnostics = await validate_runtime_records(
+            target, await load_lifecycle_skills(target)
+        )
+        record = await resolve_optional_spec(target, name)
         status, diagnostic = await record.status()
         if status is None:
+            if diagnostic == MISSING_PAUSE_REF and not record.archived:
+                marker, _ = await record.pause_marker()
+                yaml = YAML(typ="safe")
+                yaml.version = (1, 1)
+                output = StringIO()
+                yaml.dump(
+                    {
+                        "suspension": "suspended",
+                        "lifecycle_status": (marker or {}).get("lifecycle_status"),
+                        "next_action": "activate",
+                        "pause_marker_diagnostic": MISSING_PAUSE_REF,
+                    },
+                    output,
+                )
+                print(output.getvalue(), end="")
+                return
             raise SystemExit(diagnostic or "missing or invalid status")
-        raw_status = await record.artifact(ArtifactName.STATUS)
-        assert raw_status.content is not None
+        output_status = json.loads(json.dumps(status))
+        marker_state = await pause_marker_report(record, diagnostics)
+        if marker_state.suspended:
+            output_status["suspension"] = "suspended"
+            output_status["next_action"] = ManagedSkill.ACTIVATE.value
+        elif marker_state.diagnostic is not None:
+            output_status["pause_marker_diagnostic"] = marker_state.diagnostic
         yaml = YAML(typ="safe")
         yaml.version = (1, 1)
         output = StringIO()
-        yaml.dump(json.loads(raw_status.content), output)
+        yaml.dump(output_status, output)
         print(output.getvalue(), end="")
         return
     artifact_name = {
@@ -799,6 +832,10 @@ async def _show_artifact_list(target: Path, name: str | None) -> None:
         ArtifactName.TASKS,
         ArtifactName.STATUS,
     ):
+        if artifact == ArtifactName.STATUS:
+            if (await record.status())[0] is not None:
+                filenames.append(str(artifact))
+            continue
         result = await record.artifact(artifact)
         if result.state not in {ArtifactState.MISSING, ArtifactState.UNREADABLE}:
             filenames.append(str(artifact))
@@ -817,6 +854,9 @@ async def _report_specs(
     pretty: bool = False,
 ) -> None:
     """Render one read-only deterministic view of durable change records."""
+    runtime_diagnostics = await validate_runtime_records(
+        target, await load_lifecycle_skills(target)
+    )
     snapshot = await SpecRecord.snapshot(
         target, tolerant_archive_dates=True, listing=True
     )
@@ -836,24 +876,36 @@ async def _report_specs(
     for record in records:
         timestamp, date, diagnostic = await _report_timestamp(record, archived=archived)
         uppercase = record.name != record.name.lower()
+        status = (await record.status())[0] or {}
+        marker_state = await pause_marker_report(record, runtime_diagnostics)
         rows.append(
             {
                 "name": _safe_report_name(record.name),
-                "kind": ((await record.status())[0] or {}).get("kind"),
+                "kind": status.get("kind"),
                 "status": SpecReportStatus.INVALID
                 if uppercase
-                else ((await record.status())[0] or {}).get("status"),
-                "dependencies": ((await record.status())[0] or {}).get(
-                    "dependencies", []
-                ),
+                else "suspended"
+                if marker_state.suspended
+                else status.get("status"),
+                "dependencies": status.get("dependencies", []),
                 "timestamp": timestamp,
                 "date": date,
                 "next_action": SpecReportAction.RECONCILE
                 if uppercase
-                else await record.next_action(lifecycle),
+                else (
+                    ManagedSkill.ACTIVATE.value
+                    if marker_state.suspended
+                    else None
+                    if marker_state.present
+                    else await record.next_action(lifecycle)
+                ),
                 "diagnostic": "uppercase spec name requires reconciliation"
                 if uppercase
-                else (_static_diagnostic(diagnostic) if diagnostic else None),
+                else (
+                    _static_diagnostic(diagnostic)
+                    if diagnostic
+                    else marker_state.diagnostic
+                ),
             }
         )
     groups: dict[str, list[tuple[str, Path]]] = {}
@@ -885,7 +937,9 @@ async def _report_specs(
         rows = [
             row
             for row in rows
-            if row["diagnostic"] is not None or row["status"] != ChangeStatus.COMPLETE
+            if row["diagnostic"] is not None
+            or row["status"] != ChangeStatus.COMPLETE
+            or row["kind"] == ChangeKind.CHANGE
         ]
     rows.sort(key=lambda row: str(row["name"]))
     include_diagnostics = any(row["diagnostic"] is not None for row in rows)
@@ -1067,15 +1121,19 @@ def _safe_report_name(name: str) -> str:
 
 def _issue_row(issue: ChangeIssue) -> dict[str, object]:
     """Render a discoverable malformed record without making it look valid."""
+    lost_ref = issue.diagnostic == MISSING_PAUSE_REF and not issue.archived
+    cancelling = issue.diagnostic == INTERRUPTED_CANCELLATION and not issue.archived
     return {
         "name": _safe_report_name(issue.name),
-        "kind": None,
-        "status": None,
+        "kind": "change" if lost_ref else None,
+        "status": "suspended" if lost_ref else None,
         "dependencies": [],
         "timestamp": None,
         "date": None,
-        "next_action": None,
-        "diagnostic": _static_diagnostic(issue.diagnostic),
+        "next_action": "cancel" if cancelling else "activate" if lost_ref else None,
+        "diagnostic": MISSING_PAUSE_REF
+        if lost_ref
+        else _static_diagnostic(issue.diagnostic),
     }
 
 

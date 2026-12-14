@@ -1,0 +1,1334 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "adversarial-design-review-2026-12-13",
+      "system": "adversarial",
+      "kind": "pre-build-design-review",
+      "reviewed_at": 1797132909,
+      "review_phase": "planning",
+      "implementation_revision": "planning-artifacts"
+    },
+    {
+      "id": "independent-review-2026-12-13",
+      "system": "independent-review",
+      "kind": "implementation-review",
+      "reviewed_at": 1797143457,
+      "review_phase": "post-verification",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "independent-review-parent-ref-detachment-2026-12-14",
+      "system": "independent-review",
+      "kind": "implementation-review",
+      "reviewed_at": 1797199103,
+      "review_phase": "post-verification",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "independent-review-corrections-2026-12-13",
+      "system": "independent-review",
+      "kind": "implementation-review",
+      "reviewed_at": 1797147774,
+      "review_phase": "post-correction-verification",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "independent-review-final-corrections-2026-12-13",
+      "system": "independent-review",
+      "kind": "implementation-review",
+      "reviewed_at": 1797159417,
+      "review_phase": "post-correction-verification",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "independent-review-group-validation-2026-12-13",
+      "system": "independent-review",
+      "kind": "implementation-review",
+      "reviewed_at": 1797160199,
+      "review_phase": "post-correction-verification",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "delegated-review-main-origin-main-2026-12-13",
+      "system": "delegated-review",
+      "kind": "implementation-review",
+      "reviewed_at": 1797160402,
+      "review_phase": "post-correction-verification",
+      "implementation_revision": "aac7931a014cc1f982ae89573d4b5596f68419c8"
+    },
+    {
+      "id": "independent-review-shared-reporting-2026-12-14",
+      "system": "independent-review",
+      "kind": "implementation-review",
+      "reviewed_at": 1797192810,
+      "review_phase": "post-verification",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "independent-review-registry-authority-2026-12-14",
+      "system": "independent-review",
+      "kind": "implementation-review",
+      "reviewed_at": 1797196419,
+      "review_phase": "post-verification",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "independent-review-parent-owned-validation-2026-12-14",
+      "system": "independent-review",
+      "kind": "implementation-review",
+      "reviewed_at": 1797215935,
+      "review_phase": "post-verification",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "user-directed-sidecar-concurrency-2026-12-14",
+      "system": "user-directed",
+      "kind": "workflow-design",
+      "reviewed_at": 1797222256,
+      "review_phase": "triage",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "independent-review-fresh-sidecar-2026-12-14",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797227010,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "independent-review-recovery-followup-2026-12-14",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797228582,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "independent-review-selection-followup-2026-12-14",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797231991,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "independent-review-sidecar-ref-followup-2026-12-14",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797232153,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree",
+      "outcome": "approve"
+    },
+    {
+      "id": "independent-review-active-status-2026-12-14",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797234262,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "independent-review-terminal-recovery-2026-12-14",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797234574,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree",
+      "outcome": "approve"
+    },
+    {
+      "id": "independent-review-immediate-cancel-2026-12-14",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797246159,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "independent-review-cancel-interruption-2026-12-14",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797246396,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree"
+    },
+    {
+      "id": "independent-review-cancellation-recheck-2026-12-14",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797246636,
+      "review_phase": "post-correction-verification",
+      "implementation_revision": "working-tree",
+      "outcome": "approve"
+    },
+    {
+      "id": "independent-review-cancellation-cleanup-2026-12-15",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797287455,
+      "review_phase": "post-verification",
+      "implementation_revision": "working-tree",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-review-cancellation-order-recheck-2026-12-15",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797288947,
+      "review_phase": "post-correction-verification",
+      "implementation_revision": "working-tree",
+      "outcome": "approve"
+    },
+    {
+      "id": "user-supplied-pr104-review-2026-12-15",
+      "system": "user-supplied",
+      "kind": "external-review",
+      "url": "https://github.com/deeprave/specle/pull/104",
+      "implementation_revision": "73969b6"
+    }
+  ],
+  "items": [
+    {
+      "id": "adversarial-001-paused-record-discovery",
+      "severity": "P1",
+      "description": "A paused normal spec cannot be reported when its only status record is inside the protected stash.",
+      "evidence": "The original design treated .paused.json as recovery-only while the current inventory requires a readable status.json.",
+      "analysis": "A paused normal spec must remain discoverable and route to activate while its full record is protected in the stash.",
+      "recommendation": "Make the per-spec .paused.json authoritative for current paused state and activate routing, while the restored record remains authoritative for the pre-pause route.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "User accepted the finding and directed grouped pause/resume: a change and its linked sidecars that have reached build pause and resume together; sidecars that have not reached build remain independently activatable.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "category": "lifecycle-and-recovery",
+      "affected_areas": [
+        "pause-spec",
+        "activate",
+        "lifecycle validation",
+        "status reporting",
+        "sidecar coordination"
+      ]
+    },
+    {
+      "id": "adversarial-002-selector-and-sidecar-suspension",
+      "severity": "P1",
+      "description": "Pause leaves a stale selector and locally active sidecar registry.",
+      "evidence": "The selector and sidecar registry are ignored local files that survive stashing; activation currently owns selector writes outside terminal cleanup.",
+      "analysis": "Pausing suspends the entire active lifecycle rather than merely switching a branch. A selected change and every associated sidecar that has entered build must suspend and later resume coherently.",
+      "recommendation": "Define pause as full lifecycle suspension with explicit selector, registry and relationship handling.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "User directed pause-spec to clear current-change and current-sidecars; unlink and clear sidecars that have not reached build; and pause remaining started sidecars with references back to the associated change spec when present.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "category": "lifecycle-suspension",
+      "affected_areas": [
+        "pause-spec",
+        "activate",
+        "current-change",
+        "current-sidecars",
+        "sidecar relationships"
+      ]
+    },
+    {
+      "id": "adversarial-003-group-membership-evidence",
+      "severity": "P2",
+      "description": "Group pause membership is not durably decidable after lifecycle progression or revision.",
+      "evidence": "Current status does not establish whether a sidecar has ever entered building; activated_at precedes build and later lifecycle statuses lose that information.",
+      "analysis": "Pause must group associated sidecars that have progressed into build and independently release sidecars that have not, requiring durable first-build evidence.",
+      "recommendation": "Record first_build_at when any normal change or sidecar first enters building; use it with valid reciprocal relationships and the local sidecar registry to determine group membership.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "User accepted the finding and specified the durable field name first_build_at.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "category": "lifecycle-evidence",
+      "affected_areas": [
+        "change-status schema",
+        "build",
+        "pause-spec",
+        "activate",
+        "sidecar coordination"
+      ]
+    },
+    {
+      "id": "adversarial-004-pre-ref-failure-window",
+      "severity": "P1",
+      "description": "Pause has an inconsistent failure window before the protected ref exists.",
+      "evidence": "The original design ordered marker and paused-status writes before protected-ref creation.",
+      "analysis": "A pause may be clean and require no stash; when a ref is needed, its existence must be represented atomically without changing the normal lifecycle status.",
+      "recommendation": "Define explicit publication phases and avoid exposing a paused state before its represented recovery state is established.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "User directed that status.json remain unchanged. .paused.json is the sole suspension indicator and may represent a clean no-stash pause. Assemble a temporary .pause.json according to surrounding activity, then atomically rename it to .paused.json only after its intended state is established.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "category": "atomic-recovery-publication",
+      "affected_areas": [
+        "pause-spec",
+        "activate",
+        "pause-marker",
+        "Git protected refs"
+      ]
+    },
+    {
+      "id": "adversarial-005-worktree-ownership",
+      "severity": "P2",
+      "description": "Worktree ownership and branch availability are underspecified for pause and resume.",
+      "evidence": "The original design recorded worktree identity but did not limit supported checkout topology.",
+      "analysis": "An ignored per-spec marker cannot travel from an alternate worktree to the primary checkout, and an alternate worktree does not own the configured default branch.",
+      "recommendation": "Constrain current support to a worktree-local model or introduce a shared control plane.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "User directed that pause-spec support only the primary worktree that owns the configured default branch. Alternate-worktree pause/resume is deferred until support-control-plane is implemented; that future work is not a dependency of this change.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "category": "worktree-scope",
+      "affected_areas": [
+        "pause-spec",
+        "activate",
+        "worktree checks",
+        "support-control-plane boundary"
+      ]
+    },
+    {
+      "id": "adversarial-006-target-freshness",
+      "severity": "P2",
+      "description": "The resume rebase target has no precise freshness rule.",
+      "evidence": "The original design used an unspecified current configured target and recorded a target commit without distinguishing evidence from the future rebase destination.",
+      "analysis": "A pause-time target may be stale; remote models need a consistently refreshed upstream target while local models need the current configured local default branch.",
+      "recommendation": "Refresh and resolve the current model-appropriate target immediately before rebase; retain the pause-time base only as diagnostic evidence.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "User directed remote models to prefer freshly resolved origin/main. Rebase onto that current target, not the pause-time commit. On conflict, retain state and offer explicit resolve, abort, or user-directed reset/restart choices; never reset or restart automatically.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "category": "target-resolution",
+      "affected_areas": [
+        "pause-spec",
+        "activate",
+        "delivery policy",
+        "Git rebase recovery"
+      ]
+    },
+    {
+      "id": "adversarial-007-marker-trust-boundary",
+      "severity": "P2",
+      "description": "The recovery-marker trust model and response to inconsistency are undefined.",
+      "evidence": "The original recommendation treated internal ignored marker data as hostile input.",
+      "analysis": "The marker is internal recovery state, but stale or inconsistent data must not silently select an alternate branch, ref or partial group.",
+      "recommendation": "Define structural diagnostics and a user-directed recovery path for malformed or inconsistent marker state.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "User directed that .paused.json is trusted internal management data, not a hostile security boundary. Parse enough structure to diagnose concrete discrepancies; stop before moving Git state and let the user repair metadata, select a branch/ref, resolve a conflict, or abandon/restart. Never silently select a different branch, stash or partial group.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "category": "recovery-diagnostics",
+      "affected_areas": [
+        "pause-spec",
+        "activate",
+        "pause-marker",
+        "group recovery"
+      ]
+    },
+    {
+      "id": "adversarial-008-operation-coordination",
+      "severity": "P3",
+      "description": "Concurrent pause or resume attempts have no coordination rule.",
+      "evidence": "Marker, ref, selector and sidecar-registry mutation span multiple recoverable phases without a defined operation lock.",
+      "analysis": "Pause/resume needs short-lived local coordination, but the broader lock/reservation model is shared by multiple upcoming specifications.",
+      "recommendation": "Define lock semantics separately before relying on them in pause/resume.",
+      "state": "decided",
+      "decision": "defer",
+      "rationale": "User deferred the decision to add-spec-locking. It must cover temporary wait-briefly-before-reread mutexes and longer-lived reserved/read-only states for current and future workflows.",
+      "route": {
+        "workflow": "add-spec-locking",
+        "state": "pending"
+      },
+      "category": "operation-coordination",
+      "affected_areas": [
+        "pause-spec",
+        "activate",
+        "complete",
+        "release",
+        "support-control-plane"
+      ]
+    },
+    {
+      "id": "independent-review-001-required-marker-recovery-evidence",
+      "source_ids": [
+        "independent-review-2026-12-13"
+      ],
+      "severity": "P2",
+      "description": "Pause markers without required recovery evidence are accepted and routed to activation.",
+      "evidence": "src/specle/schemas/pause-marker/1.0.json requires no worktree, branch, head, base or recovery-phase evidence; src/specle/spec_record.py accepts that marker and src/specle/lifecycle.py routes it to activate.",
+      "analysis": "A marker lacking its recovery facts can be displayed as suspended and offered for recovery despite being unrecoverable or incomplete.",
+      "recommendation": "Require and validate mandatory recovery fields, retaining an explicitly optional protected ref, and diagnose missing evidence before reporting or routing activation.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Require primary-worktree identity, branch, head, base and recovery phase. Require stash_ref as string or null: null explicitly records a clean no-stash pause, while a string records the exact protected ref.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      }
+    },
+    {
+      "id": "independent-review-002-sidecar-group-eligibility",
+      "source_ids": [
+        "independent-review-2026-12-13"
+      ],
+      "severity": "P2",
+      "description": "Group validation accepts sidecars without reciprocal relationships or first-build evidence.",
+      "evidence": "src/specle/lifecycle.py validates marker-list agreement only; tests/test_lifecycle.py accepts an unrelated parent and bugfix marker pair as valid.",
+      "analysis": "Resume could restore a group inconsistent with lifecycle relationships and started-build eligibility instead of stopping for repair.",
+      "recommendation": "Validate member kind, reciprocal with-related-change relationships and numeric first_build_at before presenting activation, with negative coverage.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "The selected parent may pause before Build and never requires first_build_at. An active sidecar without first_build_at is released from local activity and excluded from the marker group regardless of link presence. A sidecar included in a published group must have numeric first_build_at and a reciprocal with-related-change relationship; otherwise recovery rejects the group for repair.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      }
+    },
+    {
+      "id": "triage-003-suspension-recognition-audit",
+      "source_ids": [
+        "independent-review-2026-12-13"
+      ],
+      "severity": "P2",
+      "description": "Marker-backed suspension is not consistently recognised across applicable skills and CLI surfaces.",
+      "evidence": "The audit found explicit marker handling only in pause-spec and activate; most lifecycle-owner skills rely only on a generic policy paragraph, and spec <name> --status exposes the underlying lifecycle status.",
+      "analysis": "A paused spec can be progressed or presented inconsistently unless every applicable owner either performs marker-first routing or reports a deliberate suspension diagnostic.",
+      "recommendation": "Audit every applicable managed skill and CLI surface, add marker-first recognition or an intentional diagnostic, and add focused coverage for each changed surface.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "User accepted an explicit audit and resulting fixes for all applicable skills and CLI surfaces.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      }
+    },
+    {
+      "id": "independent-review-corrections-001-group-recovery-evidence",
+      "source_ids": [
+        "independent-review-corrections-2026-12-13"
+      ],
+      "severity": "P2",
+      "description": "Group validation accepts contradictory recovery references across member markers.",
+      "evidence": "src/specle/lifecycle.py compares group ID, parent, and members, but not stash_ref or shared recovery evidence.",
+      "analysis": "A parent marker can record a clean pause while a sidecar records a protected ref, leaving no single unambiguous restoration route.",
+      "recommendation": "Require worktree, branch, pause_base, head, phase, and stash_ref to agree across every group marker, with negative coverage.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "User accepted consistent recovery evidence across every paused group member.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      }
+    },
+    {
+      "id": "independent-review-corrections-002-semantic-marker-reporting",
+      "source_ids": [
+        "independent-review-corrections-2026-12-13"
+      ],
+      "severity": "P3",
+      "description": "Reporting renders semantically invalid pause markers as suspended.",
+      "evidence": "src/specle/main.py and src/specle/status_report.py only use standalone marker-schema validity for suspended presentation.",
+      "analysis": "A marker with an ineligible kind, mismatched spec, or mismatched lifecycle status can advertise activation even though runtime validation diagnoses it as invalid.",
+      "recommendation": "Restrict suspended presentation to semantically valid normal markers and emit an explicit diagnostic otherwise.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "User accepted semantic marker validation for reporting, inclusive of every applicable Specle CLI surface.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      }
+    },
+    {
+      "id": "independent-review-final-corrections-001-spec-status-marker-reporting",
+      "source_ids": [
+        "independent-review-final-corrections-2026-12-13"
+      ],
+      "severity": "P3",
+      "description": "spec <name> --status bypasses pause-marker semantics.",
+      "evidence": "src/specle/main.py renders the raw status artifact without reading .paused.json.",
+      "analysis": "A valid paused record appears ordinary and invalid marker state has no diagnostic in this applicable Specle CLI path.",
+      "recommendation": "Render marker-backed suspension and invalid marker diagnostics in spec --status with focused coverage.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "User accepted the remaining applicable Specle CLI correction.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      }
+    },
+    {
+      "id": "independent-review-group-validation-001-spec-status-negative-coverage",
+      "source_ids": [
+        "independent-review-group-validation-2026-12-13"
+      ],
+      "severity": "P3",
+      "description": "The spec --status full-group validation path lacks negative regression coverage.",
+      "evidence": "The focused status test exercises a valid singleton marker only; it does not exercise a group whose sidecar marker is missing or mismatched.",
+      "analysis": "A negative regression would verify that invalid group state reports pause_marker_diagnostic rather than suspension or activation.",
+      "recommendation": "Add a two-member group regression with a missing or mismatched sidecar marker and assert the diagnostic output.",
+      "state": "decided",
+      "decision": "skip",
+      "rationale": "User declined the negative-path regression because project policy prohibits negative regressions.",
+      "category": "test-coverage",
+      "affected_areas": [
+        "spec --status",
+        "pause-marker group validation"
+      ]
+    },
+    {
+      "id": "delegated-review-main-origin-main-001-full-group-reporting",
+      "source_ids": [
+        "delegated-review-main-origin-main-2026-12-13"
+      ],
+      "severity": "P2",
+      "description": "The specs and status CLI reports advertise group-invalid paused work as suspended and activatable.",
+      "evidence": "src/specle/main.py checks only each marker's local semantics in specs reporting, and src/specle/status_report.py repeats that omission. Runtime group validation rejects a missing member marker or contradictory shared recovery evidence.",
+      "analysis": "A group-invalid parent or sidecar is presented as suspended with next action activate even though the lifecycle requires user-directed repair and prohibits partial restoration.",
+      "recommendation": "Use complete-group validation, or a shared equivalent predicate, before advertising suspension or activation in every reporting surface; show a diagnostic for invalid groups.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "Accepted because complete-group validation can be centralized in one shared pause-marker reporting helper and reused by spec --status, specs, and status instead of duplicating the logic.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "category": "pause-marker group reporting",
+      "affected_areas": [
+        "src/specle/main.py",
+        "src/specle/status_report.py"
+      ]
+    },
+    {
+      "id": "independent-review-shared-reporting-001-omitted-eligible-sidecar",
+      "source_ids": [
+        "independent-review-shared-reporting-2026-12-14"
+      ],
+      "severity": "P3",
+      "description": "Complete-group validation does not reject an eligible started, reciprocal, locally active sidecar omitted from the parent marker.",
+      "evidence": "src/specle/lifecycle.py validates only members named by the marker, so a parent-only marker validates despite an eligible active sidecar absent from the marker group.",
+      "analysis": "The shared reporter can then advertise suspension and activation for an incomplete group, contrary to all-or-nothing group suspension and repair-before-resume.",
+      "recommendation": "Derive eligible started reciprocal active sidecars from durable relationships and the local registry, reject omitted members, and cover the case.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "The worktree-local current-sidecars registry is the sole authority for active sidecars. Pause membership is the selected parent plus registered sidecars with numeric first_build_at; unbuilt registered sidecars are removed from local activity and remain independently activatable. A change-sidecar relationship is created only when that sidecar first builds and remains historical linking metadata, never authority for activity, pause membership, or resumption.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "category": "pause-group completeness",
+      "affected_areas": [
+        "src/specle/lifecycle.py",
+        "pause-marker reporting"
+      ]
+    },
+    {
+      "id": "independent-review-registry-authority-001-pre-build-linking",
+      "source_ids": [
+        "independent-review-registry-authority-2026-12-14"
+      ],
+      "severity": "P2",
+      "description": "The bugfix and refactor workflows still create or require relationships before a sidecar enters Build.",
+      "evidence": ".agents/skills/bugfix/SKILL.md:45-51 and .agents/skills/refactor/SKILL.md:44-52, with matching blueprint files, retain pre-Build reciprocal-link requirements.",
+      "analysis": "An unbuilt registered sidecar can gain relationship metadata or be blocked from implementation before its first Build, contradicting the accepted rule that first Build creates historical-only delivery links.",
+      "recommendation": "Update the abbreviated workflows and blueprints to register and allow a sidecar without linking; Build alone creates the historical relationship at its first transition.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "User accepted the correction for now and noted that retire-sidecar-skills must reflect the resulting behaviour.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "category": "sidecar-lifecycle",
+      "affected_areas": [
+        "bugfix skill",
+        "refactor skill",
+        "blueprints"
+      ]
+    },
+    {
+      "id": "independent-review-registry-authority-002-member-semantic-validation",
+      "source_ids": [
+        "independent-review-registry-authority-2026-12-14"
+      ],
+      "severity": "P2",
+      "description": "A semantically invalid paused member can leave its parent reported as suspended and activatable.",
+      "evidence": "src/specle/lifecycle.py:393-444 does not include each member marker's semantic identity and lifecycle checks in group validation; activation routing can therefore bypass the complete-group result.",
+      "analysis": "A group marker must be all-or-nothing. If any frozen member marker is semantically invalid, no group member should advertise recovery until the user repairs the group.",
+      "recommendation": "Require semantic validity for every member during group validation and make activation routes consume the shared complete-group result.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "User directed member activation as an explicit detachment path: activating a paused sidecar removes it from the parent group and delivery link, clears its marker, registers it as independent local work, and never applies a former parent ref. Only the parent marker owns a protected ref; sidecar markers record stash_ref as null. Parent recovery resumes only its remaining marker group.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "category": "pause-group-recovery",
+      "affected_areas": [
+        "src/specle/lifecycle.py",
+        "src/specle/status_report.py",
+        "pause-marker reporting"
+      ]
+    },
+    {
+      "id": "independent-review-parent-ref-detachment-001-propagate-members",
+      "source_ids": [
+        "independent-review-parent-ref-detachment-2026-12-14"
+      ],
+      "severity": "P1",
+      "description": "Sidecar detachment rewrites only the parent marker, leaving remaining member markers inconsistent.",
+      "evidence": ".agents/skills/activate/SKILL.md:116; complete group validation requires identical member sets.",
+      "analysis": "Peer group membership is the wrong model: the parent owns its paused sidecar list and each sidecar records only its parent.",
+      "recommendation": "Replace peer member-list agreement with parent-owned sidecar membership and a sidecar-to-parent reference.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "User directed that a change records its sidecars, while each sidecar records only its parent and never knows or validates sibling sidecars. Detaching a sidecar removes only its relation to the parent.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      }
+    },
+    {
+      "id": "independent-review-parent-ref-detachment-002-pause-wording",
+      "source_ids": [
+        "independent-review-parent-ref-detachment-2026-12-14"
+      ],
+      "severity": "P2",
+      "description": "Pause guidance contradicts parent-only protected-ref ownership.",
+      "evidence": "pause-spec step 4 says every marker records the ref while step 5 assigns null to sidecars.",
+      "analysis": "The instructions are internally contradictory.",
+      "recommendation": "State that only the parent marker records a protected ref.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "User accepted the correction: a sidecar records a protected ref only when independently paused; otherwise its parent owns the ref.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      }
+    },
+    {
+      "id": "independent-review-parent-ref-detachment-003-empty-ref",
+      "source_ids": [
+        "independent-review-parent-ref-detachment-2026-12-14"
+      ],
+      "severity": "P2",
+      "description": "Pause marker schema permits an empty protected-ref name.",
+      "evidence": "src/specle/schemas/pause-marker/1.0.json:72-74 accepts an empty string.",
+      "analysis": "An empty value cannot identify a recoverable exact ref.",
+      "recommendation": "Require a non-empty string when stash_ref is non-null.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "User accepted requiring a non-empty exact protected-ref name.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      }
+    },
+    {
+      "id": "independent-review-parent-owned-validation-001-sidecar-owner",
+      "source_ids": [
+        "independent-review-parent-owned-validation-2026-12-14"
+      ],
+      "severity": "P3",
+      "description": "Pause markers retain peer-membership fields that permit an impossible sidecar-parent shape.",
+      "evidence": "src/specle/lifecycle.py:414-463 and the pause-marker schema model parent plus members rather than a directional change/sidecars relationship.",
+      "analysis": "A sidecar is either standalone or associated with one change. It cannot legitimately own another sidecar; the marker model should make that shape unrepresentable rather than merely reject it at validation time.",
+      "recommendation": "Replace members and parent with directional fields: change markers own sidecars, while an associated sidecar names its singular change. Standalone sidecars have no associated change.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "User directed removal of the membership model entirely: change is the singular sidecar relation and sidecars is the parent list. This makes sidecar-to-sidecar association unrepresentable.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "category": "directional pause-marker ownership",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "affected_areas": [
+        "src/specle/lifecycle.py",
+        "tests/test_lifecycle.py"
+      ]
+    },
+    {
+      "id": "user-directed-sidecar-concurrency-001-singular-without-change",
+      "source_ids": [
+        "user-directed-sidecar-concurrency-2026-12-14"
+      ],
+      "severity": "P2",
+      "description": "Multiple sidecars can currently remain registered without an active change.",
+      "evidence": "Lifecycle policy permits multiple current-sidecars entries regardless of whether current-change exists.",
+      "analysis": "Without an active change there is no parent context that can distinguish concurrent sidecars or govern their pause and later association.",
+      "recommendation": "Limit the registry to one sidecar when no active change is selected; reject a second sidecar activation without changing the registry. Permit activating a change while that singular sidecar remains registered, without inferring an association.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "User directed that an absent active change makes a sidecar singular. Another sidecar kind cannot activate concurrently, while activation of a normal change remains allowed.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "category": "sidecar concurrency",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "affected_areas": [
+        ".agents/policies/lifecycle.md",
+        "activate",
+        "bugfix",
+        "refactor",
+        "build",
+        "registry validation"
+      ]
+    },
+    {
+      "id": "independent-review-fresh-sidecar-2026-12-14-001-clean-pause-status",
+      "source_ids": [
+        "independent-review-fresh-sidecar-2026-12-14"
+      ],
+      "severity": "P2",
+      "description": "Clean pauses can lose the parent’s reportable status.",
+      "evidence": "src/specle/blueprints/skills/pause-spec/SKILL.md:21; src/specle/spec_record.py:206",
+      "analysis": "A clean feature-branch pause can have no stash while its committed status is missing or older on the default branch; the parent marker does not preserve that status.",
+      "recommendation": "Save the parent’s own status in its marker and use that evidence while paused.",
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "The user confirmed the pause marker is authoritative. For a clean feature-branch pause, use its recorded branch and head rather than copying status into the marker or comparing with the default branch. Restore the branch, rebase it on the current default, resolve conflicts and continue the unchanged lifecycle.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      }
+    },
+    {
+      "id": "independent-review-fresh-sidecar-2026-12-14-002-resume-building",
+      "source_ids": [
+        "independent-review-fresh-sidecar-2026-12-14"
+      ],
+      "severity": "P2",
+      "description": "Ordinary activation rejects recovered post-Build change statuses.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:118",
+      "analysis": "After recovery the unchanged status may be building or another later non-terminal status, but normal activation preflight only accepts pre-Build states.",
+      "recommendation": "Route a recovered change directly to its unchanged lifecycle action without applying the fresh-activation eligibility gate.",
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "User rejected status allowlists: activation restores the recorded status without filtering, and resumes the lifecycle action from that status; building continues Build when work remains.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      }
+    },
+    {
+      "id": "independent-review-fresh-sidecar-2026-12-14-003-missing-ref",
+      "source_ids": [
+        "independent-review-fresh-sidecar-2026-12-14"
+      ],
+      "severity": "P2",
+      "description": "An unavailable protected ref can still be reported as recoverable.",
+      "evidence": "src/specle/spec_record.py:295; src/specle/lifecycle.py:410",
+      "analysis": "If reading the parent’s saved ref fails and a matching status exists on disk, the status lookup falls back and validation can offer activate even though protected work is unavailable.",
+      "recommendation": "Diagnose an inaccessible recorded ref instead of silently falling back to local status.",
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "User directed that a missing recorded stash ref makes resumption unrecoverable. Prominently inform the user that previous work is lost and restart the change as a brand new spec; do not silently continue as a valid resume.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      }
+    },
+    {
+      "id": "independent-review-recovery-followup-2026-12-14-001-active-selection",
+      "source_ids": [
+        "independent-review-recovery-followup-2026-12-14"
+      ],
+      "severity": "P2",
+      "description": "Parent recovery can overwrite another active selection.",
+      "evidence": ".agents/skills/activate/SKILL.md:128",
+      "analysis": "Marker-first recovery returns before the ordinary selector check. If change A is paused while change B is active, activating A can switch or restore work and replace B’s selector.",
+      "recommendation": "Check the existing selection and work before recovery mutations, and stop for the user to resolve an active conflict.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "direct",
+        "state": "complete"
+      },
+      "rationale": "User directed that a paused change can be resumed only when no change is active, and asked to reorder the existing check before recovery.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "direct",
+        "execution": "in-place"
+      },
+      "outcome": "Moved the active-change check ahead of paused-change recovery in the installed and blueprint activation skills."
+    },
+    {
+      "id": "independent-review-recovery-followup-2026-12-14-002-ref-form",
+      "source_ids": [
+        "independent-review-recovery-followup-2026-12-14"
+      ],
+      "severity": "P2",
+      "description": "A resolvable non-protected ref is accepted as a pause ref.",
+      "evidence": "src/specle/spec_record.py:255",
+      "analysis": "A marker that names HEAD instead of an exact protected ref can pass the existence check and be reported as valid suspension, even though it does not identify protected saved work.",
+      "recommendation": "Diagnose a marker that does not identify an exact protected ref; do not silently substitute another ref.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "No supported workflow was identified that writes HEAD as the protected ref. User declined extra checks based on hypothetical malformed internal recovery data."
+    },
+    {
+      "id": "independent-review-selection-followup-2026-12-14-001-sidecar-parent-ref",
+      "source_ids": [
+        "independent-review-selection-followup-2026-12-14"
+      ],
+      "severity": "P2",
+      "description": "A sidecar cannot be reported as resumable when its former change’s protected ref is missing.",
+      "evidence": "src/specle/lifecycle.py:456; src/specle/spec_record.py:217",
+      "analysis": "Sidecar validation requires the change status, which is unavailable when the change’s ref is missing, even though the sidecar has its own saved status and restart spec.",
+      "recommendation": "Validate the sidecar against its own pause record and the change’s pause record without requiring the change’s status or protected ref.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "The user already expressly directed that activating a sidecar must not use its former change’s refs and that it starts fresh from its own pause record.",
+      "route": {
+        "workflow": "direct",
+        "state": "pending"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "direct",
+        "execution": "in-place"
+      },
+      "outcome": "Sidecar validation reads its own and its change’s pause records without requiring change status or ref; a disposable-repository check confirmed fresh activation remains available when the change ref is missing."
+    },
+    {
+      "id": "independent-review-active-status-2026-12-14-001-cancelled-validation",
+      "source_ids": [
+        "independent-review-active-status-2026-12-14"
+      ],
+      "severity": "P2",
+      "description": "Validation rejected an active cancelled normal change after pause recovery.",
+      "evidence": "src/specle/lifecycle.py:388",
+      "analysis": "The previous active-record check treated cancelled status alone as invalid, contrary to the user’s rule that no recorded status blocks an active, unarchived change.",
+      "recommendation": "Accept active, unarchived normal changes at any recorded status.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "User explicitly directed that no recorded status should be rejected for an active, unarchived change.",
+      "route": {
+        "workflow": "direct",
+        "state": "complete"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "direct",
+        "execution": "in-place"
+      },
+      "outcome": "Removed the status-based validation rejection for active normal changes and updated positive coverage."
+    },
+    {
+      "id": "independent-review-immediate-cancel-2026-12-14-001-interrupted-sidecar",
+      "source_ids": [
+        "independent-review-immediate-cancel-2026-12-14"
+      ],
+      "severity": "P3",
+      "description": "An interrupted sidecar cancellation is reported as invalid rather than retryable.",
+      "evidence": "src/specle/lifecycle.py:399",
+      "analysis": "If cancellation records cancelled but archival stops, active bugfixes and refactors are diagnosed as invalid and do not route to cancellation recovery.",
+      "recommendation": "Allow active cancelled records of supported kinds and route them to cancel so archival can finish.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "The user directed that cancellation takes effect immediately regardless of pause or other work, and the cancellation workflow supports explicitly named sidecars.",
+      "route": {
+        "workflow": "direct",
+        "state": "complete"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "direct",
+        "execution": "in-place"
+      },
+      "outcome": "Active cancelled changes, bugfixes, refactors and spikes remain valid and route to cancel to finish archival."
+    },
+    {
+      "id": "independent-review-cancel-interruption-2026-12-14-001",
+      "source_ids": [
+        "independent-review-cancel-interruption-2026-12-14"
+      ],
+      "severity": "P2",
+      "description": "Interrupted paused cancellation and ordinary activation can bypass cancellation recovery.",
+      "evidence": "src/specle/lifecycle.py; src/specle/blueprints/skills/activate/SKILL.md",
+      "analysis": "Cancellation must take effect immediately and interrupted archival must continue without activating the spec.",
+      "recommendation": "Record cancellation before updating status and route interrupted cancellation to cancel.",
+      "state": "decided",
+      "decision": "accept",
+      "rationale": "The user explicitly directed immediate cancellation without activation.",
+      "route": {
+        "workflow": "direct",
+        "state": "complete"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "direct",
+        "execution": "in-place"
+      },
+      "outcome": "Rename the pause record before the status update and route the resulting active cancellation record to cancel; activation handles both interrupted and unpaused cancelled records."
+    },
+    {
+      "id": "independent-review-cancellation-cleanup-2026-12-15-001",
+      "source_ids": [
+        "independent-review-cancellation-cleanup-2026-12-15"
+      ],
+      "severity": "P2",
+      "description": "Cancellation recovery evidence is removed before cancelled status is durable.",
+      "evidence": "src/specle/blueprints/skills/cancel/SKILL.md:74",
+      "analysis": "An interruption between removing recovery data and writing cancelled status leaves the active spec with no indication that cancellation is underway after its refs, branch and selector may already be removed.",
+      "recommendation": "Write cancelled status before removing temporary recovery data, then remove the data and archive; ensure retries finish cleanup.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "The user accepted retaining cancellation recovery until the cancelled status is durable.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Cancellation status is durable before temporary recovery information is removed; retries complete remaining cleanup and archival."
+    },
+    {
+      "id": "pr104-review-001-cancellation-confirmation",
+      "source_ids": [
+        "user-supplied-pr104-review-2026-12-15"
+      ],
+      "severity": "P3",
+      "description": "Require an additional confirmation before cancellation resets sidecars and removes change-owned refs and branches.",
+      "evidence": ".agents/skills/cancel/SKILL.md:70-75",
+      "analysis": "Explicitly named cancellation already authorizes the requested cleanup; ambiguous ownership requires user direction and interruption retains recovery information.",
+      "recommendation": "Decline the additional confirmation.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "User declined as recommended: the existing explicit cancellation request authorizes cleanup and no additional confirmation is needed.",
+      "route": null
+    },
+    {
+      "id": "pr104-review-002-nonstring-sidecar-validation",
+      "source_ids": [
+        "user-supplied-pr104-review-2026-12-15"
+      ],
+      "severity": "P5",
+      "description": "Non-string sidecar entries may raise TypeError during pause validation.",
+      "evidence": "src/specle/lifecycle.py:428; src/specle/spec_record.py:388; src/specle/schemas/pause-marker/1.0.json:36",
+      "analysis": "Pause records are schema-validated before inclusion in the lookup and the schema requires string sidecar entries, so the reported inputs do not reach the lookups.",
+      "recommendation": "Decline because the stated failure is already prevented by schema validation.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "User declined the proposed duplicate guard after confirming schema validation precedes the lookup.",
+      "route": null
+    },
+    {
+      "id": "pr104-review-003-negative-cancellation-tests",
+      "source_ids": [
+        "user-supplied-pr104-review-2026-12-15"
+      ],
+      "severity": "P5",
+      "description": "Add negative-path tests for malformed cancellation recovery records.",
+      "evidence": "tests/test_lifecycle.py:750; .specle/specs/add-pause-and-resume/tasks.md:44",
+      "analysis": "The suggested tests exercise invalid cancellation records; the user explicitly excludes negative regression tests for this change.",
+      "recommendation": "Decline the proposed negative regression tests.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "User declined as recommended under the negative-regression policy.",
+      "route": null
+    },
+    {
+      "id": "pr104-review-004-activation-api-test",
+      "source_ids": [
+        "user-supplied-pr104-review-2026-12-15"
+      ],
+      "severity": "P5",
+      "description": "Replace the manual Git recovery test with an activation command or API test.",
+      "evidence": "tests/test_pause_git_integration.py:223; src/specle/main.py:93; .agents/skills/activate/SKILL.md",
+      "analysis": "The test exercises Git restoration and reporting, while activate is an agent skill and no activation CLI or API is available.",
+      "recommendation": "Decline the proposed unavailable command or API test.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "User declined as recommended because the proposed activation command or API does not exist.",
+      "route": null
+    },
+    {
+      "id": "pr104-review-005-adversarial-typo",
+      "source_ids": [
+        "user-supplied-pr104-review-2026-12-15"
+      ],
+      "severity": "P4",
+      "description": "Correct a grammatical typo in the adversarial skill description.",
+      "evidence": ".agents/skills/adversarial/SKILL.md:4; git diff origin/main...HEAD",
+      "analysis": "The typo exists in an unrelated unstaged local change and is not part of the PR diff.",
+      "recommendation": "Decline for this PR.",
+      "state": "decided",
+      "decision": "decline",
+      "rationale": "User declined because the typo belongs to a separate uncommitted change outside this PR.",
+      "route": null
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "Dispatched the accepted full-group reporting correction to revise in place.",
+      "resolved_at": 1797192339,
+      "source_ids": [
+        "delegated-review-main-origin-main-2026-12-13"
+      ],
+      "item_ids": [
+        "delegated-review-main-origin-main-001-full-group-reporting"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 0,
+        "pending": 1,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Dispatched the varied registry-authority correction to revise in place.",
+      "resolved_at": 1797194915,
+      "source_ids": [
+        "independent-review-shared-reporting-2026-12-14"
+      ],
+      "item_ids": [
+        "independent-review-shared-reporting-001-omitted-eligible-sidecar"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 0,
+        "pending": 1,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Triaged independent review corrections for abbreviated pre-Build linking and member-directed paused-sidecar detachment.",
+      "resolved_at": 1797197569,
+      "source_ids": [
+        "independent-review-registry-authority-2026-12-14"
+      ],
+      "item_ids": [
+        "independent-review-registry-authority-001-pre-build-linking",
+        "independent-review-registry-authority-002-member-semantic-validation"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 2,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Dispatched the accepted and varied registry-authority corrections to revise in place.",
+      "resolved_at": 1797197781,
+      "source_ids": [
+        "independent-review-registry-authority-2026-12-14"
+      ],
+      "item_ids": [
+        "independent-review-registry-authority-001-pre-build-linking",
+        "independent-review-registry-authority-002-member-semantic-validation"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Varied the parent-ownership finding to replace peer membership with directional change and sidecars marker fields.",
+      "resolved_at": 1797221397,
+      "source_ids": [
+        "independent-review-parent-owned-validation-2026-12-14"
+      ],
+      "item_ids": [
+        "independent-review-parent-owned-validation-001-sidecar-owner"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 1,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Dispatched the three varied recovery corrections to revise the existing change in place.",
+      "resolved_at": 1797228207,
+      "source_ids": [
+        "independent-review-fresh-sidecar-2026-12-14"
+      ],
+      "item_ids": [
+        "independent-review-fresh-sidecar-2026-12-14-001-clean-pause-status",
+        "independent-review-fresh-sidecar-2026-12-14-002-resume-building",
+        "independent-review-fresh-sidecar-2026-12-14-003-missing-ref"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 0,
+        "varied": 3,
+        "no_action": 0,
+        "dispatched": 3,
+        "completed": 0,
+        "pending": 3,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Reconciled the accepted in-place ordering fix and the declined ref-form finding; verification and review remain pending.",
+      "resolved_at": 1797231861,
+      "source_ids": [
+        "independent-review-recovery-followup-2026-12-14"
+      ],
+      "item_ids": [
+        "independent-review-recovery-followup-2026-12-14-001-active-selection",
+        "independent-review-recovery-followup-2026-12-14-002-ref-form"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Applied the already directed independent-sidecar recovery rule in place.",
+      "resolved_at": 1797232036,
+      "source_ids": [
+        "independent-review-selection-followup-2026-12-14"
+      ],
+      "item_ids": [
+        "independent-review-selection-followup-2026-12-14-001-sidecar-parent-ref"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Applied the user-directed active-status rule to validation.",
+      "resolved_at": 1797234262,
+      "source_ids": [
+        "independent-review-active-status-2026-12-14"
+      ],
+      "item_ids": [
+        "independent-review-active-status-2026-12-14-001-cancelled-validation"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Applied immediate cancellation recovery to all supported active spec kinds.",
+      "resolved_at": 1797246211,
+      "source_ids": [
+        "independent-review-immediate-cancel-2026-12-14"
+      ],
+      "item_ids": [
+        "independent-review-immediate-cancel-2026-12-14-001-interrupted-sidecar"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Applied immediate cancellation ordering and recovery.",
+      "resolved_at": 1797246396,
+      "source_ids": [
+        "independent-review-cancel-interruption-2026-12-14"
+      ],
+      "item_ids": [
+        "independent-review-cancel-interruption-2026-12-14-001"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Applied the accepted cancellation recovery ordering in place.",
+      "resolved_at": 1797288814,
+      "source_ids": [
+        "independent-review-cancellation-cleanup-2026-12-15"
+      ],
+      "item_ids": [
+        "independent-review-cancellation-cleanup-2026-12-15-001"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "All five supplied review findings were declined; no follow-up work was dispatched.",
+      "resolved_at": 1797291983,
+      "source_ids": [
+        "user-supplied-pr104-review-2026-12-15"
+      ],
+      "item_ids": [
+        "pr104-review-001-cancellation-confirmation",
+        "pr104-review-002-nonstring-sidecar-validation",
+        "pr104-review-003-negative-cancellation-tests",
+        "pr104-review-004-activation-api-test",
+        "pr104-review-005-adversarial-typo"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 5,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

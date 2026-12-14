@@ -403,7 +403,12 @@ def analyse_lifecycle(skills: tuple[SkillMetadata, ...]) -> LifecycleAnalysis:
             )
 
     for status in sorted(terminal):
-        if edges.get(status):
+        # Explicit cancellation may finish active work; archive immutability is
+        # enforced when selecting the actual record, not by status alone.
+        if any(
+            target != "cancelled" or target not in terminal
+            for target in edges.get(status, ())
+        ):
             diagnostics.append(
                 LifecycleDiagnostic(
                     "terminal-has-outgoing-transition",
@@ -1220,6 +1225,12 @@ async def _local_runtime_ignore_contents(destination: anyio.Path) -> str | None:
     required = (
         "/current-change",
         "/current-sidecars",
+        "/specs/*/.pause.json",
+        "/specs/*/.paused.json",
+        "/specs/*/.cancelled-pause.json",
+        "/archive/*/.pause.json",
+        "/archive/*/.paused.json",
+        "/archive/*/.cancelled-pause.json",
         "/*.json",
         "/*.lock",
         "/*.tmp",

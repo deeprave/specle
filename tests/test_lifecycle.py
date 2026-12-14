@@ -14,6 +14,7 @@ from specle.inventory import (
     scan_managed_inventory,
 )
 from specle.lifecycle import Lifecycle, validate_runtime_records
+from specle.paths import ArtifactName
 from specle.schema_registry import SCHEMA_IDENTIFIERS
 from specle.spec_record import SpecRecord
 from specle.state_enums import ManagedSkill
@@ -548,6 +549,418 @@ async def test_paused_spike_reports_activate_and_validates(tmp_path: Path) -> No
 
 
 @pytest.mark.anyio
+async def test_pause_marker_preserves_normal_status_and_routes_activate(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "example", status="building")
+    directory = target / ".specle" / "specs" / "example"
+    marker = {
+        "$schema": SCHEMA_IDENTIFIERS["pause-marker"],
+        "spec": "example",
+        "suspended": True,
+        "lifecycle_status": "building",
+        "sidecars": [],
+        "worktree": "/project",
+        "branch": "main",
+        "pause_base": "abc123",
+        "head": "abc123",
+        "phase": "stashed",
+        "stash_ref": None,
+    }
+    (directory / ".paused.json").write_text(json.dumps(marker))
+
+    root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
+    inventory = await scan_managed_inventory(root)
+    assert (
+        await validate_runtime_records(
+            target, tuple(skill.metadata for skill in inventory.skills)
+        )
+        == ()
+    )
+    snapshot = await read_change_state(target)
+    record = await resolve_change(snapshot, "example")
+    assert ((await record.status())[0] or {})["status"] == "building"
+    assert await next_lifecycle_action(record, None) == "activate"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("status", ["complete", "cancelled"])
+async def test_active_paused_change_resumes_its_recorded_terminal_status(
+    tmp_path: Path, status: str
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "example", status=status)
+    directory = target / ".specle" / "specs" / "example"
+    (directory / ".paused.json").write_text(
+        json.dumps(
+            {
+                "$schema": SCHEMA_IDENTIFIERS["pause-marker"],
+                "spec": "example",
+                "suspended": True,
+                "lifecycle_status": status,
+                "sidecars": [],
+                "worktree": "/project",
+                "branch": "main",
+                "pause_base": "abc123",
+                "head": "abc123",
+                "phase": "ready",
+                "stash_ref": None,
+            }
+        )
+    )
+    snapshot = await read_change_state(target)
+    record = await resolve_change(snapshot, "example")
+    assert ((await record.status())[0] or {})["status"] == status
+    assert await next_lifecycle_action(record, None) == "activate"
+    root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
+    inventory = await scan_managed_inventory(root)
+    assert (
+        await validate_runtime_records(
+            target, tuple(skill.metadata for skill in inventory.skills)
+        )
+        == ()
+    )
+    (directory / ".paused.json").unlink()
+    snapshot = await read_change_state(target)
+    restored = await resolve_change(snapshot, "example")
+    assert ((await restored.status())[0] or {})["status"] == status
+    if status == "complete":
+        assert await next_lifecycle_action(restored, "example") == "complete"
+    else:
+        assert await next_lifecycle_action(restored, "example") == "cancel"
+    assert (
+        await validate_runtime_records(
+            target, tuple(skill.metadata for skill in inventory.skills)
+        )
+        == ()
+    )
+
+
+@pytest.mark.anyio
+async def test_paused_sidecar_is_discoverable_from_its_own_marker(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "parent", status="building")
+    _write_status(target, "repair", status="building", kind="bugfix")
+    parent = target / ".specle" / "specs" / "parent"
+    sidecar = target / ".specle" / "specs" / "repair"
+    status = json.loads((sidecar / "status.json").read_text())
+    status["first_build_at"] = 1
+    (sidecar / "status.json").unlink()
+    common = {
+        "$schema": SCHEMA_IDENTIFIERS["pause-marker"],
+        "suspended": True,
+        "lifecycle_status": "building",
+        "worktree": "/project",
+        "branch": "main",
+        "pause_base": "abc123",
+        "head": "abc123",
+        "phase": "ready",
+    }
+    (parent / ".paused.json").write_text(
+        json.dumps(
+            {**common, "spec": "parent", "sidecars": ["repair"], "stash_ref": None}
+        )
+    )
+    (sidecar / ".paused.json").write_text(
+        json.dumps(
+            {
+                **common,
+                "spec": "repair",
+                "change": "parent",
+                "stash_ref": None,
+                "saved_status": status,
+                "restart_spec": "# Repair the defect\n",
+            }
+        )
+    )
+    snapshot = await read_change_state(target)
+    record = await resolve_change(snapshot, "repair")
+    assert (await record.status())[0] == status
+    assert (await record.artifact(ArtifactName.SPEC)).content == "# Repair the defect\n"
+    assert await next_lifecycle_action(record, None) == "activate"
+    assert not (sidecar / "status.json").exists()
+    root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
+    inventory = await scan_managed_inventory(root)
+    assert (
+        await validate_runtime_records(
+            target, tuple(skill.metadata for skill in inventory.skills)
+        )
+        == ()
+    )
+
+    fresh = {**status, "status": "defined", "activated_at": None}
+    fresh.pop("first_build_at")
+    parent_status = json.loads((parent / "status.json").read_text())
+    parent_status["relationships"] = [
+        {"change": "repair", "type": "bugfix", "delivery": "with-related-change"}
+    ]
+    (parent / "status.json").write_text(json.dumps(parent_status))
+    (sidecar / "status.json").write_text(json.dumps(fresh))
+    (sidecar / "spec.md").write_text("# Repair the defect\n")
+    (parent / ".paused.json").write_text(
+        json.dumps(
+            {
+                **common,
+                "spec": "parent",
+                "sidecars": [],
+                "detached_sidecars": ["repair"],
+                "stash_ref": None,
+            }
+        )
+    )
+    (sidecar / ".paused.json").unlink()
+    snapshot = await read_change_state(target)
+    fresh_record = await resolve_change(snapshot, "repair")
+    parent_record = await resolve_change(snapshot, "parent")
+    assert (await fresh_record.status())[0] == fresh
+    assert await next_lifecycle_action(fresh_record, None) == "activate"
+    assert await next_lifecycle_action(parent_record, None) == "activate"
+    assert (
+        await validate_runtime_records(
+            target, tuple(skill.metadata for skill in inventory.skills)
+        )
+        == ()
+    )
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("kind", ["bugfix", "refactor", "spike"])
+async def test_interrupted_cancellation_is_valid_and_retryable(
+    tmp_path: Path, kind: str
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "example", status="cancelled", kind=kind)
+    snapshot = await read_change_state(target)
+    record = await resolve_change(snapshot, "example")
+    root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
+    inventory = await scan_managed_inventory(root)
+    assert (
+        await validate_runtime_records(
+            target, tuple(skill.metadata for skill in inventory.skills)
+        )
+        == ()
+    )
+    assert await next_lifecycle_action(record, None) == "cancel"
+
+
+@pytest.mark.anyio
+async def test_paused_cancellation_started_before_status_update_routes_to_cancel(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "example", status="building")
+    directory = target / ".specle" / "specs" / "example"
+    (directory / ".cancelled-pause.json").write_text(
+        json.dumps(
+            {
+                "$schema": SCHEMA_IDENTIFIERS["pause-marker"],
+                "spec": "example",
+                "suspended": True,
+                "lifecycle_status": "building",
+                "sidecars": [],
+                "worktree": "/project",
+                "branch": "main",
+                "pause_base": "abc123",
+                "head": "abc123",
+                "phase": "ready",
+                "stash_ref": None,
+            }
+        )
+    )
+    snapshot = await read_change_state(target)
+    record = await resolve_change(snapshot, "example")
+    assert await next_lifecycle_action(record, None) == "cancel"
+
+
+@pytest.mark.anyio
+async def test_active_change_keeps_historical_link_to_cancelled_sidecar(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "project"
+    _write_status(
+        target,
+        "parent",
+        status="defined",
+        relationships=[
+            {"change": "repair", "type": "bugfix", "delivery": "with-related-change"}
+        ],
+    )
+    _write_status(target, "repair", status="cancelled", archived=True, kind="bugfix")
+    assert await validate_runtime_records(target, _runtime_skills()) == ()
+
+
+@pytest.mark.anyio
+async def test_active_sidecar_keeps_historical_link_to_cancelled_change(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "parent", status="cancelled", archived=True)
+    _write_status(
+        target,
+        "repair",
+        status="defined",
+        kind="bugfix",
+        relationships=[
+            {"change": "parent", "type": "origin", "delivery": "with-related-change"}
+        ],
+    )
+    assert await validate_runtime_records(target, _runtime_skills()) == ()
+
+
+@pytest.mark.anyio
+async def test_paused_sidecar_can_restart_after_its_change_is_cancelled(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "parent", status="cancelled", archived=True)
+    _write_status(target, "repair", status="building", kind="bugfix")
+    parent = target / ".specle" / "archive" / "parent"
+    sidecar = target / ".specle" / "specs" / "repair"
+    status = json.loads((sidecar / "status.json").read_text())
+    status["first_build_at"] = 1
+    (sidecar / "status.json").unlink()
+    common = {
+        "$schema": SCHEMA_IDENTIFIERS["pause-marker"],
+        "suspended": True,
+        "lifecycle_status": "building",
+        "worktree": "/project",
+        "branch": "main",
+        "pause_base": "abc123",
+        "head": "abc123",
+        "phase": "ready",
+    }
+    (parent / ".cancelled-pause.json").write_text(
+        json.dumps(
+            {**common, "spec": "parent", "sidecars": ["repair"], "stash_ref": None}
+        )
+    )
+    (sidecar / ".paused.json").write_text(
+        json.dumps(
+            {
+                **common,
+                "spec": "repair",
+                "change": "parent",
+                "stash_ref": None,
+                "saved_status": status,
+                "restart_spec": "# Repair the defect\n",
+            }
+        )
+    )
+    snapshot = await read_change_state(target)
+    record = await resolve_change(snapshot, "repair")
+    assert await next_lifecycle_action(record, None) == "activate"
+    assert (await record.artifact(ArtifactName.SPEC)).content == "# Repair the defect\n"
+    root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
+    inventory = await scan_managed_inventory(root)
+    assert (
+        await validate_runtime_records(
+            target, tuple(skill.metadata for skill in inventory.skills)
+        )
+        == ()
+    )
+
+
+@pytest.mark.anyio
+async def test_parent_owned_pause_marker_accepts_started_sidecar_without_relationship(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "parent", status="building")
+    _write_status(target, "repair", status="building", kind="bugfix")
+    _write_status(target, "followup", status="building", kind="refactor")
+    parent = target / ".specle" / "specs" / "parent"
+    repair = target / ".specle" / "specs" / "repair"
+    followup = target / ".specle" / "specs" / "followup"
+    marker = {
+        "$schema": SCHEMA_IDENTIFIERS["pause-marker"],
+        "suspended": True,
+        "lifecycle_status": "building",
+        "sidecars": ["repair", "followup"],
+        "worktree": "/project",
+        "branch": "main",
+        "pause_base": "abc123",
+        "head": "abc123",
+        "phase": "stashed",
+        "stash_ref": None,
+    }
+    (parent / ".paused.json").write_text(json.dumps({**marker, "spec": "parent"}))
+
+    root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
+    inventory = await scan_managed_inventory(root)
+    diagnostics = await validate_runtime_records(
+        target, tuple(skill.metadata for skill in inventory.skills)
+    )
+    assert any(item.code == "invalid-pause-marker" for item in diagnostics)
+
+    sidecar_marker = {key: value for key, value in marker.items() if key != "sidecars"}
+    repair_status = json.loads((repair / "status.json").read_text())
+    repair_status["first_build_at"] = 1
+    (repair / "status.json").write_text(json.dumps(repair_status))
+    followup_status = json.loads((followup / "status.json").read_text())
+    followup_status["first_build_at"] = 1
+    (followup / "status.json").write_text(json.dumps(followup_status))
+    (repair / ".paused.json").write_text(
+        json.dumps(
+            {
+                **sidecar_marker,
+                "spec": "repair",
+                "change": "parent",
+                "stash_ref": None,
+                "saved_status": repair_status,
+                "restart_spec": "# Repair\n",
+            }
+        )
+    )
+    (followup / ".paused.json").write_text(
+        json.dumps(
+            {
+                **sidecar_marker,
+                "spec": "followup",
+                "change": "parent",
+                "stash_ref": None,
+                "saved_status": followup_status,
+                "restart_spec": "# Followup\n",
+            }
+        )
+    )
+    assert (
+        await validate_runtime_records(
+            target, tuple(skill.metadata for skill in inventory.skills)
+        )
+        == ()
+    )
+    (repair / ".paused.json").unlink()
+    (parent / ".paused.json").write_text(
+        json.dumps({**marker, "spec": "parent", "sidecars": ["followup"]})
+    )
+    assert (
+        await validate_runtime_records(
+            target, tuple(skill.metadata for skill in inventory.skills)
+        )
+        == ()
+    )
+    (repair / ".paused.json").write_text(
+        json.dumps(
+            {
+                **sidecar_marker,
+                "spec": "repair",
+                "change": "parent",
+                "stash_ref": None,
+                "saved_status": repair_status,
+                "restart_spec": "# Repair\n",
+            }
+        )
+    )
+    diagnostics = await validate_runtime_records(
+        target, tuple(skill.metadata for skill in inventory.skills)
+    )
+    assert any(item.code == "invalid-pause-marker" for item in diagnostics)
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("kind", ["change", "bugfix", "refactor"])
 async def test_paused_status_is_reserved_for_spikes(tmp_path: Path, kind: str) -> None:
     target = tmp_path / "project"
@@ -870,16 +1283,11 @@ async def test_packaged_runtime_accepts_archived_cancelled_records_for_every_kin
 
 
 @pytest.mark.anyio
-async def test_rejects_active_cancelled_record(tmp_path: Path) -> None:
+async def test_accepts_active_cancelled_change(tmp_path: Path) -> None:
     target = tmp_path / "project"
     _write_status(target, "active", status="cancelled")
 
-    codes = {
-        diagnostic.code
-        for diagnostic in await validate_runtime_records(target, _runtime_skills())
-    }
-
-    assert codes == {"cancelled-not-archived"}
+    assert await validate_runtime_records(target, _runtime_skills()) == ()
 
 
 @pytest.mark.anyio

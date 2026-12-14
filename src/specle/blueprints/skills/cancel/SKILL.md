@@ -6,7 +6,7 @@ specle_group: Integration
 description: >-
   Archive one explicitly named active change as cancelled without claiming delivery.
 usage: >-
-  Use with a stable active spec name to end it after required dependency and in-flight cleanup decisions.
+  Use with a stable active spec name to cancel it immediately, including while paused.
 lifecycle:
   accepts:
     - defined
@@ -22,6 +22,8 @@ lifecycle:
     - committed
     - review-findings
     - triaged
+    - complete
+    - cancelled
   transitions:
     - from: defined
       to: cancelled
@@ -49,6 +51,10 @@ lifecycle:
       to: cancelled
     - from: triaged
       to: cancelled
+    - from: complete
+      to: cancelled
+    - from: cancelled
+      to: cancelled
   terminal:
     - cancelled
 ---
@@ -61,13 +67,12 @@ Cancel one explicitly named active change when its intended work should end with
 
 Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
 
-1. Require an explicit stable spec name. Read `.specle/current-change` when present, relevant lifecycle and delivery policy, applicable steering and project delivery guidance, and the named target's current active `status.json`. Never default to or infer a target from `.specle/current-change`; cancel the selected change only when it is explicitly named. Reject a missing target or a target already in `complete` without changing durable state. If the named target is already archived as `cancelled`, allow an idempotent retry of matching local selector and sidecar-registry cleanup and reconciliation of a missing cancellation milestone; do not modify the archived record or repeat cancellation.
-2. Re-read every active `status.json` and identify only records whose explicit `dependencies` arrays name the target. Stop before durable mutation if an active record is unreadable or malformed. When dependents exist, report each dependent name and lifecycle status. Separately inspect active relationships for explicit `delivery: "with-related-change"` declarations in either direction between the target and an active partner. Report each distinct partner and tolerate a missing declaration in the other direction. Require explicit confirmation to remove the target from dependency arrays and separate explicit confirmation before removing a matching concurrent-delivery relationship that exists on a surviving partner. If the named target is a committed normal change with a committed concurrent-delivery sidecar, stop before mutation and explain the required order: handle the shared PR as directed, explicitly cancel each sidecar first, then retry cancellation of the parent. If the user declines or gives another direction, stop without durable changes.
-3. For a selected target or one with recorded delivery evidence, inspect and present the current checkout facts before any lifecycle write: `git status --short --untracked-files=all`, current branch, and commits on any recorded delivery branch that are not on its recorded target branch. When direct/local delivery records `delivery.branch` and `delivery.commit`, report that already-landed commit and request direction for its branch. Present every pre-existing staged, unstaged, and untracked worktree entry separately from the planned cancellation mutation. Treat all such content as user-owned and unattributed; current selection, a path, or a branch name never proves it belongs to the target. For a non-selected target without recorded delivery-branch evidence, do not infer that checkout content belongs to it.
-4. If worktree changes, relevant branch commits, direct-delivery evidence, or a recorded PR exist, explain their concrete consequence and request the user's cleanup direction before recording cancellation. The user may direct preservation, stashing or discarding local content, retaining or removing a branch, closing an open PR, or another action. Do not reset, stash, restore, switch, clean, stage, commit, push, revert, rewrite, remove a branch, or make an external change unless the user explicitly requests and authorises that separate action.
-5. When delivery evidence has a PR reference, inspect only that recorded PR. An open PR must not merge: report it and require user direction for closure or other handling. For a merged PR, report that its delivered changes remain in the target branch and request direction for any remediation. If PR inspection is unavailable, report that fact and request direction; do not infer its state.
-6. Immediately before recording cancellation, check the archive milestone guidance in `.agents/policies/context.md`; after the record is durably archived, reconcile one cancellation milestone. After every required confirmation and cleanup direction is resolved, re-read the target `status.json`, each confirmed dependent `status.json`, and each confirmed relationship-bearing partner immediately before writing. Remove only the target name from confirmed dependency arrays and only the matching concurrent-delivery relationship that exists on each surviving partner; preserve all other fields, including lifecycle status and timestamps. Update the target with `status: "cancelled"`, current numeric Unix-second `updated_at`, and `cancelled_at`; retain every other field and do not add completion or delivery evidence.
-7. Move only the target directory to `.specle/archive/<name>/` without staging or committing it. Remove `.specle/current-change` only when it still exactly names the target. Remove the target from `.specle/current-sidecars` if present, preserving all other entries. Report failed local cleanup and allow an idempotent retry even after archival. Leave all other worktree content untouched. Report the archive mutation and any cleanup action separately; committing, pushing, and external delivery remain user-directed actions.
+1. Require an explicit stable spec name and locate its active, unarchived directory. Cancellation is available at any status, including paused, without activation. If already archived, report that it is cancelled and do not mutate it. Resume any interrupted cancellation from its retained local recovery record rather than starting again.
+2. Inspect the target, its pause record if present, its branch and exact protected stash ref, the local sidecar registry, active dependencies and relationships, and staged, unstaged and untracked changes. For a paused parent, use its `sidecars` list; for a selected active parent, use `current-sidecars` as the authority for locally active sidecars. Read the target record and sidecar records, specs and plans from their own pause records or the change-owned saved work where needed. Materialize the target spec and the retained sidecar files before removing the ref or branch, without restoring unrelated implementation work. Do not infer file ownership from Git status or from relationship metadata. Distinguish a dedicated change branch from the configured default branch; never delete the default branch.
+3. Identify the changes belonging to the cancelled work and preserve unrelated content. If ownership or separation is ambiguous, present the concrete files and ask the user to decide before removing or overwriting anything. For active work use the pause workflow's inspection and, where helpful, a temporary protected snapshot as an internal recovery step; do not require a separate pause. Publish an ignored `.cancelled-pause.json` with the pause recovery schema and the exact change-owned recovery facts before cleanup; for paused work rename its existing `.paused.json` only after reading it, and for active work create the equivalent temporary record. Keep it updated as cleanup progresses so a later `cancel` can retry without activation.
+4. Preserve every affected sidecar's specification and existing plans, including files held only in the change's saved work. Reset each affected sidecar to `defined` with all lifecycle progress reset, including `first_build_at`, activation, delivery, verification, review and status progress fields; preserve its identity, spec and plan files exactly as they are. Remove its link to the cancelled change and its pause record, and remove it from the active sidecar registry. It must be available for independent activation. Preserve separately developed sidecars and unrelated changes.
+5. Remove the target from matching active dependency and sidecar relationships and clear its matching `current-change` selection. Remove the exact change-owned stash or protected ref and dedicated change branch when present. If that branch is checked out, first return to the configured default branch while preserving unrelated work; delete only the identified change branch, including its unmerged commits as part of the requested cancellation. Retain temporary recovery data through these operations and through the status update in the next step. Preserve unrelated refs and branches. If a cleanup operation fails, retain the information needed to retry, report the failure and leave the record unarchived; do not silently skip required cleanup.
+6. Once the related work, links, stash and branch have been cleaned up, write `cancelled`, `updated_at` and `cancelled_at` durably while retaining the temporary cancellation recovery record. If the status is already `cancelled`, preserve the original cancellation timestamp and continue any unfinished cleanup. Then remove the temporary snapshot and associated pause recovery files, including `.paused.json` and `.cancelled-pause.json`, and archive under `.specle/archive/<name>/` only after cleanup succeeds. On retry, use the remaining recovery record or durable cancelled status to finish the remaining steps without repeating completed destructive operations. Reconcile the cancellation milestone when enabled. Report any open pull request or already-published work without claiming that deleting a local branch undoes it.
 
 ## Boundaries
 
@@ -80,4 +85,4 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 ## Next
 
 - No lifecycle action remains for the cancelled record.
-- Follow only the user-directed cleanup action, if one was requested.
+- No related local cleanup remains.

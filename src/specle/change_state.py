@@ -20,6 +20,7 @@ from specle.spec_record import (
 from specle.state_enums import (
     SIDECAR_KINDS,
     TERMINAL_STATUSES,
+    ChangeKind,
 )
 
 __all__ = [
@@ -88,6 +89,24 @@ async def _read_active_sidecars(
             issues.append(f"stale sidecar: {name}")
         else:
             names.append(name)
+    if len(names) > 1:
+        try:
+            selected = await SpecRecord.selected(target_directory)
+        except ChangeStateError:
+            selected = None
+        selected_record = records.get(selected) if selected else None
+        selected_status = (
+            (await selected_record.status())[0] if selected_record else None
+        )
+        if (
+            not selected_status
+            or selected_status.get("kind") != ChangeKind.CHANGE
+            or (
+                selected_record is not None
+                and (await selected_record.pause_marker()) != (None, None)
+            )
+        ):
+            issues.append("multiple active sidecars require a selected change")
     return True, tuple(names if ordered else sorted(names)), tuple(issues)
 
 

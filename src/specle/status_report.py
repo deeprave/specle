@@ -12,9 +12,14 @@ from specle.change_state import (
     read_active_sidecars,
     refresh_record,
 )
-from specle.lifecycle import Lifecycle
+from specle.lifecycle import (
+    Lifecycle,
+    load_lifecycle_skills,
+    pause_marker_report,
+    validate_runtime_records,
+)
 from specle.paths import SpeclePaths
-from specle.spec_record import SpecRecord
+from specle.spec_record import MISSING_PAUSE_REF, SpecRecord
 
 
 def _text(value: object) -> str:
@@ -46,6 +51,9 @@ async def report_status(
     verbose: bool = False,
 ) -> None:
     """Display current work, local sidecars, Git state and optional context."""
+    runtime_diagnostics = await validate_runtime_records(
+        target, await load_lifecycle_skills(target)
+    )
     snapshot = await SpecRecord.snapshot(target)
     lifecycle = await Lifecycle.load(target)
     _, names, diagnostics = await read_active_sidecars(target, snapshot)
@@ -73,6 +81,32 @@ async def report_status(
             + ("  " if markdown else "")
         )
         await _dates((await record.status())[0] or {}, markdown=markdown)
+    suspended = []
+    pause_marker_diagnostics = []
+    for record in snapshot.active:
+        marker_state = await pause_marker_report(record, runtime_diagnostics)
+        if marker_state.suspended:
+            suspended.append(record)
+        elif marker_state.diagnostic is not None:
+            pause_marker_diagnostics.append(marker_state.diagnostic)
+    lost_ref_issues = [
+        issue
+        for issue in snapshot.active_issues
+        if issue.diagnostic == MISSING_PAUSE_REF
+    ]
+    if suspended or lost_ref_issues:
+        print("\n### Suspended specs\n" if markdown else "\nSuspended specs")
+    for record in suspended:
+        print(
+            f"`{record.name}`  " if markdown else record.name,
+        )
+        print("status: suspended | next: activate" + ("  " if markdown else ""))
+    for issue in lost_ref_issues:
+        print(_text(issue.name))
+        print("status: suspended | next: activate")
+        print(MISSING_PAUSE_REF)
+    for diagnostic in pause_marker_diagnostics:
+        print(f"Pause marker diagnostic: {_text(diagnostic)}")
     if names or diagnostics:
         print("\n### Sidecars\n" if markdown else "\nSidecars")
     for name in names:

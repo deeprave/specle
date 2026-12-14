@@ -285,6 +285,120 @@ def test_changes_json_reports_active_records(
     ]
 
 
+def test_specs_reports_interrupted_cancellation_without_local_status(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    target = tmp_path / "target"
+    change = target / ".specle" / "specs" / "example"
+    change.mkdir(parents=True)
+    change.joinpath(".cancelled-pause.json").write_text(
+        '{"$schema":"specle://schemas/pause-marker/1.0","spec":"example",'
+        '"suspended":true,"lifecycle_status":"building","sidecars":[],'
+        '"worktree":"/project","branch":"main","pause_base":"abc123",'
+        '"head":"abc123","phase":"ready","stash_ref":null}'
+    )
+    monkeypatch.chdir(target)
+    anyio.run(main, ["specs", "--json"])
+    row = json.loads(capsys.readouterr().out)["specs"][0]
+    assert row["next_action"] == "cancel"
+
+
+def test_changes_json_reports_marker_suspension_without_status_mutation(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    target = tmp_path / "target"
+    change = target / ".specle" / "specs" / "example"
+    change.mkdir(parents=True)
+    change.joinpath("status.json").write_text(
+        """{"$schema":"specle://schemas/change-status/1.0","kind":"change","status":"building","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
+    )
+    change.joinpath(".paused.json").write_text(
+        """{"$schema":"specle://schemas/pause-marker/1.0","spec":"example","suspended":true,"lifecycle_status":"building","sidecars":[],"worktree":"/project","branch":"main","pause_base":"abc123","head":"abc123","phase":"stashed","stash_ref":null}"""
+    )
+    monkeypatch.chdir(target)
+
+    anyio.run(main, ["specs", "--json"])
+
+    row = json.loads(capsys.readouterr().out)["specs"][0]
+    assert row["status"] == "suspended"
+    assert row["next_action"] == "activate"
+    assert (
+        json.loads(change.joinpath("status.json").read_text())["status"] == "building"
+    )
+
+
+def test_status_reports_suspended_records_when_no_change_is_selected(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    target = tmp_path / "target"
+    change = target / ".specle" / "specs" / "example"
+    change.mkdir(parents=True)
+    change.joinpath("status.json").write_text(
+        """{"$schema":"specle://schemas/change-status/1.0","kind":"change","status":"building","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
+    )
+    change.joinpath(".paused.json").write_text(
+        """{"$schema":"specle://schemas/pause-marker/1.0","spec":"example","suspended":true,"lifecycle_status":"building","sidecars":[],"worktree":"/project","branch":"main","pause_base":"abc123","head":"abc123","phase":"stashed","stash_ref":null}"""
+    )
+    monkeypatch.chdir(target)
+
+    anyio.run(main, ["status"])
+
+    output = capsys.readouterr().out
+    assert "No spec in progress" in output
+    assert "Suspended specs" in output
+    assert "example\nstatus: suspended | next: activate" in output
+
+
+def test_invalid_pause_marker_is_reported_without_routing_activation(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    target = tmp_path / "target"
+    change = target / ".specle" / "specs" / "example"
+    change.mkdir(parents=True)
+    change.joinpath("status.json").write_text(
+        """{"$schema":"specle://schemas/change-status/1.0","kind":"change","status":"building","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
+    )
+    change.joinpath(".paused.json").write_text(
+        """{"$schema":"specle://schemas/pause-marker/1.0","spec":"example","suspended":true,"lifecycle_status":"building","sidecars":[]}"""
+    )
+    monkeypatch.chdir(target)
+
+    anyio.run(main, ["specs", "--json"])
+    row = json.loads(capsys.readouterr().out)["specs"][0]
+    assert row["status"] == "building"
+    assert row["next_action"] is None
+    assert "invalid pause marker" in row["diagnostic"]
+
+    anyio.run(main, ["status"])
+    assert "Pause marker diagnostic:" in capsys.readouterr().out
+
+
+def test_semantically_invalid_pause_marker_is_not_reported_as_suspended(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    target = tmp_path / "target"
+    change = target / ".specle" / "specs" / "example"
+    change.mkdir(parents=True)
+    change.joinpath("status.json").write_text(
+        """{"$schema":"specle://schemas/change-status/1.0","kind":"change","status":"building","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
+    )
+    change.joinpath(".paused.json").write_text(
+        """{"$schema":"specle://schemas/pause-marker/1.0","spec":"other","suspended":true,"lifecycle_status":"building","sidecars":[],"worktree":"/project","branch":"main","pause_base":"abc123","head":"abc123","phase":"stashed","stash_ref":null}"""
+    )
+    monkeypatch.chdir(target)
+
+    anyio.run(main, ["specs", "--json"])
+    row = json.loads(capsys.readouterr().out)["specs"][0]
+    assert row["status"] == "building"
+    assert row["next_action"] is None
+    assert row["diagnostic"] == "invalid pause marker semantics"
+
+    anyio.run(main, ["status"])
+    output = capsys.readouterr().out
+    assert "status: suspended" not in output
+    assert "Pause marker diagnostic: invalid pause marker semantics" in output
+
+
 def test_changes_pretty_json_uses_two_space_indentation(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
@@ -454,7 +568,7 @@ def test_changes_rejects_combined_csv_and_json() -> None:
         build_parser().parse_args(["specs", "--csv", "--json"])
 
 
-def test_changes_excludes_complete_records_and_orders_dependencies(
+def test_changes_includes_active_complete_and_orders_dependencies(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
@@ -484,6 +598,7 @@ def test_changes_excludes_complete_records_and_orders_dependencies(
     assert capsys.readouterr().out.splitlines() == [
         "name\tdate\tkind\tstatus\tdependencies\tnext_action",
         "alpha\t1970-01-01\tchange\tdefined\t—\tactivate",
+        "complete\t1970-01-01\tchange\tcomplete\t—\tcomplete",
         "zeta\t1970-01-01\tchange\tdefined\tfirst,second\tactivate",
     ]
 
@@ -871,6 +986,23 @@ def test_init_uses_the_explicit_target(
 
     assert (target / ".agents" / "skills" / "define" / "SKILL.md").is_file()
     assert not (current_directory / ".agents").exists()
+
+
+@pytest.mark.anyio
+async def test_init_ignores_pause_records_in_active_and_archived_specs(
+    tmp_path: Path,
+) -> None:
+    await anyio.run_process(["git", "init", "-q", str(tmp_path)])
+    await main(["init", str(tmp_path)])
+    for collection in ("specs", "archive"):
+        directory = anyio.Path(tmp_path) / ".specle" / collection / "example"
+        await directory.mkdir(parents=True)
+        for filename in (".pause.json", ".paused.json", ".cancelled-pause.json"):
+            record = directory / filename
+            await record.write_text("{}")
+            await anyio.run_process(
+                ["git", "-C", str(tmp_path), "check-ignore", "-q", str(record)]
+            )
 
 
 def test_validate_reports_an_invalid_target_without_writing(

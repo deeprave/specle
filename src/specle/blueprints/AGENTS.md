@@ -26,7 +26,7 @@ Before activation, an explicitly named normal change may be estimated, designed,
 
 A clean verification result is `verified`, not `complete`; a subsequent passing review makes the work `approved`. `commit` records the implementation commit and applicable delivery evidence and moves the work to `committed`; `complete` archive-finalises every delivery model. The configured final delivery event may occur later, such as the merge or upstream push for local branch delivery. After review findings, use `triage` to record decisions, then `resolve` to route accepted decisions; it uses `revise` for corrections to the selected change's requirements, design, or plan. Use `status` to orient current work and `specs` to inspect pending lifecycle state.
 
-`cancel <spec-name>` is an explicit alternative for ending any active non-terminal change without delivery. It never infers the selected target, and it requires user-directed handling of dependencies and in-flight work before archiving the record as `cancelled`.
+`cancel <spec-name>` cancels an explicitly named active or paused change without first activating it. It preserves unrelated work, resets associated sidecars for independent work, removes related refs, branch and links, and archives only after cleanup.
 
 Alternative paths are `bugfix` for a bounded defect, `refactor` for behaviour-preserving work, and `define` followed by `activate` for a bounded spike investigation. `activate <spec-name>` prepares and commences a named bugfix or refactor without changing the local selection.
 

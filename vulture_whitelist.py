@@ -41,6 +41,7 @@ ManagedSkill.ACTIVATE
 ManagedSkill.BUILD
 ManagedSkill.VERIFY
 ManagedSkill.CONVERT_SDD
+ManagedSkill.PAUSE_SPEC
 
 # Public cache interface for invalidation after external writes.
 SpecRecordCache.invalidate

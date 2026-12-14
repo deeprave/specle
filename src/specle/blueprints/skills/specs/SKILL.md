@@ -19,8 +19,8 @@ List readable spec records without applying naming validation. Show an existing 
 ## Workflow
 
 1. Read `.specle/current-change` when present and `.agents/policies/lifecycle.md` first, then any applicable steering override.
-   Include the selected spec whenever its recorded lifecycle status is not terminal.
-2. Enumerate immediate directories under `.specle/specs/`, ordered by their directory name, and read each `status.json`. Exclude a record already marked terminal from pending output unless it is explicit dependency context; terminal archival owns moving it out of the active location.
+   Include the selected active, unarchived normal change regardless of its recorded lifecycle status.
+2. Enumerate immediate directories under `.specle/specs/`, ordered by their directory name, and read each `status.json`. Include active, unarchived normal changes regardless of status because finalisation may still be incomplete. For other kinds, exclude terminal records from pending output unless they are explicit dependency context.
    Do not treat archived complete or cancelled records as pending work. An archived complete record's original PR is checked only by an explicitly invoked `complete`.
    Compare active and archived names exactly, without case folding. List an exact duplicate once with display status `duplicate`, next `reconcile`, and a diagnostic showing the locations. Do not treat either recorded status as authoritative.
 3. For each spec, inspect `tasks.md` when present. Count Markdown task boxes at any indentation

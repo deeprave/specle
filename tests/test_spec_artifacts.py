@@ -187,6 +187,30 @@ async def test_sorted_sidecar_reader_retains_existing_ordering_contract(
 
 
 @pytest.mark.anyio
+async def test_selected_active_change_allows_sidecars_at_complete_status(
+    workspace: Path, capsys
+) -> None:
+    status_path = anyio.Path(workspace) / ".specle/specs/example/status.json"
+    status = json.loads(await status_path.read_text())
+    status["status"] = "complete"
+    await status_path.write_text(json.dumps(status))
+    await _add_sidecar(workspace, "first-sidecar")
+    await _add_sidecar(workspace, "second-sidecar")
+    await (anyio.Path(workspace) / ".specle/current-sidecars").write_text(
+        "first-sidecar\nsecond-sidecar\n"
+    )
+    snapshot = await read_change_state(workspace)
+    _, sidecars, diagnostics = await read_active_sidecars(workspace, snapshot)
+    assert sidecars == ("first-sidecar", "second-sidecar")
+    assert diagnostics == ()
+    await main(["specs", "--json"])
+    rows = json.loads(capsys.readouterr().out)["specs"]
+    change = next(row for row in rows if row["name"] == "example")
+    assert change["status"] == "complete"
+    assert change["next_action"] == "complete"
+
+
+@pytest.mark.anyio
 async def test_current_spec_context_renders_dash_without_selection(
     workspace: Path, capsys
 ) -> None:
@@ -195,6 +219,19 @@ async def test_current_spec_context_renders_dash_without_selection(
     await _show_current_context(workspace)
 
     assert capsys.readouterr().out == "-\n"
+
+
+@pytest.mark.anyio
+async def test_one_sidecar_can_be_active_without_a_selected_change(
+    workspace: Path, capsys
+) -> None:
+    await (anyio.Path(workspace) / ".specle/current-change").unlink()
+    await _add_sidecar(workspace, "repair")
+    await (anyio.Path(workspace) / ".specle/current-sidecars").write_text("repair\n")
+
+    await _show_current_context(workspace)
+
+    assert capsys.readouterr().out == "-\n  └ repair\n"
 
 
 @pytest.mark.anyio
@@ -244,6 +281,28 @@ async def test_spec_status_displays_yaml(workspace: Path, capsys) -> None:
     assert "dependencies: []" in result
     assert "activated_at: null" in result
     assert "extension:" in result
+
+
+@pytest.mark.anyio
+async def test_spec_status_reports_pause_marker_semantics(
+    workspace: Path, capsys
+) -> None:
+    marker = (
+        '{"$schema":"specle://schemas/pause-marker/1.0","spec":"example",'
+        '"suspended":true,"lifecycle_status":"defined",'
+        '"sidecars":[],"worktree":"/project",'
+        '"branch":"main","pause_base":"abc123","head":"abc123",'
+        '"phase":"ready","stash_ref":null}'
+    )
+    await (anyio.Path(workspace) / ".specle/specs/example/.paused.json").write_text(
+        marker
+    )
+
+    await main(["spec", "--status", "example"])
+
+    result = capsys.readouterr().out
+    assert "suspension: suspended" in result
+    assert "next_action: activate" in result
 
 
 @pytest.mark.anyio

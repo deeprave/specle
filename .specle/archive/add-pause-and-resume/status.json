@@ -1,0 +1,35 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "complete",
+  "created_at": 1796993824,
+  "activated_at": 1797128935,
+  "updated_at": 1797291983,
+  "first_build_at": 1797147480,
+  "progress": {
+    "tasks_completed": 28,
+    "tasks_total": 28
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "resolved",
+    "findings": 0
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/104",
+    "head_branch": "feature/add-pause-and-resume",
+    "target_branch": "main",
+    "event": "pull-request-created",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/104",
+      "head_branch": "feature/add-pause-and-resume",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "revision_note": "Keep cancellation recovery until cancelled status is durable before final cleanup and archive.",
+  "archived_at": 1797292075
+}
