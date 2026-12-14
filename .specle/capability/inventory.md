@@ -106,4 +106,18 @@ Reference documents are optional, user-provided supporting material under a spec
 
 The async `SpecRecord` lazily reads spec artifacts with a bounded cache. Lifecycle next actions use the managed skills' declared graph, and status, kind and managed skill identifiers use string enums.
 
+## Requirement: Report suspended normal work
+
+- **WHEN** a normal spec has `.paused.json`
+- **THEN** Specle renders it as suspended with `activate` as next action, distinct from a paused spike
+
+- **WHEN** a marker is malformed, stale or incomplete
+- **THEN** Specle reports a concrete recovery diagnostic and preserves the marker for user-directed repair
+
+- **WHEN** a marker is locally valid but its parent-sidecar set is incomplete or inconsistent
+- **THEN** `spec --status`, `specs`, and `status` use shared parent-sidecar validation to report a no-mutation diagnostic instead of suspended work or an activation route
+
+- **WHEN** any applicable managed skill or CLI surface encounters marker-backed suspension
+- **THEN** it either renders or routes suspended work to `activate`, or issues an explicit no-mutation suspension diagnostic
+
 Sources: `add-specle-changes-index`, `add-specle-status`, `consolidate-state-enums`, `rename-changes-to-specs`, `refactor-change-record`, `add-syncspecs-skill`, and `add-specle-reconcile` in `.specle/archive/`.

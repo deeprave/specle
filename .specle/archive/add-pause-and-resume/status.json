@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1796993824,
   "activated_at": 1797128935,
   "updated_at": 1797291983,
@@ -21,9 +21,15 @@
     "reference": "https://github.com/deeprave/specle/pull/104",
     "head_branch": "feature/add-pause-and-resume",
     "target_branch": "main",
-    "event": "pull-request-created"
+    "event": "pull-request-created",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/104",
+      "head_branch": "feature/add-pause-and-resume",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
-  "revision_note": "Keep cancellation recovery until cancelled status is durable before final cleanup and archive."
+  "revision_note": "Keep cancellation recovery until cancelled status is durable before final cleanup and archive.",
+  "archived_at": 1797292075
 }
