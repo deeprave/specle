@@ -147,7 +147,7 @@
         {
           "name": "cancel",
           "description": "Archive one explicitly named active change as cancelled without claiming delivery.",
-          "usage": "Use with a stable active spec name to end it after required dependency and in-flight cleanup decisions."
+          "usage": "Use with a stable active spec name to cancel it immediately, including while paused."
         },
         {
           "name": "commit",
@@ -158,6 +158,11 @@
           "name": "complete",
           "description": "Finalise or resume archival delivery for a committed Specle change.",
           "usage": "Use after committed delivery to archive it on its existing delivery path, request final merge where applicable, or resume the missing finalisation phase."
+        },
+        {
+          "name": "pause-spec",
+          "description": "Suspend selected normal work for later recovery without changing its lifecycle status.",
+          "usage": "Use without a name to pause the selected normal change and its materially started local sidecars."
         },
         {
           "name": "track",

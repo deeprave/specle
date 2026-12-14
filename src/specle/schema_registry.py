@@ -19,6 +19,7 @@ from specle.state_enums import ChangeKind, ChangeStatus
 SCHEMA_BASE_URI = "specle://schemas"
 SCHEMA_IDENTIFIERS = {
     "change-status": f"{SCHEMA_BASE_URI}/change-status/1.0",
+    "pause-marker": f"{SCHEMA_BASE_URI}/pause-marker/1.0",
     "context": f"{SCHEMA_BASE_URI}/context/1.0",
     "findings": f"{SCHEMA_BASE_URI}/findings/1.0",
     "review-findings": f"{SCHEMA_BASE_URI}/review-findings/1.0",

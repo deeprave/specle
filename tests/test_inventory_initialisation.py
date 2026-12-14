@@ -34,7 +34,10 @@ async def test_initialises_a_fresh_project_target_and_generates_an_index(
     assert (target / ".agents" / "policies" / "testing.md").is_file()
     assert (
         (target / ".specle" / ".gitignore").read_text()
-        == "/current-change\n/current-sidecars\n/*.json\n/*.lock\n/*.tmp\n/reviews/\n"
+        == "/current-change\n/current-sidecars\n"
+        "/specs/*/.pause.json\n/specs/*/.paused.json\n/specs/*/.cancelled-pause.json\n"
+        "/archive/*/.pause.json\n/archive/*/.paused.json\n/archive/*/.cancelled-pause.json\n"
+        "/*.json\n/*.lock\n/*.tmp\n/reviews/\n"
     )
     index = json.loads((skills_root / "specle" / "index.json").read_text())
     indexed_skills = [skill for group in index["groups"] for skill in group["skills"]]
@@ -150,7 +153,10 @@ async def test_initialisation_preserves_existing_runtime_ignore_rules(
 
     assert (
         runtime_ignore.read_text()
-        == "/agent-cache\n/current-change\n/current-sidecars\n/*.json\n/*.lock\n/*.tmp\n/reviews/\n"
+        == "/agent-cache\n/current-change\n/current-sidecars\n"
+        "/specs/*/.pause.json\n/specs/*/.paused.json\n/specs/*/.cancelled-pause.json\n"
+        "/archive/*/.pause.json\n/archive/*/.paused.json\n/archive/*/.cancelled-pause.json\n"
+        "/*.json\n/*.lock\n/*.tmp\n/reviews/\n"
     )
 
 

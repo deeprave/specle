@@ -6,6 +6,8 @@ from pathlib import Path
 
 
 class ArtifactName(StrEnum):
+    PAUSED = ".paused.json"
+    CANCELLED_PAUSE = ".cancelled-pause.json"
     STATUS = "status.json"
     SPEC = "spec.md"
     REQUIREMENTS = "requirements.md"

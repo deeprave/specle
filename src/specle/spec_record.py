@@ -72,6 +72,11 @@ def is_change_name(value: str) -> bool:
 
 _CAPACITY = 128
 _TTL = 60.0
+MISSING_PAUSE_REF = (
+    "SAVED WORK LOST: the recorded protected ref is missing; resume is "
+    "unrecoverable. Activate the change as a brand new spec."
+)
+INTERRUPTED_CANCELLATION = "Cancellation started; run cancel to finish archival."
 
 
 class StaleSpecRecord(RuntimeError):
@@ -170,6 +175,12 @@ class SpecRecord:
 
     async def artifact(self, name: ArtifactName) -> Artifact:
         async with self._lock:
+            if name == ArtifactName.SPEC and not self.archived:
+                marker = await self._sidecar_pause_marker()
+                if marker is not None:
+                    return Artifact(
+                        ArtifactState.AVAILABLE, str(marker["restart_spec"])
+                    )
             return await self._artifact(ArtifactName(name))
 
     async def _artifact(self, name: ArtifactName) -> Artifact:
@@ -200,11 +211,25 @@ class SpecRecord:
     async def status(self) -> tuple[dict[str, object] | None, str | None]:
         async with self._lock:
             self._ensure_current()
+            path = anyio.Path(self.directory) / ArtifactName.STATUS
+            if not self.archived:
+                saved_sidecar = await self._status_in_sidecar_marker(path)
+                if saved_sidecar is not None:
+                    return saved_sidecar, None
+                missing_ref = await self._missing_pause_ref()
+                if missing_ref is not None:
+                    return None, missing_ref
+                saved = await self._status_in_own_pause_ref(path)
+                if saved is not None:
+                    return saved, None
             if self._status is not None:
                 return self._status, None
-            path = anyio.Path(self.directory) / ArtifactName.STATUS
             artifact = await self._artifact(ArtifactName.STATUS)
             if artifact.state == ArtifactState.MISSING:
+                if not self.archived:
+                    history = await self._artifact(ArtifactName.CANCELLED_PAUSE)
+                    if history.state == ArtifactState.AVAILABLE:
+                        return None, INTERRUPTED_CANCELLATION
                 return None, f"missing {path}"
             if artifact.state == ArtifactState.UNREADABLE:
                 return None, f"{path}: unreadable JSON: {artifact.diagnostic}"
@@ -220,6 +245,172 @@ class SpecRecord:
             else:
                 self._artifacts.pop(ArtifactName.STATUS, None)
             return status, diagnostic
+
+    async def _missing_pause_ref(self) -> str | None:
+        """Report a missing change-owned ref without replacing its marker."""
+        artifact = await self._artifact(ArtifactName.PAUSED)
+        if artifact.state != ArtifactState.AVAILABLE or artifact.content is None:
+            return None
+        try:
+            marker = json.loads(artifact.content)
+            if not isinstance(marker, dict):
+                return None
+            await validate_instance(marker)
+        except (json.JSONDecodeError, SchemaRegistryError):
+            return None
+        ref = marker.get("stash_ref")
+        if (
+            marker.get("spec") != self.name
+            or not isinstance(marker.get("sidecars"), list)
+            or not isinstance(ref, str)
+        ):
+            return None
+        try:
+            result = await anyio.run_process(
+                [
+                    "git",
+                    "--no-optional-locks",
+                    "-C",
+                    str(self.root),
+                    "rev-parse",
+                    "--verify",
+                    "--quiet",
+                    "--end-of-options",
+                    f"{ref}^{{commit}}",
+                ],
+                check=False,
+            )
+        except OSError:
+            return f"Cannot verify protected ref: {ref}"
+        if result.returncode == 1:
+            return MISSING_PAUSE_REF
+        if result.returncode != 0:
+            return f"Cannot verify protected ref: {ref}"
+        return None
+
+    async def _status_in_sidecar_marker(
+        self, path: anyio.Path
+    ) -> dict[str, object] | None:
+        """Read a paused sidecar's own saved status without its change's ref."""
+        marker = await self._sidecar_pause_marker()
+        if marker is None:
+            return None
+        try:
+            status, _ = await self._parse_status(
+                path,
+                tolerant_archive_dates=self.tolerant_archive_dates,
+                contents=json.dumps(marker["saved_status"]),
+            )
+        except TypeError:
+            return None
+        if status is None or status.get("kind") not in {
+            ChangeKind.BUGFIX,
+            ChangeKind.REFACTOR,
+        }:
+            return None
+        return status
+
+    async def _sidecar_pause_marker(self) -> dict[str, object] | None:
+        """Load sidecar-owned restart data while the record lock is held."""
+        artifact = await self._artifact(ArtifactName.PAUSED)
+        if artifact.state != ArtifactState.AVAILABLE or artifact.content is None:
+            return None
+        try:
+            marker = json.loads(artifact.content)
+            if not isinstance(marker, dict):
+                return None
+            await validate_instance(marker)
+            saved = marker.get("saved_status")
+            if (
+                marker.get("spec") != self.name
+                or not isinstance(marker.get("change"), str)
+                or marker.get("stash_ref") is not None
+                or not isinstance(marker.get("restart_spec"), str)
+                or not isinstance(saved, dict)
+            ):
+                return None
+        except (json.JSONDecodeError, SchemaRegistryError):
+            return None
+        return marker
+
+    async def _status_in_own_pause_ref(
+        self, path: anyio.Path
+    ) -> dict[str, object] | None:
+        """Read a paused change's saved status without restoring its work."""
+        artifact = await self._artifact(ArtifactName.PAUSED)
+        if artifact.state != ArtifactState.AVAILABLE or artifact.content is None:
+            return None
+        try:
+            marker = json.loads(artifact.content)
+            if not isinstance(marker, dict):
+                return None
+            await validate_instance(marker)
+        except (json.JSONDecodeError, SchemaRegistryError):
+            return None
+        ref = marker.get("stash_ref")
+        head = marker.get("head")
+        if (
+            marker.get("spec") != self.name
+            or not isinstance(marker.get("sidecars"), list)
+            or not isinstance(head, str)
+        ):
+            return None
+        relative = Path(path).relative_to(self.root).as_posix()
+        trees = [head]
+        if isinstance(ref, str) and ref.startswith("refs/"):
+            trees = [f"{ref}^3", ref, head]
+        for tree in trees:
+            try:
+                result = await anyio.run_process(
+                    [
+                        "git",
+                        "--no-optional-locks",
+                        "-C",
+                        str(self.root),
+                        "show",
+                        f"{tree}:{relative}",
+                    ],
+                    check=False,
+                )
+                if result.returncode != 0:
+                    continue
+                status, _ = await self._parse_status(
+                    path,
+                    tolerant_archive_dates=self.tolerant_archive_dates,
+                    contents=result.stdout.decode("utf-8"),
+                )
+            except (OSError, UnicodeDecodeError):
+                return None
+            if status is not None and status.get("kind") == ChangeKind.CHANGE:
+                return status
+        return None
+
+    async def pause_marker(
+        self, *, cancellation_history: bool = False
+    ) -> tuple[dict[str, object] | None, str | None]:
+        """Read a pause record or retained cancellation-recovery evidence."""
+        async with self._lock:
+            name = (
+                ArtifactName.CANCELLED_PAUSE
+                if cancellation_history
+                else ArtifactName.PAUSED
+            )
+            artifact = await self._artifact(name)
+            path = anyio.Path(self.directory) / name
+            if artifact.state == ArtifactState.MISSING:
+                return None, None
+            if artifact.state != ArtifactState.AVAILABLE or artifact.content is None:
+                return None, f"{path}: unreadable pause marker"
+            try:
+                marker = json.loads(artifact.content)
+                if not isinstance(marker, dict):
+                    raise SchemaRegistryError("pause marker must be an object")
+                if marker.get("$schema") != SCHEMA_IDENTIFIERS["pause-marker"]:
+                    raise SchemaRegistryError("unsupported pause-marker schema")
+                await validate_instance(marker)
+            except (json.JSONDecodeError, SchemaRegistryError) as error:
+                return None, f"{path}: invalid pause marker: {error}"
+            return marker, None
 
     @classmethod
     async def snapshot(

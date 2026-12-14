@@ -101,6 +101,40 @@ async def test_spike_activity_preserves_periods_and_extension_context() -> None:
     record["spike_base_commit"] = ""
     with pytest.raises(SchemaRegistryError):
         await validate_instance(record)
+
+
+@pytest.mark.anyio
+async def test_normal_build_evidence_and_pause_marker_contracts() -> None:
+    record = _change_status(created_at=1)
+    record["first_build_at"] = 2
+    assert await validate_instance(record) == SCHEMA_IDENTIFIERS["change-status"]
+
+    record["first_build_at"] = "first"
+    with pytest.raises(SchemaRegistryError):
+        await validate_instance(record)
+
+    marker = {
+        "$schema": SCHEMA_IDENTIFIERS["pause-marker"],
+        "spec": "example",
+        "suspended": True,
+        "lifecycle_status": "building",
+        "sidecars": [],
+        "worktree": "/project",
+        "branch": "main",
+        "pause_base": "abc123",
+        "head": "abc123",
+        "phase": "stashed",
+        "stash_ref": None,
+    }
+    assert await validate_instance(marker) == SCHEMA_IDENTIFIERS["pause-marker"]
+
+    marker["suspended"] = False
+    with pytest.raises(SchemaRegistryError):
+        await validate_instance(marker)
+    marker["suspended"] = True
+    del marker["stash_ref"]
+    with pytest.raises(SchemaRegistryError):
+        await validate_instance(marker)
     record["spike_base_commit"] = "abc123"
     record["spike_activity"] = [{"started_at": "yesterday", "stopped_at": 3}]
     with pytest.raises(SchemaRegistryError):

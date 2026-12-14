@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specle://schemas/pause-marker/1.0",
+  "type": "object",
+  "required": [
+    "$schema",
+    "spec",
+    "suspended",
+    "lifecycle_status",
+    "worktree",
+    "branch",
+    "pause_base",
+    "head",
+    "phase",
+    "stash_ref"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "specle://schemas/pause-marker/1.0"
+    },
+    "spec": {
+      "type": "string",
+      "minLength": 1
+    },
+    "suspended": {
+      "const": true
+    },
+    "lifecycle_status": {
+      "type": "string",
+      "minLength": 1
+    },
+    "change": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sidecars": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "detached_sidecars": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "saved_status": {
+      "type": "object"
+    },
+    "restart_spec": {
+      "type": "string",
+      "minLength": 1
+    },
+    "worktree": {
+      "type": "string",
+      "minLength": 1
+    },
+    "branch": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pause_base": {
+      "type": "string",
+      "minLength": 1
+    },
+    "head": {
+      "type": "string",
+      "minLength": 1
+    },
+    "phase": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stash_ref": {
+      "type": ["string", "null"],
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {"required": ["change"]},
+      "then": {"required": ["saved_status", "restart_spec"]}
+    }
+  ],
+  "additionalProperties": true
+}

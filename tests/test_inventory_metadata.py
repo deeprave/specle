@@ -1,3 +1,4 @@
+import subprocess
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -64,6 +65,91 @@ def test_packaged_inventory_includes_convert_sdd() -> None:
     names = {path.parent.name for path in source_root.glob("*/SKILL.md")}
 
     assert "convert-sdd" in names
+
+
+def test_pause_spec_declares_atomic_primary_worktree_recovery_contract() -> None:
+    source_root = Path(__file__).parents[1] / "src" / "specle" / "blueprints" / "skills"
+    skill = source_root / "pause-spec" / "SKILL.md"
+
+    metadata = _metadata(skill)
+    contents = skill.read_text()
+
+    assert metadata.name == "pause-spec"
+    assert "primary worktree" in contents
+    assert "`.pause.json`" in contents
+    assert "`.paused.json`" in contents
+    assert "Atomically rename" in contents
+    assert "A clean worktree is a valid no-stash pause." in contents
+    assert "never discard, reset, clean, force-switch" in contents
+    assert "first_build_at" in contents
+    assert "sole authority for locally active sidecars" in contents
+    assert "`saved_status`" in contents
+    assert "`restart_spec`" in contents
+    assert (
+        "Do not inspect relationship metadata to add, exclude, or unlink a sidecar."
+        in contents
+    )
+    assert "support-control-plane" in contents
+    assert "add-spec-locking" in contents
+
+
+def test_pause_marker_files_are_ignored_in_a_disposable_git_worktree(
+    tmp_path: Path,
+) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    specle = tmp_path / ".specle"
+    specle.mkdir()
+    source_ignore = Path(__file__).parents[1] / ".specle" / ".gitignore"
+    (specle / ".gitignore").write_text(source_ignore.read_text())
+    marker = specle / "specs" / "example" / ".paused.json"
+    marker.parent.mkdir(parents=True)
+    marker.write_text("{}")
+
+    result = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(tmp_path),
+            "check-ignore",
+            "-q",
+            str(marker.relative_to(tmp_path)),
+        ],
+        check=False,
+    )
+
+    assert result.returncode == 0
+
+
+def test_activate_skill_declares_marker_first_parent_owned_recovery_contract() -> None:
+    source_root = Path(__file__).parents[1] / "src" / "specle" / "blueprints" / "skills"
+    contents = (source_root / "activate" / "SKILL.md").read_text()
+
+    assert "Before ordinary activation preflight" in contents
+    assert "change records paused sidecars in `sidecars`" in contents
+    assert "associated sidecar names its parent in `change`" in contents
+    assert "`detached_sidecars`" in contents
+    assert "without reading or applying the change's ref" in contents
+    assert "Resolve conflicts in favour of the separately developed sidecar" in contents
+    assert "without replacing any already active sidecar" in contents
+    lifecycle = _metadata(source_root / "activate" / "SKILL.md").lifecycle
+    assert lifecycle is not None
+    assert {
+        "building",
+        "verified",
+        "approved",
+        "committed",
+        "review-findings",
+        "triaged",
+        "complete",
+        "cancelled",
+    } <= set(lifecycle.accepts)
+    assert "refresh `origin/main`" in contents
+    assert "A parent with no recorded ref is a valid clean resume." in contents
+    assert "resolve, abort, or explicitly restart" in contents
+    assert "Do not partially restore a parent-owned set" in contents
+    assert (
+        "Do not consult relationship metadata to add or exclude a sidecar." in contents
+    )
 
 
 def test_convert_sdd_skill_declares_safe_conversion_contract() -> None:
@@ -169,6 +255,8 @@ async def test_cancel_skill_transitions_every_active_state_to_cancelled() -> Non
         "committed",
         "review-findings",
         "triaged",
+        "complete",
+        "cancelled",
     )
     assert {
         transition.source.status for transition in skill.lifecycle.transitions
@@ -177,6 +265,22 @@ async def test_cancel_skill_transitions_every_active_state_to_cancelled() -> Non
         "cancelled"
     }
     assert skill.lifecycle.terminal == ("cancelled",)
+
+
+def test_cancel_guidance_cleans_up_before_archiving() -> None:
+    source = Path(__file__).parents[1] / "src/specle/blueprints/skills/cancel/SKILL.md"
+    contents = source.read_text()
+    assert (
+        "Cancellation is available at any status, including paused, without activation"
+        in contents
+    )
+    assert "ask the user to decide before removing or overwriting anything" in contents
+    assert "preserve its identity, spec and plan files exactly as they are" in contents
+    assert (
+        contents.index("Remove the exact change-owned stash")
+        < contents.index("write `cancelled`, `updated_at` and `cancelled_at` durably")
+        < contents.index("Then remove the temporary snapshot")
+    )
 
 
 @pytest.mark.anyio

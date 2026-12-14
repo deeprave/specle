@@ -1,0 +1,23 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "approved",
+  "created_at": 1796993824,
+  "activated_at": 1797128935,
+  "updated_at": 1797288947,
+  "first_build_at": 1797147480,
+  "progress": {
+    "tasks_completed": 28,
+    "tasks_total": 28
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "pass"
+  },
+  "delivery": null,
+  "relationships": [],
+  "dependencies": [],
+  "revision_note": "Keep cancellation recovery until cancelled status is durable before final cleanup and archive."
+}

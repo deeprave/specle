@@ -25,7 +25,7 @@ from specle.inventory import (
     scan_managed_inventory,
 )
 from specle.paths import ArtifactName, SpeclePaths
-from specle.spec_record import ArtifactState
+from specle.spec_record import MISSING_PAUSE_REF, ArtifactState
 from specle.state_enums import (
     SIDECAR_KINDS,
     ChangeKind,
@@ -35,6 +35,24 @@ from specle.state_enums import (
 )
 
 CONCURRENT_DELIVERY = "with-related-change"
+PAUSE_RECOVERY_FIELDS = (
+    "worktree",
+    "branch",
+    "pause_base",
+    "head",
+    "phase",
+)
+
+
+def is_semantically_valid_pause_marker(
+    name: str, status: dict[str, object], marker: dict[str, object]
+) -> bool:
+    """Require a marker to match an eligible record's durable identity and state."""
+    return (
+        status.get("kind") in {ChangeKind.CHANGE, *SIDECAR_KINDS}
+        and marker.get("spec") == name
+        and marker.get("lifecycle_status") == status.get("status")
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,11 +63,50 @@ class RuntimeSnapshot:
     diagnostics: tuple[LifecycleDiagnostic, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class PauseMarkerReport:
+    """One marker's shared, read-only reporting state."""
+
+    present: bool
+    suspended: bool
+    diagnostic: str | None
+
+
+async def pause_marker_report(
+    record: SpecRecord, diagnostics: Iterable[LifecycleDiagnostic]
+) -> PauseMarkerReport:
+    """Classify a marker for reports using local and parent-sidecar validity."""
+    if record.archived:
+        return PauseMarkerReport(False, False, None)
+    marker, marker_diagnostic = await record.pause_marker()
+    if marker_diagnostic is not None:
+        return PauseMarkerReport(True, False, marker_diagnostic)
+    if marker is None:
+        return PauseMarkerReport(False, False, None)
+    status = (await record.status())[0] or {}
+    if not is_semantically_valid_pause_marker(record.name, status, marker):
+        return PauseMarkerReport(True, False, "invalid pause marker semantics")
+    marker_path = str(record.directory / ArtifactName.PAUSED)
+    group_diagnostic = next(
+        (
+            diagnostic.message
+            for diagnostic in diagnostics
+            if diagnostic.code == "invalid-pause-marker"
+            and marker_path in diagnostic.message
+        ),
+        None,
+    )
+    if group_diagnostic is not None:
+        return PauseMarkerReport(True, False, group_diagnostic)
+    return PauseMarkerReport(True, True, None)
+
+
 class Lifecycle:
     """Own the routing graph derived from managed skill declarations."""
 
     def __init__(self, skills: tuple[SkillMetadata, ...], root: Path) -> None:
         self._paths = SpeclePaths(root)
+        self._skills = skills
         self._edges = tuple(
             (skill.name, transition)
             for skill in skills
@@ -77,8 +134,16 @@ class Lifecycle:
         record: SpecRecord,
     ) -> ManagedSkill | None:
         """Resolve the next action through graph routes and transition edges."""
-        current, _ = await record.status()
+        if not record.archived:
+            cancellation, diagnostic = await record.pause_marker(
+                cancellation_history=True
+            )
+            if cancellation is not None and diagnostic is None:
+                return ManagedSkill.CANCEL
+        current, diagnostic = await record.status()
         if current is None:
+            if diagnostic == MISSING_PAUSE_REF and not record.archived:
+                return ManagedSkill.ACTIVATE
             return None
         raw_kind, raw_status = current.get("kind"), current.get("status")
         if not isinstance(raw_kind, str) or not isinstance(raw_status, str):
@@ -89,7 +154,34 @@ class Lifecycle:
         )
         if kind is None or status is None or not kind.is_workflow_kind():
             return None
+        marker, marker_diagnostic = (
+            (None, None) if record.archived else await record.pause_marker()
+        )
+        if marker_diagnostic is not None:
+            return None
+        if marker is not None and not record.archived:
+            if is_semantically_valid_pause_marker(
+                record.name, current, marker
+            ) and kind in {
+                ChangeKind.CHANGE,
+                *SIDECAR_KINDS,
+            }:
+                diagnostics = await validate_runtime_records(
+                    self._paths.workspace, self._skills
+                )
+                report = await pause_marker_report(record, diagnostics)
+                if report.suspended:
+                    return ManagedSkill.ACTIVATE
+            return None
         selected = await self._is_selected(record.name)
+        if (
+            not record.archived
+            and kind == ChangeKind.CHANGE
+            and status == ChangeStatus.COMPLETE
+        ):
+            return ManagedSkill.COMPLETE
+        if not record.archived and status == ChangeStatus.CANCELLED:
+            return ManagedSkill.CANCEL
         for _, action, route in self._routes:
             if (
                 action is None
@@ -281,6 +373,23 @@ async def validate_runtime_records(
             ),
             diagnostics,
         )
+        marker, marker_diagnostic = (
+            (None, None) if record.archived else await record.pause_marker()
+        )
+        if marker_diagnostic is not None:
+            diagnostics.append(
+                LifecycleDiagnostic("invalid-pause-marker", marker_diagnostic)
+            )
+        elif marker is not None:
+            status = (await record.status())[0] or {}
+            if not is_semantically_valid_pause_marker(record.name, status, marker):
+                diagnostics.append(
+                    _diagnostic(
+                        record.directory / ArtifactName.PAUSED,
+                        "invalid-pause-marker",
+                        "pause marker",
+                    )
+                )
         status = ((await record.status())[0] or {}).get("status")
         if record.archived and status not in terminal_statuses:
             diagnostics.append(
@@ -289,16 +398,137 @@ async def validate_runtime_records(
                     f"{record.directory / ArtifactName.STATUS}: archived spec is not terminal",
                 )
             )
-        if not record.archived and status == ChangeStatus.CANCELLED:
-            diagnostics.append(
-                _diagnostic(
-                    record.directory / ArtifactName.STATUS,
-                    "cancelled-not-archived",
-                    "cancelled status",
-                )
-            )
+    await _validate_paused_sidecars(snapshot.state, diagnostics)
     await _validate_concurrent_relationships(snapshot.state, diagnostics)
     return tuple(diagnostics)
+
+
+async def _validate_paused_sidecars(
+    snapshot: ChangeStateSnapshot, diagnostics: list[LifecycleDiagnostic]
+) -> None:
+    """Validate parent-owned paused-sidecar membership and recovery facts."""
+    records = {record.name: record for record in snapshot.active}
+    markers: dict[str, dict[str, object]] = {}
+    for name, stale_record in records.items():
+        record = await refresh_record(stale_record)
+        marker, diagnostic = await record.pause_marker()
+        if diagnostic is None and marker is not None:
+            markers[name] = marker
+
+    statuses = {}
+    for name, stale_record in records.items():
+        record = await refresh_record(stale_record)
+        statuses[name] = (await record.status())[0] or {}
+    for name, marker in markers.items():
+        kind = statuses.get(name, {}).get("kind")
+        if kind == ChangeKind.CHANGE:
+            sidecars = marker.get("sidecars")
+            valid = isinstance(sidecars, list) and "change" not in marker
+            for sidecar in sidecars if isinstance(sidecars, list) else ():
+                sidecar_marker = markers.get(sidecar)
+                sidecar_status = statuses.get(sidecar, {})
+                if sidecar_marker is None or not is_semantically_valid_pause_marker(
+                    sidecar, sidecar_status, sidecar_marker
+                ):
+                    valid = False
+                    break
+                if (
+                    sidecar_marker.get("change") != name
+                    or "sidecars" in sidecar_marker
+                    or "detached_sidecars" in sidecar_marker
+                    or any(
+                        sidecar_marker.get(field) != marker.get(field)
+                        for field in PAUSE_RECOVERY_FIELDS
+                    )
+                ):
+                    valid = False
+                    break
+                first_build_at = sidecar_status.get("first_build_at")
+                if (
+                    sidecar_status.get("kind") not in SIDECAR_KINDS
+                    or sidecar_marker.get("saved_status") != sidecar_status
+                    or not sidecar_marker.get("restart_spec")
+                    or not isinstance(first_build_at, (int, float))
+                    or isinstance(first_build_at, bool)
+                    or sidecar_marker.get("stash_ref") is not None
+                ):
+                    valid = False
+                    break
+        else:
+            parent = marker.get("change")
+            if not isinstance(parent, str):
+                diagnostics.append(
+                    _diagnostic(
+                        records[name].directory / ArtifactName.PAUSED,
+                        "invalid-pause-marker",
+                        "sidecar change",
+                    )
+                )
+                continue
+            parent_marker = markers.get(parent)
+            if parent_marker is None:
+                try:
+                    parent_record = await SpecRecord.locate(records[name].root, parent)
+                    if not parent_record.archived:
+                        parent_marker, _ = await parent_record.pause_marker()
+                    else:
+                        parent_status, _ = await parent_record.status()
+                        if (
+                            parent_status is not None
+                            and parent_status.get("status") == ChangeStatus.CANCELLED
+                        ):
+                            parent_marker, _ = await parent_record.pause_marker(
+                                cancellation_history=True
+                            )
+                            if parent_marker is None:
+                                parent_marker, _ = await parent_record.pause_marker()
+                except ChangeStateError:
+                    pass
+            parent_members = (
+                parent_marker.get("sidecars") if parent_marker is not None else None
+            )
+            first_build_at = statuses[name].get("first_build_at")
+            valid = (
+                kind in SIDECAR_KINDS
+                and "sidecars" not in marker
+                and "detached_sidecars" not in marker
+                and parent_marker is not None
+                and parent_marker.get("spec") == parent
+                and "change" not in parent_marker
+                and isinstance(parent_members, list)
+                and name in parent_members
+                and isinstance(first_build_at, (int, float))
+                and not isinstance(first_build_at, bool)
+                and all(
+                    marker.get(field) == parent_marker.get(field)
+                    for field in PAUSE_RECOVERY_FIELDS
+                )
+                and marker.get("stash_ref") is None
+                and marker.get("saved_status") == statuses[name]
+                and bool(marker.get("restart_spec"))
+            )
+        if not valid:
+            diagnostics.append(
+                _diagnostic(
+                    records[name].directory / ArtifactName.PAUSED,
+                    "invalid-pause-marker",
+                    "complete parent-sidecar pause set",
+                )
+            )
+
+
+async def _is_archived_cancelled(
+    snapshot: ChangeStateSnapshot, name: str, kind: object
+) -> bool:
+    record = next((item for item in snapshot.archived if item.name == name), None)
+    if record is None:
+        return False
+    status, _ = await record.status()
+    return (
+        status is not None
+        and status.get("kind") == kind
+        and status.get("status") == ChangeStatus.CANCELLED
+    )
 
 
 async def _validate_concurrent_relationships(
@@ -316,6 +546,12 @@ async def _validate_concurrent_relationships(
             relationships = ((await parent.status())[0] or {}).get("relationships")
             if not isinstance(relationships, list):
                 continue
+            marker, marker_diagnostic = await parent.pause_marker()
+            detached = (
+                marker.get("detached_sidecars", [])
+                if marker is not None and marker_diagnostic is None
+                else []
+            )
             for relationship in relationships:
                 if not isinstance(relationship, dict):
                     continue
@@ -323,6 +559,8 @@ async def _validate_concurrent_relationships(
                     continue
                 name = relationship.get("change")
                 relation_kind = relationship.get("type")
+                if isinstance(detached, list) and name in detached:
+                    continue
                 if not isinstance(name, str) or relation_kind not in SIDECAR_KINDS:
                     diagnostics.append(
                         _sidecar_diagnostic(
@@ -331,6 +569,10 @@ async def _validate_concurrent_relationships(
                     )
                     continue
                 sidecar = by_name.get(name)
+                if sidecar is None and await _is_archived_cancelled(
+                    snapshot, name, relation_kind
+                ):
+                    continue
                 if sidecar is not None:
                     try:
                         sidecar = await refresh_record(sidecar)
@@ -384,7 +626,18 @@ async def _validate_concurrent_relationships(
                         )
                     )
                     continue
+                sidecar_marker, marker_diagnostic = await sidecar.pause_marker()
+                if (
+                    marker_diagnostic is None
+                    and sidecar_marker is not None
+                    and sidecar_marker.get("change") == parent_name
+                ):
+                    continue
                 parent = by_name.get(parent_name)
+                if parent is None and await _is_archived_cancelled(
+                    snapshot, parent_name, ChangeKind.CHANGE
+                ):
+                    continue
                 if parent is not None:
                     try:
                         parent = await refresh_record(parent)
