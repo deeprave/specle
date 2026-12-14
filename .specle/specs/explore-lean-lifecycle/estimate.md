@@ -10,7 +10,7 @@
 - Effort: a focused prototype and evidence review, not a complete formalisation or runtime integration.
 - Key risks:
   - Lifecycle wording can be operationally precise while still leaving formal preconditions or failure semantics ambiguous.
-  - A model that omits too much may prove only trivial properties; one that includes every external operational concern may become impractical to maintain.
+  - A model that omits too much may prove properties that do not cover the lifecycle rules; one that includes every external operational concern may become impractical to maintain.
   - Without a feasible conformance mechanism, the proof model could drift from the authoritative policy and implementation.
   - Toolchain installation or editor integration may be unsuitable for the supported macOS development environment.
 
