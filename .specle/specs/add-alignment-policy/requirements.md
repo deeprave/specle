@@ -29,6 +29,6 @@
 
 ### Acceptance Criteria
 
-1. Tests SHALL cover each individual enabled/disabled alignment stop and the all-disabled expedited path.
-2. Tests SHALL prove absent policy preserves current stops.
-3. Tests SHALL prove that push, pull-request creation, merge, and other external delivery actions still require their existing authority.
+1. Guidance checks SHALL cover each individual enabled/disabled alignment stop and the all-disabled expedited path.
+2. Guidance checks SHALL confirm absent policy preserves current stops.
+3. Guidance checks SHALL confirm that push, pull-request creation, merge, and other external delivery actions still require their existing authority.

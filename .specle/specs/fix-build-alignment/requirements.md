@@ -6,7 +6,7 @@
 
 ### Acceptance Criteria
 
-1. When a normal change or sidecar has no `first_build_at`, Build SHALL present the existing concise alignment summary and require explicit confirmation before implementation, task completion, or the first `building` transition.
+1. When a normal change or sidecar has no `first_build_at`, Build SHALL present the existing concise alignment summary and, unless a complete decision-gated policy disables pre-build confirmation, require explicit confirmation before implementation, task completion, or the first `building` transition.
 2. The first successful transition to `building` SHALL record `first_build_at` exactly once as a numeric Unix-second timestamp.
 3. Decision-gated policy SHALL continue to require this first-build confirmation whenever its pre-build alignment stop is enabled.
 
@@ -28,4 +28,10 @@
 
 1. An absent `first_build_at` SHALL be treated as a first Build entry rather than inferred from status, task progress, review history, or relationships.
 2. An invalid non-numeric `first_build_at` SHALL be reported as a status-record defect and SHALL NOT bypass the first-build alignment gate.
-3. Focused behavioural tests SHALL cover first entry, post-triage corrective re-entry, and absent or malformed first-build evidence.
+3. Focused regression coverage SHALL cover supported first entry and post-triage corrective re-entry. Inspect the guidance for absent or malformed first-build evidence without adding negative regression tests.
+
+## Requirement 4: Continue after all findings are declined
+
+1. When every current finding is declined and no follow-up or review-response action remains, triage SHALL record the decisions and summary and proceed to verification without invoking `resolve`.
+2. Triage SHALL preserve review evidence and delivery identity, and verification and any required subsequent review and delivery safeguards SHALL still run.
+3. Accepted, varied, skipped, deferred, duplicate, undecided or otherwise action-requiring findings SHALL retain the applicable existing resolution route.

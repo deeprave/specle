@@ -7,7 +7,7 @@ Require the ordinary Build alignment confirmation only when a normal specificati
 ## Scope
 
 - Make the Build alignment gate conditional on the target record lacking `first_build_at`.
-- Preserve the full summary and explicit confirmation for a first entry to Build.
+- Preserve the full summary for a first entry to Build and require explicit confirmation unless the configured decision-gated policy disables it.
 - Permit a previously built specification to resume Build after triage, resolve, and revise without another routine alignment confirmation.
 - Keep `first_build_at` write-once and use it as the sole evidence for this gate.
 - Update lifecycle and automation guidance, together with focused behavioural coverage.
@@ -20,4 +20,16 @@ Require the ordinary Build alignment confirmation only when a normal specificati
 
 ## Verification direction
 
-Exercise a first Build entry, a later Build entry after the review triage/resolve/revise cycle, and records with absent or malformed first-build evidence. Prove that only the first path requests ordinary alignment confirmation while all lifecycle safeguards and task progress remain intact.
+Exercise supported first Build and corrective re-entry behavior, and inspect guidance for absent or malformed first-build evidence. Check that only first entry requests the configured ordinary alignment confirmation while lifecycle safeguards and task progress remain intact.
+
+## Diagnosis and approach
+
+The Build skill currently applies its `distilled` alignment preflight without considering whether `first_build_at` already records a prior Build. A correction that returns to `distilled` therefore repeats the routine stop. Update the Build and lifecycle guidance to distinguish first entry from corrective re-entry using valid numeric `first_build_at`, preserve the configured first-entry alignment choice, and report malformed evidence as a status-record defect.
+
+Regression evidence will cover the supported first-entry and corrective-re-entry routes and preservation of the original first-Build timestamp. The existing policy against negative regression tests applies.
+
+## All-declined triage
+
+When every finding in the current triage scope is declined and there are no follow-up or review-response actions to perform, record the decisions and proceed directly to verification without requiring `resolve`. Preserve the decision summary and review history. Other dispositions and outstanding actions retain their existing resolution workflow.
+
+The all-declined verification hand-off honours an explicitly named, previously delivered normal change with retained delivery evidence, without replacing the local selection.

@@ -15,7 +15,7 @@ Local approval, delivery, and archival finalisation are distinct. After planning
 | `designed` | Technical design exists. | `tasks` |
 | `planned` | Required preparation is complete. | `distil` when selected; `activate` when unselected |
 | `distilled` | Capability impact has been assessed. | `build` when selected; `activate` when unselected |
-| `building` | Implementation is in progress or incomplete. | `build`, then `verify` |
+| `building` | Implementation is in progress, incomplete, or awaiting verification after no-action triage. | `build`, then `verify` |
 | `spiking` | A bounded investigation is active. | Continue investigating; `commit` pauses or delivers |
 | `paused` | A spike is paused for later resumption or hand-off. | `complete` delivers progress records; `activate` resumes after delivery |
 | `verified` | Current implementation and required quality gates passed. | `review` |
@@ -26,24 +26,24 @@ Local approval, delivery, and archival finalisation are distinct. After planning
 | `complete` | Archival finalisation was recorded on the existing delivery path. | None; a named `complete <spec-name>` may later synchronise after the original or recovery PR merges. |
 | `cancelled` | Work intentionally ended without asserting delivery. | None; the archived record is immutable. |
 
-`review.status` is separate from lifecycle status. It is `pass` after local approval and `resolved` when every current finding has a terminal no-action disposition or completed follow-up. Resolve returns a local no-action outcome to `approved` and a previously submitted no-action outcome to `committed`; neither outcome alone completes delivery.
+`review.status` is separate from lifecycle status. It is `pass` after local approval and `resolved` when every current finding has a terminal no-action disposition or completed follow-up. When every finding is declined and no follow-up or review response remains, triage records the outcome and proceeds directly to verification. Other no-action outcomes continue through resolve, which returns local work to `approved` or previously submitted work to `committed`; neither outcome alone completes delivery.
 
 ## Workflow-command transitions
 
 | Workflow command | Status transition |
 | --- | --- |
 | `define` | Creates an unselected change, bugfix, or refactor as `defined`, reports its concise summary, and does not select, register, plan, or commence it. |
-| `activate` | The sole workflow writer of ignored local `current-change`. It selects a resumable normal change or spike; for normal work it explains the change and obtains confirmation before estimate → design for M/L/XL → tasks → distil. It prepares and builds a named bugfix or refactor without changing the normal selection. |
+| `activate` | The sole workflow writer of ignored local `current-change`. It selects a resumable normal change or spike; for normal work it explains the change and obtains any confirmation required by the project automation policy before estimate → design for M/L/XL → tasks → distil. It prepares and builds a named bugfix or refactor without changing the normal selection. |
 | `estimate` | Marks the selected target `estimated`; selected S-sized normal work continues to tasks and M/L/XL work continues to design then tasks, while a named unselected target writes only its advisory estimate and remains unselected. |
 | `design` | Marks the selected normal change `designed`; a named unselected target writes only its design and remains unselected. |
 | `tasks` | Requires a design for M/L/XL work; S-sized work may skip it. Marks the selected normal change `planned`; a named unselected target writes only its task plan and remains unselected. |
-| `build` | For a distilled normal change, first presents a specification alignment summary and requires explicit confirmation before implementation, including in decision-gated progression. It then marks the selected normal change `building` while completing its tasks. A named committed normal target or abbreviated bugfix/refactor may be built in place without replacing the local selection. |
+| `build` | On first Build entry, presents an alignment summary and obtains confirmation unless a complete decision-gated policy disables it. A valid `first_build_at` allows corrective re-entry without repeating that confirmation. It marks the selected normal change `building` while completing its tasks. A named committed normal target or abbreviated bugfix/refactor may be built in place without replacing the local selection. |
 | `verify` | Sets a passing target `verified`; a failed target is `building`. A named committed normal target or unselected abbreviated target changes only its own record. |
 | `review` | On approval, sets the selected target `approved` with next `commit`. On findings, sets the selected target `review-findings`. |
 | `commit` | Applies the selected delivery model, records the implementation commit, applicable delivery evidence and `updated_at`, and moves every delivered member to `committed`. A normal parent may include only sidecars it declares with concurrent delivery and that reciprocally agree and are ready; it never infers them from a reverse scan. |
 | `complete` | Removes the delivered parent and eligible reciprocal sidecars from matching explicit dependency arrays in other active records, generates the parent summary, writes `complete` and `archived_at`, then performs recoverable archival finalisation. For PR delivery it also records immutable `delivery.completion` PR identity and pushes this mutation to the original PR and requests auto-merge; only an original PR already merged before archival delivery creates a recovery PR. A later `complete` synchronises after merge. Direct delivery writes no completion object, pushes the archival finalisation, and clears the matching selector. Local branch delivery writes no PR completion evidence, commits the archive on the delivery branch, and merges into the configured target; its upstream variant then pushes the target. |
 | `cancel` | Cancels an active or paused target, cleaning up its work, refs, branch and links and resetting associated sidecars before archival. |
-| `triage` | Sets a fully decided active target `triaged`. Archived records are immutable and do not enter triage. |
+| `triage` | Records decisions and, when every finding is declined with no remaining actions and tasks are complete, continues directly to `verify`. Other fully decided active targets become `triaged`. Archived records are immutable and do not enter triage. |
 | `resolve` | Reconciles previously dispatched accepted work, then dispatches any pending accepted follow-up. It reports `resolve <target>` as the later reconciliation step for incomplete follow-ups. A local no-action outcome returns to `approved`; a previously committed no-action outcome returns to `committed`. |
 | `revise` | Reconciles accepted feedback. A selected pre-build normal change returns to `defined` and resumes at estimate without repeating activation; a revised sidecar returns to `planned` and distils. Archived records are immutable; a later defect requires independent work. |
 | `bugfix` / `refactor` | Prepare the named abbreviated contract and invoke `distil` before named `build`; preparation-only calls do not execute tasks. |
@@ -67,7 +67,7 @@ Every non-terminal state has an owning workflow command and a valid next transit
 | `verified` | `review` either approves or creates review findings. | Has an exit. |
 | `approved` | `commit` applies the selected delivery policy. | Has an exit. |
 | `committed` | `complete` archives delivery, or named `triage` handles external feedback. | Has an exit. |
-| `review-findings` | `triage` records decisions. | Has an exit. |
+| `review-findings` | `triage` records decisions and proceeds to verification when every finding is declined and no action remains. | Has an exit. |
 | `triaged` | `resolve` dispatches pending actions, waits for incomplete follow-ups, creates unselected independent work where required, restores a local no-action result to `approved`, or restores a submitted no-action result to `committed`. | Has an exit; no-action review and hand-off do not bypass delivery. |
 | `complete` | Terminal. A later named `complete` may resume an outstanding local merge or push, or inspect the original or recovery PR and synchronise after merge. | Intentional terminal state. |
 | `cancelled` | Terminal. | Intentional terminal state; it does not assert delivery. |
@@ -92,8 +92,10 @@ flowchart TB
   approved -->|commit: implementation recorded| committed
   committed -->|complete: archival finalisation on delivery path| complete
   committed -->|external feedback| review_findings
+  committed -->|triage: all declined, no action| building
   verified -->|review finds issues| review_findings[review-findings]
-  review_findings -->|triage| triaged
+  review_findings -->|triage: all declined, no action| building
+  review_findings -->|triage: other decisions| triaged
   triaged -->|resolve: revise| planned
   triaged -->|resolve: accepted follow-up is incomplete| waiting[triaged: waiting for follow-up]
   waiting -->|resolve after follow-up| planned
@@ -127,8 +129,10 @@ flowchart TB
   approved -->|named commit: implementation recorded| committed
   committed -->|named complete: archival finalisation| complete
   committed -->|external feedback| review_findings
+  committed -->|triage: all declined, no action| building
   verified -->|named review finds issues| review_findings[review-findings]
-  review_findings -->|triage| triaged
+  review_findings -->|triage: all declined, no action| building
+  review_findings -->|triage: other decisions| triaged
   triaged -->|resolve: revise| planned
   triaged -->|resolve: accepted follow-up is incomplete| waiting[triaged: waiting for follow-up]
   waiting -->|resolve after follow-up| planned

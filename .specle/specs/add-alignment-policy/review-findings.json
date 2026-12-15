@@ -1,0 +1,34 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-alignment-review",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797293053,
+      "review_phase": "post-verification",
+      "implementation_revision": "sha256:23384397fd2fd6ae9c3ec0cf307e903242517c4ee29e67d8031f1cf82d77647c",
+      "outcome": "approve"
+    },
+    {
+      "id": "independent-build-alignment-recheck",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797293438,
+      "review_phase": "post-correction-verification",
+      "implementation_revision": "sha256:ad1c30807be8b4768212b8a8d0199028fb8f18d263b6e0866fedace39f3ee85a",
+      "outcome": "approve"
+    },
+    {
+      "id": "independent-all-declined-recheck",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797293740,
+      "review_phase": "post-correction-verification",
+      "implementation_revision": "sha256:71a4c0df241024f9cbb31d19c7c0a416441b953ef5fb1722a3b47a6c93e244f8",
+      "outcome": "approve"
+    }
+  ],
+  "items": [],
+  "resolutions": []
+}

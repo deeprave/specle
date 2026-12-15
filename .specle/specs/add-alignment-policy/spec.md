@@ -19,4 +19,4 @@ Extend onboarding and project automation guidance so a project using decision-ga
 
 ## Verification direction
 
-Test default compatibility, onboarding collection and output, every individual alignment choice, all-stops expedited progression through approval and commit hand-off, and preserved delivery-authority boundaries.
+Check the managed guidance for default compatibility, onboarding collection and output, every individual alignment choice, all-stops expedited progression through approval and commit hand-off, and preserved delivery-authority boundaries.

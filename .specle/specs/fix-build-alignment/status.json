@@ -1,17 +1,30 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
-  "kind": "change",
-  "status": "defined",
+  "kind": "bugfix",
+  "status": "approved",
   "created_at": 1797198562,
-  "activated_at": null,
-  "progress": {},
+  "activated_at": 1797293097,
+  "progress": {
+    "tasks_completed": 6,
+    "tasks_total": 6
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass"
   },
   "review": {
-    "status": "not-run"
+    "status": "resolved",
+    "findings": 0
   },
   "delivery": null,
-  "relationships": [],
-  "dependencies": []
+  "relationships": [
+    {
+      "change": "add-alignment-policy",
+      "type": "origin",
+      "delivery": "with-related-change"
+    }
+  ],
+  "dependencies": [],
+  "updated_at": 1797293740,
+  "first_build_at": 1797293103,
+  "revision_note": "Honor named previously delivered normal targets during verification."
 }
