@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "bugfix",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1797198562,
   "activated_at": 1797293097,
   "progress": {
@@ -15,7 +15,12 @@
     "status": "resolved",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/105",
+    "head_branch": "feature/add-alignment-policy",
+    "target_branch": "main",
+    "event": "pull-request-created"
+  },
   "relationships": [
     {
       "change": "add-alignment-policy",
@@ -24,7 +29,7 @@
     }
   ],
   "dependencies": [],
-  "updated_at": 1797293740,
+  "updated_at": 1797293997,
   "first_build_at": 1797293103,
   "revision_note": "Honor named previously delivered normal targets during verification."
 }
