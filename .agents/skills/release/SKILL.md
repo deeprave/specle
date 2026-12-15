@@ -12,6 +12,10 @@ Prepare a repository release through a normal Specle change. A release is not an
 
 This skill establishes or resumes the release change and then uses the ordinary lifecycle. It does not replace `define`, `activate`, `build`, `verify`, `review`, `commit`, or `complete`; it does not push, open or update a pull request, tag, publish, or create a release directly.
 
+## Short operation locks
+
+Use `--specs --archive` for the bounded active and archived name check and record creation; release before user decisions or invoking lifecycle skills. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Availability
 
 Before identifying a release version or creating a record, inspect `.specle/current-change` and `.specle/current-sidecars`. Require that neither names an active spec or sidecar. If either does, report its name and recorded lifecycle state, then stop without defining, selecting, or modifying a release change.

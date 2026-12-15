@@ -117,6 +117,10 @@ lifecycle:
 
 Commence an explicitly named change using the route for its kind. Normal changes and spikes are selected; bugfixes and refactors remain non-selected.
 
+## Short operation locks
+
+Lock the named active spec and any related spec records needed for each bounded activation or resume update; use `--archive` when checking archived records. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Workflow
 
 Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.

@@ -23,6 +23,10 @@ Resolve a defect with a lightweight, reproduce-first flow without displacing unr
 
 A spec name MUST begin and end with a letter or digit, be lowercase, and be Unicode NFC-normalised and consist of non-empty components of Unicode alphanumeric characters or Unicode combining marks, separated by single ASCII hyphens (`-`); leading, trailing, and repeated hyphens are invalid. The entire name MUST NOT be `CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, or `LPT1`–`LPT9`, case-insensitively. A new slug SHOULD be verb-led, for example `fix-`, `add-`, or `create-`, but this is a recommendation rather than a validity requirement.
 
+## Short operation locks
+
+Lock a new or existing named spec for its creation or updates; lock all related named specs for relationship updates and use `--archive` for archived-name checks. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Preparation-only hand-off
 
 When `activate` or `distil` invokes this skill for an existing named item in preparation-only mode, read its status and existing artifacts, fill only missing or incomplete kind-specific specification and task prerequisites, and return the result to the calling skill. Revisit completed preparation when the spec or design has changed. Do not create another record, select a change, alter delivery relationships, invoke `build`, or execute tasks in this mode. Report an actionable failure if the prerequisites cannot be established. The caller resumes its own workflow on success.

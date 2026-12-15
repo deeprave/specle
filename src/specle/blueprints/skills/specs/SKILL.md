@@ -16,6 +16,10 @@ Produce a read-only inventory of actionable specs under `.specle/specs/`. Termin
 
 List readable spec records without applying naming validation. Show an existing uppercase name with status `invalid`, next action `reconcile`, and a diagnostic; retain its recorded details.
 
+## Short operation locks
+
+Use `--specs --archive` while taking a bounded inventory snapshot, including dependency and archived-name checks. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Workflow
 
 1. Read `.specle/current-change` when present and `.agents/policies/lifecycle.md` first, then any applicable steering override.

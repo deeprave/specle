@@ -1,0 +1,358 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "adversarial-lock-plan",
+      "system": "adversarial",
+      "kind": "planning-review",
+      "reviewed_at": 1797308760,
+      "review_phase": "pre-build",
+      "implementation_revision": "planning-artifacts"
+    },
+    {
+      "id": "independent-lock-implementation-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "reviewed_at": 1797314831,
+      "implementation_revision": "sha256:bc306562c34d929d03dacd3d27461bc6efaebaee3f87b7f600408431c06f1619",
+      "outcome": "approve"
+    },
+    {
+      "id": "origin-main-lock-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "reviewed_at": 1797314996,
+      "implementation_revision": "diff-against-0ae0421747144caf1cef899765b0d5df657bcb45"
+    },
+    {
+      "id": "supplied-lock-review-comments",
+      "system": "user-supplied",
+      "kind": "implementation-review",
+      "reviewed_at": 1797314996
+    },
+    {
+      "id": "collection-lock-independent-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "reviewed_at": 1797319704,
+      "implementation_revision": "sha256:072f32d480d72c70f2297b8d18435e35019a836aa1150078f0a74254df93f73a",
+      "outcome": "approve"
+    },
+    {
+      "id": "skill-lock-audit-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "reviewed_at": 1797337064,
+      "implementation_revision": "sha256:d7d73f50c480a8b5a317fd13fdb9e063d99876e0528242446a959e8aa613c6a6",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "skill-lock-audit-rereview",
+      "system": "local",
+      "kind": "implementation-review",
+      "reviewed_at": 1797337963,
+      "implementation_revision": "sha256:d9e4adabf5ba023b1811cd8fbe38c5ec3ee74628bdfadc1179557d7506455cbb",
+      "outcome": "approve"
+    },
+    {
+      "id": "holder-entry-independent-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "reviewed_at": 1797338304,
+      "implementation_revision": "sha256:bb9918f1e51e8e61c55005f957c4c387c5aab902701b12d438386e64c81801dc",
+      "outcome": "approve"
+    }
+  ],
+  "items": [
+    {
+      "id": "lock-plan-001-handshake",
+      "source_ids": [
+        "adversarial-lock-plan"
+      ],
+      "severity": "P2",
+      "description": "A bounded acquisition handshake conflicts with indefinite waiting for contested locks.",
+      "evidence": "design.md:16-18,22",
+      "analysis": "The foreground must not treat normal contention as a startup failure.",
+      "recommendation": "Separate startup and indefinite acquisition, reporting the PID only after the full set is acquired.",
+      "state": "decided",
+      "decision": "vary",
+      "rationale": "User confirmed the original intended sequence: acquire the locks, report the PID and fork so the foreground exits successfully and the background continues holding them. Portable process hand-off remains to be verified.",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Superseded foreground fork with a portable internal holder; the public command waits for its acquisition result."
+    },
+    {
+      "id": "lock-plan-002-expiry-observation",
+      "source_ids": [
+        "adversarial-lock-plan"
+      ],
+      "severity": "P2",
+      "description": "A caller receiving only a PID cannot determine the remaining hard lock lifetime.",
+      "evidence": "requirements.md:8; design.md:22,29",
+      "analysis": "A delayed caller can continue updates after expiry without knowing another operation may hold the lock.",
+      "recommendation": "Define how the caller observes or accounts for the hard deadline.",
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "User directed callers to choose a pessimistic hard timeout based on the expected operation, with 30 seconds likely generous and larger values permitted, and unlock promptly when done. Do not add time-remaining checks or extensions.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Updated the plan to reflect the user-directed foreground acquisition and pessimistic hard timeout; portable hand-off remains a design decision."
+    },
+    {
+      "id": "lock-plan-003-cancelled-acquisition",
+      "source_ids": [
+        "adversarial-lock-plan"
+      ],
+      "severity": "P2",
+      "description": "A waiting holder can survive after its foreground caller exits before acquisition.",
+      "evidence": "design.md:18",
+      "analysis": "An abandoned holder can later acquire and hold locks although no caller received its PID.",
+      "recommendation": "Define cancellation and cleanup before acquisition is reported.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The foreground process itself waits to acquire locks; no separate background waiter exists. Process exit releases any OS locks already acquired.",
+      "outcome": "Superseded the no-waiting-holder assumption; the selected design bounds acquisition by timeout."
+    },
+    {
+      "id": "lock-review-001-archive-cleanup",
+      "source_ids": [
+        "origin-main-lock-review"
+      ],
+      "severity": "P1",
+      "description": "Deleting an archive lock file can split exclusion between existing waiters and new callers.",
+      "evidence": ".agents/skills/complete/SKILL.md:45",
+      "analysis": "A process may retain the old file while another opens a replacement. The user explicitly chose immediate deletion after release despite the discussed portability and waiter limitation.",
+      "recommendation": "Decline; retain the explicitly accepted cleanup behavior unless the user revises that decision.",
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "Use collection locks with strict acquisition order; release and reacquire the entire expanded set and reread state. Retain individual lock files on archive and let syncspecs clean obsolete files while holding exclusive collection locks. Verify shared/exclusive OS lock portability.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Revised requirements, design, tasks and proposed capability for collection locking and safe syncspecs cleanup; implementation remains pending."
+    },
+    {
+      "id": "lock-review-002-workflow-integration",
+      "source_ids": [
+        "supplied-lock-review-comments"
+      ],
+      "severity": "P2",
+      "description": "Lifecycle workflows do not explicitly acquire operation locks around their reads and mutations.",
+      "evidence": ".agents/policies/locking.md; .agents/skills/complete/SKILL.md",
+      "analysis": "The generic policy instructs participating skills to lock bounded mutations; the design specifies a generic primitive rather than silently changing all workflows. Whether individual workflows need explicit integration warrants a scope decision.",
+      "recommendation": "Assess against the agreed isolated implementation and determine whether follow-up integration is needed.",
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "Implement the complete ordered collection and individual lock protocol in specle lock, exposing --specs, --archive and --capability for collection locks. Ensure bulk workflows including syncspecs, archive and distil request the appropriate collections; the CLI handles acquisition details.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Revised requirements, design, tasks and proposed capability for collection locking and safe syncspecs cleanup; implementation remains pending."
+    },
+    {
+      "id": "lock-review-003-hold-duration",
+      "source_ids": [
+        "supplied-lock-review-comments"
+      ],
+      "severity": "P3",
+      "description": "The internal hold command may expose a traceback for an invalid duration.",
+      "evidence": "src/specle/main.py:296; src/specle/spec_locks.py:19",
+      "analysis": "Ordinary invalid text raises caught SpecLockError, but int() raises an uncaught plain ValueError for a digit string exceeding Python's conversion limit; reproduced for both hold and lock.",
+      "recommendation": "Handle integer conversion failure centrally in parse_duration so both commands report a clean CLI error.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "build",
+        "state": "pending"
+      },
+      "rationale": "A sufficiently long numeric duration produces an uncaught ValueError and traceback; fix centrally for both command paths.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "build",
+        "execution": "in-place"
+      },
+      "outcome": "Parser converts integer conversion failures into SpecLockError; both command paths report a clean error."
+    },
+    {
+      "id": "lock-review-004-lock-duration",
+      "source_ids": [
+        "supplied-lock-review-comments"
+      ],
+      "severity": "P3",
+      "description": "The public lock command may expose a traceback for an invalid timeout.",
+      "evidence": "src/specle/main.py:322; src/specle/spec_locks.py:19",
+      "analysis": "Ordinary invalid text raises caught SpecLockError, but int() raises an uncaught plain ValueError for a digit string exceeding Python's conversion limit; reproduced for both hold and lock.",
+      "recommendation": "Handle integer conversion failure centrally in parse_duration so both commands report a clean CLI error.",
+      "state": "decided",
+      "decision": "duplicate",
+      "route": null,
+      "duplicate_of": "lock-review-003-hold-duration",
+      "rationale": "Same parse_duration conversion failure and shared remedy as item 3."
+    },
+    {
+      "id": "skill-lock-audit-001-define-scan",
+      "source_ids": [
+        "skill-lock-audit-review"
+      ],
+      "severity": "P2",
+      "description": "Define performs collection-wide active and archive scans without explicitly locking both collections.",
+      "evidence": ".agents/skills/define/SKILL.md:23",
+      "analysis": "Named spec locks do not protect an inventory scan from concurrent spec creation or archival.",
+      "recommendation": "Use --specs --archive for the bounded collection snapshot and mirror the guidance in the blueprint and audit.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "build",
+        "state": "pending"
+      },
+      "rationale": "Use bounded specs and archive collection locks for the complete overlap inventory snapshot.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "build",
+        "execution": "in-place"
+      },
+      "outcome": "Updated installed skill, blueprint and audit; validation passed."
+    },
+    {
+      "id": "skill-lock-audit-002-sync-preview",
+      "source_ids": [
+        "skill-lock-audit-review"
+      ],
+      "severity": "P2",
+      "description": "Syncspecs preview and preflight inspect collections without explicit collection locks.",
+      "evidence": ".agents/skills/syncspecs/SKILL.md:24",
+      "analysis": "Existing instructions request all collection locks only for delivery commit; preview and preflight also inspect the inventory.",
+      "recommendation": "Use --specs --archive --capability for a bounded preview and preflight snapshot, releasing before reporting and decisions.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "build",
+        "state": "pending"
+      },
+      "rationale": "Take a bounded snapshot under all three collection locks and release before reporting or decisions.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "build",
+        "execution": "in-place"
+      },
+      "outcome": "Updated installed skill, blueprint and audit; validation passed."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "Revised the plan for foreground acquisition and user-selected pessimistic hard timeouts; the Windows process hand-off remains unresolved.",
+      "resolved_at": 1797310308,
+      "source_ids": [
+        "adversarial-lock-plan"
+      ],
+      "item_ids": [
+        "lock-plan-001-handshake",
+        "lock-plan-002-expiry-observation",
+        "lock-plan-003-cancelled-acquisition"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 0,
+        "varied": 2,
+        "no_action": 1,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "The user replaced the fork hand-off with a portable internal holder and directed a bounded acquisition timeout; earlier foreground-acquisition assumptions were superseded.",
+      "resolved_at": 1797311427,
+      "source_ids": [
+        "adversarial-lock-plan"
+      ],
+      "item_ids": [
+        "lock-plan-001-handshake",
+        "lock-plan-003-cancelled-acquisition"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 0,
+        "varied": 1,
+        "no_action": 1,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Revised and implemented ordered collection locking, guarded cleanup and shared duration parsing; verification and independent review passed.",
+      "resolved_at": 1797319704,
+      "source_ids": [
+        "origin-main-lock-review",
+        "supplied-lock-review-comments"
+      ],
+      "item_ids": [
+        "lock-review-001-archive-cleanup",
+        "lock-review-002-workflow-integration",
+        "lock-review-003-hold-duration",
+        "lock-review-004-lock-duration"
+      ],
+      "counts": {
+        "total": 4,
+        "accepted": 1,
+        "varied": 2,
+        "no_action": 1,
+        "dispatched": 3,
+        "completed": 3,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Corrected define and syncspecs snapshot lock guidance; independent re-review approved.",
+      "resolved_at": 1797337963,
+      "source_ids": [
+        "skill-lock-audit-review"
+      ],
+      "item_ids": [
+        "skill-lock-audit-001-define-scan",
+        "skill-lock-audit-002-sync-preview"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

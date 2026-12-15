@@ -1225,6 +1225,10 @@ async def _local_runtime_ignore_contents(destination: anyio.Path) -> str | None:
     required = (
         "/current-change",
         "/current-sidecars",
+        "/specs/*.lock",
+        "/specs/.lock",
+        "/archive/.lock",
+        "/capability/.lock",
         "/specs/*/.pause.json",
         "/specs/*/.paused.json",
         "/specs/*/.cancelled-pause.json",

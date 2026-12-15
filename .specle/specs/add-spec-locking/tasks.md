@@ -1,0 +1,34 @@
+# Tasks: Short-term spec operation locks
+
+- [x] 1. Establish stable lock paths and ignore rules. Files: `src/specle/` path and inventory code, `.specle/.gitignore`, relevant tests.
+  - [x] 1.1 Add tests for stable sibling paths and preserved Git ignore rules.
+  - [x] 1.2 Implement path and managed ignore handling without changing unrelated rules.
+- [x] 2. Implement single- and multi-spec OS-lock acquisition. Files: new lock module under `src/specle/`, process-lock tests.
+  - [x] 2.1 Add real-process checks for first acquisition, contention and lexical ordering.
+  - [x] 2.2 Acquire stable locks in sorted order with contention waiting bounded by the specified timeout, release on actual failure and disallow silent soft-lock fallback.
+- [x] 3. Implement the portable internal holder process. Files: lock module and subprocess integration tests.
+  - [x] 3.1 Test that the public command waits for the internal holder to acquire all locks and reports its PID, which continues holding them after return.
+  - [x] 3.2 Implement the same internal holder process contract on supported platforms, with continuous lock ownership and cleanup.
+- [x] 4. Implement lifetime and unlock. Files: lock module, CLI and subprocess tests.
+  - [x] 4.1 Test explicit unlock and automatic hard expiry after successful acquisition.
+  - [x] 4.2 Implement the default 30-second and requested hard lifetime and PID-based termination on supported platforms.
+- [x] 5. Expose CLI commands. Files: `src/specle/main.py`, CLI tests.
+  - [x] 5.1 Test `lock` and `unlock` output, signalling status codes and requested durations.
+  - [x] 5.2 Add command parsing and dispatch without changing unrelated CLI behavior.
+- [x] 6. Verify expanded multi-spec acquisition. Files: process integration tests and lock protocol guidance.
+  - [x] 6.1 Test release and sorted reacquisition of an expanded set using independent processes.
+  - [x] 6.2 Document re-reading, handling a spec that disappeared during acquisition, no user waits, lifetime limits and interrupted-write recovery.
+- [x] 7. Document the skill and user-facing interface. Files: managed policy/skill blueprints, installed counterparts and `docs/` or CLI documentation.
+  - [x] 7.1 Describe generic lock usage across agent tool calls without claiming automatic enforcement by arbitrary direct file edits.
+  - [x] 7.2 Keep reservations and future control-plane behavior separate.
+- [x] 8. Replace immediate archival lock-file cleanup with collection-guarded syncspecs cleanup and error reporting. Files: completion and cancellation skill blueprints and installed counterparts, `docs/LIFECYCLE.md`.
+- [x] 9. Run project quality gates and supported-platform checks. Files: tests and CI where required.
+  - [x] 9.1 Run focused subprocess tests, pytest, Ruff, formatting, ty and Specle validation.
+  - [x] 9.2 Confirm Windows and Unix process-lock behavior using a native VM or supported CI; report any platform limitation rather than assuming it works.
+- [x] 10. Implement and verify stable shared/exclusive collection locks and `--specs`, `--archive`, `--capability`, including fixed acquisition ordering, whole-set timeout and release/reacquisition. Files: lock module, CLI, ignore inventory, process tests.
+- [x] 11. Integrate appropriate collection requests into syncspecs, archive and distil guidance and managed blueprints; ensure user decisions occur outside locks.
+- [x] 12. Have syncspecs remove obsolete individual lock files under exclusive collection locks; preserve archived spec records and report cleanup failures.
+- [x] 13. Verify real-process shared/exclusive contention, safe cleanup, multi-collection ordering and reacquisition on macOS/Unix and native Windows.
+- [x] 14. Audit installed skills and managed blueprints for short-lived spec, archive and capability access; add bounded lock guidance for each applicable workflow without using locks as reservations.
+- [x] 15. Verify the audit and corresponding installed and blueprint guidance, including lock release before user input, external operations and nested skills.
+- [x] 16. Replace the pre-parser holder dispatch with an internal module using normal argument parsing, preserving the portable holder handshake and testing module help.

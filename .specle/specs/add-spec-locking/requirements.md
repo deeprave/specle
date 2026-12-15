@@ -1,45 +1,37 @@
-# Requirements
+# Requirements: Short-term spec operation locks
 
-## Requirement 1: Coordinate short-lived mutations
+## Requirement 1: Acquire stable per-spec locks
 
-**User Story:** As a maintainer or agent, I want a brief operation lock while a workflow changes mutable state, so a concurrent actor can wait, re-read, and retry rather than acting on stale observations.
+1. Each spec operation lock SHALL use the stable, gitignored sibling path `.specle/specs/<spec-name>.lock` and contain no Specle application data.
+2. `specle lock [--timeout Ns] <spec> [<spec>...]` SHALL wait for exclusive operating-system-backed locks, print the holder's PID only after all requested locks are acquired, and exit zero on success or non-zero on failure.
+3. Contention SHALL wait up to the specified acquisition timeout rather than fail immediately because another operation holds a lock. Creating or opening the same stable file concurrently SHALL not grant ownership until the OS lock is acquired.
+4. The holder SHALL retain acquired locks for the specified hard lifetime after acquisition, defaulting to 30 seconds, or until explicitly unlocked. The same specified duration also bounds acquisition. The caller SHALL complete protected updates within that lifetime.
+5. `specle unlock <pid>` SHALL request holder termination, returning zero on successful signalling and non-zero on error; holder exit releases its OS locks. Normal release SHALL NOT delete the stable lock files. Archival SHALL leave individual lock files in place; `syncspecs` SHALL remove obsolete spec lock files while it holds exclusive collection locks, reporting cleanup errors.
 
-### Acceptance Criteria
+## Requirement 2: Coordinate multiple specs
 
-1. The locking model SHALL define a scoped temporary lock for a named spec and any explicitly included related specs.
-2. A workflow encountering a temporary lock SHALL identify the holder or operation when available, wait only according to the documented bounded policy, then re-read authoritative state before retrying.
-3. A temporary lock SHALL not grant durable ownership, survive as a substitute for lifecycle state, or authorise a concurrent actor to take over on timeout.
-4. Interrupted acquisition, mutation and release SHALL leave enough observable state to diagnose the first incomplete phase without moving or discarding user work.
+1. The holder SHALL acquire all requested spec locks in lexical name order and release already-acquired locks if acquisition fails.
+2. A skill or process SHALL re-read protected records after all requested locks are held and before mutation. If an operation requiring an existing active spec finds it missing or archived, it SHALL release its locks and report the changed state without recreating the spec; a definition operation may intentionally lock an unused name.
+3. If an additional spec becomes necessary, the caller SHALL release all held locks, acquire the expanded set in lexical order, and re-read the records before updating.
+4. Locks SHALL NOT be held while waiting for a user decision. Locks do not make multi-file updates atomic or replace recovery procedures.
 
-## Requirement 2: Reserve work for longer-lived ownership
+## Requirement 3: Portable generic operation
 
-**User Story:** As a maintainer, I want a durable reservation/read-only state when a spec is actively owned, so other actors do not silently mutate or deliver the same work.
+1. The CLI contract SHALL support skills performing arbitrary coordinated edits across their normal tool calls while the holder lives, without implementing each edit combination as a Specle command.
+2. The implementation SHALL work on supported operating systems and report actual acquisition or signalling errors without treating normal lock contention as an error.
+3. Durable reservations, session-registry redesign and future control-plane coordination SHALL remain separate work and SHALL NOT be inferred as prerequisites.
+4. Verification SHALL exercise supported single- and multi-spec acquisition, contention, explicit unlock, hard expiry, expanded-set reacquisition and cleanup, with applicable project quality gates.
 
-### Acceptance Criteria
+## Requirement 4: Coordinate collections
 
-1. The model SHALL define a durable reservation with stable holder identity, acquisition evidence, release semantics and explicit user-directed break/recovery.
-2. A conflicting actor SHALL stop and report the reservation; elapsed time alone SHALL not reclaim it.
-3. The model SHALL define how linked delivery groups and sidecars are reserved, released and validated without inferring unrelated membership.
-4. Read-only inspection SHALL remain available unless a workflow-specific safety rule requires otherwise.
+1. `specle lock` SHALL accept `--specs`, `--archive`, and `--capability` to request exclusive locks for `.specle/specs/.lock`, `.specle/archive/.lock`, and `.specle/capability/.lock`, respectively; options SHALL be usable without individual spec names and in combination with them.
+2. An individual spec operation SHALL retain a shared lock on its containing collection throughout acquisition and holding of its individual lock, so exclusive collection operations wait for holders and waiters to finish. The CLI SHALL manage this protocol.
+3. The holder SHALL acquire every required collection lock in a fixed global order before acquiring individual spec locks in lexical name order. A caller needing an additional lock or a different lock mode SHALL release the entire set, reacquire the complete set in order, and reread protected records; it SHALL NOT upgrade a held lock in place. One acquisition timeout SHALL bound the whole set.
+4. `syncspecs` SHALL request exclusive locks for specs, archive and capability during its inventory commit workflow and remove obsolete individual lock files while those collection locks are held. Archive and capability-mapping workflows including distil SHALL request the collections they need. Release locks before awaiting user input and reacquire and reread afterward.
+5. Collection locks SHALL use portable operating-system-backed shared and exclusive locking on supported Windows and Unix systems, with independently verified process contention and failure handling. Stable collection lock files SHALL be gitignored and SHALL NOT be deleted during ordinary operation.
 
-## Requirement 3: Apply one coherent protocol across workflow scopes
+## Requirement 5: Apply short locks across skills
 
-**User Story:** As a Specle user, I want locking semantics that remain intelligible across ordinary local workflows and the future shared control plane.
-
-### Acceptance Criteria
-
-1. The design SHALL distinguish standalone primary-worktree coordination from control-plane-backed cross-worktree reservations.
-2. The protocol SHALL identify which operations require temporary locking, durable reservation checks, both, or neither.
-3. `pause-spec`, activation/resume, completion/archive, release and applicable bulk operations SHALL have explicit coordination routes or documented deferral boundaries.
-4. Existing lifecycle, selector, sidecar, delivery and archive semantics SHALL remain unchanged unless an accepted locking decision explicitly changes them.
-
-## Requirement 4: Make recovery deliberate
-
-**User Story:** As a maintainer, I want contention and interruption to be diagnosable, so I can choose a safe recovery action rather than lose work.
-
-### Acceptance Criteria
-
-1. The implementation SHALL report lock scope, mode, holder when known, observed phase and the safe next action.
-2. It SHALL never silently force-break, overwrite, delete, or fabricate a lock/reservation.
-3. User-directed recovery SHALL preserve affected records and local work until the requested action is confirmed complete.
-4. Tests SHALL cover contention, interrupted operations, stale metadata, linked groups, standalone worktrees and control-plane-bound worktrees.
+1. Audit every installed skill for bounded access to active specs, archives and capabilities, distinguish short operations from longer-term reservations, and record each applicable lock set and excluded skill.
+2. Applicable installed skills and distributed blueprints SHALL acquire the appropriate spec and collection locks for bounded coherent reads and mutations, reread state after acquisition and release before user input, external operations, long-running work or handing off to another skill.
+3. Collection-wide mutations and scans SHALL use appropriate collection locks; capability readers and writers SHALL coordinate through the capability collection. Registry and session coordination remain separate.

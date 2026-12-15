@@ -13,6 +13,10 @@ usage: >-
 
 Produce `summary.md` as a concise human account of completed work. It is a communication artifact, not an AI verification record, delivery log, or external publication.
 
+## Short operation locks
+
+Lock the named active spec, or `--archive` for an archived target, for bounded artifact reads and summary writes. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Workflow
 
 1. Read `.specle/current-change` when present, relevant policies, steering, applicable project guidance, and the target status record. Resolve the target in either active specs or archive. Select the local work item by default, including a selected archived completed item awaiting an explicit completion resumption on its original or recovery PR.

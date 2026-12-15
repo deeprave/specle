@@ -73,6 +73,12 @@ from specle.session_registry import (
     register_session,
     remove_session,
 )
+from specle.spec_locks import (
+    SpecLockError,
+    parse_duration,
+    start_holder,
+    unlock_holder,
+)
 from specle.spec_record import (
     INTERRUPTED_CANCELLATION,
     MISSING_PAUSE_REF,
@@ -101,6 +107,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--version", "-v", action="version", version=f"%(prog)s {__version__}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    lock = commands.add_parser("lock", help="Acquire short-term spec operation locks.")
+    lock.add_argument(
+        "--timeout", default="30s", help="Acquisition and hold duration in seconds."
+    )
+    for collection in ("specs", "archive", "capability"):
+        lock.add_argument(
+            f"--{collection}",
+            action="store_true",
+            help=f"Lock the {collection} collection exclusively.",
+        )
+    lock.add_argument("names", nargs="*", help="Specs to lock.")
+    unlock = commands.add_parser("unlock", help="Release a spec operation lock holder.")
+    unlock.add_argument("pid", type=int, help="Lock holder PID.")
     initialise = commands.add_parser(
         "init", help="Initialise the shared Specle distribution at a target directory."
     )
@@ -274,6 +293,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 async def main(args: list[str] | None = None) -> None:
     """Run the asynchronous Specle command-line application."""
+    if args is None:
+        args = sys.argv[1:]
     parser = build_parser()
     parsed, unknown = parser.parse_known_args(args)
     sections: set[str] = set()
@@ -286,6 +307,27 @@ async def main(args: list[str] | None = None) -> None:
             sections.add(key)
     elif unknown:
         parser.error(f"unrecognized arguments: {' '.join(unknown)}")
+
+    if parsed.command in {"lock", "unlock"}:
+        try:
+            if parsed.command == "lock":
+                print(
+                    await start_holder(
+                        Path.cwd(),
+                        parsed.names,
+                        parse_duration(parsed.timeout),
+                        [
+                            name
+                            for name in ("specs", "archive", "capability")
+                            if getattr(parsed, name)
+                        ],
+                    )
+                )
+            else:
+                unlock_holder(parsed.pid)
+        except (SpecLockError, OSError) as error:
+            raise SystemExit(str(error)) from error
+        return
 
     if parsed.command == "status":
         await _preflight_project(Path.cwd())

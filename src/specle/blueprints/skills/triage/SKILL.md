@@ -30,6 +30,10 @@ lifecycle:
 
 Consolidate review feedback for one work item, decide what should happen to each finding, and leave implementation to `resolve` or the selected downstream workflow.
 
+## Short operation locks
+
+Lock the target spec for bounded review-findings and status reads or writes; release before each user decision and reread after reacquisition. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Workflow
 
 Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.

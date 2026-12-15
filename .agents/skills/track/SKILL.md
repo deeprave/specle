@@ -21,6 +21,10 @@ Read `.agents/project/tracking.md` before selecting a connector, identifier conv
 
 If the requested source, destination, or required connection is not configured, explain that clearly and stop before reading or writing externally.
 
+## Short operation locks
+
+Lock the target spec for bounded tracker-link and status reads or updates; release before user interaction or external source and destination calls. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Capabilities
 
 When the configured connection supports the requested operation:

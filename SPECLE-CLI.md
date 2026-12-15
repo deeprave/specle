@@ -56,6 +56,21 @@ specle capability
 specle capability workflow
 ```
 
+## Coordinate spec updates
+
+### `lock` and `unlock`
+
+```sh
+specle lock my-change
+specle lock --timeout 60s my-change my-bugfix
+specle lock --specs --archive --capability
+specle unlock 12345
+```
+
+`lock` acquires requested collection locks in a fixed order, then named spec locks in lexical order, and prints the holder PID after acquisition. The `--specs`, `--archive`, and `--capability` options request exclusive collection locks; individual spec locks also hold the specs collection shared. The timeout bounds acquisition and, once acquired, the holder's lifetime; it defaults to 30 seconds. Choose a duration long enough for the operation and call `unlock` promptly when finished. Successful unlock means the holder was signalled; its process exit releases the locks.
+
+Re-read the spec records after acquisition. If an operation needs an existing active spec that no longer exists or has been archived, release the locks and report the changed state. To include an additional spec, release all locks, acquire the expanded set, and re-read. Do not hold locks while awaiting a user decision. Locks coordinate participating operations and do not make multiple writes atomic.
+
 ## Troubleshooting and integrations
 
 ### `validate`

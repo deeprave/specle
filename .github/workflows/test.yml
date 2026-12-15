@@ -111,8 +111,8 @@ jobs:
           enable-cache: true
       - name: Synchronise dependencies
         run: uv sync --frozen --all-groups
-      - name: Test online installation
-        run: uv run --frozen pytest tests/test_online_install.py
+      - name: Test online installation and operation locks
+        run: uv run --frozen pytest tests/test_online_install.py tests/test_spec_locks.py
 
   blueprint:
     if: github.event_name == 'push' || needs.classify.outputs.archive_only != 'true'

@@ -13,6 +13,10 @@ usage: >-
 
 Suspend selected normal work for later recovery. Suspension is an ignored per-spec `.paused.json` marker; it never changes `status.json`, creates delivery evidence, or completes work. A valid marker makes `activate` the next action.
 
+## Short operation locks
+
+Lock the target and all affected sidecar specs for bounded pause record, registry-related spec and relationship updates; release before decisions and long Git operations. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Workflow
 
 1. Require `.specle/current-change` to name one active, unarchived normal `kind: change` record, regardless of its recorded lifecycle status. Reject spikes, an absent or stale selector, an already suspended record, and a named or alternate target without mutating anything.

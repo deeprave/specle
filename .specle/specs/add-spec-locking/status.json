@@ -1,18 +1,23 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "defined",
+  "status": "approved",
   "created_at": 1797136650,
-  "activated_at": null,
-  "updated_at": 1797136650,
-  "progress": {},
+  "activated_at": 1797294827,
+  "updated_at": 1797338304,
+  "progress": {
+    "tasks_completed": 16,
+    "tasks_total": 16
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass"
   },
   "review": {
-    "status": "not-run"
+    "status": "pass"
   },
   "delivery": null,
   "relationships": [],
-  "dependencies": []
+  "dependencies": [],
+  "revision_note": "Internal holder module verified on macOS and Windows; full suite passed.",
+  "first_build_at": 1797311156
 }

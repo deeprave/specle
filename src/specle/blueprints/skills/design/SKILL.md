@@ -37,6 +37,10 @@ lifecycle:
 Turn a normal change's requirements into an actionable technical design, matching the `design.md`
 files already in `.specle/specs/`.
 
+## Short operation locks
+
+Lock the target spec and use `--capability` to snapshot relevant capability records; reacquire the target before writing the design or status. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Change independence
 
 Specs are independent by default. A queued or future spec must not create a dependency through ordering, conceptual overlap, or anticipated functionality. Record a dependency only for an obvious, already-implemented technical prerequisite or an explicit user decision, and make it visible in the affected design and change artifacts. Constraints, features, expectations, and functionality from a future change must not constrain this change until that future change is implemented.

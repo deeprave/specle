@@ -1,31 +1,33 @@
-# Add spec locking
+# Add short-term spec operation locks
 
 ## Problem
 
-Specle workflows increasingly read and mutate the same durable spec records, local selectors and registries, branches, delivery evidence and archive state. The current workflows rely on careful re-reading and recoverable operations, but they do not share a general mechanism to coordinate concurrent actors. `support-control-plane` describes non-expiring ownership reservations for bound worktrees, while `add-completeless-support` already defers broader operation coordination to an intended lock protocol that does not yet exist.
+Specle skills and processes can update the same spec records concurrently. Coordinated changes across multiple specs, such as dependencies or sidecar links, need short-term mutual exclusion without requiring every combination of edits to be implemented as a dedicated CLI operation.
 
 ## Intended outcome
 
-Provide a coherent locking model for Specle-managed work that supports both short-lived mutation coordination and explicit longer-lived reservations without conflating their purpose.
+Provide an operating-system-backed operation lock for each spec, usable by agents and processes on supported operating systems. Its stable, gitignored lock file is `.specle/specs/<spec-name>.lock`, a sibling of the spec directory. It contains no application data, and its existence does not mean it is held. Do not delete it on normal release or archival; `syncspecs` cleans obsolete individual files under exclusive collection locks.
 
-The model must support a temporary, scoped lock that tells another actor to wait briefly, re-read current state and retry safely. It must also support a durable reservation/read-only state that identifies a holder and requires another actor to stop until the holder releases it or an authorised user explicitly breaks it. The design will establish which workflows require which protection, what scope a lock covers for a normal spec and its related sidecars, and how standalone and future shared-control-plane worktrees use the same concepts.
+`specle lock [--timeout Ns] <spec> [<spec>...]` starts an internal `python -m specle.lock_holder` process, waits for that process to acquire the requested locks, and prints its PID on stdout only after successful acquisition. The same process arrangement is used on supported operating systems; the internal module uses normal argument parsing and is not a public subcommand. Acquisition waits for contention until the specified timeout, then exits non-zero on timeout or other failure. After successful acquisition, the holder retains the locks for the specified hard lifetime, defaulting to 30 seconds, or until `specle unlock <pid>` signals it. Unlock returns zero on successful signalling and non-zero on error; process exit releases its OS locks.
 
-## Scope
+For multiple specs, acquire locks in lexical order by spec name. After all locks are held, re-read the protected records before mutation. If an operation requiring an existing active spec discovers it is gone or archived, release the locks and report the changed state; do not recreate it. Definition operations may intentionally lock a name before its spec exists. If another lock is needed, release the complete set, acquire the expanded set in lexical order, and re-read before updating. Release all held locks after the operation or on acquisition failure. Never hold the locks while awaiting a user decision.
 
-- Define lock identities, scopes, ownership/holder information, acquisition, release, observation, contention and recovery semantics.
-- Distinguish transient operation locks from durable reservations and define whether they share storage or implementation.
-- Establish safe retry behaviour: wait briefly only for a transient lock, re-read state after release, and never treat elapsed time as authority to take over a durable reservation.
-- Specify user-directed diagnosis and break/release handling for stale or unavailable locks.
-- Identify affected workflows, including activation, pause/resume, completion/archive, release, bulk operations, sidecars and future control-plane operations.
-- Reconcile the proposed protocol with `support-control-plane` reservations without assuming either change is implemented first.
+## Boundaries
 
-## Boundaries and open design questions
-
-- This definition does not select a lock-file format, database, registry, TTL, timeout, or cross-process implementation. Those choices require design discussion after activation.
-- It must not silently introduce a distributed locking system, lock every read-only operation, or turn ordinary lifecycle state into a reservation.
-- It does not make `add-pause-and-resume`, `add-release-kind`, or `add-completeless-support` depend on implementation order. Those specs may record deferred coordination needs, but remain independently planned.
-- It must determine how a primary-worktree-local lock model evolves under the future shared `support-control-plane` without assuming ignored local runtime files are portable.
+- This change provides the generic operation-lock mechanism and the documented protocol for skills. It must support arbitrary agent file edits while the holder lives; it does not require dedicated CLI implementations for each mutation combination.
+- A holder's lifetime is a hard limit, not durable ownership. Callers choose a pessimistic timeout suitable for the operation, finish within it, and unlock promptly when done; do not add time-remaining checks or extension operations. Locks do not make multiple writes atomic or replace existing interrupted-operation recovery.
+- Stable lock files are ignored by Git and remain in place after ordinary release. Archival leaves individual lock files in place. `syncspecs` removes obsolete ones only while holding exclusive collection locks, reporting cleanup errors. An operating-system-backed lock, not file existence, represents exclusion.
+- Durable reservations are separate work in `add-spec-reservation`. Session-registry restructuring and future shared-control-plane coordination are separate changes, with no inferred dependency.
+- Supported agents and operating systems must be able to use the same CLI contract; no cross-machine or network-filesystem guarantee is assumed.
 
 ## Verification direction
 
-Exercise successful acquisition and release, same-holder re-entry where supported, contention, brief-wait/re-read retry, unavailable holders, user-directed forced break, recovery after interrupted mutation, linked parent/sidecar scope, standalone worktrees and control-plane-bound worktrees. Verify affected workflows fail safely without moving user work or fabricating ownership. Run the project quality gates after implementation.
+Exercise first acquisition and creation, contention and subsequent acquisition, deterministic multi-spec acquisition, release and reacquisition with an expanded set, explicit unlock, hard expiry, and failure cleanup. Verify portable process and lock behavior on supported operating systems and ensure existing unrelated work remains unchanged. Do not add negative regression tests that merely assert removed interfaces are absent.
+
+## Collection locking
+
+Add `--specs`, `--archive` and `--capability` to `specle lock` for exclusive access to the corresponding inventory collections. Individual spec locks also hold a shared collection lock while waiting and during the protected operation. The CLI acquires collection locks in a fixed global order, then individual spec locks lexically; if a caller needs more locks or a different mode it releases the full set, reacquires, and rereads. `syncspecs` locks all three collections around its commit workflow and cleans obsolete individual lock files; archive and distil request the collections they operate on. Release locks before user decisions. Verify the shared/exclusive mechanism on Windows and Unix.
+
+## Skill-wide short locks
+
+Audit every installed skill and supply matching installed and distributed guidance for bounded active-spec, archive and capability access. Use individual spec locks for named records and collection locks for bulk scans or changes; capability reads and writes coordinate through the capability collection. Release before user decisions, external operations, implementation, testing and invoking another skill; reacquire and reread before protected mutation. Long-term reservations and the session registry are separate.
