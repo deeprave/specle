@@ -41,7 +41,7 @@ Use the project's documented command runner for every command.
 
 Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
 
-1. Read `.specle/current-change` when present and discover active specs by their `status.json`. Unless the user names an abbreviated change, verify the locally selected change. If the selected target has `kind: "spike"`, stop: spikes proceed from recorded findings to delivery and do not enter implementation verification.
+1. Read `.specle/current-change` when present and discover active specs by their `status.json`. Verify the locally selected change by default. When an abbreviated target or previously committed normal change with retained delivery evidence is explicitly named, verify that named target instead without changing the local selection. If the selected target has `kind: "spike"`, stop: spikes proceed from recorded findings to delivery and do not enter implementation verification.
 2. Locate the target change and read its documents in full:
    - A normal selected change has `requirements.md`, whose **acceptance criteria** (`SHALL` clauses) and optional `## Contract` `checks[]` array are the conformance checklist. Read its `design.md`, `tasks.md`, and `spec.md` when present.
    - A named `bugfix` may omit `requirements.md` and `design.md`. Its `spec.md` must state the bug, expected and actual behaviour, reproduction when inferable, root cause, fix approach, and regression-test evidence.
@@ -51,7 +51,7 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
    `.agents/policies/{lifecycle,testing}.md`, applicable `.agents/steering/` overrides, and all applicable authoritative
    `.agents/project/` documents.
 
-Only `bugfix`, `refactor`, and `committed` normal changes may be verified as explicitly named non-selected work. Never choose a non-selected item implicitly; preserve `.specle/current-change` throughout such a verification.
+Only `bugfix`, `refactor`, and previously committed normal changes with retained delivery evidence may be verified as explicitly named non-selected work, including an all-declined triage hand-off recorded as `building`. Never choose a non-selected item implicitly; preserve `.specle/current-change` throughout such a verification.
 
 ## Step 2 — Run the project quality gates
 

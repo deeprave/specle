@@ -1,0 +1,133 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-build-alignment-review",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797293267,
+      "review_phase": "post-verification",
+      "implementation_revision": "sha256:831eba0da4d15ffbacdd346761698f9a3f077d9019f23d3a1246d5f0b4dc588d",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-build-alignment-recheck",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797293438,
+      "review_phase": "post-correction-verification",
+      "implementation_revision": "sha256:ad1c30807be8b4768212b8a8d0199028fb8f18d263b6e0866fedace39f3ee85a",
+      "outcome": "approve"
+    },
+    {
+      "id": "independent-all-declined-review",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797293640,
+      "review_phase": "post-verification",
+      "implementation_revision": "sha256:7181657062d4806770042c3ff09a95bf9cd1ee7176c0a079644ee311503adeab",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-all-declined-recheck",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797293740,
+      "review_phase": "post-correction-verification",
+      "implementation_revision": "sha256:71a4c0df241024f9cbb31d19c7c0a416441b953ef5fb1722a3b47a6c93e244f8",
+      "outcome": "approve"
+    }
+  ],
+  "items": [
+    {
+      "id": "build-alignment-review-001-first-entry-requirement",
+      "source_ids": [
+        "independent-build-alignment-review"
+      ],
+      "severity": "P3",
+      "description": "First-Build requirement unconditionally requires confirmation even when project alignment policy disables it.",
+      "evidence": ".specle/specs/fix-build-alignment/requirements.md Requirement 1 AC1; src/specle/blueprints/skills/build/SKILL.md:70",
+      "analysis": "The requirement contradicts the explicit configurable pre-build policy and the bugfix boundary and can misdirect verification or future work.",
+      "recommendation": "Qualify first-entry confirmation to honour a complete decision-gated policy that disables it.",
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "User accepted with clarification: when the project has not disabled confirmation, request it only on first Build; when disabled, do not request it.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Clarified first-entry confirmation to honour the configured pre-build choice."
+    },
+    {
+      "id": "all-declined-review-001-verify-target",
+      "source_ids": [
+        "independent-all-declined-review"
+      ],
+      "severity": "P2",
+      "description": "Verify target selection can ignore an explicitly named, previously committed normal change after all-declined triage.",
+      "evidence": ".agents/skills/verify/SKILL.md:44",
+      "analysis": "The new hand-off can name a non-selected normal change with delivery evidence, but the selection step defaults to the locally selected change unless the target is abbreviated.",
+      "recommendation": "Make verify select an explicitly named previously committed normal change with retained delivery evidence.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "User accepted honoring the explicitly named previously delivered normal change with retained delivery evidence.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Verification target selection now honors explicitly named previously committed normal changes and retains the local selection."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "Revised the first-entry requirement to honor the configured pre-build choice; independent re-review approved.",
+      "resolved_at": 1797293438,
+      "source_ids": [
+        "independent-build-alignment-review"
+      ],
+      "item_ids": [
+        "build-alignment-review-001-first-entry-requirement"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "Corrected verification target selection for previously delivered normal changes and independently re-reviewed.",
+      "resolved_at": 1797293740,
+      "source_ids": [
+        "independent-all-declined-review"
+      ],
+      "item_ids": [
+        "all-declined-review-001-verify-target"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

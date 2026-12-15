@@ -1,0 +1,41 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "bugfix",
+  "status": "complete",
+  "created_at": 1797198562,
+  "activated_at": 1797293097,
+  "progress": {
+    "tasks_completed": 6,
+    "tasks_total": 6
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "resolved",
+    "findings": 0
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/105",
+    "head_branch": "feature/add-alignment-policy",
+    "target_branch": "main",
+    "event": "pull-request-created",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/105",
+      "head_branch": "feature/add-alignment-policy",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [
+    {
+      "change": "add-alignment-policy",
+      "type": "origin",
+      "delivery": "with-related-change"
+    }
+  ],
+  "dependencies": [],
+  "updated_at": 1797293997,
+  "first_build_at": 1797293103,
+  "revision_note": "Honor named previously delivered normal targets during verification.",
+  "archived_at": 1797294690
+}

@@ -31,7 +31,7 @@ Give a concise, evidence-based explanation of one Specle work item. This is a di
 
 ## Activation preflight
 
-When `activate` invokes this skill for a normal change, present the explanation before planning. Request the user's confirmation that the recorded intent, boundaries, and available preparation are correct. Do not continue the preparation chain until the user confirms; route corrections through `revise` or the appropriate planning stage. This preflight is separate from Build's implementation-alignment confirmation.
+When `activate` invokes this skill for a normal change, present the explanation before planning. Consult the portable and project automation policies. Request the user's confirmation that the recorded intent, boundaries, and available preparation are correct unless a complete decision-gated policy sets post-activation confirmation to `not required`. When confirmation is required, wait for it before continuing; route corrections through `revise` or the appropriate planning stage. Always present the explanation. This preflight is separate from Build's alignment choice.
 
 ## Boundaries
 

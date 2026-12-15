@@ -1,0 +1,23 @@
+# Tasks: Configurable alignment policy
+
+- [x] 1. Establish decision-gated policy interpretation. Files: `src/specle/blueprints/policies/automation.md`, `.agents/policies/automation.md`, relevant guidance.
+  - [x] 1.1 Inspect the guidance for independent choices, complete policy interpretation, and existing defaults.
+  - [x] 1.2 Define the three choices and conservative fallback in portable policy, keeping managed copies aligned.
+- [x] 2. Extend onboarding. Files: `src/specle/blueprints/skills/onboard/SKILL.md`, `.agents/skills/onboard/SKILL.md`, relevant guidance.
+  - [x] 2.1 Inspect the guidance for one focused question, independent answers, delayed writing, refresh and manual mode.
+  - [x] 2.2 Collect and record the confirmed choices without inferring authority or overwriting unrelated guidance.
+- [x] 3. Make activation honour its choice. Files: activate and explain skills in `src/specle/blueprints/skills/` and `.agents/skills/`, relevant guidance.
+  - [x] 3.1 Inspect the guidance for enabled and disabled post-activation confirmation and fallback.
+  - [x] 3.2 Preserve explanation and continue preparation only when the chosen policy permits it.
+- [x] 4. Make first Build honour its choice. Files: build skill and lifecycle policy in blueprint and installed inventories, relevant guidance.
+  - [x] 4.1 Inspect the guidance for both pre-build choices, alignment summary and first-Build state handling.
+  - [x] 4.2 Apply the choice while preserving revision, first-build timestamps and other lifecycle guards.
+- [x] 5. Make the pre-commit hand-off honour its choice. Files: review and commit skills and delivery/automation guidance in blueprint and installed inventories, relevant guidance.
+  - [x] 5.1 Inspect the guidance for both choices, local continuation and separate external delivery authorisation.
+  - [x] 5.2 Update the hand-off without granting push, PR, merge or other external-write authority.
+- [x] 6. Verify cross-workflow progression. Files: managed guidance inventories.
+  - [x] 6.1 Check the guidance for each choice independently, the all-disabled route, all-required defaults and manual, missing and incomplete guidance.
+  - [x] 6.2 Confirm material decisions, verification failures and triage stops remain in force; preserve configured delivery-model boundaries.
+- [x] 7. Validate the change. Files: changed guidance, tests and active spec records.
+  - [x] 7.1 Check installed and blueprint parity and run project pytest, Ruff and ty gates.
+  - [x] 7.2 Reconcile task progress and hand off to verification and review.

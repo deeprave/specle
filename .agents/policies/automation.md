@@ -14,6 +14,18 @@ Projects select progression in `.agents/project/automation.md`.
 
 Missing or unsupported project policy means manual mode.
 
+## Alignment confirmations
+
+A project that selects decision-gated progression may choose independently whether each routine confirmation is `required` or `not required`. Onboarding records the choices in `.agents/project/automation.md` using these labels:
+
+- Post-activation confirmation
+- Pre-build confirmation
+- Pre-commit confirmation
+
+Interpret an opt-out only when decision-gated mode and all three choices are explicit, complete and unambiguous. Otherwise retain all existing confirmation stops. Manual mode always retains them. A `not required` choice waives only its named confirmation, not the explanation, first-Build alignment summary, lifecycle stage or quality gate. On corrective Build re-entry, valid `first_build_at` already establishes prior entry; do not repeat its routine alignment confirmation.
+
+The pre-commit choice governs the review-to-commit hand-off and local commit confirmation. It never supplies authority for a push, pull request, merge or other external write: `commit` must still obtain any required delivery authorisation under project policy.
+
 ## Mandatory stops
 
-decision-gated progression stops for a material requirement or design decision, the pre-build specification alignment summary and explicit confirmation, a verification failure, a completed triage decision-and-route summary, or delivery authorisation. It never skips lifecycle skills and never authorises an external write. A successful review stops at `approved` to request commit authority; review findings enter triage, which stops after its final summary until explicit `resolve`.
+Every mode stops for a material requirement or design decision, verification failure and missing delivery authorisation. Review findings enter triage, which stops after its final summary until explicit `resolve`, except when every current finding is declined and no follow-up or review-response action remains: triage records the decisions and proceeds directly to verification. Progression never skips lifecycle skills or authorises an external write.
