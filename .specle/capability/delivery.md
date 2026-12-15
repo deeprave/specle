@@ -8,6 +8,11 @@ Deliver reviewed work and retain an accurate, durable completion history.
 
 Local approval, implementation commitment and final delivery are distinct events. Project policy selects local, local-branch, direct upstream or branch-and-change-request delivery.
 
+### Scenario: Continue to commit
+
+- **WHEN** review approves work and complete decision-gated policy disables pre-commit confirmation
+- **THEN** the workflow continues to `commit`, which still obtains any required authorisation for external delivery
+
 ### Scenario: Complete a branch request
 
 - **WHEN** committed work is delivered through an open pull request

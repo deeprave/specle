@@ -18,6 +18,11 @@ Check completed implementation work and capture decisions on review feedback.
 
 ## Requirement: Triage feedback
 
+### Scenario: Continue after all findings are declined
+
+- **WHEN** every current finding is declined, tasks are complete, and no follow-up or review-response action remains
+- **THEN** triage records decisions and their summary and proceeds directly to verification without a separate resolve step
+
 ### Scenario: Resolve review decisions
 
 - **WHEN** the user has decided all review findings

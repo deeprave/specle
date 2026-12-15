@@ -6,12 +6,12 @@ Manage focused work through durable spec records and an explicit lifecycle.
 
 ## Requirement: Prepare a normal change
 
-A normal change follows the defined planning and implementation workflow. After selection, Specle explains the change and obtains confirmation before automatic preparation; Build retains its separate implementation confirmation.
+A normal change follows the defined planning and implementation workflow. After selection, Specle explains the change; first Build presents an alignment summary. Complete decision-gated project guidance may independently waive either confirmation, while manual, missing or incomplete guidance retains the existing stops.
 
 ### Scenario: Confirm planning before preparation
 
 - **WHEN** a normal change is activated
-- **THEN** Specle invokes `explain` and waits for confirmation before estimate, design, task planning or distillation
+- **THEN** Specle invokes `explain` and waits for confirmation before preparation unless complete decision-gated project policy explicitly disables that confirmation
 
 ### Scenario: Revise any pre-build planning artifact
 
@@ -25,8 +25,14 @@ A normal change follows the defined planning and implementation workflow. After 
 
 ### Scenario: Confirm implementation
 
-- **WHEN** a distilled normal change enters build
-- **THEN** the agent presents the implementation plan and obtains confirmation before implementing it
+- **WHEN** a normal change or sidecar enters Build for the first time, identified by an absent `first_build_at`
+- **THEN** the agent presents an alignment summary and obtains confirmation unless complete decision-gated project policy disables it
+
+- **WHEN** valid numeric `first_build_at` records a prior Build
+- **THEN** corrective re-entry preserves that timestamp and does not repeat the routine alignment confirmation
+
+- **WHEN** first-Build evidence is malformed
+- **THEN** Specle reports a status-record defect and does not bypass alignment
 
 ### Scenario: Preserve independence
 

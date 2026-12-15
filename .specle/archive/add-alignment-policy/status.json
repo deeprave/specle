@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1797147553,
   "activated_at": 1797292680,
   "progress": {
@@ -19,7 +19,12 @@
     "reference": "https://github.com/deeprave/specle/pull/105",
     "head_branch": "feature/add-alignment-policy",
     "target_branch": "main",
-    "event": "pull-request-created"
+    "event": "pull-request-created",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/105",
+      "head_branch": "feature/add-alignment-policy",
+      "target_branch": "main"
+    }
   },
   "relationships": [
     {
@@ -31,5 +36,6 @@
   "dependencies": [],
   "updated_at": 1797293997,
   "first_build_at": 1797292768,
-  "revision_note": "User selected guidance checks in place of agent-execution tests."
+  "revision_note": "User selected guidance checks in place of agent-execution tests.",
+  "archived_at": 1797294690
 }
