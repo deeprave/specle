@@ -1,0 +1,158 @@
+"""Short-lived process-held locks for coordinated spec operations."""
+
+from __future__ import annotations
+
+import os
+import signal
+import subprocess
+import sys
+from contextlib import AsyncExitStack
+from functools import partial
+from pathlib import Path
+
+import anyio
+from filelock import AsyncFileLock
+
+from specle.collection_locks import collection_lock
+from specle.spec_record import is_change_name
+
+
+class SpecLockError(ValueError):
+    """A spec operation lock could not be acquired or released."""
+
+
+def parse_duration(value: str) -> int:
+    """Parse a positive duration in seconds."""
+    raw = value.removesuffix("s")
+    if not raw.isascii() or not raw.isdecimal():
+        raise SpecLockError("timeout must be a positive number of seconds")
+    try:
+        duration = int(raw)
+    except ValueError as error:
+        raise SpecLockError("timeout must be a positive number of seconds") from error
+    if duration < 1:
+        raise SpecLockError("timeout must be a positive number of seconds")
+    return duration
+
+
+async def hold_locks(
+    workspace: Path,
+    names: list[str],
+    timeout: int,
+    collections: list[str] | None = None,
+) -> None:
+    """Acquire locks, report the holder PID, then hold until expiry."""
+    collections = collections or []
+    if any(name not in {"specs", "archive", "capability"} for name in collections):
+        raise SpecLockError("invalid collection name")
+    if (not names and not collections) or any(
+        not is_change_name(name) for name in names
+    ):
+        raise SpecLockError("invalid spec name")
+    runtime = anyio.Path(workspace) / ".specle"
+    if not await runtime.is_dir():
+        raise SpecLockError("Specle runtime directory is unavailable")
+    directory = runtime / "specs"
+    required = set(collections)
+    if names:
+        required.add("specs")
+    for name in sorted(required):
+        await (runtime / name).mkdir(parents=True, exist_ok=True)
+    async with AsyncExitStack() as stack:
+        try:
+            with anyio.fail_after(timeout):
+                modes = {name: True for name in collections}
+                if names:
+                    modes.setdefault("specs", False)
+                for name in sorted(modes):
+                    await stack.enter_async_context(
+                        collection_lock(
+                            workspace / ".specle" / name / ".lock",
+                            exclusive=modes[name],
+                        )
+                    )
+                for name in sorted(set(names)):
+                    lock = AsyncFileLock(
+                        str(directory / f"{name}.lock"),
+                        timeout=-1,
+                        run_in_executor=False,
+                        preserve_lock_file=True,
+                        fallback_to_soft=False,
+                    )
+                    await stack.enter_async_context(lock)
+        except TimeoutError as error:
+            raise SpecLockError("timed out acquiring spec locks") from error
+        print(os.getpid(), flush=True)
+        # The caller must see EOF even while this process remains alive.
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        try:
+            os.dup2(devnull, sys.stdout.fileno())
+            os.dup2(devnull, sys.stderr.fileno())
+        finally:
+            os.close(devnull)
+        await anyio.sleep(timeout)
+
+
+async def start_holder(
+    workspace: Path,
+    names: list[str],
+    timeout: int,
+    collections: list[str] | None = None,
+) -> int:
+    """Start the internal holder and wait for its acquisition result."""
+    collections = collections or []
+    if (not names and not collections) or any(
+        not is_change_name(name) for name in names
+    ):
+        raise SpecLockError("invalid spec name")
+    process = await anyio.to_thread.run_sync(
+        partial(
+            subprocess.Popen,
+            [
+                sys.executable,
+                "-P",
+                "-m",
+                "specle.lock_holder",
+                str(timeout),
+                ",".join(collections),
+                *names,
+            ],
+            cwd=workspace,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=os.name != "nt",
+        )
+    )
+    try:
+        assert process.stdout is not None
+        message = await anyio.to_thread.run_sync(
+            process.stdout.readline, abandon_on_cancel=True
+        )
+        text = message.decode("ascii").strip()
+        if not text.isdecimal():
+            assert process.stderr is not None
+            detail = (
+                (await anyio.to_thread.run_sync(process.stderr.read)).decode().strip()
+            )
+            await anyio.to_thread.run_sync(process.wait)
+            raise SpecLockError(detail or "unable to acquire spec locks")
+        process.stdout.close()
+        assert process.stderr is not None
+        process.stderr.close()
+        return int(text)
+    except BaseException:
+        if process.poll() is None:
+            process.terminate()
+            await anyio.to_thread.run_sync(process.wait, abandon_on_cancel=True)
+        raise
+
+
+def unlock_holder(pid: int) -> None:
+    """Signal the process holding an operation lock."""
+    if pid <= 0:
+        raise SpecLockError("holder PID must be positive")
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError as error:
+        raise SpecLockError(f"cannot signal lock holder {pid}: {error}") from error

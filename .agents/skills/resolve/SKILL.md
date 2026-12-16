@@ -57,6 +57,10 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 
 Dispatch recorded review decisions without revisiting the triage or silently implementing work outside the selected workflows.
 
+## Short operation locks
+
+Lock the target spec for bounded findings, dispatch and lifecycle record updates; release before invoking a downstream workflow or external integration. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Workflow
 
 1. Read `.specle/current-change` when present, the target `status.json`, `.agents/policies/{lifecycle,review}.md`, applicable `.agents/steering/` overrides, `.agents/project/{review,delivery}.md`, and the target's `review-findings.json`.

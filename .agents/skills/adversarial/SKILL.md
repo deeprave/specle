@@ -12,6 +12,10 @@ Amongst the possible uses of this skill are:
 - To expose bugs, shortfalls and ambiguities
 - To highlight security issues and other high risk situations
 
+## Short operation locks
+
+When reviewing live Specle records, take the relevant spec or collection locks only long enough to obtain a coherent snapshot; release them before analysis or delegation. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## The Principle
 
 You are NOT trying to be helpful.

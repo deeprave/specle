@@ -4,6 +4,8 @@ This is the portable entrypoint for the repository's change-driven workflow. A r
 
 Specle initialisation installs reusable skills and policies and establishes root and shared agent entrypoints. Project steering and project guidance remain project-owned. The portable entrypoint and distributed inventories are source blueprints under `src/specle/blueprints/`.
 
+Skills must describe durable behaviour and must not refer to named project specs, future changes, or temporary project state. Put project-specific plans and decisions in the relevant spec or project guidance, not in reusable skill instructions.
+
 ## Start here
 
 Skill operations assume the current directory is the worktree root; do not infer Specle paths from the Git repository location.

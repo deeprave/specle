@@ -89,8 +89,8 @@ def test_pause_spec_declares_atomic_primary_worktree_recovery_contract() -> None
         "Do not inspect relationship metadata to add, exclude, or unlink a sidecar."
         in contents
     )
-    assert "support-control-plane" in contents
-    assert "add-spec-locking" in contents
+    assert "Alternate worktrees are unsupported" in contents
+    assert ".agents/policies/locking.md" in contents
 
 
 def test_pause_marker_files_are_ignored_in_a_disposable_git_worktree(

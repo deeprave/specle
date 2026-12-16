@@ -52,6 +52,10 @@ Use this skill after feedback has been triaged and accepted (or varied) by the u
 path for an implementation-only defect whose requirements, design, and task plan remain valid;
 use `bugfix` for that case.
 
+## Short operation locks
+
+Lock the target spec for bounded planning artifact and status updates; lock any additional affected spec records together. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Change independence
 
 Specs are independent by default. A queued or future spec must not create a dependency through ordering, conceptual overlap, or anticipated functionality. Record a dependency only for an obvious, already-implemented technical prerequisite or an explicit user decision, and make it visible in the affected change artifacts and context. Constraints, features, expectations, and functionality from a future change must not constrain this change until that future change is implemented.

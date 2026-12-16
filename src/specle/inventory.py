@@ -686,6 +686,7 @@ async def update_distribution(
     if not approved:
         try:
             await _update_runtime_ignores(target)
+            await _ensure_runtime_collections(target)
             await normalise_shared_onboarding_example(Path(target))
             await link_claude_skills(
                 Path(target), tuple(record.metadata.name for record in installed.skills)
@@ -758,6 +759,7 @@ async def update_distribution(
         await _remove_empty_parents(removals, agents_root)
     try:
         await _update_runtime_ignores(target)
+        await _ensure_runtime_collections(target)
         await normalise_shared_onboarding_example(Path(target))
         current = await scan_managed_inventory(
             Path(agents_root), validate_dependencies=False
@@ -980,6 +982,7 @@ async def initialise_distribution(
     with anyio.CancelScope(shield=True):
         await _apply_staged_changes(staged, [*obsolete_skills, *obsolete_policies])
     try:
+        await _ensure_runtime_collections(target)
         claude = await has_claude(Path(target))
         await bootstrap(Path(target), Path(source), claude=claude)
         await link_claude_skills(Path(target), tuple(skill.name for skill in skills))
@@ -1225,6 +1228,10 @@ async def _local_runtime_ignore_contents(destination: anyio.Path) -> str | None:
     required = (
         "/current-change",
         "/current-sidecars",
+        "/specs/*.lock",
+        "/specs/.lock",
+        "/archive/.lock",
+        "/capability/.lock",
         "/specs/*/.pause.json",
         "/specs/*/.paused.json",
         "/specs/*/.cancelled-pause.json",
@@ -1249,6 +1256,11 @@ async def _local_runtime_ignore_contents(destination: anyio.Path) -> str | None:
         + "\n".join(missing)
         + "\n"
     )
+
+
+async def _ensure_runtime_collections(target: anyio.Path) -> None:
+    for name in ("specs", "archive", "capability"):
+        await (target / ".specle" / name).mkdir(parents=True, exist_ok=True)
 
 
 async def _update_runtime_ignores(target: anyio.Path) -> None:

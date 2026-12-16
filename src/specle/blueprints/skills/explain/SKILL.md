@@ -13,6 +13,10 @@ usage: >-
 
 Give a concise, evidence-based explanation of one Specle work item. This is a discussion and navigation skill: it never selects, activates, edits, implements, or delivers work.
 
+## Short operation locks
+
+Lock the named active spec for its snapshot, or use `--archive` for an archived target; release before discussion. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Workflow
 
 1. Require an explicit stable spec name unless `.specle/current-change` identifies an active selection. Resolve the name in `.specle/specs/` or `.specle/archive/`; never infer a target from directory ordering.

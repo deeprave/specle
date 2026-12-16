@@ -13,6 +13,10 @@ usage: >-
 
 Provide a concise, read-only orientation report for this checkout. This is not a pending-work inventory; use `specs` for that.
 
+## Short operation locks
+
+Lock the selected and registered active specs together for the bounded status snapshot; include `--archive` when consulting an archived target. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Invocation modes
 
 - `status` provides abbreviated status: current work, active sidecars, and worktree state.

@@ -45,6 +45,10 @@ lifecycle:
 
 Prepare or perform delivery for an approved target. This skill distinguishes local approval from final external delivery.
 
+## Short operation locks
+
+Lock the target and all delivered related specs for bounded delivery-evidence and lifecycle updates. Release locks before confirmation, Git delivery, external calls or waiting. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Workflow
 
 Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.

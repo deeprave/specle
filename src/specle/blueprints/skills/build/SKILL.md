@@ -48,6 +48,10 @@ lifecycle:
 
 Work through the target change’s tasks one at a time, keeping its tracking files in sync. Apply test-first bugfix work and behaviour-preserving refactor safeguards.
 
+## Short operation locks
+
+Lock the target and affected related specs for each bounded lifecycle, task or relationship update; use `--capability` while snapshotting capability records. Never hold these locks during implementation or tests. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Workflow
 
 Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.

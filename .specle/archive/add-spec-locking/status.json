@@ -1,0 +1,35 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "complete",
+  "created_at": 1797136650,
+  "activated_at": 1797294827,
+  "updated_at": 1797455178,
+  "progress": {
+    "tasks_completed": 20,
+    "tasks_total": 20
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "resolved",
+    "findings": 0
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/106",
+    "head_branch": "feature/add-spec-locking",
+    "target_branch": "main",
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/106",
+      "head_branch": "feature/add-spec-locking",
+      "target_branch": "main"
+    }
+  },
+  "relationships": [],
+  "dependencies": [],
+  "revision_note": "PR feedback resolved; archival finalisation prepared for the existing pull request.",
+  "first_build_at": 1797311156,
+  "archived_at": 1797455178
+}

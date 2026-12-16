@@ -18,6 +18,10 @@ Create or refine a useful, evidence-led definition for a change, bugfix, refacto
 
 A spec name MUST begin and end with a letter or digit, be lowercase, and be Unicode NFC-normalised and consist of non-empty components of Unicode alphanumeric characters or Unicode combining marks, separated by single ASCII hyphens (`-`); leading, trailing, and repeated hyphens are invalid. The entire name MUST NOT be `CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, or `LPT1`–`LPT9`, case-insensitively. A new slug SHOULD be verb-led, for example `add-`, `create-`, or `refactor-`, but this is a recommendation rather than a validity requirement.
 
+## Short operation locks
+
+Use `--specs --archive` for the bounded active and archived inventory snapshot when checking for overlaps; release before discussing the results. For creation, lock the new spec with `--archive`, then reread both exact active and archived paths before creating it. Lock the existing target and any related spec records together for bounded refinement or other updates, and use `--capability` when snapshotting current capabilities. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Change independence
 
 Specs are independent by default. A queued or future spec must not create a dependency through ordering, conceptual overlap, or anticipated functionality. Record a dependency only for an obvious, already-implemented technical prerequisite or an explicit user decision, and make it visible in the affected change artifacts and context. Constraints, features, expectations, and functionality from a future change must not constrain this change until that future change is implemented.

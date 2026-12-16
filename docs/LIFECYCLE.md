@@ -6,6 +6,8 @@ Local approval, delivery, and archival finalisation are distinct. After planning
 
 `cancel <spec-name>` cancels an explicitly named active or paused change without requiring activation. It preserves unrelated work, resets affected sidecars, removes related refs, branch, links and pause data, then archives the change.
 
+Archival and ordinary lock release retain individual spec lock files. `syncspecs` removes obsolete files while holding exclusive collection locks and reports cleanup errors.
+
 ## Statuses
 
 | Status | Meaning | Usual next workflow command |

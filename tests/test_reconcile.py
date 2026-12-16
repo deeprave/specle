@@ -5,6 +5,7 @@ import anyio
 import pytest
 
 import specle.reconcile as reconciliation
+from specle.collection_locks import collection_lock
 from specle.main import main
 from specle.reconcile import (
     ReconcileError,
@@ -19,6 +20,37 @@ from specle.spec_record import ChangeStateError, SpecRecord, is_change_name
 @pytest.fixture
 def anyio_backend() -> str:
     return "asyncio"
+
+
+@pytest.mark.anyio
+async def test_selector_reconciliation_waits_for_specs_collection(
+    tmp_path: Path,
+) -> None:
+    root = anyio.Path(tmp_path / ".specle")
+    spec = root / "specs" / "Example"
+    await spec.mkdir(parents=True)
+    await (spec / "status.json").write_text(
+        json.dumps({"kind": "change", "status": "defined", "created_at": 1})
+    )
+    selector = root / "current-change"
+    await selector.write_text("Example\n")
+    started = anyio.Event()
+    finished = anyio.Event()
+
+    async def rename() -> None:
+        started.set()
+        await rename_active(tmp_path, "Example", "new-example")
+        finished.set()
+
+    async with anyio.create_task_group() as tasks:
+        async with collection_lock(tmp_path / ".specle/specs/.lock", exclusive=True):
+            tasks.start_soon(rename)
+            await started.wait()
+            await anyio.sleep(0.1)
+            assert await selector.read_text() == "Example\n"
+        with anyio.fail_after(5):
+            await finished.wait()
+    assert await selector.read_text() == "new-example\n"
 
 
 def test_spec_names_require_lowercase() -> None:

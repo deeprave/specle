@@ -13,6 +13,10 @@ usage: >-
 
 Assess the codebase against its recorded project guidance and propose concrete updates.
 
+## Short operation locks
+
+Lock the selected spec while taking the current-state snapshot. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Workflow
 
 1. Read `.specle/current-change` when present and the selected change's `status.json` for current state and summary.

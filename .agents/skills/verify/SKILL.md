@@ -37,6 +37,10 @@ against the working tree every time.
 
 Use the project's documented command runner for every command.
 
+## Short operation locks
+
+Lock the target spec for bounded artifact snapshots and verification or status updates; release during tests and external checks, then reacquire and reread before recording results. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Step 1 — Establish what to verify
 
 Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.

@@ -12,6 +12,10 @@ Prepare a repository release through a normal Specle change. A release is not an
 
 This skill establishes or resumes the release change and then uses the ordinary lifecycle. It does not replace `define`, `activate`, `build`, `verify`, `review`, `commit`, or `complete`; it does not push, open or update a pull request, tag, publish, or create a release directly.
 
+## Short operation locks
+
+Use `--specs --archive` for the bounded active and archived name check and record creation; release before user decisions or invoking lifecycle skills. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Availability
 
 Before identifying a release version or creating a record, inspect `.specle/current-change` and `.specle/current-sidecars`. Require that neither names an active spec or sidecar. If either does, report its name and recorded lifecycle state, then stop without defining, selecting, or modifying a release change.
@@ -24,7 +28,7 @@ Before identifying a release version or creating a record, inspect `.specle/curr
 
 ## Establish the release change
 
-Derive the change name by replacing the canonical version separators with hyphens; for example, `1.1.0` becomes `release-1-1-0`. Inspect both active and archived records with that exact name.
+Derive the change name by prefixing the canonical version with `release-` and replacing its separators with hyphens. Inspect both active and archived records with that exact name.
 
 1. If no record exists, invoke `define` for a normal `change` named `release-<version>`. Its `spec.md` and `requirements.md` must record the confirmed version, prior-release tag comparison, selected delivery branch `chore/release_<canonical-version>`, and every release activity below. Its future task plan must make each applicable activity explicit.
 2. If an active record exists, do not create or replace it. Reuse its recorded scope and invoke its applicable lifecycle owner. A `defined`, `estimated`, `designed`, `planned`, or `distilled` normal release change is eligible for named `activate`; a later state continues through its recorded next action.

@@ -54,6 +54,10 @@ lifecycle:
 Produce a `tasks.md` of atomic, independently verifiable, test-first tasks for a normal change,
 matching the existing `tasks.md` files in `.specle/specs/`.
 
+## Short operation locks
+
+Lock the target spec for bounded plan and status reads or updates. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Change independence
 
 Specs are independent by default. A queued or future spec must not create a dependency through ordering, conceptual overlap, or anticipated functionality. Record a dependency only for an obvious, already-implemented technical prerequisite or an explicit user decision, and make it visible in the affected tasks and spec artifacts. Constraints, features, expectations, and functionality from a future spec must not constrain this spec until that future spec is implemented.

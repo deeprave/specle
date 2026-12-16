@@ -10,6 +10,10 @@ usage: >-
 
 This is a Specle-project workflow, not a distributable Specle skill. It publishes the human-facing record for one already completed work item.
 
+## Short operation locks
+
+Use `--archive` to snapshot the completed archived record and summary before publishing. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Select and validate the target
 
 1. Use an explicit stable spec name, or the selected name from `.specle/current-change` when it resolves in `.specle/archive/`. Do not choose an active item implicitly.

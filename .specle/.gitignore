@@ -1,5 +1,9 @@
 /current-change
 /current-sidecars
+/specs/*.lock
+/specs/.lock
+/archive/.lock
+/capability/.lock
 /specs/*/.pause.json
 /specs/*/.paused.json
 /specs/*/.cancelled-pause.json

@@ -15,6 +15,10 @@ Use `session new <spec-name>` for a separate user-accessible session on its own 
 
 Read `.agents/policies/{lifecycle,delivery}.md`, `.agents/project/delivery.md`, and `.agents/project/delivery.json`. Check the active host's available tools and project instructions; do not assume that another client exposes the current host's APIs. Obtain data using the host's available interfaces rather than guessing identifiers, paths or states.
 
+## Short operation locks
+
+Lock the named local active spec while snapshotting its local definition and requirements. Session-registry operations use their own separate registry lock. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Shared registry
 
 The shared local registry lives in `.specle/sessions.json` in the repository's main worktree, not the current linked worktree. Its stable `.specle/sessions.lock` is distinct from the registry. Both files must be ignored. `specle init` and `specle update` establish the ignore rules; if the registry interface reports missing rules or an unavailable main worktree, report the issue and stop before the affected registry operation.

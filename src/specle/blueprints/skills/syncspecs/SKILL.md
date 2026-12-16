@@ -15,6 +15,10 @@ Deliver additions, changes, deletions and archive moves under `.specle/specs/`, 
 
 Use the current worktree root. Read `.agents/policies/{lifecycle,delivery}.md`, project delivery policy and `.agents/project/delivery.json`. The project determines the delivery model, target branch, optional remote, branch prefix, change-request integration and authority for external writes. If a required setting or operation is unavailable, report it and stop before the affected action. Git is the common interface; do not assume a hosting provider or particular client.
 
+## Short operation locks
+
+Use `--specs --archive --capability` for a bounded preview or preflight inventory snapshot, releasing before reporting or user decisions. Reacquire all three for the inventory commit and obsolete spec-lock cleanup as described below. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+
 ## Modes
 
 - **Preview:** list pending inventory paths and the delivery actions that would apply, without writing files, changing Git state or calling remote services. An optional spec name limits the listing to that spec under `.specle/specs/` and `.specle/archive/`; do not infer a capability filename from the spec name. Preview remains available while work is active. Report blockers without changing them.
@@ -27,6 +31,10 @@ Use the current worktree root. Read `.agents/policies/{lifecycle,delivery}.md`, 
 2. For delivery or check, first inspect `.specle/current-change` and stop immediately if a spec is selected, before inspecting or modifying `.specle/current-sidecars`. Then inspect the sidecar registry; no active sidecar is allowed. Validate sidecar names according to lifecycle policy. Remove and report entries whose spec directory no longer exists, preserving other entries; remaining entries block the operation. Preview reports these conditions without changing the registry.
 3. For delivery, require the configured default branch to be checked out. Check may run on the recorded sync branch. Reject unresolved inventory conflicts and paths with both staged and unstaged inventory changes; do not silently choose a version. Preserve unrelated staged, unstaged and untracked files. If a pending request is already recorded, check it before creating another.
 4. Confirm the entire selected change set is inside `.specle/specs/`, `.specle/archive/` and `.specle/capability/`. Never stage, commit or include `.specle/current-change`, `.specle/current-sidecars`, `.specle/context.json` or other paths. A cancellation is an archive move and needs no separate handling.
+
+## Collection locking and cleanup
+
+After any necessary user decisions and before inspecting the inventory for a commit, acquire `specle lock --specs --archive --capability` with a duration suitable for the local operation. Reread the inventory and recheck preconditions while locked; stage and commit the selected inventory while holding these locks. Under the same locks, remove `.specle/specs/<name>.lock` only when `.specle/specs/<name>/` no longer exists, and report cleanup errors. Never remove collection `.lock` files. Release locks promptly on success or failure and before waiting for user decisions or external delivery. If locks expire or the required set changes, release and reacquire the entire set, then reread before continuing.
 
 ## Deliver
 
