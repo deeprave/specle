@@ -3,6 +3,8 @@
 import json
 import math
 import unicodedata
+from collections.abc import AsyncGenerator
+from contextlib import AsyncExitStack, asynccontextmanager
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
@@ -10,6 +12,7 @@ from uuid import uuid4
 
 import anyio
 
+from specle.collection_locks import collection_lock
 from specle.file_writing import replace_text
 from specle.lifecycle import reciprocal_relationship
 from specle.paths import ArtifactName, SpeclePaths
@@ -19,6 +22,25 @@ from specle.state_enums import ChangeKind, ChangeStatus, ReviewDecision
 
 class ReconcileError(ValueError):
     """The requested reconciliation cannot be performed."""
+
+
+async def _selector_lock_path(root: Path) -> Path:
+    directory = anyio.Path(SpeclePaths(root).specs)
+    await directory.mkdir(parents=True, exist_ok=True)
+    return Path(directory / ".lock")
+
+
+@asynccontextmanager
+async def _selector_guard(root: Path) -> AsyncGenerator[None]:
+    async with AsyncExitStack() as stack:
+        try:
+            with anyio.fail_after(30):
+                await stack.enter_async_context(
+                    collection_lock(await _selector_lock_path(root), exclusive=True)
+                )
+        except TimeoutError as error:
+            raise ReconcileError("timed out acquiring specs collection lock") from error
+        yield
 
 
 def usable_status(value: object) -> bool:
@@ -111,6 +133,15 @@ async def repair_archive_names(
     automatic: bool = True,
 ) -> list[str]:
     """Repair detected uppercase archive names when their destination is free."""
+    async with _selector_guard(root):
+        return await _repair_archive_names_locked(
+            root, name, replacement, automatic=automatic
+        )
+
+
+async def _repair_archive_names_locked(
+    root: Path, name: str | None, replacement: str | None, *, automatic: bool
+) -> list[str]:
     paths = SpeclePaths(root)
     folder = anyio.Path(paths.archive)
     if not await folder.is_dir():
@@ -784,6 +815,11 @@ async def _remove_tree(path: anyio.Path) -> None:
 
 async def keep_archive(root: Path, name: str) -> list[str]:
     """Keep the archive and report unique files removed with the active copy."""
+    async with _selector_guard(root):
+        return await _keep_archive_locked(root, name)
+
+
+async def _keep_archive_locked(root: Path, name: str) -> list[str]:
     report = await analyse(root, name)
     if "active" not in report or "archive" not in report:
         raise ReconcileError(
@@ -985,6 +1021,11 @@ async def _reference_updates(
 
 async def rename_active(root: Path, name: str, new_name: str) -> list[str]:
     """Rename the active record and its live catalog references."""
+    async with _selector_guard(root):
+        return await _rename_active_locked(root, name, new_name)
+
+
+async def _rename_active_locked(root: Path, name: str, new_name: str) -> list[str]:
     if not is_change_name(new_name):
         raise ReconcileError("invalid new spec name")
     report = await analyse(root, name)

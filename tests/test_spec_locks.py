@@ -8,6 +8,25 @@ import pytest
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("collection", ["archive", "capability"])
+async def test_collection_lock_creates_missing_requested_directory(
+    tmp_path: Path, collection: str
+) -> None:
+    root = anyio.Path(tmp_path) / ".specle"
+    await root.mkdir()
+    command = [sys.executable, "-m", "specle.main"]
+    acquired = await anyio.run_process(
+        [*command, "lock", f"--{collection}"], cwd=tmp_path
+    )
+    try:
+        assert await (root / collection / ".lock").exists()
+    finally:
+        await anyio.run_process(
+            [*command, "unlock", acquired.stdout.decode().strip()], cwd=tmp_path
+        )
+
+
+@pytest.mark.anyio
 async def test_internal_holder_module_has_normal_help(tmp_path: Path) -> None:
     result = await anyio.run_process(
         [sys.executable, "-m", "specle.lock_holder", "--help"], cwd=tmp_path
@@ -60,6 +79,7 @@ async def test_collection_locks_use_fixed_order(tmp_path: Path) -> None:
     waiter = await anyio.open_process(
         [*command, "lock", "--specs", "--capability", "--archive"], cwd=tmp_path
     )
+    competitors = []
     released = False
     try:
         with anyio.fail_after(10):
@@ -67,6 +87,16 @@ async def test_collection_locks_use_fixed_order(tmp_path: Path) -> None:
                 await anyio.sleep(0.02)
         assert await (root / "archive" / ".lock").exists()
         assert waiter.returncode is None
+        await anyio.sleep(0.2)
+        for collection in ("archive", "capability"):
+            competitors.append(
+                await anyio.open_process(
+                    [*command, "lock", "--timeout", "10s", f"--{collection}"],
+                    cwd=tmp_path,
+                )
+            )
+        await anyio.sleep(0.3)
+        assert all(process.returncode is None for process in competitors)
         await anyio.run_process([*command, "unlock", held_pid], cwd=tmp_path)
         released = True
         assert waiter.stdout is not None
@@ -74,6 +104,12 @@ async def test_collection_locks_use_fixed_order(tmp_path: Path) -> None:
             pid = (await waiter.stdout.receive()).decode().strip()
             assert await waiter.wait() == 0
         await anyio.run_process([*command, "unlock", pid], cwd=tmp_path)
+        for process in competitors:
+            assert process.stdout is not None
+            with anyio.fail_after(10):
+                competitor_pid = (await process.stdout.receive()).decode().strip()
+                assert await process.wait() == 0
+            await anyio.run_process([*command, "unlock", competitor_pid], cwd=tmp_path)
     finally:
         if not released:
             await anyio.run_process(
@@ -82,6 +118,10 @@ async def test_collection_locks_use_fixed_order(tmp_path: Path) -> None:
         if waiter.returncode is None:
             waiter.terminate()
             await waiter.wait()
+        for process in competitors:
+            if process.returncode is None:
+                process.terminate()
+                await process.wait()
 
 
 @pytest.mark.anyio
@@ -223,17 +263,29 @@ async def test_holder_expires_and_a_waiter_acquires(tmp_path: Path) -> None:
     await (root / ".specle" / "specs").mkdir(parents=True)
     command = [sys.executable, "-m", "specle.main"]
     first = await anyio.run_process(
-        [*command, "lock", "--timeout", "2s", "example"], cwd=tmp_path
-    )
-    second = await anyio.run_process(
         [*command, "lock", "--timeout", "5s", "example"], cwd=tmp_path
     )
-    second_pid = second.stdout.decode().strip()
+    first_pid = first.stdout.decode().strip()
+    second = await anyio.open_process(
+        [*command, "lock", "--timeout", "10s", "example"], cwd=tmp_path
+    )
     try:
-        assert first.stdout.decode().strip().isdecimal()
+        assert first_pid.isdecimal()
+        await anyio.sleep(0.3)
+        assert second.returncode is None
+        assert second.stdout is not None
+        with anyio.fail_after(10):
+            second_pid = (await second.stdout.receive()).decode().strip()
+            assert await second.wait() == 0
         assert second_pid.isdecimal()
-    finally:
         await anyio.run_process([*command, "unlock", second_pid], cwd=tmp_path)
+    finally:
+        if second.returncode is None:
+            second.terminate()
+            await second.wait()
+            await anyio.run_process(
+                [*command, "unlock", first_pid], cwd=tmp_path, check=False
+            )
 
 
 @pytest.mark.anyio

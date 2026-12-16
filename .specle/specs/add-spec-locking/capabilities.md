@@ -29,3 +29,9 @@ Lock files are gitignored stable siblings of spec directories. Their presence do
 
 - **WHEN** a skill performs a bounded spec, archive or capability operation
 - **THEN** it acquires the relevant short locks, rereads state before mutation and releases them before user interaction, external operations, long-running work or another skill
+
+- **WHEN** Specle is initialised or updated
+- **THEN** its inventory collection directories exist; lock acquisition also handles missing requested collections in an existing runtime
+
+- **WHEN** a workflow checks and updates the current-change selector
+- **THEN** it holds the exclusive specs collection lock and rereads the selector and affected records before mutation

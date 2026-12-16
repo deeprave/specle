@@ -43,13 +43,21 @@ async def hold_locks(
 ) -> None:
     """Acquire locks, report the holder PID, then hold until expiry."""
     collections = collections or []
+    if any(name not in {"specs", "archive", "capability"} for name in collections):
+        raise SpecLockError("invalid collection name")
     if (not names and not collections) or any(
         not is_change_name(name) for name in names
     ):
         raise SpecLockError("invalid spec name")
-    directory = anyio.Path(workspace) / ".specle" / "specs"
-    if not await directory.is_dir():
-        raise SpecLockError("Specle specs directory is unavailable")
+    runtime = anyio.Path(workspace) / ".specle"
+    if not await runtime.is_dir():
+        raise SpecLockError("Specle runtime directory is unavailable")
+    directory = runtime / "specs"
+    required = set(collections)
+    if names:
+        required.add("specs")
+    for name in sorted(required):
+        await (runtime / name).mkdir(parents=True, exist_ok=True)
     async with AsyncExitStack() as stack:
         try:
             with anyio.fail_after(timeout):
@@ -102,6 +110,7 @@ async def start_holder(
             subprocess.Popen,
             [
                 sys.executable,
+                "-P",
                 "-m",
                 "specle.lock_holder",
                 str(timeout),

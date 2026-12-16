@@ -65,6 +65,8 @@ Cancel one explicitly named active change when its intended work should end with
 
 ## Short operation locks
 
+Before checking and writing or clearing the current-change selector, acquire the exclusive specs collection lock with `specle lock --specs` and any other required resources as one set. Reread the selector after acquisition and keep the lock through the selector update. Release before user decisions or long-running work; reacquire and revalidate before changing it.
+
 Lock the affected specs and appropriate `--specs` and `--archive` collections for coordinated cleanup and archival mutations. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
 
 ## Workflow

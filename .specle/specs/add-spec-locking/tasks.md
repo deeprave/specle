@@ -32,3 +32,7 @@
 - [x] 14. Audit installed skills and managed blueprints for short-lived spec, archive and capability access; add bounded lock guidance for each applicable workflow without using locks as reservations.
 - [x] 15. Verify the audit and corresponding installed and blueprint guidance, including lock release before user input, external operations and nested skills.
 - [x] 16. Replace the pre-parser holder dispatch with an internal module using normal argument parsing, preserving the portable holder handshake and testing module help.
+- [x] 17. Establish collection directories during init and update and create missing requested directories during lock acquisition, including collection-only requests.
+- [x] 18. Coordinate current-change check-and-update operations using the exclusive specs collection lock in installed skills, blueprints, shared policy and selector-mutating reconcile CLI operations.
+- [x] 19. Strengthen the existing expiry and collection-order tests to demonstrate actual lock blocking and release.
+- [x] 20. Run project gates and verify the corrected process behavior on supported platforms.

@@ -61,6 +61,118 @@
       "reviewed_at": 1797338304,
       "implementation_revision": "sha256:bb9918f1e51e8e61c55005f957c4c387c5aab902701b12d438386e64c81801dc",
       "outcome": "approve"
+    },
+    {
+      "id": "pr106-comment-4937756061",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/106#discussion_r4937756061",
+      "reviewed_at": 1797380858,
+      "implementation_revision": "4777edfdd743181ae81aa6bbef83736b4815c447"
+    },
+    {
+      "id": "pr106-comment-4937756088",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/106#discussion_r4937756088",
+      "reviewed_at": 1797380858,
+      "implementation_revision": "4777edfdd743181ae81aa6bbef83736b4815c447"
+    },
+    {
+      "id": "pr106-comment-4937756106",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/106#discussion_r4937756106",
+      "reviewed_at": 1797380858,
+      "implementation_revision": "4777edfdd743181ae81aa6bbef83736b4815c447"
+    },
+    {
+      "id": "pr106-comment-4937756152",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/106#discussion_r4937756152",
+      "reviewed_at": 1797380858,
+      "implementation_revision": "4777edfdd743181ae81aa6bbef83736b4815c447"
+    },
+    {
+      "id": "pr106-comment-4937756077",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/106#discussion_r4937756077",
+      "reviewed_at": 1797380858,
+      "implementation_revision": "4777edfdd743181ae81aa6bbef83736b4815c447"
+    },
+    {
+      "id": "pr106-comment-4937756115",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/106#discussion_r4937756115",
+      "reviewed_at": 1797380858,
+      "implementation_revision": "4777edfdd743181ae81aa6bbef83736b4815c447"
+    },
+    {
+      "id": "pr106-comment-4937756137",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/106#discussion_r4937756137",
+      "reviewed_at": 1797380858,
+      "implementation_revision": "4777edfdd743181ae81aa6bbef83736b4815c447"
+    },
+    {
+      "id": "pr106-comment-4937756196",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/106#discussion_r4937756196",
+      "reviewed_at": 1797380858,
+      "implementation_revision": "4777edfdd743181ae81aa6bbef83736b4815c447"
+    },
+    {
+      "id": "pr106-comment-4937756208",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/106#discussion_r4937756208",
+      "reviewed_at": 1797380858,
+      "implementation_revision": "4777edfdd743181ae81aa6bbef83736b4815c447"
+    },
+    {
+      "id": "pr106-comment-4937756225",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/106#discussion_r4937756225",
+      "reviewed_at": 1797380858,
+      "implementation_revision": "4777edfdd743181ae81aa6bbef83736b4815c447"
+    },
+    {
+      "id": "pr106-comment-4937756237",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/106#discussion_r4937756237",
+      "reviewed_at": 1797380858,
+      "implementation_revision": "4777edfdd743181ae81aa6bbef83736b4815c447"
+    },
+    {
+      "id": "pr106-comment-4937756129",
+      "system": "github",
+      "kind": "review-comment",
+      "url": "https://github.com/deeprave/specle/pull/106#discussion_r4937756129",
+      "reviewed_at": 1797380858,
+      "implementation_revision": "4777edfdd743181ae81aa6bbef83736b4815c447"
+    },
+    {
+      "id": "pr106-review",
+      "system": "github",
+      "kind": "review",
+      "url": "https://github.com/deeprave/specle/pull/106#pullrequestreview-6361304223",
+      "reviewed_at": 1797380858,
+      "implementation_revision": "4777edfdd743181ae81aa6bbef83736b4815c447"
+    },
+    {
+      "id": "pr106-followup-independent-review",
+      "system": "local",
+      "kind": "implementation-review",
+      "reviewed_at": 1797383411,
+      "implementation_revision": "sha256:ea5cc5bd8e6c185acb0c61e7a6e0dd0305b83e3334ae60e51296622bd410aceb",
+      "outcome": "approve"
     }
   ],
   "items": [
@@ -263,6 +375,256 @@
         "execution": "in-place"
       },
       "outcome": "Updated installed skill, blueprint and audit; validation passed."
+    },
+    {
+      "id": "pr106-finding-4937756061",
+      "source_ids": [
+        "pr106-comment-4937756061"
+      ],
+      "severity": "P1",
+      "description": "Holder subprocess may import a workspace-local specle package instead of the installed holder.",
+      "evidence": "src/specle/spec_locks.py:107",
+      "analysis": "A safe local reproduction confirmed Python selects a same-named package in the subprocess working directory.",
+      "recommendation": "Use a trusted holder import path without breaking supported editable installations.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "build",
+        "state": "pending"
+      },
+      "rationale": "Use Python -P to prevent automatic current-directory import precedence; do not add tests.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "build",
+        "execution": "in-place"
+      },
+      "outcome": "Added -P to holder subprocess; the existing nine lock tests, Ruff and ty passed."
+    },
+    {
+      "id": "pr106-finding-4937756088",
+      "source_ids": [
+        "pr106-comment-4937756088"
+      ],
+      "severity": "P2",
+      "description": "Collection locking fails if an expected inventory directory is missing.",
+      "evidence": "src/specle/collection_locks.py:64",
+      "analysis": "Needs comparison with initialization guarantees and first-spec workflows.",
+      "recommendation": "Assess whether missing collections are a supported scenario before deciding on creation.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "Ensure init and update establish the inventory directories, while lock also handles missing required directories and does not rely on their prior existence.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Revision and implementation complete; macOS and Windows checks passed."
+    },
+    {
+      "id": "pr106-finding-4937756106",
+      "source_ids": [
+        "pr106-comment-4937756106"
+      ],
+      "severity": "P2",
+      "description": "Different spec locks do not serialize concurrent updates to current-change.",
+      "evidence": ".agents/skills/activate/SKILL.md:122",
+      "analysis": "The selector is a shared worktree-local resource separate from individual spec records.",
+      "recommendation": "Assess whether a selector-level lock is in scope or belongs to separate coordination work.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "Use existing exclusive specs collection lock for selector check-and-update across all selector-mutating workflows; reread after acquisition.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Revision and implementation complete; macOS and Windows checks passed."
+    },
+    {
+      "id": "pr106-finding-4937756152",
+      "source_ids": [
+        "pr106-comment-4937756152"
+      ],
+      "severity": "P2",
+      "description": "Casefold-equivalent spec names may map to distinct lock files.",
+      "evidence": "src/specle/spec_locks.py:68",
+      "analysis": "Requires checking name validation and stable identity lookup.",
+      "recommendation": "Align lock identity with supported spec name resolution if the scenario is supported.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User stated duplicate spec names in different cases are already eliminated and handled."
+    },
+    {
+      "id": "pr106-finding-4937756077",
+      "source_ids": [
+        "pr106-comment-4937756077"
+      ],
+      "severity": "P3",
+      "description": "Unlock can signal a reused or unrelated process ID.",
+      "evidence": "src/specle/spec_locks.py:147",
+      "analysis": "The user explicitly chose PID-based signalling and accepted PID reuse risk.",
+      "recommendation": "Decline unless the user wishes to revisit the agreed contract.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The caller supplies the holder PID returned by lock; the user previously accepted the PID-based design and declined additional identification."
+    },
+    {
+      "id": "pr106-finding-4937756115",
+      "source_ids": [
+        "pr106-comment-4937756115"
+      ],
+      "severity": "P3",
+      "description": "A Windows console interrupt may also interrupt the holder.",
+      "evidence": "src/specle/spec_locks.py:116",
+      "analysis": "Windows subprocess console inheritance needs verification against the holder lifetime contract.",
+      "recommendation": "Verify the actual Windows console behavior and consider isolating the holder.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User declined; interrupting the holder releases the locks and no demonstrated need exists to preserve them after Ctrl+C."
+    },
+    {
+      "id": "pr106-finding-4937756137",
+      "source_ids": [
+        "pr106-comment-4937756137"
+      ],
+      "severity": "P3",
+      "description": "The capability CLI reads records without acquiring the capability collection lock.",
+      "evidence": "src/specle/main.py:119",
+      "analysis": "Direct CLI read coordination was identified as outside the completed skill audit.",
+      "recommendation": "Consider whether to add bounded capability locking to direct CLI reads.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User confirmed the read-only specle capability command does not require a consistent snapshot or locking guarantee."
+    },
+    {
+      "id": "pr106-finding-4937756196",
+      "source_ids": [
+        "pr106-comment-4937756196"
+      ],
+      "severity": "P3",
+      "description": "Pause guidance still states locking is deferred despite its new lock guidance.",
+      "evidence": "src/specle/blueprints/skills/pause-spec/SKILL.md:18",
+      "analysis": "The installed pause skill contains both the new operation-lock guidance and the older deferred-lock boundary.",
+      "recommendation": "Remove or revise the outdated boundary in installed and blueprint skills.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "build",
+        "state": "pending"
+      },
+      "rationale": "User directed a complete skill audit: skills must not refer to specific project specs or temporary project state; references between specs remain valid.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "build",
+        "execution": "in-place"
+      },
+      "outcome": "Removed obsolete locking and control-plane spec references from installed and distributed skills, generalized a local release example, and added matching portable skill authoring guidance; focused tests and validation passed."
+    },
+    {
+      "id": "pr106-finding-4937756208",
+      "source_ids": [
+        "pr106-comment-4937756208"
+      ],
+      "severity": "P3",
+      "description": "The expiry test may pass when the first lock is released prematurely.",
+      "evidence": "tests/test_spec_locks.py:229",
+      "analysis": "The test asserts returned PIDs but does not independently demonstrate a wait until expiry.",
+      "recommendation": "Assess a positive contention and expiry check against the project testing policy.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "build",
+        "state": "pending"
+      },
+      "rationale": "Strengthen the existing expiry test to show the waiter remains blocked and succeeds after expiry; do not add a separate test.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "build",
+        "execution": "in-place"
+      },
+      "outcome": "Strengthened the existing test to demonstrate blocking and subsequent acquisition."
+    },
+    {
+      "id": "pr106-finding-4937756225",
+      "source_ids": [
+        "pr106-comment-4937756225"
+      ],
+      "severity": "P3",
+      "description": "The collection ordering test may not prove each collection lock is held.",
+      "evidence": "tests/test_spec_locks.py:69",
+      "analysis": "Observing files and a waiter blocked on specs does not itself prove all earlier locks are held.",
+      "recommendation": "Assess targeted competing-acquisition checks.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "build",
+        "state": "pending"
+      },
+      "rationale": "Strengthen the existing test with competing acquisition checks for the archive and capability collection locks.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "build",
+        "execution": "in-place"
+      },
+      "outcome": "Strengthened the existing test to demonstrate blocking and subsequent acquisition."
+    },
+    {
+      "id": "pr106-finding-4937756237",
+      "source_ids": [
+        "pr106-comment-4937756237"
+      ],
+      "severity": "P3",
+      "description": "Operation locks apply to spike records despite earlier spike coordination guidance.",
+      "evidence": "src/specle/spec_locks.py:68",
+      "analysis": "Distinguish short record-update mutexes from the previously rejected longer-term spike reservation.",
+      "recommendation": "Assess prior decision and actual short-lock semantics before deciding.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Short record-update locks do not reserve a spike or prevent shared investigation; the earlier decision did not exclude spikes from bounded record locking."
+    },
+    {
+      "id": "pr106-finding-4937756129",
+      "source_ids": [
+        "pr106-comment-4937756129"
+      ],
+      "severity": "P4",
+      "description": "The asynchronous holder opens the null device synchronously.",
+      "evidence": "src/specle/spec_locks.py:79",
+      "analysis": "The repository requires asynchronous filesystem operations; the actual null-device open is a bounded descriptor operation.",
+      "recommendation": "Assess a compliant asynchronous approach without violating the no-thread-wrapped-filesystem rule.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Opening the null device for descriptor redirection has no demonstrated practical blocking impact; the holder has no other asynchronous work at that point."
+    },
+    {
+      "id": "pr106-finding-overall",
+      "source_ids": [
+        "pr106-review"
+      ],
+      "severity": "P3",
+      "description": "A hard lock lifetime can expire while the caller is editing.",
+      "evidence": ".specle/specs/add-spec-locking/design.md",
+      "analysis": "The user explicitly chose a hard lifetime and pessimistic timeout; similar planning feedback was already decided.",
+      "recommendation": "Consider duplicate of the recorded hard-lifetime decision.",
+      "state": "decided",
+      "decision": "duplicate",
+      "route": null,
+      "duplicate_of": "lock-plan-002-expiry-observation",
+      "rationale": "The user reaffirmed the previous hard-lifetime and pessimistic-timeout decision."
     }
   ],
   "resolutions": [

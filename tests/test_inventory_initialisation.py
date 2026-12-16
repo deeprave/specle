@@ -27,6 +27,10 @@ async def test_initialises_a_fresh_project_target_and_generates_an_index(
 
     installed = await initialise_distribution(source_root, target)
 
+    assert all(
+        (target / ".specle" / name).is_dir()
+        for name in ("specs", "archive", "capability")
+    )
     skills_root = target / ".agents" / "skills"
     assert (skills_root / "define" / "SKILL.md").is_file()
     assert (skills_root / "verify" / "SKILL.md").is_file()
@@ -166,6 +170,8 @@ async def test_update_adds_session_registry_ignore_rules(tmp_path: Path) -> None
     target = tmp_path / "project"
     target.mkdir()
     await initialise_distribution(source, target)
+    for name in ("specs", "archive", "capability"):
+        await (anyio.Path(target) / ".specle" / name).rmdir()
     ignore = anyio.Path(target / ".specle/.gitignore")
     await ignore.write_text("/user-cache\n")
     await update_distribution(
@@ -175,6 +181,10 @@ async def test_update_adds_session_registry_ignore_rules(tmp_path: Path) -> None
         await scan_managed_inventory(target / ".agents"),
     )
     rules = (await ignore.read_text()).splitlines()
+    assert all(
+        (target / ".specle" / name).is_dir()
+        for name in ("specs", "archive", "capability")
+    )
     assert "/user-cache" in rules
     assert "/*.json" in rules
     assert "/*.lock" in rules

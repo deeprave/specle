@@ -47,3 +47,9 @@ Use stable, gitignored `.specle/specs/.lock`, `.specle/archive/.lock`, and `.spe
 ## Skill-wide short-lock audit
 
 Audit each installed skill and mirror applicable guidance into its distributed blueprint. Select individual spec names for bounded record work and collection locks for collection-wide scans or mutation and capability access. The current collection interface supplies exclusive locks for collection reads as well as writes. Take bounded snapshots and release before deliberation, user interaction, external calls, implementation, testing or delegation; reacquire and revalidate before each protected mutation. Never hold a lock across a call to another skill. Session registry locks and long-lived reservations are separate. Record the audit and verification in `skill-lock-audit.md`.
+
+## Directory availability and selector coordination
+
+Establish inventory directories on successful init and update. A holder checks for an existing `.specle` runtime, then creates only required missing collection directories before opening their stable lock files. Do not require specs for an archive- or capability-only lock. Creating a directory does not confer lock ownership.
+
+All selector-mutating workflows acquire the exclusive specs collection lock before reading the selector for their check-and-update and any affected spec records. Acquire all required resources together in the global order; release before decisions or downstream skills, and reacquire and revalidate. This uses the existing collection lock rather than introducing another selector lock. Direct reconcile operations that rename records or retain an archive also take the exclusive specs collection lock around their selector updates.

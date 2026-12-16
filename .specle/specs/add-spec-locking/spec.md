@@ -31,3 +31,7 @@ Add `--specs`, `--archive` and `--capability` to `specle lock` for exclusive acc
 ## Skill-wide short locks
 
 Audit every installed skill and supply matching installed and distributed guidance for bounded active-spec, archive and capability access. Use individual spec locks for named records and collection locks for bulk scans or changes; capability reads and writes coordinate through the capability collection. Release before user decisions, external operations, implementation, testing and invoking another skill; reacquire and reread before protected mutation. Long-term reservations and the session registry are separate.
+
+## Collection availability and selection
+
+Initialisation and update establish the specs, archive and capability directories. Lock acquisition also creates any missing requested collection directories within an existing Specle runtime, including collection-only requests without a specs directory. Workflows use the exclusive specs collection lock for bounded `.specle/current-change` check-and-update operations, rereading state after acquisition and releasing before decisions. Strengthen the existing expiry and collection-order tests to demonstrate actual blocking.

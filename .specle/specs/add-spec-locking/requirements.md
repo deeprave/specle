@@ -35,3 +35,9 @@
 1. Audit every installed skill for bounded access to active specs, archives and capabilities, distinguish short operations from longer-term reservations, and record each applicable lock set and excluded skill.
 2. Applicable installed skills and distributed blueprints SHALL acquire the appropriate spec and collection locks for bounded coherent reads and mutations, reread state after acquisition and release before user input, external operations, long-running work or handing off to another skill.
 3. Collection-wide mutations and scans SHALL use appropriate collection locks; capability readers and writers SHALL coordinate through the capability collection. Registry and session coordination remain separate.
+
+## Requirement 6: Initialise collections and coordinate selection
+
+1. Successful `specle init` and `specle update` SHALL establish the specs, archive and capability directories. Lock acquisition SHALL create missing requested collection directories within an existing Specle runtime, without requiring an unrelated specs directory for a collection-only request.
+2. Workflows that check and mutate `.specle/current-change` SHALL use the exclusive specs collection lock for the bounded check-and-update, rereading the selector and affected records after acquisition. They SHALL release before user decisions and reacquire and revalidate before writing.
+3. Existing expiry and collection-order process tests SHALL establish that waiters remain blocked while the applicable locks are held and proceed after release or expiry.
