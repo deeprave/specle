@@ -1,0 +1,45 @@
+# Capability: Spec operation locking
+
+## Purpose
+
+Coordinate bounded updates to Specle records within a worktree.
+
+## Requirement: Coordinate short-term spec mutations
+
+### Scenario: Acquire and release spec locks
+
+- **WHEN** a participant requests one or more spec locks
+- **THEN** Specle waits up to the requested acquisition timeout, obtains the locks in order, and returns the holder PID after acquisition
+- **AND** the holder releases the locks on explicit unlock or after the requested hard lifetime, which defaults to 30 seconds
+
+### Scenario: Coordinate collections
+
+- **WHEN** a participant requests an exclusive specs, archive, or capability collection lock
+- **THEN** Specle acquires collection locks in a fixed order before individual spec locks
+- **AND** an individual spec lock holds its collection lock shared for the duration of acquisition and ownership
+
+### Scenario: Expand an operation
+
+- **WHEN** an operation needs a different lock set or lock mode
+- **THEN** it releases the whole set, reacquires the required set in order, and rereads protected state
+
+### Scenario: Coordinate skills and selection
+
+- **WHEN** a skill performs a bounded spec, archive, or capability operation
+- **THEN** it uses the relevant short locks and releases them before user interaction, external operations, long-running work, or another skill
+- **AND** a workflow that checks and updates the current-change selector holds the exclusive specs collection lock and rereads affected records
+
+### Scenario: Maintain collection directories
+
+- **WHEN** Specle is initialised or updated
+- **THEN** the inventory collection directories exist
+- **AND** lock acquisition creates missing requested collections in an existing runtime
+
+### Scenario: Remove obsolete lock files
+
+- **WHEN** syncspecs commits inventory changes
+- **THEN** it holds the relevant collections exclusively and removes obsolete individual lock files while protected
+
+The lock files are ignored stable siblings of spec directories. Their presence does not indicate lock ownership. A hard lifetime does not provide rollback or a durable reservation.
+
+Source: `add-spec-locking` in `.specle/archive/`.

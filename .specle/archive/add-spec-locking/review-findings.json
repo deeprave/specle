@@ -715,6 +715,50 @@
         "pending": 0,
         "failed": 0
       }
+    },
+    {
+      "outcome": "PR #106 feedback reconciled after follow-up commit 2c61e9d was pushed and thread dispositions were posted.",
+      "resolved_at": 1797454889,
+      "source_ids": [
+        "pr106-comment-4937756061",
+        "pr106-comment-4937756088",
+        "pr106-comment-4937756106",
+        "pr106-comment-4937756152",
+        "pr106-comment-4937756077",
+        "pr106-comment-4937756115",
+        "pr106-comment-4937756137",
+        "pr106-comment-4937756196",
+        "pr106-comment-4937756208",
+        "pr106-comment-4937756225",
+        "pr106-comment-4937756237",
+        "pr106-comment-4937756129",
+        "pr106-review"
+      ],
+      "item_ids": [
+        "pr106-finding-4937756061",
+        "pr106-finding-4937756088",
+        "pr106-finding-4937756106",
+        "pr106-finding-4937756152",
+        "pr106-finding-4937756077",
+        "pr106-finding-4937756115",
+        "pr106-finding-4937756137",
+        "pr106-finding-4937756196",
+        "pr106-finding-4937756208",
+        "pr106-finding-4937756225",
+        "pr106-finding-4937756237",
+        "pr106-finding-4937756129",
+        "pr106-finding-overall"
+      ],
+      "counts": {
+        "total": 13,
+        "accepted": 6,
+        "varied": 0,
+        "no_action": 7,
+        "dispatched": 6,
+        "completed": 6,
+        "pending": 0,
+        "failed": 0
+      }
     }
   ]
 }
