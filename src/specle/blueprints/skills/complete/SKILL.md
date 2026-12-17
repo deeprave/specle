@@ -40,6 +40,8 @@ lifecycle:
 
 `complete` is the sole normal finalisation workflow. A branch-and-pull-request delivery archive-finalises on its original open PR, pushes that archival update, and requests auto-merge. It creates a `<delivery-branch>-complete` recovery PR only when the original PR has already merged before archival delivery. Archive the complete spec directory, including any user-owned `references/` material, without interpreting or reconstructing it.
 
+Before completion changes a spec or an associated sidecar, check its reservation under `.agents/policies/reservation.md`. Keep each reservation through archival and release it only after archival succeeds. If archival fails, retain or restore the exact reservation for the active spec before releasing the operation locks, and report any restoration failure. Preserve unrelated reservations.
+
 ## Short operation locks
 
 Before checking and writing or clearing the current-change selector, acquire the exclusive specs collection lock with `specle lock --specs` and any other required resources as one set. Reread the selector after acquisition and keep the lock through the selector update. Release before user decisions or long-running work; reacquire and revalidate before changing it.

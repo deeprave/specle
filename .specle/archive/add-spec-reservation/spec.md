@@ -10,7 +10,12 @@ Define and implement user-visible spec reservations with an identifiable holder,
 
 ## Scope and boundaries
 
-- Determine reservation storage, record format, identity, ownership, scope, management commands, and supported workflow integration through the later design discussion; do not assume a format or implementation.
+- Preserve user-authored `.specle/.gitignore` exceptions while retaining the broad runtime ignore patterns.
+- Store each reservation in a fixed-name, Git-ignored JSON file inside its spec directory. Skills manage reservations using information available to the session; the Specle CLI does not own or populate reservation records.
+- Identify the owning session and its participating agents. Agents delegated by that session participate by default; a separate session launched for another change has its own ownership.
+- Archive completion releases ownership only when archival succeeds; if archival fails, retain or restore the reservation for the active spec.
+- A conflicting activation stops and informs the user, who may explicitly override the reservation and take ownership, including when resuming paused work. Retain the reservation while paused. Resumption by its owner continues normally; another session requires explicit user-directed takeover.
+- Use a host-provided session identifier when available; otherwise generate one for the session and pass it to delegated agents. Separate sessions have separate identities.
 - Examine related changes and sidecars without inferring unrelated membership. Determine how reservation ownership interacts with independently active and jointly delivered work.
 - Consider the proposed `support-control-plane` owner and reservation model without assuming implementation order or creating an implicit dependency.
 - Preserve existing work and records during contention and recovery. Do not silently take over, remove, or fabricate a reservation.

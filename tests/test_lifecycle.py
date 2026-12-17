@@ -747,35 +747,6 @@ async def test_interrupted_cancellation_is_valid_and_retryable(
 
 
 @pytest.mark.anyio
-async def test_paused_cancellation_started_before_status_update_routes_to_cancel(
-    tmp_path: Path,
-) -> None:
-    target = tmp_path / "project"
-    _write_status(target, "example", status="building")
-    directory = target / ".specle" / "specs" / "example"
-    (directory / ".cancelled-pause.json").write_text(
-        json.dumps(
-            {
-                "$schema": SCHEMA_IDENTIFIERS["pause-marker"],
-                "spec": "example",
-                "suspended": True,
-                "lifecycle_status": "building",
-                "sidecars": [],
-                "worktree": "/project",
-                "branch": "main",
-                "pause_base": "abc123",
-                "head": "abc123",
-                "phase": "ready",
-                "stash_ref": None,
-            }
-        )
-    )
-    snapshot = await read_change_state(target)
-    record = await resolve_change(snapshot, "example")
-    assert await next_lifecycle_action(record, None) == "cancel"
-
-
-@pytest.mark.anyio
 async def test_active_change_keeps_historical_link_to_cancelled_sidecar(
     tmp_path: Path,
 ) -> None:
@@ -808,59 +779,6 @@ async def test_active_sidecar_keeps_historical_link_to_cancelled_change(
         ],
     )
     assert await validate_runtime_records(target, _runtime_skills()) == ()
-
-
-@pytest.mark.anyio
-async def test_paused_sidecar_can_restart_after_its_change_is_cancelled(
-    tmp_path: Path,
-) -> None:
-    target = tmp_path / "project"
-    _write_status(target, "parent", status="cancelled", archived=True)
-    _write_status(target, "repair", status="building", kind="bugfix")
-    parent = target / ".specle" / "archive" / "parent"
-    sidecar = target / ".specle" / "specs" / "repair"
-    status = json.loads((sidecar / "status.json").read_text())
-    status["first_build_at"] = 1
-    (sidecar / "status.json").unlink()
-    common = {
-        "$schema": SCHEMA_IDENTIFIERS["pause-marker"],
-        "suspended": True,
-        "lifecycle_status": "building",
-        "worktree": "/project",
-        "branch": "main",
-        "pause_base": "abc123",
-        "head": "abc123",
-        "phase": "ready",
-    }
-    (parent / ".cancelled-pause.json").write_text(
-        json.dumps(
-            {**common, "spec": "parent", "sidecars": ["repair"], "stash_ref": None}
-        )
-    )
-    (sidecar / ".paused.json").write_text(
-        json.dumps(
-            {
-                **common,
-                "spec": "repair",
-                "change": "parent",
-                "stash_ref": None,
-                "saved_status": status,
-                "restart_spec": "# Repair the defect\n",
-            }
-        )
-    )
-    snapshot = await read_change_state(target)
-    record = await resolve_change(snapshot, "repair")
-    assert await next_lifecycle_action(record, None) == "activate"
-    assert (await record.artifact(ArtifactName.SPEC)).content == "# Repair the defect\n"
-    root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
-    inventory = await scan_managed_inventory(root)
-    assert (
-        await validate_runtime_records(
-            target, tuple(skill.metadata for skill in inventory.skills)
-        )
-        == ()
-    )
 
 
 @pytest.mark.anyio

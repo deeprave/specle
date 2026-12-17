@@ -38,10 +38,8 @@ async def test_initialises_a_fresh_project_target_and_generates_an_index(
     assert (target / ".agents" / "policies" / "testing.md").is_file()
     assert (
         (target / ".specle" / ".gitignore").read_text()
-        == "/current-change\n/current-sidecars\n/specs/*.lock\n/specs/.lock\n/archive/.lock\n/capability/.lock\n"
-        "/specs/*/.pause.json\n/specs/*/.paused.json\n/specs/*/.cancelled-pause.json\n"
-        "/archive/*/.pause.json\n/archive/*/.paused.json\n/archive/*/.cancelled-pause.json\n"
-        "/*.json\n/*.lock\n/*.tmp\n/reviews/\n"
+        == "/current-change\n/current-sidecars\n"
+        "/*.json\n.*.json\n*.lock\n*.tmp\n/reviews/\n"
     )
     index = json.loads((skills_root / "specle" / "index.json").read_text())
     indexed_skills = [skill for group in index["groups"] for skill in group["skills"]]
@@ -157,10 +155,8 @@ async def test_initialisation_preserves_existing_runtime_ignore_rules(
 
     assert (
         runtime_ignore.read_text()
-        == "/agent-cache\n/current-change\n/current-sidecars\n/specs/*.lock\n/specs/.lock\n/archive/.lock\n/capability/.lock\n"
-        "/specs/*/.pause.json\n/specs/*/.paused.json\n/specs/*/.cancelled-pause.json\n"
-        "/archive/*/.pause.json\n/archive/*/.paused.json\n/archive/*/.cancelled-pause.json\n"
-        "/*.json\n/*.lock\n/*.tmp\n/reviews/\n"
+        == "/agent-cache\n/current-change\n/current-sidecars\n"
+        "/*.json\n.*.json\n*.lock\n*.tmp\n/reviews/\n"
     )
 
 
@@ -187,8 +183,8 @@ async def test_update_adds_session_registry_ignore_rules(tmp_path: Path) -> None
     )
     assert "/user-cache" in rules
     assert "/*.json" in rules
-    assert "/*.lock" in rules
-    assert "/*.tmp" in rules
+    assert "*.lock" in rules
+    assert "*.tmp" in rules
     assert "/reviews/" in rules
 
 
@@ -1223,3 +1219,45 @@ async def test_unclosed_markdown_block_reports_error_without_modifying_document(
         with pytest.raises(SkillInstallationError, match="unclosed"):
             await initialise_distribution(source, target, force=force)
         assert document.read_text() == unfinished
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("operation", ["initialise", "update"])
+async def test_runtime_ignore_preserves_existing_user_exceptions(
+    tmp_path: Path, operation: str
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    await anyio.run_process(["git", "init", "-q", str(target)])
+    if operation == "update":
+        await initialise_distribution(source, target)
+
+    specle = anyio.Path(target) / ".specle"
+    await specle.mkdir(parents=True, exist_ok=True)
+    ignore = specle / ".gitignore"
+    user_rules = "!/specs/example/.important.json\n!/specs/example/notes.tmp\n"
+    await ignore.write_text(
+        user_rules + ("*.tmp\n.*.json\n" if operation == "update" else "")
+    )
+    if operation == "initialise":
+        await initialise_distribution(source, target)
+    else:
+        await update_distribution(
+            source,
+            target,
+            await scan_managed_inventory(source),
+            await scan_managed_inventory(target / ".agents"),
+        )
+
+    spec = specle / "specs" / "example"
+    await spec.mkdir(parents=True, exist_ok=True)
+    await (spec / ".important.json").write_text("{}")
+    await (spec / "notes.tmp").write_text("keep")
+    result = await anyio.run_process(
+        ["git", "-C", str(target), "status", "--short", "--untracked-files=all"]
+    )
+    listing = result.stdout.decode()
+    assert ".specle/specs/example/.important.json" in listing
+    assert ".specle/specs/example/notes.tmp" in listing
+    assert (await ignore.read_text()).endswith(user_rules)

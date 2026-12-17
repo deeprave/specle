@@ -1228,7 +1228,23 @@ async def _local_runtime_ignore_contents(destination: anyio.Path) -> str | None:
     required = (
         "/current-change",
         "/current-sidecars",
+        "/*.json",
+        ".*.json",
+        "*.lock",
+        "*.tmp",
+        "/reviews/",
+    )
+    try:
+        existing = await destination.read_text()
+    except FileNotFoundError:
+        return "\n".join(required) + "\n"
+    obsolete = {
+        "/specs/*/.*.json",
+        "/*.tmp",
+        "/*.lock",
+        "/*/.lock",
         "/specs/*.lock",
+        "/specs/*/*.tmp",
         "/specs/.lock",
         "/archive/.lock",
         "/capability/.lock",
@@ -1238,23 +1254,32 @@ async def _local_runtime_ignore_contents(destination: anyio.Path) -> str | None:
         "/archive/*/.pause.json",
         "/archive/*/.paused.json",
         "/archive/*/.cancelled-pause.json",
-        "/*.json",
-        "/*.lock",
-        "/*.tmp",
-        "/reviews/",
+    }
+    updated = "".join(
+        line
+        for line in existing.splitlines(keepends=True)
+        if line.rstrip("\r\n") not in obsolete
     )
-    try:
-        existing = await destination.read_text()
-    except FileNotFoundError:
-        return "\n".join(required) + "\n"
-    missing = [entry for entry in required if entry not in existing.splitlines()]
-    if not missing:
+    missing = [entry for entry in required if entry not in updated.splitlines()]
+    lines = updated.splitlines(keepends=True)
+    first_exception = next(
+        (index for index, line in enumerate(lines) if line.startswith("!")), None
+    )
+    if first_exception is not None and (
+        missing
+        or any(line.rstrip("\r\n") in required for line in lines[first_exception + 1 :])
+    ):
+        user_rules = "".join(
+            line for line in lines if line.rstrip("\r\n") not in required
+        )
+        return "\n".join(required) + "\n" + user_rules
+    if not missing and updated == existing:
         return None
     return (
-        existing
-        + ("" if not existing or existing.endswith("\n") else "\n")
+        updated
+        + ("" if not updated or updated.endswith("\n") or not missing else "\n")
         + "\n".join(missing)
-        + "\n"
+        + ("\n" if missing else "")
     )
 
 

@@ -10,6 +10,8 @@ Skills must describe durable behaviour and must not refer to named project specs
 
 Skill operations assume the current directory is the worktree root; do not infer Specle paths from the Git repository location.
 
+Before mutating a spec or performing its reserved work, apply `.agents/policies/reservation.md`; read-only inspection remains available. Activation and resumption acquire or check the reservation before changing work. When delegating work on a reserved spec, pass the owner identity and spec names to the delegated agent, and manage its participation as described in the reservation policy.
+
 1. Read `.agents/policies/*.md`. These are reusable Specle policy: lifecycle, delivery, review, testing, external-input handling, reference material, and optional hand-off-context principles.
 2. Read `.agents/steering/*.md` next. These are project-owned generic overrides.
 3. If `.agents/project/README.md` is absent, prompt the user to run `onboard` before relying on project architecture, commands, security rules, API conventions, or tracker configuration.

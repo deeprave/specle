@@ -134,12 +134,6 @@ class Lifecycle:
         record: SpecRecord,
     ) -> ManagedSkill | None:
         """Resolve the next action through graph routes and transition edges."""
-        if not record.archived:
-            cancellation, diagnostic = await record.pause_marker(
-                cancellation_history=True
-            )
-            if cancellation is not None and diagnostic is None:
-                return ManagedSkill.CANCEL
         current, diagnostic = await record.status()
         if current is None:
             if diagnostic == MISSING_PAUSE_REF and not record.archived:
@@ -471,17 +465,6 @@ async def _validate_paused_sidecars(
                     parent_record = await SpecRecord.locate(records[name].root, parent)
                     if not parent_record.archived:
                         parent_marker, _ = await parent_record.pause_marker()
-                    else:
-                        parent_status, _ = await parent_record.status()
-                        if (
-                            parent_status is not None
-                            and parent_status.get("status") == ChangeStatus.CANCELLED
-                        ):
-                            parent_marker, _ = await parent_record.pause_marker(
-                                cancellation_history=True
-                            )
-                            if parent_marker is None:
-                                parent_marker, _ = await parent_record.pause_marker()
                 except ChangeStateError:
                     pass
             parent_members = (

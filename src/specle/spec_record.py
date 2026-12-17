@@ -76,7 +76,6 @@ MISSING_PAUSE_REF = (
     "SAVED WORK LOST: the recorded protected ref is missing; resume is "
     "unrecoverable. Activate the change as a brand new spec."
 )
-INTERRUPTED_CANCELLATION = "Cancellation started; run cancel to finish archival."
 
 
 class StaleSpecRecord(RuntimeError):
@@ -226,10 +225,6 @@ class SpecRecord:
                 return self._status, None
             artifact = await self._artifact(ArtifactName.STATUS)
             if artifact.state == ArtifactState.MISSING:
-                if not self.archived:
-                    history = await self._artifact(ArtifactName.CANCELLED_PAUSE)
-                    if history.state == ArtifactState.AVAILABLE:
-                        return None, INTERRUPTED_CANCELLATION
                 return None, f"missing {path}"
             if artifact.state == ArtifactState.UNREADABLE:
                 return None, f"{path}: unreadable JSON: {artifact.diagnostic}"
@@ -385,16 +380,10 @@ class SpecRecord:
                 return status
         return None
 
-    async def pause_marker(
-        self, *, cancellation_history: bool = False
-    ) -> tuple[dict[str, object] | None, str | None]:
-        """Read a pause record or retained cancellation-recovery evidence."""
+    async def pause_marker(self) -> tuple[dict[str, object] | None, str | None]:
+        """Read a pause record."""
         async with self._lock:
-            name = (
-                ArtifactName.CANCELLED_PAUSE
-                if cancellation_history
-                else ArtifactName.PAUSED
-            )
+            name = ArtifactName.PAUSED
             artifact = await self._artifact(name)
             path = anyio.Path(self.directory) / name
             if artifact.state == ArtifactState.MISSING:

@@ -9,6 +9,11 @@ Specle can guide creation of a separate agent session and Git worktree for a nam
 - **WHEN** a user requests a session for a spec present in the configured committed base and a suitable host operation is available
 - **THEN** Specle starts a separate user-accessible session on the intended branch and worktree while preserving the original session and checkout
 
+#### Scenario: Keep ownership separate
+
+- **WHEN** a session opens a separate session for work
+- **THEN** the new session uses its own reservation identity rather than inheriting the opening session's ownership
+
 #### Scenario: Host operation unavailable
 
 - **WHEN** the active host does not expose the necessary operation to the agent
