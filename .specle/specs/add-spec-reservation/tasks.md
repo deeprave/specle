@@ -23,3 +23,7 @@
 - [x] 7. Replace brittle guidance wording checks.
   - [x] 7.1 Replace incidental prose assertions with meaningful distribution and ignore behaviour checks.
   - [x] 7.2 Verify the revised coverage and retain live-agent limitations in review evidence.
+
+- [x] 8. Preserve existing Git ignore exceptions.
+  - [x] 8.1 Test initialisation and update with existing user exceptions using Git ignore behaviour.
+  - [x] 8.2 Adjust runtime ignore generation without narrowing the broad patterns or reordering user rules.

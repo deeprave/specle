@@ -1,18 +1,18 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "approved",
   "created_at": 1797308417,
   "activated_at": 1797455840,
   "progress": {
-    "completed": 7,
-    "total": 7
+    "completed": 8,
+    "total": 8
   },
   "verification": {
     "status": "pass"
   },
   "review": {
-    "status": "resolved",
+    "status": "pass",
     "findings": 0
   },
   "delivery": {
@@ -23,7 +23,7 @@
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797489229,
+  "updated_at": 1797514372,
   "first_build_at": 1797461438,
-  "revision": "Replace wording-dependent guidance checks with meaningful coverage."
+  "revision": "Preserve existing user ignore exceptions."
 }

@@ -18,3 +18,8 @@
 
 1. Verification SHALL cover normal acquisition, conflict, release and user-directed recovery, and the availability of read-only inspection.
 2. Verification SHALL cover supported related-spec and worktree arrangements and preservation of existing work.
+
+## Requirement 4: Preserve local ignore exceptions
+
+1. Specle SHALL retain its broad runtime ignore patterns while allowing existing user-authored negation rules to take effect according to Git ignore ordering.
+2. Initialisation and update SHALL preserve user-authored ignore rules and their relative order.

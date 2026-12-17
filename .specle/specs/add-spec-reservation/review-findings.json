@@ -42,6 +42,35 @@
       "kind": "independent",
       "revision": "634ad99b832baba05ae4d0693043cc90d58c0d893f0c454da2b0073017a5c43d",
       "outcome": "APPROVE"
+    },
+    {
+      "id": "github-pr-112-sourcery",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/112",
+      "revision": "53b43288e6d4e64c20f85de8d0deb48200285c87",
+      "outcome": "COMMENTED"
+    },
+    {
+      "id": "independent-ignore-exceptions-review",
+      "system": "local",
+      "kind": "independent",
+      "revision": "628761e0188938908324f94006a416b5864befaaf6e34f456c56875b8628b447",
+      "outcome": "REQUEST_CHANGES"
+    },
+    {
+      "id": "independent-ignore-narrow-rule-review",
+      "system": "local",
+      "kind": "independent",
+      "revision": "628761e0188938908324f94006a416b5864befaaf6e34f456c56875b8628b447",
+      "outcome": "REQUEST_CHANGES"
+    },
+    {
+      "id": "independent-ignore-review-after-decisions",
+      "system": "local",
+      "kind": "independent",
+      "revision": "628761e0188938908324f94006a416b5864befaaf6e34f456c56875b8628b447",
+      "outcome": "APPROVE"
     }
   ],
   "items": [
@@ -107,6 +136,102 @@
         "target": "add-spec-reservation"
       },
       "outcome": "Replaced incidental wording assertions with an installation and Git-ignore behaviour test; independent review approved."
+    },
+    {
+      "id": "sourcery-cancel-recovery-legacy",
+      "source_id": "github-pr-112-sourcery",
+      "severity": "P2",
+      "description": "Interrupted cancellation no longer routes automatically to cancel.",
+      "evidence": "src/specle/spec_record.py:229",
+      "analysis": "Removed cancellation recovery data and retained pause data can no longer establish that cancellation began.",
+      "recommendation": "Restore cancellation recovery routing, including legacy recovery data.",
+      "state": "resolved",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User directed removal of the cancellation recovery record and declined restoring its automatic routing."
+    },
+    {
+      "id": "sourcery-ignore-patterns",
+      "source_id": "github-pr-112-sourcery",
+      "severity": "P3",
+      "description": "Broad ignore patterns can omit user-owned files or override negations.",
+      "evidence": "src/specle/inventory.py:1232",
+      "analysis": "Unanchored patterns apply throughout .specle and appended rules can follow existing exceptions.",
+      "recommendation": "Restrict managed patterns and preserve user exceptions.",
+      "state": "triaged",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Keep the broad patterns chosen by the user while preserving existing user exceptions.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "pending",
+        "target": "add-spec-reservation"
+      }
+    },
+    {
+      "id": "sourcery-cancel-recovery-active",
+      "source_id": "github-pr-112-sourcery",
+      "severity": "P3",
+      "description": "Interrupted active cancellation retains its previous lifecycle route.",
+      "evidence": "src/specle/blueprints/skills/cancel/SKILL.md:80",
+      "analysis": "A failure before status becomes cancelled leaves no durable indication that cancellation started.",
+      "recommendation": "Persist cancellation-in-progress state and route retry to cancel.",
+      "state": "resolved",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User declined introducing cancellation-in-progress recovery state."
+    },
+    {
+      "id": "sourcery-sidecar-parent-reservation",
+      "source_id": "github-pr-112-sourcery",
+      "severity": "P3",
+      "description": "Detaching a paused sidecar may update a reserved parent.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:130",
+      "analysis": "The activation path can update the parent pause record; the reservation policy requires checking every spec mutated.",
+      "recommendation": "Clarify the parent reservation check before updating its pause record.",
+      "state": "resolved",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Shared reservation policy already checks every spec affected by lifecycle mutations, including the parent."
+    },
+    {
+      "id": "sourcery-cancelled-parent-sidecar",
+      "source_id": "github-pr-112-sourcery",
+      "severity": "P3",
+      "description": "An archived cancelled parent can leave a paused sidecar invalid.",
+      "evidence": "src/specle/lifecycle.py:465",
+      "analysis": "An existing sidecar with a paused record naming an archived cancelled parent no longer has parent recovery data available for validation.",
+      "recommendation": "Support the historical case or detach/reset sidecars before archival.",
+      "state": "resolved",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Successful cancellation resets and unlinks sidecars before archival; user declined migration for inconsistent historical state."
+    },
+    {
+      "id": "ignore-interleaved-user-rules",
+      "source_id": "independent-ignore-exceptions-review",
+      "severity": "P2",
+      "description": "Reordering existing broad rules can change a user-authored re-ignore rule.",
+      "evidence": "src/specle/inventory.py:1273",
+      "analysis": "When a user intentionally places a broad rule between two negations, moving the broad rule changes the Git ignore result for the earlier path.",
+      "recommendation": "Preserve existing user rules and their order when adding managed patterns, and verify an interleaved re-ignore case.",
+      "state": "resolved",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User confirmed that existing exceptions should take precedence over the broad managed ignore patterns."
+    },
+    {
+      "id": "ignore-user-narrow-rules",
+      "source_id": "independent-ignore-narrow-rule-review",
+      "severity": "P3",
+      "description": "Ignore migration may remove an existing user-authored rule that matches an obsolete managed rule.",
+      "evidence": "src/specle/inventory.py:1256",
+      "analysis": "The obsolete-rule cleanup removes matching lines without distinguishing generated rules from user-authored rules.",
+      "recommendation": "Preserve user-authored narrower rules, or migrate only entries that can be identified as managed.",
+      "state": "resolved",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User confirmed known obsolete rules overlap retained broad patterns and declined preserving them solely because they may be user-authored."
     }
   ],
   "resolutions": [
@@ -167,6 +292,46 @@
         "no_action": 0,
         "dispatched": 1,
         "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "no-action",
+      "resolved_at": 1797496062,
+      "source_ids": [
+        "independent-ignore-exceptions-review"
+      ],
+      "item_ids": [
+        "ignore-interleaved-user-rules"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "no-action",
+      "resolved_at": 1797514225,
+      "source_ids": [
+        "independent-ignore-narrow-rule-review"
+      ],
+      "item_ids": [
+        "ignore-user-narrow-rules"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 0,
+        "completed": 0,
         "pending": 0,
         "failed": 0
       }

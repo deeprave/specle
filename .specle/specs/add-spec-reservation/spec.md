@@ -10,6 +10,7 @@ Define and implement user-visible spec reservations with an identifiable holder,
 
 ## Scope and boundaries
 
+- Preserve user-authored `.specle/.gitignore` exceptions while retaining the broad runtime ignore patterns.
 - Store each reservation in a fixed-name, Git-ignored JSON file inside its spec directory. Skills manage reservations using information available to the session; the Specle CLI does not own or populate reservation records.
 - Identify the owning session and its participating agents. Agents delegated by that session participate by default; a separate session launched for another change has its own ownership.
 - Archive completion releases ownership only when archival succeeds; if archival fails, retain or restore the reservation for the active spec.

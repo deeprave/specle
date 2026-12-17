@@ -38,3 +38,8 @@ Apply reservation ownership checks at lifecycle mutation boundaries, including a
 A separately opened session owns its own reservation identity and does not inherit another session's ownership merely because it was opened from that session.
 
 Source: `add-spec-reservation` specification and design.
+
+## Updated: Managed skill distribution
+
+- **WHEN** initialisation or update applies runtime ignore patterns to an existing `.specle/.gitignore`
+- **THEN** existing user-authored exceptions retain their intended Git precedence and user rules retain their relative order.

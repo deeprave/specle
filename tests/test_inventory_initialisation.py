@@ -1219,3 +1219,45 @@ async def test_unclosed_markdown_block_reports_error_without_modifying_document(
         with pytest.raises(SkillInstallationError, match="unclosed"):
             await initialise_distribution(source, target, force=force)
         assert document.read_text() == unfinished
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("operation", ["initialise", "update"])
+async def test_runtime_ignore_preserves_existing_user_exceptions(
+    tmp_path: Path, operation: str
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    await anyio.run_process(["git", "init", "-q", str(target)])
+    if operation == "update":
+        await initialise_distribution(source, target)
+
+    specle = anyio.Path(target) / ".specle"
+    await specle.mkdir(parents=True, exist_ok=True)
+    ignore = specle / ".gitignore"
+    user_rules = "!/specs/example/.important.json\n!/specs/example/notes.tmp\n"
+    await ignore.write_text(
+        user_rules + ("*.tmp\n.*.json\n" if operation == "update" else "")
+    )
+    if operation == "initialise":
+        await initialise_distribution(source, target)
+    else:
+        await update_distribution(
+            source,
+            target,
+            await scan_managed_inventory(source),
+            await scan_managed_inventory(target / ".agents"),
+        )
+
+    spec = specle / "specs" / "example"
+    await spec.mkdir(parents=True, exist_ok=True)
+    await (spec / ".important.json").write_text("{}")
+    await (spec / "notes.tmp").write_text("keep")
+    result = await anyio.run_process(
+        ["git", "-C", str(target), "status", "--short", "--untracked-files=all"]
+    )
+    listing = result.stdout.decode()
+    assert ".specle/specs/example/.important.json" in listing
+    assert ".specle/specs/example/notes.tmp" in listing
+    assert (await ignore.read_text()).endswith(user_rules)

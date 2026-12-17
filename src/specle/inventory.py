@@ -1261,6 +1261,18 @@ async def _local_runtime_ignore_contents(destination: anyio.Path) -> str | None:
         if line.rstrip("\r\n") not in obsolete
     )
     missing = [entry for entry in required if entry not in updated.splitlines()]
+    lines = updated.splitlines(keepends=True)
+    first_exception = next(
+        (index for index, line in enumerate(lines) if line.startswith("!")), None
+    )
+    if first_exception is not None and (
+        missing
+        or any(line.rstrip("\r\n") in required for line in lines[first_exception + 1 :])
+    ):
+        user_rules = "".join(
+            line for line in lines if line.rstrip("\r\n") not in required
+        )
+        return "\n".join(required) + "\n" + user_rules
     if not missing and updated == existing:
         return None
     return (
