@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1797308417,
   "activated_at": 1797455840,
   "progress": {
@@ -15,10 +15,15 @@
     "status": "resolved",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/112",
+    "head_branch": "feature/add-spec-reservation",
+    "target_branch": "main",
+    "event": "pull-request-created"
+  },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797486707,
+  "updated_at": 1797489229,
   "first_build_at": 1797461438,
   "revision": "Replace wording-dependent guidance checks with meaningful coverage."
 }
