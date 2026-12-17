@@ -105,6 +105,13 @@ Selected normal work may be suspended at any recorded status while its spec rema
 - **THEN** Specle preserves the sidecar's separate work and current marker, resolves conflicts in its favour, and checks overlapping changes even without a textual conflict
 
 - **WHEN** an active change is explicitly cancelled, including while paused
-- **THEN** cancellation inspects and removes related work, stash, branch, links and pause data, preserves unrelated work and resets sidecars to defined while retaining their specs and plans, then archives the change; cancelled status is durable before the final recovery record is removed, and ambiguous mixed work is resolved with the user
+- **THEN** cancellation inspects and removes related work, stash, branch, links and pause data, preserves unrelated work and resets sidecars to defined while retaining their specs and plans, then archives the change; cancelled status is durable after cleanup, and ambiguous mixed work is resolved with the user
+
+## Requirement: Respect spec reservations
+
+- **WHEN** a session activates, resumes or mutates a reserved spec
+- **THEN** it checks reservation ownership and obtains user-directed takeover if another session owns it
+- **AND** pausing retains the reservation while successful completion or cancellation releases it
+- **AND** failed archival retains or restores the active spec's reservation
 
 Sources: `add-decision-gated-progression`, `restructure-spec-state`, `enhance-define-skill`, `prevent-assumed-dependencies`, `rename-changes-to-specs`, and `allow-define-spike` in `.specle/archive/`.

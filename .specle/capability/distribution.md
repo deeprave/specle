@@ -14,7 +14,8 @@ Install, update and validate Specle's managed agent guidance in an explicit targ
 ### Scenario: Ignore local runtime files
 
 - **WHEN** Specle initialises or updates a project
-- **THEN** it establishes ignore rules for selectors, top-level JSON, lock and temporary files, and the reviews directory while preserving existing project rules
+- **THEN** it establishes ignore rules for selectors, hidden JSON, lock and temporary files, and the reviews directory
+- **AND** existing user exceptions take precedence over broad managed patterns, while other user rules retain their relative order
 
 ### Scenario: Enable Claude links
 

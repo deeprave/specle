@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1797308417,
   "activated_at": 1797455840,
   "progress": {
@@ -19,11 +19,17 @@
     "reference": "https://github.com/deeprave/specle/pull/112",
     "head_branch": "feature/add-spec-reservation",
     "target_branch": "main",
-    "event": "pull-request-update"
+    "event": "pull-request-update",
+    "completion": {
+      "reference": "https://github.com/deeprave/specle/pull/112",
+      "head_branch": "feature/add-spec-reservation",
+      "target_branch": "main"
+    }
   },
   "relationships": [],
   "dependencies": [],
   "updated_at": 1797542839,
   "first_build_at": 1797461438,
-  "revision": "Preserve existing user ignore exceptions."
+  "revision": "Preserve existing user ignore exceptions.",
+  "archived_at": 1797543108
 }
