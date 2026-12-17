@@ -1228,7 +1228,23 @@ async def _local_runtime_ignore_contents(destination: anyio.Path) -> str | None:
     required = (
         "/current-change",
         "/current-sidecars",
+        "/*.json",
+        ".*.json",
+        "*.lock",
+        "*.tmp",
+        "/reviews/",
+    )
+    try:
+        existing = await destination.read_text()
+    except FileNotFoundError:
+        return "\n".join(required) + "\n"
+    obsolete = {
+        "/specs/*/.*.json",
+        "/*.tmp",
+        "/*.lock",
+        "/*/.lock",
         "/specs/*.lock",
+        "/specs/*/*.tmp",
         "/specs/.lock",
         "/archive/.lock",
         "/capability/.lock",
@@ -1238,23 +1254,20 @@ async def _local_runtime_ignore_contents(destination: anyio.Path) -> str | None:
         "/archive/*/.pause.json",
         "/archive/*/.paused.json",
         "/archive/*/.cancelled-pause.json",
-        "/*.json",
-        "/*.lock",
-        "/*.tmp",
-        "/reviews/",
+    }
+    updated = "".join(
+        line
+        for line in existing.splitlines(keepends=True)
+        if line.rstrip("\r\n") not in obsolete
     )
-    try:
-        existing = await destination.read_text()
-    except FileNotFoundError:
-        return "\n".join(required) + "\n"
-    missing = [entry for entry in required if entry not in existing.splitlines()]
-    if not missing:
+    missing = [entry for entry in required if entry not in updated.splitlines()]
+    if not missing and updated == existing:
         return None
     return (
-        existing
-        + ("" if not existing or existing.endswith("\n") else "\n")
+        updated
+        + ("" if not updated or updated.endswith("\n") or not missing else "\n")
         + "\n".join(missing)
-        + "\n"
+        + ("\n" if missing else "")
     )
 
 

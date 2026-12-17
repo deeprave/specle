@@ -76,7 +76,7 @@ def test_pause_spec_declares_atomic_primary_worktree_recovery_contract() -> None
 
     assert metadata.name == "pause-spec"
     assert "primary worktree" in contents
-    assert "`.pause.json`" in contents
+    assert "`*.tmp`" in contents
     assert "`.paused.json`" in contents
     assert "Atomically rename" in contents
     assert "A clean worktree is a valid no-stash pause." in contents

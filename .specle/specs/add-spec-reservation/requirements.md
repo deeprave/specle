@@ -6,6 +6,7 @@
 2. A conflicting actor SHALL stop and report the reservation; elapsed time alone SHALL NOT grant ownership or automatically reclaim it.
 3. A holder SHALL be able to release its reservation, and an authorised user SHALL be able to direct explicit break or recovery.
 4. Read-only inspection SHALL remain available unless an established workflow-specific safety rule requires otherwise.
+5. Archival SHALL retain or restore the reservation when it fails and SHALL release ownership when archival succeeds.
 
 ## Requirement 2: Preserve scope and work
 

@@ -167,7 +167,7 @@ async def test_pause_marker_survives_protected_work_and_git_recovery(
         "stash_ref": ref,
     }
     await directory.mkdir(parents=True, exist_ok=True)
-    temporary = directory / ".pause.json"
+    temporary = specle / "test-pause.tmp"
     await temporary.write_text(json.dumps(marker))
     await temporary.rename(directory / ".paused.json")
     await sidecar.mkdir(parents=True, exist_ok=True)

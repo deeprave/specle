@@ -285,24 +285,6 @@ def test_changes_json_reports_active_records(
     ]
 
 
-def test_specs_reports_interrupted_cancellation_without_local_status(
-    tmp_path: Path, monkeypatch, capsys
-) -> None:
-    target = tmp_path / "target"
-    change = target / ".specle" / "specs" / "example"
-    change.mkdir(parents=True)
-    change.joinpath(".cancelled-pause.json").write_text(
-        '{"$schema":"specle://schemas/pause-marker/1.0","spec":"example",'
-        '"suspended":true,"lifecycle_status":"building","sidecars":[],'
-        '"worktree":"/project","branch":"main","pause_base":"abc123",'
-        '"head":"abc123","phase":"ready","stash_ref":null}'
-    )
-    monkeypatch.chdir(target)
-    anyio.run(main, ["specs", "--json"])
-    row = json.loads(capsys.readouterr().out)["specs"][0]
-    assert row["next_action"] == "cancel"
-
-
 def test_changes_json_reports_marker_suspension_without_status_mutation(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
@@ -989,20 +971,25 @@ def test_init_uses_the_explicit_target(
 
 
 @pytest.mark.anyio
-async def test_init_ignores_pause_records_in_active_and_archived_specs(
+async def test_init_ignores_local_spec_records_and_temporary_files(
     tmp_path: Path,
 ) -> None:
     await anyio.run_process(["git", "init", "-q", str(tmp_path)])
     await main(["init", str(tmp_path)])
-    for collection in ("specs", "archive"):
+    for collection in ("specs",):
         directory = anyio.Path(tmp_path) / ".specle" / collection / "example"
         await directory.mkdir(parents=True)
-        for filename in (".pause.json", ".paused.json", ".cancelled-pause.json"):
+        for filename in (".paused.json", ".reservation.json", "random.tmp"):
             record = directory / filename
             await record.write_text("{}")
             await anyio.run_process(
                 ["git", "-C", str(tmp_path), "check-ignore", "-q", str(record)]
             )
+    temporary = anyio.Path(tmp_path) / ".specle" / "random.tmp"
+    await temporary.write_text("")
+    await anyio.run_process(
+        ["git", "-C", str(tmp_path), "check-ignore", "-q", str(temporary)]
+    )
 
 
 def test_validate_reports_an_invalid_target_without_writing(

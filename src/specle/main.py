@@ -80,7 +80,6 @@ from specle.spec_locks import (
     unlock_holder,
 )
 from specle.spec_record import (
-    INTERRUPTED_CANCELLATION,
     MISSING_PAUSE_REF,
     ArtifactState,
     is_change_name,
@@ -1164,7 +1163,6 @@ def _safe_report_name(name: str) -> str:
 def _issue_row(issue: ChangeIssue) -> dict[str, object]:
     """Render a discoverable malformed record without making it look valid."""
     lost_ref = issue.diagnostic == MISSING_PAUSE_REF and not issue.archived
-    cancelling = issue.diagnostic == INTERRUPTED_CANCELLATION and not issue.archived
     return {
         "name": _safe_report_name(issue.name),
         "kind": "change" if lost_ref else None,
@@ -1172,7 +1170,7 @@ def _issue_row(issue: ChangeIssue) -> dict[str, object]:
         "dependencies": [],
         "timestamp": None,
         "date": None,
-        "next_action": "cancel" if cancelling else "activate" if lost_ref else None,
+        "next_action": "activate" if lost_ref else None,
         "diagnostic": MISSING_PAUSE_REF
         if lost_ref
         else _static_diagnostic(issue.diagnostic),

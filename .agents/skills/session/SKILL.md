@@ -15,6 +15,8 @@ Use `session new <spec-name>` for a separate user-accessible session on its own 
 
 Read `.agents/policies/{lifecycle,delivery}.md`, `.agents/project/delivery.md`, and `.agents/project/delivery.json`. Check the active host's available tools and project instructions; do not assume that another client exposes the current host's APIs. Obtain data using the host's available interfaces rather than guessing identifiers, paths or states.
 
+A separate session has its own reservation identity. Do not pass the opening session’s reservation ownership to it merely because it was opened from that session; apply `.agents/policies/reservation.md` if it later activates reserved work.
+
 ## Short operation locks
 
 Lock the named local active spec while snapshotting its local definition and requirements. Session-registry operations use their own separate registry lock. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.

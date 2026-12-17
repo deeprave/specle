@@ -1,0 +1,122 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-reservation-review",
+      "system": "local",
+      "kind": "independent",
+      "revision": "379221048c96953f60acf113de23b15f53dcf2b5f4254be7bb3248f64e2193ab",
+      "outcome": "REQUEST_CHANGES"
+    },
+    {
+      "id": "independent-reservation-review-after-triage",
+      "system": "local",
+      "kind": "independent",
+      "revision": "379221048c96953f60acf113de23b15f53dcf2b5f4254be7bb3248f64e2193ab",
+      "outcome": "APPROVE"
+    },
+    {
+      "id": "local-uncommitted-review",
+      "system": "local",
+      "kind": "code-review",
+      "revision": "3f96aa8b3ac94e1f505997382377c269ecebaf5c0bad8d9bc6c967cf6c7e9136",
+      "outcome": "REQUEST_CHANGES"
+    },
+    {
+      "id": "independent-archive-reservation-review",
+      "system": "local",
+      "kind": "independent",
+      "revision": "4ba57af41fd86511d9a261ab969b1c428b1b5869ba3de8680fc82252c6f5c19a",
+      "outcome": "APPROVE"
+    }
+  ],
+  "items": [
+    {
+      "id": "spike-reservation-worktree",
+      "source_id": "independent-reservation-review",
+      "severity": "P2",
+      "description": "Spike activation acquires its reservation before choosing its worktree.",
+      "evidence": ".agents/skills/activate/SKILL.md:130",
+      "analysis": "An isolated spike can hold its reservation in the originating worktree while its chosen worktree has an independent, unreserved spec.",
+      "recommendation": "Acquire or check the reservation in the chosen worktree before selecting or mutating the spec; cover that path in the distributed guidance and checks.",
+      "state": "resolved",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User declined; leave the current spike guidance as it is for now."
+    },
+    {
+      "id": "skill-versions-on-release",
+      "source_id": "local-uncommitted-review",
+      "severity": "P1",
+      "description": "Changed skill versions remain unchanged before release.",
+      "evidence": "src/specle/blueprints/skills/activate/SKILL.md:130",
+      "analysis": "Managed skill and policy versions are deliberately updated by the release workflow.",
+      "recommendation": "No change before release.",
+      "state": "resolved",
+      "decision": "decline",
+      "rationale": "User confirmed versions are updated only on release; release skill step 2 specifies this.",
+      "route": null
+    },
+    {
+      "id": "preserve-reservation-on-archive-failure",
+      "source_id": "local-uncommitted-review",
+      "severity": "P2",
+      "description": "An archive failure can leave an active spec without its reservation.",
+      "evidence": "src/specle/blueprints/policies/reservation.md:35",
+      "analysis": "Removing the reservation before archival permits another session to claim the still-active spec if the archive fails.",
+      "recommendation": "Retain or restore ownership when archive fails and release it on successful archival.",
+      "state": "resolved",
+      "decision": "accept",
+      "route": "revise",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "target": "add-spec-reservation"
+      },
+      "outcome": "Reservation, completion and cancellation guidance retains or restores ownership when archival fails; follow-up verification and review passed."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "no-action",
+      "resolved_at": 1797465523,
+      "source_ids": [
+        "independent-reservation-review"
+      ],
+      "item_ids": [
+        "spike-reservation-worktree"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1797472536,
+      "source_ids": [
+        "local-uncommitted-review"
+      ],
+      "item_ids": [
+        "skill-versions-on-release",
+        "preserve-reservation-on-archive-failure"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

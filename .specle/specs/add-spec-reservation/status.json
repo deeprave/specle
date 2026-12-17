@@ -1,17 +1,24 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "defined",
+  "status": "approved",
   "created_at": 1797308417,
-  "activated_at": null,
-  "progress": {},
+  "activated_at": 1797455840,
+  "progress": {
+    "completed": 6,
+    "total": 6
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass"
   },
   "review": {
-    "status": "not-run"
+    "status": "resolved",
+    "findings": 0
   },
   "delivery": null,
   "relationships": [],
-  "dependencies": []
+  "dependencies": [],
+  "updated_at": 1797472536,
+  "first_build_at": 1797461438,
+  "revision": "Preserve reservations if archival fails."
 }
