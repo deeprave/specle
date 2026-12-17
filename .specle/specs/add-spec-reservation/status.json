@@ -12,7 +12,7 @@
     "status": "pass"
   },
   "review": {
-    "status": "pass",
+    "status": "resolved",
     "findings": 0
   },
   "delivery": {
@@ -23,7 +23,7 @@
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797542788,
+  "updated_at": 1797542839,
   "first_build_at": 1797461438,
   "revision": "Preserve existing user ignore exceptions."
 }

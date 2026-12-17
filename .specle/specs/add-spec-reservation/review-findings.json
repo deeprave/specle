@@ -158,15 +158,16 @@
       "evidence": "src/specle/inventory.py:1232",
       "analysis": "Unanchored patterns apply throughout .specle and appended rules can follow existing exceptions.",
       "recommendation": "Restrict managed patterns and preserve user exceptions.",
-      "state": "triaged",
+      "state": "resolved",
       "decision": "vary",
       "route": "revise",
       "rationale": "Keep the broad patterns chosen by the user while preserving existing user exceptions.",
       "dispatch": {
         "workflow": "revise",
-        "state": "pending",
+        "state": "complete",
         "target": "add-spec-reservation"
-      }
+      },
+      "outcome": "Preserved existing exceptions while retaining broad managed patterns; follow-up committed and pushed to PR #112."
     },
     {
       "id": "sourcery-cancel-recovery-active",
@@ -332,6 +333,30 @@
         "no_action": 1,
         "dispatched": 0,
         "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1797542839,
+      "source_ids": [
+        "github-pr-112-sourcery"
+      ],
+      "item_ids": [
+        "sourcery-cancel-recovery-legacy",
+        "sourcery-ignore-patterns",
+        "sourcery-cancel-recovery-active",
+        "sourcery-sidecar-parent-reservation",
+        "sourcery-cancelled-parent-sidecar"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 0,
+        "varied": 1,
+        "no_action": 4,
+        "dispatched": 1,
+        "completed": 1,
         "pending": 0,
         "failed": 0
       }
