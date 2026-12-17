@@ -28,3 +28,5 @@ Present the reservation holder and target. On explicit user takeover, reacquire 
 ## Verification
 
 Verify supported acquisition and release, delegated participation, explicit user takeover, pause and resume, independently created sessions, read-only access and preservation of work. Exercise workflow guidance and any implemented helper at their actual supported interfaces. Run pytest, Ruff check and format, and ty as required by project policy. Do not add negative-existence regressions.
+
+Guidance verification should exercise distribution and ignore behaviour through supported interfaces. Evaluate instructional meaning through review; do not assert incidental prose or claim that text checks simulate a live agent.

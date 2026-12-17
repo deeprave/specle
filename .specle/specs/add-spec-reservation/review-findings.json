@@ -28,6 +28,20 @@
       "kind": "independent",
       "revision": "4ba57af41fd86511d9a261ab969b1c428b1b5869ba3de8680fc82252c6f5c19a",
       "outcome": "APPROVE"
+    },
+    {
+      "id": "two-axis-standards-89c9770",
+      "system": "local",
+      "kind": "standards-review",
+      "revision": "89c9770",
+      "outcome": "REQUEST_CHANGES"
+    },
+    {
+      "id": "independent-reservation-test-review",
+      "system": "local",
+      "kind": "independent",
+      "revision": "634ad99b832baba05ae4d0693043cc90d58c0d893f0c454da2b0073017a5c43d",
+      "outcome": "APPROVE"
     }
   ],
   "items": [
@@ -74,6 +88,25 @@
         "target": "add-spec-reservation"
       },
       "outcome": "Reservation, completion and cancellation guidance retains or restores ownership when archival fails; follow-up verification and review passed."
+    },
+    {
+      "id": "reservation-guidance-wording-checks",
+      "source_id": "two-axis-standards-89c9770",
+      "severity": "P4",
+      "description": "Reservation guidance tests depend on incidental exact prose.",
+      "evidence": "tests/test_reservation_guidance.py:18",
+      "analysis": "Equivalent wording changes can fail the checks; the project testing guidance favours meaningful contract checks over incidental wording.",
+      "recommendation": "Remove or replace brittle wording assertions while retaining useful checks for supported contracts.",
+      "state": "resolved",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted replacing or removing brittle wording checks while preserving useful contract coverage.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete",
+        "target": "add-spec-reservation"
+      },
+      "outcome": "Replaced incidental wording assertions with an installation and Git-ignore behaviour test; independent review approved."
     }
   ],
   "resolutions": [
@@ -112,6 +145,26 @@
         "accepted": 1,
         "varied": 0,
         "no_action": 1,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1797486707,
+      "source_ids": [
+        "two-axis-standards-89c9770"
+      ],
+      "item_ids": [
+        "reservation-guidance-wording-checks"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
         "dispatched": 1,
         "completed": 1,
         "pending": 0,

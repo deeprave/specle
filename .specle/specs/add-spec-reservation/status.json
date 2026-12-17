@@ -5,8 +5,8 @@
   "created_at": 1797308417,
   "activated_at": 1797455840,
   "progress": {
-    "completed": 6,
-    "total": 6
+    "completed": 7,
+    "total": 7
   },
   "verification": {
     "status": "pass"
@@ -18,7 +18,7 @@
   "delivery": null,
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797472536,
+  "updated_at": 1797486707,
   "first_build_at": 1797461438,
-  "revision": "Preserve reservations if archival fails."
+  "revision": "Replace wording-dependent guidance checks with meaningful coverage."
 }

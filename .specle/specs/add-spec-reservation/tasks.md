@@ -19,3 +19,7 @@
 - [x] 6. Preserve reservations across archive failure.
   - [x] 6.1 Add a guidance check for retaining ownership through archival and restoring it when needed.
   - [x] 6.2 Reconcile reservation, completion and cancellation guidance and their distributed copies.
+
+- [x] 7. Replace brittle guidance wording checks.
+  - [x] 7.1 Replace incidental prose assertions with meaningful distribution and ignore behaviour checks.
+  - [x] 7.2 Verify the revised coverage and retain live-agent limitations in review evidence.
