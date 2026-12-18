@@ -207,7 +207,7 @@ async def test_selected_active_change_allows_sidecars_at_complete_status(
     rows = json.loads(capsys.readouterr().out)["specs"]
     change = next(row for row in rows if row["name"] == "example")
     assert change["status"] == "complete"
-    assert change["next_action"] == "complete"
+    assert change["next_action"] == "syncspecs"
 
 
 @pytest.mark.anyio

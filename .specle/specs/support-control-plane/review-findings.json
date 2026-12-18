@@ -1,0 +1,387 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-review-f8efca7f1e2d",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797555471,
+      "review_phase": "local"
+    },
+    {
+      "id": "independent-review-b78339a7ee2f",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797566295,
+      "review_phase": "follow-up"
+    },
+    {
+      "id": "independent-review-18c63ae45d38",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797570870,
+      "review_phase": "follow-up",
+      "outcome": "approve"
+    },
+    {
+      "id": "two-axis-review-ff9e82b54d1b",
+      "system": "local",
+      "kind": "two-axis-review",
+      "reviewed_at": 1797573473,
+      "review_phase": "local",
+      "revision": "origin/main:b81ba7a189907ca242038253963d7df86e4a717b",
+      "fingerprint": "sha256:e293ce0acccd3c22e69e3ad504acebf6bec137f3e40cac819abe9c5b60228ca3"
+    },
+    {
+      "id": "user-direction-d69087b45de6",
+      "system": "user",
+      "kind": "triage-direction",
+      "reviewed_at": 1797573804
+    },
+    {
+      "id": "independent-review-0a921d178ca2",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797574460,
+      "review_phase": "follow-up"
+    },
+    {
+      "id": "independent-review-d6e791c0681e",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797575581,
+      "review_phase": "follow-up",
+      "outcome": "approve"
+    },
+    {
+      "id": "independent-review-e465bd0fddf2",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797575754,
+      "revision": "b81ba7a189907ca242038253963d7df86e4a717b",
+      "fingerprint": "sha256:8fbeb1566767ede1b143d37c2a8fa56e1e52d740b942eeb184f481f165b5e835"
+    },
+    {
+      "id": "independent-review-control-registration",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797578491,
+      "review_phase": "follow-up",
+      "revision": "b81ba7a189907ca242038253963d7df86e4a717b"
+    },
+    {
+      "id": "independent-review-manual-binding",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797579496,
+      "review_phase": "follow-up",
+      "outcome": "approve",
+      "note": "Separate Git metadata requires a manual binding by explicit user decision; the reviewer repeated that accepted limitation."
+    }
+  ],
+  "items": [
+    {
+      "id": "001",
+      "source_ids": [
+        "independent-review-f8efca7f1e2d"
+      ],
+      "severity": "P2",
+      "description": "Session cleanup loses the association required to locate a worktree after lifecycle deregistration.",
+      "evidence": [
+        "src/specle/blueprints/skills/activate/SKILL.md:125",
+        "src/specle/blueprints/skills/session/SKILL.md:47"
+      ],
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Retain session associations while their worktrees exist; session clean removes unneeded associations.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      },
+      "outcome": "Lifecycle workflows retain session associations; session clean removes unneeded associations and preserves the main worktree."
+    },
+    {
+      "id": "002",
+      "source_ids": [
+        "independent-review-f8efca7f1e2d"
+      ],
+      "severity": "P2",
+      "description": "Listing can fail when a legacy registry is migrated between the existence check and the read.",
+      "evidence": [
+        "src/specle/session_registry.py:118"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "One-time migration race is not worth additional recovery logic; listing can be retried.",
+      "outcome": "User directed removal of the combined-registry migration; no retry logic added."
+    },
+    {
+      "id": "003",
+      "source_ids": [
+        "independent-review-b78339a7ee2f"
+      ],
+      "severity": "P2",
+      "description": "A concurrent session cleanup can remove a registry record between listing and reading it.",
+      "evidence": [
+        "src/specle/session_registry.py:30",
+        "src/specle/session_registry.py:56",
+        "src/specle/session_registry.py:107"
+      ],
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Use the existing sessions/.lock for commands that traverse multiple session records, including list.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      },
+      "outcome": "Session listing, registration and removal hold the existing registry lock while traversing records."
+    },
+    {
+      "id": "004",
+      "source_ids": [
+        "independent-review-b78339a7ee2f"
+      ],
+      "severity": "P2",
+      "description": "An existing user negation can override a managed runtime-data ignore rule.",
+      "evidence": [
+        "src/specle/paths.py:12"
+      ],
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Preserve existing user ignore exceptions; do not override them."
+    },
+    {
+      "id": "005",
+      "source_ids": [
+        "two-axis-review-ff9e82b54d1b"
+      ],
+      "severity": "P3",
+      "description": "Cancellation entrypoints incorrectly say cancel archives the spec after cleanup.",
+      "evidence": [
+        ".agents/AGENTS.md:33",
+        "src/specle/blueprints/AGENTS.md:33"
+      ],
+      "analysis": "The cancel skill and delivery policy assign subsequent archival to syncspecs.",
+      "recommendation": "Update both entrypoints to say cancel leaves the cancelled spec for syncspecs to archive.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Align both entrypoints with cancellation cleanup followed by syncspecs archival.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      },
+      "outcome": "Cancellation entrypoints now defer archival to syncspecs."
+    },
+    {
+      "id": "006",
+      "source_ids": [
+        "two-axis-review-ff9e82b54d1b"
+      ],
+      "severity": "P3",
+      "description": "Session listing reports an unavailable control directory as an empty session registry.",
+      "evidence": [
+        "src/specle/session_registry.py:56",
+        ".specle/specs/support-control-plane/design.md:32"
+      ],
+      "analysis": "The session directory test conflates an absent registry in an available control directory with an unavailable control directory.",
+      "recommendation": "Report the unavailable control directory while preserving an empty result for an absent registry under an available control directory.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "A missing directory means there are no started sessions; it is not an error."
+    },
+    {
+      "id": "007",
+      "source_ids": [
+        "user-direction-d69087b45de6"
+      ],
+      "severity": "P3",
+      "description": "Report unarchived complete and cancelled changes and sidecars with syncspecs as their next action, and show known sidecar concurrency as dependency context for its change.",
+      "evidence": [
+        "src/specle/main.py:996",
+        "src/specle/lifecycle.py:170",
+        ".agents/skills/specs/SKILL.md:25"
+      ],
+      "analysis": "The existing CLI and skill treat completed sidecars differently and route active terminal records back to complete or cancel after archival moved to syncspecs.",
+      "recommendation": "Revise the lifecycle, CLI and skill to report terminal changes and sidecars consistently and show known sidecar concurrency in the change dependency presentation; retain the existing paused-state precedence.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User directed consistent terminal reporting and sidecar concurrency dependency context.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      },
+      "outcome": "Unarchived terminal changes and sidecars route to syncspecs; known concurrent sidecars appear as dependency context without changing stored dependencies."
+    },
+    {
+      "id": "008",
+      "source_ids": [
+        "independent-review-0a921d178ca2"
+      ],
+      "severity": "P2",
+      "description": "syncspecs applies default-branch and branch/PR delivery rules to the separate control checkout.",
+      "evidence": [
+        "src/specle/blueprints/skills/syncspecs/SKILL.md:34",
+        ".specle/specs/support-control-plane/requirements.md"
+      ],
+      "analysis": "Control-plane requirements do not enforce the control checkout branch or use branch/PR handling for its records.",
+      "recommendation": "Follow the configured delivery model, including its starting-branch requirements and branch/PR workflow, without separate control-plane branch restrictions.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User clarified that when the delivery model requires starting on the default branch and using a branch and PR, syncspecs must do so.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      },
+      "outcome": "Control-checkout sync follows the configured delivery model, including its starting-branch requirements and branch/PR workflow."
+    },
+    {
+      "id": "009",
+      "source_ids": [
+        "independent-review-e465bd0fddf2"
+      ],
+      "severity": "P1",
+      "description": "A Git repository with a separate Git directory resolves the root worktree incorrectly.",
+      "evidence": [
+        "src/specle/paths.py:102",
+        ".specle/specs/support-control-plane/requirements.md:8"
+      ],
+      "analysis": "Git may store the common directory outside the main worktree, so its parent is not the main checkout. The current implementation follows the explicitly agreed definition. A local separate-Git-directory experiment also showed git worktree list reporting the Git directory rather than the checkout, so the suggested lookup is not established as a fix.",
+      "recommendation": "Discuss whether to support this Git layout and, if so, determine a reliable resolution approach before implementation.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Use conventional linked-worktree inheritance; separately stored Git metadata requires a manually configured worktree binding.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      },
+      "outcome": "Main checkout uses its worktree root; linked worktrees with separate Git metadata use their explicit binding."
+    },
+    {
+      "id": "010",
+      "source_ids": [
+        "independent-review-control-registration"
+      ],
+      "severity": "P2",
+      "description": "Removing the main worktree binding leaves the previous control directory registered.",
+      "evidence": [
+        "src/specle/paths.py:127",
+        "src/specle/paths.py:175"
+      ],
+      "analysis": "Main-worktree resolution consults the existing shared Git setting when its binding is absent, so running update republishes the stale path instead of its local default.",
+      "recommendation": "Resolve the main worktree binding or local default independently of the published setting before registering it.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "build",
+      "rationale": "User directed removal of the Git configuration setting, making the stale-setting scenario inapplicable.",
+      "outcome": "Removed reads and writes of the shared Git setting."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "follow-up-verified",
+      "resolved_at": 1797566295,
+      "source_ids": [
+        "independent-review-f8efca7f1e2d"
+      ],
+      "item_ids": [
+        "001",
+        "002"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 0,
+        "varied": 1,
+        "no_action": 1,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "follow-up-verified",
+      "resolved_at": 1797570854,
+      "source_ids": [
+        "independent-review-b78339a7ee2f"
+      ],
+      "item_ids": [
+        "003",
+        "004"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 0,
+        "varied": 1,
+        "no_action": 1,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "follow-up-verified",
+      "resolved_at": 1797574441,
+      "source_ids": [
+        "two-axis-review-ff9e82b54d1b",
+        "user-direction-d69087b45de6"
+      ],
+      "item_ids": [
+        "005",
+        "006",
+        "007"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "follow-up-verified",
+      "resolved_at": 1797575562,
+      "source_ids": [
+        "independent-review-0a921d178ca2"
+      ],
+      "item_ids": [
+        "008"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

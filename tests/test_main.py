@@ -580,9 +580,101 @@ def test_changes_includes_active_complete_and_orders_dependencies(
     assert capsys.readouterr().out.splitlines() == [
         "name\tdate\tkind\tstatus\tdependencies\tnext_action",
         "alpha\t1970-01-01\tchange\tdefined\t—\tactivate",
-        "complete\t1970-01-01\tchange\tcomplete\t—\tcomplete",
+        "complete\t1970-01-01\tchange\tcomplete\t—\tsyncspecs",
         "zeta\t1970-01-01\tchange\tdefined\tfirst,second\tactivate",
     ]
+
+
+def test_specs_reports_terminal_changes_and_sidecars_with_concurrency_context(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    target = tmp_path / "target"
+    specs = target / ".specle" / "specs"
+    for name, kind, status in (
+        ("parent", "change", "complete"),
+        ("fix", "bugfix", "complete"),
+        ("cancelled-change", "change", "cancelled"),
+        ("cancelled-refactor", "refactor", "cancelled"),
+    ):
+        _write_change_status(
+            specs / name / "status.json",
+            kind=kind,
+            status=status,
+            created_at=0,
+            cancelled_at=1 if status == "cancelled" else None,
+            dependencies=["existing"] if name == "parent" else None,
+        )
+    parent_path = specs / "parent" / "status.json"
+    parent = json.loads(parent_path.read_text())
+    parent["relationships"] = [
+        {"type": "bugfix", "change": "fix", "delivery": "with-related-change"}
+    ]
+    parent_path.write_text(json.dumps(parent))
+    sidecar_path = specs / "fix" / "status.json"
+    sidecar = json.loads(sidecar_path.read_text())
+    sidecar["relationships"] = [
+        {"type": "origin", "change": "parent", "delivery": "with-related-change"}
+    ]
+    sidecar_path.write_text(json.dumps(sidecar))
+    monkeypatch.chdir(target)
+
+    anyio.run(main, ["specs", "--json"])
+
+    rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["specs"]}
+    assert set(rows) == {"parent", "fix", "cancelled-change", "cancelled-refactor"}
+    assert all(row["next_action"] == "syncspecs" for row in rows.values())
+    assert rows["parent"]["dependencies"] == ["existing", "fix"]
+    assert json.loads(parent_path.read_text())["dependencies"] == ["existing"]
+
+
+def test_specs_shows_concurrent_sidecar_when_only_sidecar_records_link(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    target = tmp_path / "target"
+    specs = target / ".specle" / "specs"
+    _write_change_status(
+        specs / "parent" / "status.json", kind="change", status="building", created_at=0
+    )
+    sidecar_path = specs / "fix" / "status.json"
+    _write_change_status(sidecar_path, kind="bugfix", status="building", created_at=0)
+    sidecar = json.loads(sidecar_path.read_text())
+    sidecar["relationships"] = [
+        {"type": "origin", "change": "parent", "delivery": "with-related-change"}
+    ]
+    sidecar_path.write_text(json.dumps(sidecar))
+    monkeypatch.chdir(target)
+
+    anyio.run(main, ["specs", "--json"])
+
+    rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["specs"]}
+    assert rows["parent"]["dependencies"] == ["fix"]
+
+
+def test_specs_shows_locally_active_sidecar_without_a_historical_link(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    target = tmp_path / "target"
+    runtime = target / ".specle"
+    _write_change_status(
+        runtime / "specs" / "parent" / "status.json",
+        kind="change",
+        status="building",
+        created_at=0,
+    )
+    _write_change_status(
+        runtime / "specs" / "fix" / "status.json",
+        kind="bugfix",
+        status="defined",
+        created_at=0,
+    )
+    (runtime / "current-change").write_text("parent\n")
+    (runtime / "current-sidecars").write_text("fix\n")
+    monkeypatch.chdir(target)
+
+    anyio.run(main, ["specs", "--json"])
+
+    rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["specs"]}
+    assert rows["parent"]["dependencies"] == ["fix"]
 
 
 def test_changes_reports_empty_text_and_header_only_csv(

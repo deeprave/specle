@@ -585,6 +585,20 @@ async def test_pause_marker_preserves_normal_status_and_routes_activate(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("kind", ["change", "bugfix", "refactor"])
+@pytest.mark.parametrize("status", ["complete", "cancelled"])
+async def test_unarchived_terminal_changes_and_sidecars_route_to_syncspecs(
+    tmp_path: Path, kind: str, status: str
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "example", status=status, kind=kind)
+    snapshot = await read_change_state(target)
+    record = await resolve_change(snapshot, "example")
+
+    assert await next_lifecycle_action(record, None) == "syncspecs"
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("status", ["complete", "cancelled"])
 async def test_active_paused_change_resumes_its_recorded_terminal_status(
     tmp_path: Path, status: str
@@ -625,10 +639,7 @@ async def test_active_paused_change_resumes_its_recorded_terminal_status(
     snapshot = await read_change_state(target)
     restored = await resolve_change(snapshot, "example")
     assert ((await restored.status())[0] or {})["status"] == status
-    if status == "complete":
-        assert await next_lifecycle_action(restored, "example") == "complete"
-    else:
-        assert await next_lifecycle_action(restored, "example") == "cancel"
+    assert await next_lifecycle_action(restored, "example") == "syncspecs"
     assert (
         await validate_runtime_records(
             target, tuple(skill.metadata for skill in inventory.skills)
@@ -727,9 +738,12 @@ async def test_paused_sidecar_is_discoverable_from_its_own_marker(
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("kind", ["bugfix", "refactor", "spike"])
+@pytest.mark.parametrize(
+    ("kind", "next_action"),
+    [("bugfix", "syncspecs"), ("refactor", "syncspecs"), ("spike", "cancel")],
+)
 async def test_interrupted_cancellation_is_valid_and_retryable(
-    tmp_path: Path, kind: str
+    tmp_path: Path, kind: str, next_action: str
 ) -> None:
     target = tmp_path / "project"
     _write_status(target, "example", status="cancelled", kind=kind)
@@ -743,7 +757,7 @@ async def test_interrupted_cancellation_is_valid_and_retryable(
         )
         == ()
     )
-    assert await next_lifecycle_action(record, None) == "cancel"
+    assert await next_lifecycle_action(record, None) == next_action
 
 
 @pytest.mark.anyio

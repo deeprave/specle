@@ -2,11 +2,11 @@
 
 ## Problem
 
-Specle's session registry currently stores session associations together in `.specle/sessions.json` and serialises mutations through `.specle/sessions.lock` in the main worktree. Independent session operations therefore share a coordination point even when they concern separate resources.
+The shared session registry stores one record per spec in `.specle/sessions/`, while registration and removal use a common `.specle/sessions/.lock`. Independent session operations therefore share a coordination point even when they concern separate resources.
 
 ## Intended outcome
 
-Examine whether a refactor can avoid unnecessary contention between operations on separate session resources while preserving correct coordination for operations that actually share state. Consider a `.specle/sessions/` directory with per-resource records and appropriately scoped locks, alongside other approaches. Choose an approach based on the existing session workflows and observable concurrency needs rather than assuming the directory layout is the answer.
+Examine whether a refactor can avoid unnecessary contention between operations on separate session resources while preserving correct coordination for operations that actually share state. Consider per-resource records and appropriately scoped locks, alongside other approaches. Choose an approach based on the existing session workflows and observable concurrency needs rather than assuming the directory layout is the answer.
 
 ## Scope and boundaries
 
@@ -14,11 +14,22 @@ Examine whether a refactor can avoid unnecessary contention between operations o
 - Identify independent session resources and any genuinely shared invariants; consider whether separate records and locks avoid unrelated contention without losing consistency.
 - Assess portable filesystem behavior, record identity, concurrent updates, stale associations, recovery and any changes to existing session data or user-facing commands.
 - Preserve session behavior and user work. Do not silently discard associations or worktrees.
-- `support-control-plane` separately proposes shared project registration and reuse of session-registry implementation. Consider the overlap without assuming either change is implemented first or establishing a dependency.
+- `support-control-plane` moves the existing shared session registry into the Git-ignored control-directory `sessions/` directory with one `<spec>.json` record per registered spec and its worktree session. Consider the overlap without assuming either change is implemented first or establishing a dependency.
+
+## Possible multi-project context
+
+If Specle later supports multiple projects sharing a control directory, examine the wider consequences for registry identity, scoping, coordination and layout. The following is a possible layout for discussion, not an established requirement; `.specle/` represents the control directory, which may have another name:
+
+- Cross-project specs: `.specle/specs/`; project-specific specs: `.specle/specs/{project}/`.
+- Cross-project archives: `.specle/archive/`; project-specific archives: `.specle/archive/{project}/`.
+- Project-specific capabilities: `.specle/capability/{project}/`.
+- Project-specific session registry: `.specle/sessions/{project}/`.
+
+Consider the per-spec session records established by `support-control-plane`, and assess how they interact with project scoping and independent session resources alongside other approaches. Multi-project support and these paths are not assumed to be implemented by this investigation.
 
 ## Open questions
 
-Whether a directory-per-session, per-resource files, or another representation is appropriate; how operations that span multiple sessions are coordinated; and whether existing registry data needs a compatibility or transition path. Resolve these during activation and design, using observed needs.
+Whether the per-spec session records or another representation are appropriate; how operations that span multiple sessions are coordinated; and how session records should evolve. Resolve these during activation and design, using observed needs.
 
 ## Verification direction
 

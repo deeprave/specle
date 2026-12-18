@@ -25,7 +25,7 @@ class ReconcileError(ValueError):
 
 
 async def _selector_lock_path(root: Path) -> Path:
-    directory = anyio.Path(SpeclePaths(root).specs)
+    directory = anyio.Path((await SpeclePaths.resolve(root)).specs)
     await directory.mkdir(parents=True, exist_ok=True)
     return Path(directory / ".lock")
 
@@ -58,7 +58,7 @@ def usable_status(value: object) -> bool:
 
 async def repair_status(root: Path, name: str) -> str:
     """Replace an invalid status with the valid status from its counterpart."""
-    paths = SpeclePaths(root)
+    paths = await SpeclePaths.resolve(root)
     active = await _matches(paths.specs, name)
     archived = await _matches(paths.archive, name)
     if len(active) != 1 or len(archived) != 1:
@@ -101,7 +101,7 @@ def identity(name: str) -> str:
 
 async def collisions(root: Path) -> list[dict[str, Any]]:
     """List colliding identities and existing uppercase names."""
-    paths = SpeclePaths(root)
+    paths = await SpeclePaths.resolve(root)
     groups: dict[str, list[dict[str, str]]] = {}
     for location, directory in (("active", paths.specs), ("archive", paths.archive)):
         folder = anyio.Path(directory)
@@ -142,7 +142,7 @@ async def repair_archive_names(
 async def _repair_archive_names_locked(
     root: Path, name: str | None, replacement: str | None, *, automatic: bool
 ) -> list[str]:
-    paths = SpeclePaths(root)
+    paths = await SpeclePaths.resolve(root)
     folder = anyio.Path(paths.archive)
     if not await folder.is_dir():
         return []
@@ -215,7 +215,7 @@ async def repair_name(
     root: Path, name: str, replacement: str | None = None
 ) -> list[str]:
     """Repair one standalone uppercase name without choosing a duplicate."""
-    paths = SpeclePaths(root)
+    paths = await SpeclePaths.resolve(root)
     active = await _matches(paths.specs, name)
     archived = await _matches(paths.archive, name)
     if len(active) + len(archived) != 1:
@@ -403,7 +403,7 @@ async def analyse(
     name: str,
 ) -> dict[str, Any]:
     """Report evidence for one duplicate without modifying either copy."""
-    paths = SpeclePaths(root)
+    paths = await SpeclePaths.resolve(root)
     active = await _matches(paths.specs, name)
     archived = await _matches(paths.archive, name)
     if len(active) + len(archived) == 1:
@@ -835,7 +835,7 @@ async def _keep_archive_locked(root: Path, name: str) -> list[str]:
     try:
         await active.rename(staged)
         moved = True
-        paths = SpeclePaths(root)
+        paths = await SpeclePaths.resolve(root)
         for selector in (
             anyio.Path(paths.current_change),
             anyio.Path(paths.current_sidecars),
@@ -910,7 +910,7 @@ async def _reference_updates(
     reciprocal_names: frozenset[str] | None = None,
     source_status: dict[str, object] | None = None,
 ) -> tuple[dict[anyio.Path, tuple[str, str]], list[str]]:
-    paths = SpeclePaths(root)
+    paths = await SpeclePaths.resolve(root)
     changes: dict[anyio.Path, tuple[str, str]] = {}
     errors: list[str] = []
 
@@ -1029,7 +1029,7 @@ async def _rename_active_locked(root: Path, name: str, new_name: str) -> list[st
     if not is_change_name(new_name):
         raise ReconcileError("invalid new spec name")
     report = await analyse(root, name)
-    paths = SpeclePaths(root)
+    paths = await SpeclePaths.resolve(root)
     if report["classification"] == "invalid-uppercase":
         source = anyio.Path(report["copies"][0])
         if source.parent.name != "specs":

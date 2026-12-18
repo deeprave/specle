@@ -1,5 +1,7 @@
 /current-change
 /current-sidecars
+/specle.dir
+/sessions/
 /*.json
 .*.json
 *.lock

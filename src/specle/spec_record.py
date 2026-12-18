@@ -137,7 +137,7 @@ class SpecRecord:
         return cls(
             directory.name,
             directory,
-            directory.parent == SpeclePaths(root).archive,
+            directory.parent == (await SpeclePaths.resolve(root)).archive,
             root=root,
         )
 
@@ -461,7 +461,7 @@ class SpecRecord:
         """Locate a unique active or archived spec by its stable identity."""
         if not is_change_name(name):
             raise ChangeStateError("invalid spec name")
-        paths = SpeclePaths(root)
+        paths = await SpeclePaths.resolve(root)
         matches = []
         for archived in (False, True):
             directory = anyio.Path(paths.collection(archived))
@@ -523,7 +523,7 @@ class SpecRecord:
         tolerant_archive_dates: bool = False,
         listing: bool = False,
     ) -> tuple[list[SpecRecord], list[ChangeIssue]]:
-        collection = anyio.Path(SpeclePaths(root).collection(archived))
+        collection = anyio.Path((await SpeclePaths.resolve(root)).collection(archived))
         if not await collection.exists():
             return [], []
         if not await collection.is_dir():
@@ -836,7 +836,9 @@ class SpecRecordCache:
         resolved = Path(str(await (await anyio.Path(root).expanduser()).resolve()))
         async with self._lock:
             key = (resolved, name, archived, tolerant_archive_dates)
-            directory = SpeclePaths(resolved).collection(archived) / name
+            directory = (await SpeclePaths.resolve(resolved)).collection(
+                archived
+            ) / name
             record = self._records.get(key)
             if record is not None:
                 fresh = anyio.current_time() - record._created < _TTL

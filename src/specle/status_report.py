@@ -211,7 +211,9 @@ def _date(value: object) -> str:
 async def read_context(target: Path) -> dict[str, object]:
     """Read optional context for discovery of section names."""
     try:
-        data = json.loads(await (anyio.Path(SpeclePaths(target).context)).read_text())
+        data = json.loads(
+            await (anyio.Path((await SpeclePaths.resolve(target)).context)).read_text()
+        )
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return {}
     return data if isinstance(data, dict) else {}
@@ -226,7 +228,9 @@ async def _context(
     verbose: bool,
 ) -> None:
     try:
-        data = json.loads(await (anyio.Path(SpeclePaths(target).context)).read_text())
+        data = json.loads(
+            await (anyio.Path((await SpeclePaths.resolve(target)).context)).read_text()
+        )
     except FileNotFoundError:
         return
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):

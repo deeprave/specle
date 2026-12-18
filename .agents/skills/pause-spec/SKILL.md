@@ -6,12 +6,14 @@ specle_group: Integration
 description: >-
   Suspend selected normal work for later recovery without changing its lifecycle status.
 usage: >-
-  Use without a name to pause the selected normal change and its materially started local sidecars.
+  Use to pause the selected change and its materially started sidecars, or a standalone active sidecar.
 ---
 
 # Pause a spec
 
-Suspend selected normal work for later recovery. Suspension is an ignored per-spec `.paused.json` marker; it never changes `status.json`, creates delivery evidence, or completes work. A valid marker makes `activate` the next action.
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+
+Suspend selected normal work or a standalone active sidecar for later recovery. Suspension is an ignored per-spec `.paused.json` marker; it never changes `status.json`, creates delivery evidence, or completes work. A valid marker makes `activate` the next action.
 
 Before pausing, check the reservation of every spec whose record will be changed under `.agents/policies/reservation.md`. Retain each `.reservation.json` when pausing; do not remove or transfer ownership as a side effect of suspension.
 
@@ -21,14 +23,20 @@ Before checking and writing or clearing the current-change selector, acquire the
 
 Lock the target and all affected sidecar specs for bounded pause record, registry-related spec and relationship updates; release before decisions and long Git operations. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
 
+## Standalone sidecar
+
+When no normal change is selected and exactly one sidecar is registered, pause that sidecar as the sole work item. Check and retain its reservation, identify and preserve its work using the same protected-ref and conflict rules as a normal change, and publish its own `.paused.json` with its existing lifecycle status and its own branch, base, head and protected ref or null. Do not set `change` or a sidecar list. After the record is established, clear the matching local sidecar registration, return the worktree to the configured default branch and retain its session association for `session clean`. Preserve the reservation and report any incomplete cleanup. A later activation resumes that sidecar using its own pause record.
+
 ## Workflow
 
-1. Require `.specle/current-change` to name one active, unarchived normal `kind: change` record, regardless of its recorded lifecycle status. Reject spikes, an absent or stale selector, an already suspended record, and a named or alternate target without mutating anything.
+1. Unless following the standalone sidecar procedure above, require `.specle/current-change` to name one active, unarchived normal `kind: change` record, regardless of its recorded lifecycle status. Reject spikes, an absent or stale selector, an already suspended record, and a named or alternate target without mutating anything.
 2. This workflow is supported only in the primary worktree that owns the configured default branch. Alternate worktrees are unsupported, and this workflow does not detect them.
 3. Re-read the selected record, `.specle/current-sidecars`, and each locally registered sidecar. The registry is the sole authority for locally active sidecars. Remove every registered sidecar without its own numeric `first_build_at` from the local registry; it remains available for independent activation. Form the paused parent-and-sidecar set from the parent plus every remaining registered sidecar with numeric `first_build_at`. Do not inspect relationship metadata to add, exclude, or unlink a sidecar. Stop for user-directed repair only when a registered record or its started evidence is inconsistent.
 4. Before preserving any files, capture each started sidecar's complete status as `saved_status` and its `spec.md` as `restart_spec` for that sidecar's own marker. Preserve its problem description, expected behaviour, and user-supplied context; on fresh activation revisit implementation-derived analysis and evidence rather than treating it as completed work. This is local recovery data for that sidecar only, not code attribution or another ref. Inspect every staged, unstaged, and untracked worktree entry before mutation. If parent-and-sidecar work cannot be separated from unrelated content, stop and present the concrete paths. A clean worktree is a valid no-stash pause. When preservation is needed and authorised by this workflow, create an exact protected ref owned by the parent marker; never use an anonymous or ordinal stash and never discard, reset, clean, force-switch, or silently select other content.
 5. Record current primary-worktree identity (`worktree`), branch, head, base (`pause_base`), unchanged lifecycle status, recovery `phase`, and `stash_ref` in randomly named `*.tmp` files in `.specle/`. The change marker records its paused sidecars in `sidecars` and an exact protected ref or `null`; every associated sidecar marker names only that parent in `change`, records `stash_ref: null`, and contains its own captured `saved_status` and `restart_spec`. The change marker begins with an empty `detached_sidecars` list. Associated sidecars do not record siblings. If preservation removed an untracked spec directory, recreate its directory for the ignored marker without restoring its files. Write all temporary files before publishing any final pause record. Atomically rename each temporary file to `.paused.json` only once its represented facts and `stash_ref` exist. Treat these as internal Specle management data; report malformed or stale recovery facts for user-directed repair rather than silently substituting another branch, ref, or sidecar.
 6. After every parent-and-sidecar marker is published, clear `.specle/current-change` and clear `.specle/current-sidecars`. Return only the primary worktree to the configured default branch without reset or force operations. Do not alter member `status.json`; the marker is the sole paused-state indicator. If an operation fails, preserve the concrete marker/ref state and report the recovery point.
+
+7. After a successful pause, retain the session association for `session clean` and preserve the reservation.
 
 ## Boundaries
 

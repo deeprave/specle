@@ -1,19 +1,23 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "defined",
+  "status": "approved",
   "created_at": 1796801691,
-  "activated_at": null,
-  "updated_at": 1796802260,
-  "progress": {},
+  "activated_at": 1797543336,
+  "updated_at": 1797579496,
+  "progress": {
+    "tasks_completed": 14,
+    "tasks_total": 14
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass"
   },
   "review": {
-    "status": "not-run"
+    "status": "pass"
   },
   "delivery": null,
   "relationships": [],
   "dependencies": [],
-  "revision_note": "Use CLI-assigned IDs and register each session worktree as a distinct owner."
+  "revision_note": "Resolve main checkout correctly with separate Git metadata.",
+  "first_build_at": 1797554494
 }

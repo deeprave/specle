@@ -34,6 +34,8 @@ lifecycle:
 
 # Create a technical design
 
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+
 Turn a normal change's requirements into an actionable technical design, matching the `design.md`
 files already in `.specle/specs/`.
 

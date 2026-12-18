@@ -13,6 +13,8 @@ usage: >-
 
 # External work-source integration
 
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+
 Bridge a Specle change with external work sources and an optional delivery destination
 configured for this project. A source supplies incoming work; a destination receives published
 work information. They are separate roles, even when the same external system serves both.

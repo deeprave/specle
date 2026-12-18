@@ -127,7 +127,9 @@ class Lifecycle:
 
     @classmethod
     async def load(cls, root: Path) -> Lifecycle:
-        return cls(await load_lifecycle_skills(root), root)
+        instance = cls(await load_lifecycle_skills(root), root)
+        instance._paths = await SpeclePaths.resolve(root)
+        return instance
 
     async def next_action(
         self,
@@ -170,10 +172,10 @@ class Lifecycle:
         selected = await self._is_selected(record.name)
         if (
             not record.archived
-            and kind == ChangeKind.CHANGE
-            and status == ChangeStatus.COMPLETE
+            and kind in {ChangeKind.CHANGE, *SIDECAR_KINDS}
+            and status in {ChangeStatus.COMPLETE, ChangeStatus.CANCELLED}
         ):
-            return ManagedSkill.COMPLETE
+            return ManagedSkill.SYNCSPECS
         if not record.archived and status == ChangeStatus.CANCELLED:
             return ManagedSkill.CANCEL
         for _, action, route in self._routes:

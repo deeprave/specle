@@ -23,6 +23,8 @@ lifecycle:
 
 # Review a verified implementation
 
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+
 Review a verified Specle target against the repository's standards. This is a distinct quality
 gate, not a substitute for verification or a client-specific pull-request workflow.
 

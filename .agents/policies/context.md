@@ -5,7 +5,7 @@ specle_managed: true
 
 # Hand-off context
 
-`.specle/context.json` is an optional, ignored, worktree-local hand-off document. It gives a new agent useful, concise context to continue work between sessions, subagents, and reviewers: current focus, relevant decisions and reasoning, unresolved questions or blockers, and useful next steps, as well as material milestones, informal todos and directives. It is not a permanent record, lifecycle source, verification log, command log, diary, authoritative backlog, delivery artefact, or Git content.
+`.specle/context.json` is an optional, ignored hand-off document in the shared control directory. It gives a new agent useful, concise context to continue work between sessions, subagents, and reviewers: current focus, relevant decisions and reasoning, unresolved questions or blockers, and useful next steps, as well as material milestones, informal todos and directives. It is not a permanent record, lifecycle source, verification log, command log, diary, authoritative backlog, delivery artefact, or Git content.
 
 ## Project selection
 
@@ -36,4 +36,4 @@ For lifecycle milestones, include optional `event_kind` (`activation`, `delivery
 
 Context is optional. If it is disabled, absent, malformed, unreadable, unwritable, or its event evidence is ambiguous, do not block the lifecycle operation or overwrite existing data. Report any failed or ambiguous maintenance and allow a later retry using durable evidence; never modify an immutable archive to repair context. Reviewers may update context only with the project permission above.
 
-Read context at useful hand-off boundaries and refresh it only when project policy permits. Never commit, merge, or copy it between worktrees.
+Read context at useful hand-off boundaries and refresh it only when project policy permits. For each bounded update acquire `specle lock --context`, reread the current document, apply the update, and release the lock before interaction or other long work. Never commit, merge, or copy it between worktrees.

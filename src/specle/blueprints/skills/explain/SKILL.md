@@ -11,6 +11,8 @@ usage: >-
 
 # Explain a Specle change
 
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+
 Give a concise, evidence-based explanation of one Specle work item. This is a discussion and navigation skill: it never selects, activates, edits, implements, or delivers work.
 
 ## Short operation locks

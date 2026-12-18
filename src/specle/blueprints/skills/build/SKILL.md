@@ -46,6 +46,8 @@ lifecycle:
 
 # Build change tasks
 
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+
 Work through the target change’s tasks one at a time, keeping its tracking files in sync. Apply test-first bugfix work and behaviour-preserving refactor safeguards.
 
 ## Short operation locks

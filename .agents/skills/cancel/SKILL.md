@@ -61,15 +61,17 @@ lifecycle:
 
 # Cancel a change
 
-Cancel one explicitly named active change when its intended work should end without claiming delivery. Cancellation archives durable history as `cancelled`; it is not a delivery method and does not replace `complete`.
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
 
-Before cancellation changes a spec or an associated sidecar, check its reservation under `.agents/policies/reservation.md`. Keep each affected reservation through archival and release it only after archival succeeds. If archival fails, retain or restore the exact reservation for the active spec before releasing the operation locks, and report any restoration failure. Preserve unrelated reservations.
+Cancel one explicitly named active change when its intended work should end without claiming delivery. Cancellation records durable history as `cancelled`, leaving archival to `syncspecs`; it is not a delivery method and does not replace `complete`.
+
+Before cancellation changes a spec or an associated sidecar, check its reservation under `.agents/policies/reservation.md`. Keep each affected reservation through cancellation cleanup and release it only after cancellation succeeds and the session no longer works on the spec. Preserve unrelated reservations.
 
 ## Short operation locks
 
 Before checking and writing or clearing the current-change selector, acquire the exclusive specs collection lock with `specle lock --specs` and any other required resources as one set. Reread the selector after acquisition and keep the lock through the selector update. Release before user decisions or long-running work; reacquire and revalidate before changing it.
 
-Lock the affected specs and appropriate `--specs` and `--archive` collections for coordinated cleanup and archival mutations. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the affected specs and appropriate collections for coordinated cancellation cleanup. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
 
 ## Workflow
 
@@ -80,7 +82,7 @@ Before applying or recording a lifecycle transition, consult this skill's `lifec
 3. Identify the changes belonging to the cancelled work and preserve unrelated content. If ownership or separation is ambiguous, present the concrete files and ask the user to decide before removing or overwriting anything. For active work use the pause workflow's inspection and, where helpful, a temporary protected snapshot as an internal recovery step; do not require a separate pause. Keep any existing pause record until its saved work has been cleaned up.
 4. Preserve every affected sidecar's specification and existing plans, including files held only in the change's saved work. Reset each affected sidecar to `defined` with all lifecycle progress reset, including `first_build_at`, activation, delivery, verification, review and status progress fields; preserve its identity, spec and plan files exactly as they are. Remove its link to the cancelled change and its pause record, and remove it from the active sidecar registry. It must be available for independent activation. Preserve separately developed sidecars and unrelated changes.
 5. Remove the target from matching active dependency and sidecar relationships and clear its matching `current-change` selection. Remove the exact change-owned stash or protected ref and dedicated change branch when present. If that branch is checked out, first return to the configured default branch while preserving unrelated work; delete only the identified change branch, including its unmerged commits as part of the requested cancellation. Retain any existing pause record through these operations. Preserve unrelated refs and branches. If a cleanup operation fails, report the remaining state and leave the record unarchived; do not silently skip required cleanup.
-6. Once the related work, links, stash and branch have been cleaned up, write `cancelled`, `updated_at` and `cancelled_at` durably. If the status is already `cancelled`, preserve the original cancellation timestamp and continue any unfinished cleanup. Then remove the temporary snapshot and any associated `.paused.json` files, and archive under `.specle/archive/<name>/` only after cleanup succeeds. On retry, inspect the remaining state before continuing cleanup. Leave individual spec lock files in place for `syncspecs` cleanup. Acquire specs and archive collection locks before archive mutations, releasing them before user decisions and reacquiring and rereading afterward. Reconcile the cancellation milestone when enabled. Report any open pull request or already-published work without claiming that deleting a local branch undoes it.
+6. Once the related work, links, stash and branch have been cleaned up, write `cancelled`, `updated_at` and `cancelled_at` durably. If the status is already `cancelled`, preserve the original cancellation timestamp and continue any unfinished cleanup. Then remove the temporary snapshot and any associated `.paused.json` files, leave the cancelled spec in the active collection for `syncspecs` to archive after cleanup succeeds, and retain its session association for `session clean`. On retry, inspect the remaining state before continuing cleanup. Leave individual spec lock files in place for `syncspecs` cleanup. Release locks before user decisions and reacquire and reread afterward. Reconcile the cancellation milestone when enabled. Report any open pull request or already-published work without claiming that deleting a local branch undoes it.
 
 ## Boundaries
 

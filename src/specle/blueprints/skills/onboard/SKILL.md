@@ -11,6 +11,8 @@ usage: >-
 
 # Onboard a project overlay
 
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+
 Create or refresh `.agents/project/`. These repository-local documents are authoritative project facts for reusable skills and are managed by the user after onboarding.
 
 ## Workflow
