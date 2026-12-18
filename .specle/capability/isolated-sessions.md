@@ -6,7 +6,7 @@ Specle can guide creation of a separate agent session and Git worktree for a nam
 
 #### Scenario: Start supported session
 
-- **WHEN** a user requests a session for a spec present in the configured committed base and a suitable host operation is available
+- **WHEN** a user requests a session for a spec accessible in the shared control directory and a suitable host operation is available
 - **THEN** Specle starts a separate user-accessible session on the intended branch and worktree while preserving the original session and checkout
 
 #### Scenario: Keep ownership separate
@@ -19,10 +19,10 @@ Specle can guide creation of a separate agent session and Git worktree for a nam
 - **WHEN** the active host does not expose the necessary operation to the agent
 - **THEN** Specle reports the limitation and provides appropriate manual steps without claiming a session was created
 
-#### Scenario: Spec is unavailable in the base
+#### Scenario: Spec is unavailable in the shared control directory
 
-- **WHEN** the named spec is absent from the committed delivery base
-- **THEN** Specle reports the mismatch without silently copying or committing local work
+- **WHEN** the named spec is absent from the shared control directory
+- **THEN** Specle reports that it is unavailable without silently copying or committing local work
 
 #### Scenario: List available sessions
 
@@ -58,3 +58,13 @@ Specle can guide creation of a separate agent session and Git worktree for a nam
 
 - **WHEN** a user explicitly requests cleanup of a safely removable worktree whose branch is disposed of
 - **THEN** Specle removes the worktree with Git and updates its registry association while preserving work, branches and conversations
+
+#### Scenario: Share session records
+
+- **WHEN** worktrees share a control directory
+- **THEN** per-spec session records and the registry lock are shared; a spec and worktree have at most one association each
+
+#### Scenario: Retain a paused session
+
+- **WHEN** the main-worktree spec is paused
+- **THEN** session cleanup retains its association until it is no longer needed

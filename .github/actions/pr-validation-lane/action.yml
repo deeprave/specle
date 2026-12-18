@@ -1,5 +1,5 @@
 name: PR validation lane
-description: Select archive-only validation only after a successful full PR workflow.
+description: Select inventory-only validation for Specle-only PRs and eligible follow-up updates.
 inputs:
   event-action:
     required: true
@@ -30,10 +30,17 @@ runs:
         GH_TOKEN: ${{ inputs.token }}
       run: |
         archive_only=false
-        if [[ "$EVENT_ACTION" == synchronize && -n "$BEFORE" && -n "$HEAD" && -n "$BASE" ]]; then
+        if [[ -n "$HEAD" && -n "$BASE" ]]; then
+          git fetch --no-tags origin "$HEAD" "$BASE"
+          mapfile -t pr_paths < <(git -c core.quotePath=false diff --no-renames --name-only "$BASE...$HEAD")
+          if [[ "${#pr_paths[@]}" -gt 0 ]] && ! printf '%s\n' "${pr_paths[@]}" | grep -Eqv '^\.specle/'; then
+            archive_only=true
+          fi
+        fi
+        if [[ "$archive_only" != true && "$EVENT_ACTION" == synchronize && -n "$BEFORE" && -n "$HEAD" && -n "$BASE" ]]; then
           git fetch --no-tags origin "$BEFORE" "$HEAD" "$BASE"
           if git merge-base --is-ancestor "$BASE" "$BEFORE" && git merge-base --is-ancestor "$BEFORE" "$HEAD"; then
-            mapfile -t changed_paths < <(git -c core.quotePath=false diff --name-only "$BEFORE" "$HEAD")
+            mapfile -t changed_paths < <(git -c core.quotePath=false diff --no-renames --name-only "$BEFORE" "$HEAD")
             if [[ "${#changed_paths[@]}" -gt 0 ]] && printf '%s\n' "${changed_paths[@]}" | grep -Eq '^\.specle/' && ! printf '%s\n' "${changed_paths[@]}" | grep -Eqv '^\.specle/'; then
               if curl --fail-with-body --silent --show-error --retry 3 \
                 -H 'Accept: application/vnd.github+json' \

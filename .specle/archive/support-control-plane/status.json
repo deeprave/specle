@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1796801691,
   "activated_at": 1797543336,
-  "updated_at": 1797623335,
+  "updated_at": 1797624207,
   "progress": {
     "tasks_completed": 27,
     "tasks_total": 27
@@ -25,5 +25,6 @@
   "relationships": [],
   "dependencies": [],
   "revision_note": "Clear the matching selector after spike completion.",
-  "first_build_at": 1797554494
+  "first_build_at": 1797554494,
+  "archived_at": 1797624579
 }

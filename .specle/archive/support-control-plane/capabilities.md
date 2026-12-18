@@ -43,7 +43,7 @@ Sources: `spec.md`, `requirements.md`, `design.md`, `tasks.md`, and the current 
 
 ## Updated: Spec inventory and status
 
-- **WHEN** an unarchived change or sidecar is complete or cancelled, **THEN** inventory reports it with `syncspecs` as its next action. A paused record retains pause precedence.
+- **WHEN** an unarchived change or sidecar is cancelled, **THEN** its next action is `syncspecs`; when complete, its next action is `complete` until `.completed.json` exists and `syncspecs` thereafter. A paused record retains pause precedence.
 - **WHEN** a change has known concurrent sidecars, **THEN** its inventory dependency context includes them without altering stored dependencies.
 
 - **WHEN** `syncspecs` operates on a separate control checkout, **THEN** it follows the configured delivery model, including its starting-branch requirements and branches and PRs when required.

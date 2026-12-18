@@ -29,3 +29,8 @@ The project maintains one Markdown document per capability under `.specle/capabi
 - **THEN** its proposal is archived without applying it to the current capability records
 
 Source: `add-capabilities-record` in `.specle/archive/`.
+
+### Scenario: Apply shared capability records
+
+- **WHEN** completion applies a proposal in a shared control directory
+- **THEN** it uses the shared capability lock and preserves unrelated capability content

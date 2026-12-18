@@ -71,7 +71,7 @@ Spikes separate investigation inputs, findings and experimental work from normal
 ### Scenario: Pause investigation
 
 - **WHEN** a spike is paused for hand-off
-- **THEN** progress records and retained experimental work use separate delivery paths, and the spike remains resumable
+- **THEN** the spike remains resumable and its progress records are handled by `syncspecs` without an experimental project commit
 
 ## Requirement: Suspend and resume normal work
 
@@ -85,7 +85,7 @@ Selected normal work may be suspended at any recorded status while its spec rema
 - **WHEN** `pause-spec` runs in the primary worktree for selected normal work
 - **THEN** Specle publishes per-member `.paused.json` markers with complete recovery evidence and `stash_ref` as either the exact protected ref or `null` for a clean pause, clears local activity and returns to the configured default branch
 
-- Pause and recovery are supported only in the primary worktree. Alternate-worktree support and detection are deferred to `support-control-plane`.
+- Pause and recovery are supported only in the primary worktree; alternate-worktree support is not provided.
 
 ### Scenario: Resume a suspended parent and its sidecars
 
@@ -105,7 +105,7 @@ Selected normal work may be suspended at any recorded status while its spec rema
 - **THEN** Specle preserves the sidecar's separate work and current marker, resolves conflicts in its favour, and checks overlapping changes even without a textual conflict
 
 - **WHEN** an active change is explicitly cancelled, including while paused
-- **THEN** cancellation inspects and removes related work, stash, branch, links and pause data, preserves unrelated work and resets sidecars to defined while retaining their specs and plans, then archives the change; cancelled status is durable after cleanup, and ambiguous mixed work is resolved with the user
+- **THEN** cancellation inspects and removes related work, stash, branch, links and pause data, preserves unrelated work and resets sidecars to defined while retaining their specs and plans; `syncspecs` archives the cancelled change after cleanup
 
 ## Requirement: Respect spec reservations
 
@@ -115,3 +115,8 @@ Selected normal work may be suspended at any recorded status while its spec rema
 - **AND** failed archival retains or restores the active spec's reservation
 
 Sources: `add-decision-gated-progression`, `restructure-spec-state`, `enhance-define-skill`, `prevent-assumed-dependencies`, `rename-changes-to-specs`, and `allow-define-spike` in `.specle/archive/`.
+
+### Scenario: Recover shared paused work
+
+- **WHEN** the control directory is separate from the worktree repository
+- **THEN** pause refs are checked in the recorded worktree repository and the pause record preserves the saved spec status
