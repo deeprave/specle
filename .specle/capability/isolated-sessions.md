@@ -19,10 +19,10 @@ Specle can guide creation of a separate agent session and Git worktree for a nam
 - **WHEN** the active host does not expose the necessary operation to the agent
 - **THEN** Specle reports the limitation and provides appropriate manual steps without claiming a session was created
 
-#### Scenario: Spec is unavailable in the base
+#### Scenario: Spec is unavailable in the shared control directory
 
-- **WHEN** the named spec is absent from the committed delivery base
-- **THEN** Specle reports the mismatch without silently copying or committing local work
+- **WHEN** the named spec is absent from the shared control directory
+- **THEN** Specle reports that it is unavailable without silently copying or committing local work
 
 #### Scenario: List available sessions
 

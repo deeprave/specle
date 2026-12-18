@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Keep optional local hand-off information separate from authoritative lifecycle state.
+Keep optional local hand-off information in the shared control directory, separate from authoritative lifecycle state.
 
-## Requirement: Maintain context locally
+## Requirement: Maintain shared hand-off context
 
 ### Scenario: Record a hand-off
 
