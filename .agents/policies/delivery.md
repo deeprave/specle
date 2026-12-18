@@ -37,7 +37,7 @@ Unknown policy remains explicitly unestablished. Skills must not infer it from t
 
 ## Lifecycle meanings
 
-- `approved` means the local Specle review passed, or a spike investigation and experimental disposition are ready for delivery. It is not evidence that shared delivery or peer review is finished.
+- `approved` means the local Specle review passed. It is not evidence that shared delivery or peer review is finished.
 - `committed` means the implementation commit and applicable delivery evidence are recorded. It remains addressable for feedback until archival finalisation; the configured final delivery event may still be pending.
 - `complete` means the spec has reached its terminal completion state. A later explicit `complete` may resume an outstanding local merge or push, or inspect the original PR and synchronise after merge. `syncspecs` moves terminal records to the archive.
 - `cancelled` means the record intentionally ended without asserting delivery; `syncspecs` archives it separately. It does not undo existing commits, branches, pull requests, merges, or published work.

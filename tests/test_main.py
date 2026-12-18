@@ -455,7 +455,7 @@ def test_changes_reports_spiking_next_action(
 
     anyio.run(main, ["specs", "--json"])
 
-    assert json.loads(capsys.readouterr().out)["specs"][0]["next_action"] == "commit"
+    assert json.loads(capsys.readouterr().out)["specs"][0]["next_action"] == "complete"
 
 
 def test_changes_reports_local_sidecars_and_stale_registry(
@@ -580,7 +580,7 @@ def test_changes_includes_active_complete_and_orders_dependencies(
     assert capsys.readouterr().out.splitlines() == [
         "name\tdate\tkind\tstatus\tdependencies\tnext_action",
         "alpha\t1970-01-01\tchange\tdefined\t—\tactivate",
-        "complete\t1970-01-01\tchange\tcomplete\t—\tsyncspecs",
+        "complete\t1970-01-01\tchange\tcomplete\t—\tcomplete",
         "zeta\t1970-01-01\tchange\tdefined\tfirst,second\tactivate",
     ]
 
@@ -622,7 +622,10 @@ def test_specs_reports_terminal_changes_and_sidecars_with_concurrency_context(
 
     rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["specs"]}
     assert set(rows) == {"parent", "fix", "cancelled-change", "cancelled-refactor"}
-    assert all(row["next_action"] == "syncspecs" for row in rows.values())
+    assert rows["parent"]["next_action"] == "complete"
+    assert rows["fix"]["next_action"] == "complete"
+    assert rows["cancelled-change"]["next_action"] == "syncspecs"
+    assert rows["cancelled-refactor"]["next_action"] == "syncspecs"
     assert rows["parent"]["dependencies"] == ["existing", "fix"]
     assert json.loads(parent_path.read_text())["dependencies"] == ["existing"]
 

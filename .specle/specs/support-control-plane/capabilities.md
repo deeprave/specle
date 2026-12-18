@@ -49,3 +49,16 @@ Sources: `spec.md`, `requirements.md`, `design.md`, `tasks.md`, and the current 
 - **WHEN** `syncspecs` operates on a separate control checkout, **THEN** it follows the configured delivery model, including its starting-branch requirements and branches and PRs when required.
 
 - **WHEN** a linked worktree uses separate Git metadata, **THEN** its manually configured binding identifies the shared control directory.
+
+## Updated: Review follow-up and shared paths
+
+- **WHEN** review follow-up remains outstanding, **THEN** its next action is `resolve` before `commit`, including incomplete accepted dispatches without pending replies.
+- **WHEN** a control-directory binding is empty, **THEN** it follows the missing-binding fallback.
+- **WHEN** shared records live outside the worktree, **THEN** paused status recovery and duplicate-location diagnostics use the appropriate resolved locations.
+
+## Updated: Completion, pause recovery and shared runtime
+
+- **WHEN** final delivery has succeeded, **THEN** `complete` writes ignored `.completed.json`, making the complete spec eligible for `syncspecs`; cancellation remains independent.
+- **WHEN** a shared spec is paused, **THEN** ref checks use its recorded worktree repository and status recovery supports separate control and worktree repositories.
+- **WHEN** Specle changes a control or local `.gitignore`, **THEN** it locks, rereads and updates that file in place while preserving user rules.
+- **WHEN** a main-worktree spec is paused, **THEN** session cleanup retains its association.

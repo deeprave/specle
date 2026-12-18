@@ -30,7 +30,7 @@ Lifecycle skills from activation through completion must resolve authoritative r
 
 ## Terminal spec reporting
 
-Unarchived `complete` and `cancelled` changes and sidecars remain visible in `specs` and `specle specs` with `syncspecs` as their next action. Show known concurrent sidecars as dependency context on their change, using the local active sidecar registry for the selected change and recorded historical relationships, without changing stored dependencies; an authoritative pause record continues to take precedence.
+Unarchived `complete` and `cancelled` changes and sidecars remain visible in `specs` and `specle specs`. Complete records use `complete` until `.completed.json` exists, then `syncspecs`; cancelled records use `syncspecs`. Show known concurrent sidecars as dependency context on their change, using the local active sidecar registry for the selected change and recorded historical relationships, without changing stored dependencies; an authoritative pause record continues to take precedence.
 
 ## Errors and reporting
 
@@ -52,3 +52,13 @@ Use isolated Git worktrees and a non-Git project to verify fallback and explicit
 ## Data and command interfaces
 
 `.specle/specle.dir` contains the complete control-directory path. The existing session association fields remain available in `sessions/<spec>.json`; new associations use the per-spec format without migrating old combined registry records. `specle lock --context` uses the existing lock holder, timeout, acquisition ordering and unlock contract. CLI and skill output should identify the affected spec, worktree or control directory when reporting an action or failure.
+
+## Review follow-up
+
+Apply missing-binding fallback to empty `specle.dir` files. Resolve pending review work before commit even when a delivery already exists or no reply is pending. Pause status recovery must account for shared records outside the worktree and the repository containing the saved record; duplicate diagnostics use actual resolved paths.
+
+## Recovery and delivery follow-up
+
+Keep worktree refs in the recorded worktree repository; obtain status evidence for a separate control directory without assuming that worktree refs exist in the control repository. Stage pause records as temporary siblings of their destination. Represent archival readiness by `.completed.json` after successful final delivery, with retry through `complete` if absent; cancellations remain separate. Use the same ignore-file lock for all cooperating writers of a physical file, reread under lock and update its contents in place. Preserve valid symlink support, distinguish broken binding and Git metadata failures, and do not change accepted manual worktree binding limitations.
+
+Successful spike completion clears only the matching worktree-local selection after recording completion readiness, leaving other selections untouched.

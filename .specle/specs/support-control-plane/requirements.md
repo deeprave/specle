@@ -2,7 +2,7 @@
 
 ## Requirement 1: Resolve the control directory
 
-1. Each worktree SHALL support a Git-ignored `.specle/specle.dir` containing a path to the control directory itself.
+1. Each worktree SHALL support a Git-ignored `.specle/specle.dir` containing a path to the control directory itself. An empty binding SHALL be treated exactly as a missing binding.
 2. Absolute paths SHALL be supported and recommended; relative paths SHALL resolve against the current worktree root.
 3. The path SHALL be used as supplied, without appending `.specle`; the control directory may have any name and may be reached through symlinks.
 4. The main worktree SHALL use its Git top-level directory to resolve its binding or default `.specle/`, including when the Git directory is separate. A conventional linked worktree without a binding SHALL inherit the main worktree’s binding or default `.specle/`. When Git metadata is stored separately, configure the linked worktree’s `.specle/specle.dir` manually. When Git is not initialised, use the current project directory’s `.specle/`.
@@ -30,7 +30,7 @@ Lifecycle skills from activation through completion must resolve authoritative r
 
 ## Terminal spec reporting
 
-Unarchived `complete` and `cancelled` changes and sidecars remain visible in `specs` and `specle specs` with `syncspecs` as their next action. Show known concurrent sidecars as dependency context on their change, using the local active sidecar registry for the selected change and recorded historical relationships, without changing stored dependencies; an authoritative pause record continues to take precedence.
+Unarchived `complete` and `cancelled` changes and sidecars remain visible in `specs` and `specle specs`. Complete records use `complete` until `.completed.json` exists, then `syncspecs`; cancelled records use `syncspecs`. Show known concurrent sidecars as dependency context on their change, using the local active sidecar registry for the selected change and recorded historical relationships, without changing stored dependencies; an authoritative pause record continues to take precedence.
 
 ## Requirement 4: Preserve control-plane scope
 
@@ -41,3 +41,15 @@ Unarchived `complete` and `cancelled` changes and sidecars remain visible in `sp
 ## Verification direction
 
 Exercise standalone and shared worktrees, relative and absolute bindings, symlinks, arbitrary control-directory names, shared authoritative paths and locked context updates, local selectors, new-session binding/reservation/activation, and shared access to the per-spec session registry. Verify relevant managed skills and CLI operations resolve the correct path.
+
+## Review follow-up routing
+
+Outstanding review follow-up, including an incomplete accepted dispatch without pending replies, SHALL route to `resolve` before `commit`.
+
+## Recovery and delivery readiness
+
+Check pause refs in the repository of the worktree recorded by the pause record, and recover saved status across distinct project and control repositories. Create pause temporary files in the destination spec directory. Report an unavailable explicit control directory, a dangling binding symlink, and Git metadata failures without treating them as an empty inventory or non-Git project; preserve the missing sessions directory behavior.
+
+A complete spec without an ignored `.completed.json` routes to `complete`. After the configured final delivery succeeds, `complete` writes `.completed.json` in its shared spec directory; only then does it route to `syncspecs` and become eligible for archival. Cancelled specs remain eligible independently. Preserve the completion file when archiving; it remains uncommitted.
+
+A spike may produce a new spec or bugfix but does not otherwise create a project commit. Spec record delivery belongs to `syncspecs`. Session cleanup must preserve associations for paused main-worktree specs. For shared and worktree-local `.gitignore` updates, lock the file itself, reread, update in place preserving existing rules and their order, and unlock.

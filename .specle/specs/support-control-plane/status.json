@@ -1,19 +1,20 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "approved",
   "created_at": 1796801691,
   "activated_at": 1797543336,
-  "updated_at": 1797581061,
+  "updated_at": 1797622996,
   "progress": {
-    "tasks_completed": 14,
-    "tasks_total": 14
+    "tasks_completed": 27,
+    "tasks_total": 27
   },
   "verification": {
     "status": "pass"
   },
   "review": {
-    "status": "pass"
+    "status": "pass",
+    "findings": 0
   },
   "delivery": {
     "reference": "https://github.com/deeprave/specle/pull/113",
@@ -23,6 +24,6 @@
   },
   "relationships": [],
   "dependencies": [],
-  "revision_note": "Resolve main checkout correctly with separate Git metadata.",
+  "revision_note": "Clear the matching selector after spike completion.",
   "first_build_at": 1797554494
 }

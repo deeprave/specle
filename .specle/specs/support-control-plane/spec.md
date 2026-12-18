@@ -26,7 +26,7 @@ Lifecycle skills from activation through completion must resolve authoritative r
 
 ## Terminal spec reporting
 
-Unarchived `complete` and `cancelled` changes and sidecars remain visible in `specs` and `specle specs` with `syncspecs` as their next action. Show known concurrent sidecars as dependency context on their change, using the local active sidecar registry for the selected change and recorded historical relationships, without changing stored dependencies; an authoritative pause record continues to take precedence.
+Unarchived `complete` and `cancelled` changes and sidecars remain visible in `specs` and `specle specs`. Complete records use `complete` until `.completed.json` exists, then `syncspecs`; cancelled records use `syncspecs`. Show known concurrent sidecars as dependency context on their change, using the local active sidecar registry for the selected change and recorded historical relationships, without changing stored dependencies; an authoritative pause record continues to take precedence.
 
 ## Boundaries
 
@@ -35,3 +35,11 @@ The control plane remains an ordinary writable checkout. Do not add branch restr
 ## Verification direction
 
 Verify standalone and shared layouts, path resolution including symlinks and arbitrary directory names, local selectors, shared specs and context, new-session binding and activation, reservation ownership, and the shared session registry, including per-spec associations. Exercise relevant skills and CLI path resolution without introducing negative-existence regressions.
+
+## Review follow-up corrections
+
+An empty control-directory binding is equivalent to an absent binding. Route outstanding review follow-up to `resolve` before `commit`, including incomplete accepted dispatches without pending replies. Paused shared records and duplicate-location diagnostics must work when the control directory is outside the worktree.
+
+## Recovery and delivery follow-up
+
+Pause refs belong to the recorded worktree repository, including when spec records are held elsewhere. Completion readiness is recorded in ignored `.completed.json` only after final delivery; `syncspecs` uses its presence, while cancellation remains independent. Spikes do not otherwise produce project commits and `syncspecs` handles spec record delivery. Preserve paused session associations and coordinate ignore-file changes using the file itself as the lock. Explicit binding failures and Git metadata errors must not silently select another inventory.

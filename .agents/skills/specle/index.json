@@ -152,7 +152,7 @@
         {
           "name": "commit",
           "description": "Deliver approved Specle work according to project policy.",
-          "usage": "Use after local review approves a change, bugfix, or refactor, or after a spike investigation is ready for delivery, to perform its configured commit, push, and pull-request delivery actions."
+          "usage": "Use after local review approves a change, bugfix, or refactor to perform its configured commit, push, and pull-request delivery actions."
         },
         {
           "name": "complete",

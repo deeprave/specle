@@ -65,3 +65,16 @@ async def collection_lock(path: Path, *, exclusive: bool) -> AsyncGenerator[None
         while not _try_lock(lock_file.wrapped.fileno(), exclusive=exclusive):
             await anyio.sleep(0.05)
         yield
+
+
+@asynccontextmanager
+async def locked_update_file(path: Path) -> AsyncGenerator[anyio.AsyncFile[bytes]]:
+    """Lock the file itself and yield a handle usable for in-place updates."""
+    try:
+        handle = await anyio.open_file(path, "x+b")
+    except FileExistsError:
+        handle = await anyio.open_file(path, "r+b")
+    async with handle:
+        while not _try_lock(handle.wrapped.fileno(), exclusive=True):
+            await anyio.sleep(0.05)
+        yield handle

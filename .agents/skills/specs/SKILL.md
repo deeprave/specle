@@ -42,7 +42,7 @@ Use `--specs --archive` while taking a bounded inventory snapshot, including dep
      section in `estimate.md`, listing their short spec slugs; include known concurrent sidecars as dependency context on their change without changing stored dependencies; otherwise display `—`;
    - use the recorded lifecycle state as the status;
    - report checkbox progress only when `tasks.md` exists; and
-   - derive the next skill from recorded lifecycle status, kind, selection, and applicable task context using `lifecycle.md`; unarchived complete or cancelled changes and sidecars use `syncspecs`, and unselected defined or planned bugfixes and refactors use `activate`. A valid pause record takes precedence.
+   - derive the next skill from recorded lifecycle status, kind, selection, and applicable task context using `lifecycle.md`; unarchived cancelled changes and sidecars use `syncspecs`; complete ones use `complete` until `.completed.json` exists, then `syncspecs`, and unselected defined or planned bugfixes and refactors use `activate`. A valid pause record takes precedence.
 5. Read the worktree-local `.specle/current-sidecars` registry under lifecycle policy. Identify valid registered sidecars as locally active independently of whether they are linked for delivery; report invalid, missing, archived, terminal, unreadable, or otherwise stale entries without modifying them. After the table, state the count and identify the locally selected spec and its recorded lifecycle status.
    If there are no pending entries, say so directly.
 

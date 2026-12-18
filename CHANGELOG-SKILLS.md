@@ -1,5 +1,7 @@
 # Skills changelog
 
+Managed skill and policy versions identify the release in which each document last changed. Version numbers are updated during the release workflow, so changes awaiting release retain their previous versions.
+
 ## Current skill versions
 
 | Skill name | Version | Description |

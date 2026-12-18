@@ -1,8 +1,27 @@
 """Shared asynchronous file replacement helpers."""
 
+from collections.abc import Callable
+from pathlib import Path
 from uuid import uuid4
 
 import anyio
+
+from specle.collection_locks import locked_update_file
+
+
+async def update_locked_text(
+    path: anyio.Path, transform: Callable[[str], str | None]
+) -> None:
+    """Update a text file in place after locking and rereading it."""
+    await path.parent.mkdir(parents=True, exist_ok=True)
+    async with locked_update_file(Path(path)) as handle:
+        existing = (await handle.read()).decode("utf-8")
+        updated = transform(existing)
+        if updated is not None and updated != existing:
+            await handle.seek(0)
+            await handle.write(updated.encode("utf-8"))
+            await handle.truncate()
+            await handle.flush()
 
 
 async def replace_text(

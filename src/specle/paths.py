@@ -6,7 +6,7 @@ from pathlib import Path
 
 import anyio
 
-from specle.file_writing import replace_text
+from specle.file_writing import update_locked_text
 
 
 class ControlDirectoryError(ValueError):
@@ -16,10 +16,6 @@ class ControlDirectoryError(ValueError):
 async def ensure_control_ignores(root: Path) -> None:
     """Preserve user rules while ignoring local control-plane data."""
     ignore = anyio.Path(root) / ".gitignore"
-    try:
-        existing = await ignore.read_text()
-    except FileNotFoundError:
-        existing = ""
     required = (
         "*.lock",
         "*.tmp",
@@ -30,14 +26,17 @@ async def ensure_control_ignores(root: Path) -> None:
         "/current-change",
         "/current-sidecars",
     )
-    present = set(existing.splitlines())
-    missing = [rule for rule in required if rule not in present]
-    if "/*.json" in present or "*.json" in present:
-        missing = [rule for rule in missing if rule != "/context.json"]
-    if "*.json" in present:
-        missing = [rule for rule in missing if rule != ".*.json"]
-    if missing:
-        await replace_text(ignore, "\n".join(missing) + "\n" + existing)
+
+    def update(existing: str) -> str | None:
+        present = set(existing.splitlines())
+        missing = [rule for rule in required if rule not in present]
+        if "/*.json" in present or "*.json" in present:
+            missing = [rule for rule in missing if rule != "/context.json"]
+        if "*.json" in present:
+            missing = [rule for rule in missing if rule != ".*.json"]
+        return "\n".join(missing) + "\n" + existing if missing else None
+
+    await update_locked_text(ignore, update)
 
 
 class ArtifactName(StrEnum):
@@ -80,21 +79,33 @@ class SpeclePaths:
         object.__setattr__(self, "context", root / "context.json")
 
     @classmethod
-    async def resolve(cls, workspace: Path) -> "SpeclePaths":
+    async def resolve(
+        cls, workspace: Path, *, require_control: bool = True
+    ) -> "SpeclePaths":
         """Resolve a worktree's control directory and its local selectors."""
         local = anyio.Path(workspace)
 
         async def binding(base: anyio.Path) -> Path | None:
+            file = base / ".specle" / "specle.dir"
             try:
-                value = (await (base / ".specle" / "specle.dir").read_text()).strip()
+                value = (await file.read_text()).strip()
             except FileNotFoundError:
+                if await file.is_symlink():
+                    raise ControlDirectoryError(
+                        f"control directory binding is a dangling symlink: {file}"
+                    ) from None
                 return None
             if not value:
-                raise ValueError("control directory binding is empty")
+                return None
             candidate = anyio.Path(value)
             if not candidate.is_absolute():
                 candidate = base / candidate
-            return Path(await candidate.resolve())
+            candidate = await candidate.resolve()
+            if require_control and not await candidate.is_dir():
+                raise ControlDirectoryError(
+                    f"control directory is unavailable: {candidate}"
+                )
+            return Path(candidate)
 
         control = await binding(local)
         if control is None:
@@ -133,6 +144,9 @@ class SpeclePaths:
                 if control is None:
                     control = Path(root_worktree / ".specle")
             else:
+                git_entry = local / ".git"
+                if await git_entry.exists() or await git_entry.is_symlink():
+                    raise ControlDirectoryError("cannot resolve Git worktree metadata")
                 control = workspace / ".specle"
         return cls(workspace, control)
 

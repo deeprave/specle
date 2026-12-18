@@ -1038,7 +1038,7 @@ async def _report_specs(
             status=SpecReportStatus.DUPLICATE,
             next_action=SpecReportAction.RECONCILE,
             diagnostic="duplicate locations: "
-            + ", ".join(f".specle/{path.parent.name}/{name}" for name, path in group),
+            + ", ".join(str(path) for _, path in group),
         )
         rows = [row for row in rows if row["name"] not in names]
         rows.append(representative)

@@ -16,8 +16,10 @@ class SessionRegistryError(ValueError):
     """The shared session registry cannot be safely accessed."""
 
 
-async def _root(workspace: Path) -> anyio.Path:
-    return anyio.Path((await SpeclePaths.resolve(workspace)).root)
+async def _root(workspace: Path, *, require_control: bool = True) -> anyio.Path:
+    return anyio.Path(
+        (await SpeclePaths.resolve(workspace, require_control=require_control)).root
+    )
 
 
 async def _read_json(path: anyio.Path) -> object:
@@ -55,7 +57,7 @@ async def _open_registry(workspace: Path) -> tuple[anyio.Path, anyio.Path]:
 
 async def list_sessions(workspace: Path) -> list[dict[str, str]]:
     """List associations without changing the registry."""
-    root = await _root(workspace)
+    root = await _root(workspace, require_control=False)
     directory = root / "sessions"
     if not await directory.is_dir():
         return []

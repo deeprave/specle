@@ -5,6 +5,8 @@ from pathlib import Path
 import anyio
 import pytest
 
+from specle.collection_locks import locked_update_file
+from specle.file_writing import update_locked_text
 from specle.paths import SpeclePaths
 from specle.spec_record import SpecRecord
 
@@ -15,6 +17,7 @@ async def test_binding_resolves_shared_records_and_local_selectors(
 ) -> None:
     workspace = anyio.Path(tmp_path / "project")
     await (workspace / ".specle").mkdir(parents=True)
+    await anyio.Path(tmp_path / "control").mkdir()
     await (workspace / ".specle" / "specle.dir").write_text("../control\n")
 
     paths = await SpeclePaths.resolve(Path(workspace))
@@ -52,6 +55,7 @@ async def test_linked_worktree_inherits_main_binding(
         ]
     )
     await (anyio.Path(root) / ".specle").mkdir()
+    await anyio.Path(tmp_path / "shared").mkdir()
     await (anyio.Path(root) / ".specle" / "specle.dir").write_text("../shared\n")
     worktree = tmp_path / "worktree"
     await anyio.run_process(
@@ -105,6 +109,7 @@ async def test_separate_git_directory_uses_main_checkout_and_explicit_binding(
         ]
     )
     linked = tmp_path / "linked"
+    await (anyio.Path(main_worktree) / ".specle").mkdir()
     await anyio.run_process(
         [
             "git",
@@ -150,6 +155,74 @@ async def test_unbound_non_git_project_uses_local_specle(tmp_path: Path) -> None
     paths = await SpeclePaths.resolve(tmp_path)
 
     assert paths.root == tmp_path / ".specle"
+
+
+@pytest.mark.anyio
+async def test_empty_binding_uses_default_control_directory(tmp_path: Path) -> None:
+    local = anyio.Path(tmp_path / ".specle")
+    await local.mkdir()
+    await (local / "specle.dir").write_text(" \n")
+    assert (await SpeclePaths.resolve(tmp_path)).root == tmp_path / ".specle"
+
+
+@pytest.mark.anyio
+async def test_ignore_update_waits_and_preserves_locked_edit(tmp_path: Path) -> None:
+    target = anyio.Path(tmp_path / ".gitignore")
+    await target.write_text("existing\n")
+    started = anyio.Event()
+    finished = anyio.Event()
+
+    async def update() -> None:
+        started.set()
+        await update_locked_text(target, lambda text: "managed\n" + text)
+        finished.set()
+
+    async with anyio.create_task_group() as group:
+        async with locked_update_file(Path(target)) as handle:
+            group.start_soon(update)
+            await started.wait()
+            await anyio.sleep(0.1)
+            assert not finished.is_set()
+            await handle.seek(0, 2)
+            await handle.write(b"user-rule\n")
+            await handle.flush()
+        await finished.wait()
+    assert await target.read_text() == "managed\nexisting\nuser-rule\n"
+
+
+@pytest.mark.anyio
+async def test_duplicate_diagnostic_reports_shared_locations(tmp_path: Path) -> None:
+    workspace = anyio.Path(tmp_path / "workspace")
+    local = workspace / ".specle"
+    control = anyio.Path(tmp_path / "shared")
+    await local.mkdir(parents=True)
+    await (local / "specle.dir").write_text(str(control))
+    for collection in ("specs", "archive"):
+        record = control / collection / "example"
+        await record.mkdir(parents=True)
+        await (record / "status.json").write_text(
+            json.dumps(
+                {
+                    "$schema": "specle://schemas/change-status/1.0",
+                    "kind": "change",
+                    "status": "defined",
+                    "created_at": 1,
+                    "activated_at": None,
+                    "progress": {},
+                    "verification": {"status": "not-run"},
+                    "review": {"status": "not-run"},
+                    "delivery": None,
+                    "relationships": [],
+                    "dependencies": [],
+                }
+            )
+        )
+    result = await anyio.run_process(
+        [sys.executable, "-m", "specle.main", "specs", "--json"], cwd=workspace
+    )
+    row = json.loads(result.stdout)["specs"][0]
+    assert str(control / "specs" / "example") in row["diagnostic"]
+    assert str(control / "archive" / "example") in row["diagnostic"]
 
 
 @pytest.mark.anyio
@@ -238,6 +311,7 @@ async def test_bound_control_locks_are_gitignored(tmp_path: Path) -> None:
 async def test_paths_command_reports_shared_and_local_locations(tmp_path: Path) -> None:
     local = anyio.Path(tmp_path / ".specle")
     await local.mkdir()
+    await anyio.Path(tmp_path.parent / "shared").mkdir(exist_ok=True)
     await (local / "specle.dir").write_text("../shared\n")
 
     result = await anyio.run_process(

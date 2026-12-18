@@ -77,6 +77,60 @@
       "review_phase": "follow-up",
       "outcome": "approve",
       "note": "Separate Git metadata requires a manual binding by explicit user decision; the reviewer repeated that accepted limitation."
+    },
+    {
+      "id": "bugbot-dbdf3487",
+      "system": "cursor",
+      "kind": "bugbot",
+      "review_phase": "branch",
+      "implementation_revision": "origin/main@b81ba7a189907ca242038253963d7df86e4a717b",
+      "note": "Reviewer inspected implementation directly; could not compute diff."
+    },
+    {
+      "id": "security-review-20a2a524",
+      "system": "cursor",
+      "kind": "security-review",
+      "review_phase": "branch",
+      "implementation_revision": "origin/main@b81ba7a189907ca242038253963d7df86e4a717b",
+      "outcome": "no-issues"
+    },
+    {
+      "id": "code-review-branch",
+      "system": "local",
+      "kind": "code-review",
+      "review_phase": "branch",
+      "implementation_revision": "origin/main...HEAD"
+    },
+    {
+      "id": "independent-review-external-pause",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797596163,
+      "review_phase": "follow-up"
+    },
+    {
+      "id": "junie-support-control-plane-r1",
+      "system": "junie",
+      "kind": "code-review",
+      "reviewed_at": 1797596259,
+      "review_phase": "branch",
+      "revision": "1",
+      "note": "User-supplied independent review; compared against main and current worktree."
+    },
+    {
+      "id": "independent-review-completion-followup",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797599292,
+      "review_phase": "follow-up"
+    },
+    {
+      "id": "independent-review-spike-selector",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797622996,
+      "review_phase": "follow-up",
+      "outcome": "approve"
     }
   ],
   "items": [
@@ -295,6 +349,472 @@
       "route": "build",
       "rationale": "User directed removal of the Git configuration setting, making the stale-setting scenario inapplicable.",
       "outcome": "Removed reads and writes of the shared Git setting."
+    },
+    {
+      "id": "011",
+      "source_ids": [
+        "bugbot-dbdf3487"
+      ],
+      "severity": "P1",
+      "description": "Approved records with delivery route to commit rather than review-action checks.",
+      "evidence": [
+        "src/specle/lifecycle.py:231"
+      ],
+      "analysis": "The predicate and approved-to-commit routing predate this change.",
+      "recommendation": "Decline: outside the change and consistent with documented lifecycle.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User directed resolve before commit for outstanding follow-up, including incomplete dispatch without pending replies.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      }
+    },
+    {
+      "id": "012",
+      "source_ids": [
+        "code-review-branch",
+        "junie-support-control-plane-r1"
+      ],
+      "severity": "P2",
+      "description": "Pause recovery fails when shared records are outside the workspace.",
+      "evidence": [
+        "src/specle/spec_record.py:353"
+      ],
+      "analysis": "A worktree-relative path is derived from a status file in the external control directory; Git is invoked in the workspace.",
+      "recommendation": "Investigate and fix external-control pause recovery.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted the external-control pause recovery fix.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      },
+      "source_item_ids": [
+        "CR-2"
+      ]
+    },
+    {
+      "id": "013",
+      "source_ids": [
+        "bugbot-dbdf3487"
+      ],
+      "severity": "P2",
+      "description": "Review readiness returns none without pending review actions even when dispatch is incomplete.",
+      "evidence": [
+        "src/specle/spec_record.py:684"
+      ],
+      "analysis": "The predicate is unchanged from the base branch.",
+      "recommendation": "Decline: outside this change.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User directed resolve before commit for outstanding follow-up, including incomplete dispatch without pending replies.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      }
+    },
+    {
+      "id": "014",
+      "source_ids": [
+        "bugbot-dbdf3487",
+        "code-review-branch",
+        "junie-support-control-plane-r1"
+      ],
+      "severity": "P3",
+      "description": "An empty control-directory binding raises an uncaught ValueError.",
+      "evidence": [
+        "src/specle/paths.py:93"
+      ],
+      "analysis": "The CLI catches ControlDirectoryError, not the ValueError raised for an empty binding.",
+      "recommendation": "Report a normal control-directory error.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "User directed that an empty specle.dir be treated exactly as a missing file.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      },
+      "source_item_ids": [
+        "CR-13"
+      ]
+    },
+    {
+      "id": "015",
+      "source_ids": [
+        "code-review-branch"
+      ],
+      "severity": "P4",
+      "description": "Duplicate-location diagnostics report local paths for shared records.",
+      "evidence": [
+        "src/specle/main.py:1041"
+      ],
+      "analysis": "The diagnostic constructs .specle paths even if records live in an external control directory.",
+      "recommendation": "Report the actual record locations.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted reporting actual duplicate-record locations.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      }
+    },
+    {
+      "id": "016",
+      "source_ids": [
+        "independent-review-external-pause"
+      ],
+      "severity": "P2",
+      "description": "External pause recovery looks up the worktree\u2019s refs in the separate control repository.",
+      "evidence": [
+        "src/specle/spec_record.py:365",
+        "tests/test_pause_git_integration.py"
+      ],
+      "analysis": "The pause marker contains worktree refs, which need not exist in a separate control repository. The added test uses the control repository HEAD and misses the separate-history case.",
+      "recommendation": "Preserve or record appropriate control-repository status evidence and verify recovery across separate histories.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted correction and separate-repository verification.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      }
+    },
+    {
+      "id": "017",
+      "source_ids": [
+        "junie-support-control-plane-r1"
+      ],
+      "source_item_ids": [
+        "CR-1"
+      ],
+      "severity": "P2",
+      "description": "Modified managed guidance versions do not change, so existing installations do not upgrade the new instructions.",
+      "evidence": [
+        "src/specle/blueprints/skills/activate/SKILL.md:3"
+      ],
+      "analysis": "Skill and policy version increments are governed by the release workflow.",
+      "recommendation": "Assess during sequential triage.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Managed skill and policy versions are updated at release time, as directed by the user and the release skill."
+    },
+    {
+      "id": "018",
+      "source_ids": [
+        "junie-support-control-plane-r1"
+      ],
+      "source_item_ids": [
+        "CR-3"
+      ],
+      "severity": "P2",
+      "description": "Pause refs are checked in the invoking project rather than the recorded owning worktree.",
+      "evidence": [
+        "src/specle/spec_record.py:269"
+      ],
+      "analysis": "Assess ref lookup against the recorded worktree and supported shared control scenarios.",
+      "recommendation": "Assess during sequential triage.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User directed that the pause ref be checked in the repository of the worktree recorded in the pause record.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      }
+    },
+    {
+      "id": "019",
+      "source_ids": [
+        "junie-support-control-plane-r1"
+      ],
+      "source_item_ids": [
+        "CR-4"
+      ],
+      "severity": "P2",
+      "description": "An unavailable explicitly bound control directory can be reported as an empty inventory.",
+      "evidence": [
+        "src/specle/paths.py:97"
+      ],
+      "analysis": "Check binding and discovery behavior, accounting for the accepted session-list exception.",
+      "recommendation": "Assess during sequential triage.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted reporting an unavailable explicitly configured control directory while preserving missing-session-directory behavior.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      }
+    },
+    {
+      "id": "020",
+      "source_ids": [
+        "junie-support-control-plane-r1"
+      ],
+      "source_item_ids": [
+        "CR-5"
+      ],
+      "severity": "P2",
+      "description": "A dangling specle.dir symlink can fall back to another control directory.",
+      "evidence": [
+        "src/specle/paths.py:90"
+      ],
+      "analysis": "Check whether a dangling binding can silently redirect records and locks.",
+      "recommendation": "Assess during sequential triage.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted reporting a dangling specle.dir symlink instead of falling back.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      }
+    },
+    {
+      "id": "021",
+      "source_ids": [
+        "junie-support-control-plane-r1"
+      ],
+      "source_item_ids": [
+        "CR-6"
+      ],
+      "severity": "P2",
+      "description": "Git resolution errors can cause fallback to a local control directory.",
+      "evidence": [
+        "src/specle/paths.py:135"
+      ],
+      "analysis": "Check actual behavior for inaccessible Git metadata versus a non-Git workspace.",
+      "recommendation": "Assess during sequential triage.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted distinguishing Git metadata errors from a non-Git workspace.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      }
+    },
+    {
+      "id": "022",
+      "source_ids": [
+        "junie-support-control-plane-r1"
+      ],
+      "source_item_ids": [
+        "CR-7"
+      ],
+      "severity": "P2",
+      "description": "Pause temporary files may be renamed across different filesystems.",
+      "evidence": [
+        "src/specle/blueprints/skills/pause-spec/SKILL.md:36"
+      ],
+      "analysis": "Check the placement of temporary pause records against the shared control location.",
+      "recommendation": "Assess during sequential triage.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted creating temporary pause records in the destination spec directory before atomic rename.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      }
+    },
+    {
+      "id": "023",
+      "source_ids": [
+        "junie-support-control-plane-r1"
+      ],
+      "source_item_ids": [
+        "CR-8"
+      ],
+      "severity": "P2",
+      "description": "Paused spike progress delivery may use the project base for external control records.",
+      "evidence": [
+        "src/specle/blueprints/skills/complete/SKILL.md:69"
+      ],
+      "analysis": "Check which repository owns progress record delivery when the control checkout is separate.",
+      "recommendation": "Assess during sequential triage.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "User directed that a spike may produce a new spec or bugfix, but should not otherwise result in a project commit; delivery of spec records belongs to syncspecs rather than a spike progress-delivery branch.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      }
+    },
+    {
+      "id": "024",
+      "source_ids": [
+        "junie-support-control-plane-r1"
+      ],
+      "source_item_ids": [
+        "CR-9"
+      ],
+      "severity": "P3",
+      "description": "Sync can archive terminal work while delivery remains pending in another worktree.",
+      "evidence": [
+        "src/specle/blueprints/skills/syncspecs/SKILL.md:43"
+      ],
+      "analysis": "Check terminal status, delivery evidence and owning session across worktrees.",
+      "recommendation": "Assess during sequential triage.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "User confirmed that complete writes ignored .completed.json only after final delivery succeeds. A complete spec routes to complete until that file exists, then syncspecs; cancelled specs remain directly archivable. The file moves with the spec and is not committed.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      }
+    },
+    {
+      "id": "025",
+      "source_ids": [
+        "junie-support-control-plane-r1"
+      ],
+      "source_item_ids": [
+        "CR-10"
+      ],
+      "severity": "P3",
+      "description": "Session cleanup can remove a paused main-worktree association.",
+      "evidence": [
+        "src/specle/blueprints/skills/session/SKILL.md:46"
+      ],
+      "analysis": "Compare paused associations with cleanup eligibility.",
+      "recommendation": "Assess during sequential triage.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted checking paused state before removing a main-worktree session association.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      }
+    },
+    {
+      "id": "026",
+      "source_ids": [
+        "junie-support-control-plane-r1"
+      ],
+      "source_item_ids": [
+        "CR-11"
+      ],
+      "severity": "P3",
+      "description": "Session registry path aliases can bypass worktree uniqueness.",
+      "evidence": [
+        "src/specle/session_registry.py:90"
+      ],
+      "analysis": "Check comparison of aliases and whether canonicalisation matches the supported contract.",
+      "recommendation": "Assess during sequential triage.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User does not support symlink aliases for worktree registration; avoiding these aliases is the user\u2019s responsibility."
+    },
+    {
+      "id": "027",
+      "source_ids": [
+        "junie-support-control-plane-r1"
+      ],
+      "source_item_ids": [
+        "CR-12"
+      ],
+      "severity": "P3",
+      "description": "Separate Git metadata named .git can be mistaken for a conventional main worktree.",
+      "evidence": [
+        "src/specle/paths.py:125"
+      ],
+      "analysis": "The user explicitly accepted manual binding for separate Git metadata.",
+      "recommendation": "Assess during sequential triage.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User reaffirmed that separate Git metadata requires a manually configured specle.dir."
+    },
+    {
+      "id": "028",
+      "source_ids": [
+        "junie-support-control-plane-r1"
+      ],
+      "source_item_ids": [
+        "CR-14"
+      ],
+      "severity": "P4",
+      "description": "Concurrent updates to the control ignore file can overwrite intervening edits.",
+      "evidence": [
+        "src/specle/paths.py:40"
+      ],
+      "analysis": "Check the actual read-modify-write and lock ordering before evaluating the proposed change.",
+      "recommendation": "Assess during sequential triage.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "User directed locking the relevant .gitignore itself, rereading and updating it in place, then unlocking; preserve existing rules and their order without rewrite-and-rename. Apply to both shared control and worktree-local ignore updates.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      }
+    },
+    {
+      "id": "029",
+      "source_ids": [
+        "independent-review-completion-followup"
+      ],
+      "severity": "P2",
+      "description": "Completing a spike leaves its worktree-local current-change selection in place.",
+      "evidence": [
+        "src/specle/blueprints/skills/complete/SKILL.md:79"
+      ],
+      "analysis": "Spike activation selects it, but the revised spike completion procedure does not clear its matching selector, obstructing later activation.",
+      "recommendation": "Clear the matching local selector after successful spike completion.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "User accepted clearing the matching local selector after successful spike completion.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place",
+        "spec": "support-control-plane"
+      },
+      "outcome": "Spike completion clears its matching worktree-local selection after recording completion readiness."
     }
   ],
   "resolutions": [
@@ -379,6 +899,48 @@
         "no_action": 0,
         "dispatched": 1,
         "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "follow-up-verified",
+      "resolved_at": 1797622996,
+      "source_ids": [
+        "bugbot-dbdf3487",
+        "code-review-branch",
+        "independent-review-completion-followup",
+        "independent-review-external-pause",
+        "junie-support-control-plane-r1"
+      ],
+      "item_ids": [
+        "011",
+        "012",
+        "013",
+        "014",
+        "015",
+        "016",
+        "017",
+        "018",
+        "019",
+        "020",
+        "021",
+        "022",
+        "023",
+        "024",
+        "025",
+        "026",
+        "027",
+        "028",
+        "029"
+      ],
+      "counts": {
+        "total": 19,
+        "accepted": 12,
+        "varied": 4,
+        "no_action": 3,
+        "dispatched": 16,
+        "completed": 16,
         "pending": 0,
         "failed": 0
       }
