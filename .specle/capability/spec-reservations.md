@@ -30,3 +30,8 @@ A spec reservation records its owning session and participating agents in an ign
 - **AND** if archival fails, the active spec retains or regains its exact reservation before the operation locks are released
 
 Source: `add-spec-reservation` in `.specle/archive/`.
+
+### Scenario: Share a reservation
+
+- **WHEN** a new session starts work using a shared control directory
+- **THEN** the opener checks the target reservation and the new session rechecks and acquires it with its own identity

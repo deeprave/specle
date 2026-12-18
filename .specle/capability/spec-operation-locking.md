@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Coordinate bounded updates to Specle records within a worktree.
+Coordinate bounded updates to Specle records across participants sharing a control directory.
 
 ## Requirement: Coordinate short-term spec mutations
 
@@ -43,3 +43,10 @@ Coordinate bounded updates to Specle records within a worktree.
 The lock files are ignored stable siblings of spec directories. Their presence does not indicate lock ownership. A hard lifetime does not provide rollback or a durable reservation.
 
 Source: `add-spec-locking` in `.specle/archive/`.
+
+### Scenario: Coordinate shared context and ignore files
+
+- **WHEN** a session updates shared context
+- **THEN** it holds the context lock, rereads and applies its update
+- **WHEN** Specle updates a control or worktree-local `.gitignore`
+- **THEN** it locks that file, rereads and updates it in place while preserving user rules

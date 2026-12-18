@@ -121,3 +121,19 @@ The async `SpecRecord` lazily reads spec artifacts with a bounded cache. Lifecyc
 - **THEN** it either renders or routes suspended work to `activate`, or issues an explicit no-mutation suspension diagnostic
 
 Sources: `add-specle-changes-index`, `add-specle-status`, `consolidate-state-enums`, `rename-changes-to-specs`, `refactor-change-record`, `add-syncspecs-skill`, and `add-specle-reconcile` in `.specle/archive/`.
+
+## Requirement: Use shared records and local selections
+
+Resolve specs, archive and capabilities through the control directory while retaining worktree-local selections. Report actual locations when duplicate records require reconciliation.
+
+### Scenario: Report terminal records
+
+- **WHEN** an unarchived change or sidecar is complete
+- **THEN** its next action is `complete` until `.completed.json` exists and `syncspecs` thereafter
+- **WHEN** it is cancelled
+- **THEN** its next action is `syncspecs` independently of `.completed.json`
+
+### Scenario: Archive ready records
+
+- **WHEN** `syncspecs` handles eligible terminal work
+- **THEN** it archives whole spec directories, preserves references and completion data, and follows the control checkout delivery model when version controlled

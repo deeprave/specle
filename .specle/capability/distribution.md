@@ -68,3 +68,9 @@ Specle's package-owned blueprints, managed installed documents and generated ski
 The Python management code uses asynchronous AnyIO filesystem operations. Version equality does not establish that installed content is unmodified.
 
 Sources: `add-skill-blueprints`, `specle-cli-init`, `add-specle-update`, `versioned-json-schemas`, `support-blueprint-validate`, `correct-to-thread-abuse`, `change-manifest-scope`, `refactor-specle-update`, and `add-initial-steering` in `.specle/archive/`.
+
+### Scenario: Resolve shared control records
+
+- **WHEN** a worktree configures `.specle/specle.dir`
+- **THEN** its path identifies the control directory itself, while `current-change` and `current-sidecars` remain local to that worktree
+- **AND** an empty binding uses the same fallback as an absent binding

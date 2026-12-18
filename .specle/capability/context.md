@@ -9,7 +9,7 @@ Keep optional local hand-off information separate from authoritative lifecycle s
 ### Scenario: Record a hand-off
 
 - **WHEN** project policy enables context maintenance
-- **THEN** agents can retain concise milestones, informal todos, directives and other context in the ignored worktree-local `.specle/context.json`
+- **THEN** agents can retain concise milestones, informal todos, directives and other context in the ignored shared control-directory `context.json`
 
 ### Scenario: Determine lifecycle state
 
@@ -52,3 +52,8 @@ When context maintenance is enabled, agents record first activation, new deliver
 - **THEN** report the maintenance issue without making context a lifecycle prerequisite or inventing an event
 
 Sources: `restructure-spec-state`, `resurrect-context-json` and `fix-milestone-updates` in `.specle/archive/`.
+
+### Scenario: Coordinate shared context
+
+- **WHEN** sessions update hand-off context through a shared control directory
+- **THEN** they lock, reread and update the shared document without discarding unrelated changes

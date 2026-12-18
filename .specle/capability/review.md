@@ -36,7 +36,7 @@ Check completed implementation work and capture decisions on review feedback.
 ### Scenario: Reconcile pending review actions
 
 - **WHEN** follow-up work is ready and change-request review actions remain pending
-- **THEN** the next lifecycle action is `resolve` after PR follow-up is committed and all relevant recorded follow-up is complete or jointly committed with matching model-appropriate evidence and reciprocal links; unfinished work blocks completion and eligible grouped deferred routes return to resolve
+- **THEN** outstanding review follow-up routes to `resolve` before `commit`, including incomplete accepted dispatches without pending replies; configured response timing remains in effect
 
 The review-findings JSON contract can retain sources, decisions, dispatch outcomes and resolution summaries. Structured elicitation may be used where supported, with conversational fallback.
 
