@@ -152,17 +152,17 @@
         {
           "name": "commit",
           "description": "Deliver approved Specle work according to project policy.",
-          "usage": "Use after local review approves a change, bugfix, or refactor, or after a spike investigation is ready for delivery, to perform its configured commit, push, and pull-request delivery actions."
+          "usage": "Use after local review approves a change, bugfix, or refactor to perform its configured commit, push, and pull-request delivery actions."
         },
         {
           "name": "complete",
-          "description": "Finalise or resume archival delivery for a committed Specle change.",
-          "usage": "Use after committed delivery to archive it on its existing delivery path, request final merge where applicable, or resume the missing finalisation phase."
+          "description": "Finalise or resume delivery for a committed Specle change.",
+          "usage": "Use after committed delivery to finalise it, request final merge where applicable, or resume a missing finalisation phase."
         },
         {
           "name": "pause-spec",
           "description": "Suspend selected normal work for later recovery without changing its lifecycle status.",
-          "usage": "Use without a name to pause the selected normal change and its materially started local sidecars."
+          "usage": "Use to pause the selected change and its materially started sidecars, or a standalone active sidecar."
         },
         {
           "name": "track",

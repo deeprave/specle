@@ -11,6 +11,8 @@ usage: >-
 
 # Report current work
 
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+
 Provide a concise, read-only orientation report for this checkout. This is not a pending-work inventory; use `specs` for that.
 
 ## Short operation locks

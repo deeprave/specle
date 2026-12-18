@@ -26,7 +26,7 @@ from specle.bootstrap import (
     normalise_shared_onboarding_example,
 )
 from specle.file_reading import read_regular_text
-from specle.file_writing import replace_text
+from specle.file_writing import replace_text, update_locked_text
 from specle.schema_registry import SCHEMA_IDENTIFIERS
 from specle.state_enums import ChangeKind, ChangeStatus, ManagedSkill
 from specle.update_models import (
@@ -962,14 +962,6 @@ async def initialise_distribution(
             json.dumps(build_skill_index(skills), indent=2) + "\n"
         )
         staged.append((index_temporary, index_destination))
-        ignore_destination = target / ".specle" / ".gitignore"
-        ignore_contents = await _local_runtime_ignore_contents(ignore_destination)
-        if ignore_contents is not None:
-            temporary = _temporary_sibling(ignore_destination)
-            temporary_paths.append(temporary)
-            await temporary.parent.mkdir(parents=True, exist_ok=True)
-            await temporary.write_text(ignore_contents)
-            staged.append((temporary, ignore_destination))
     except (OSError, TypeError, ValueError) as error:
         await _clean_up_paths(temporary_paths)
         raise SkillInstallationError(
@@ -982,6 +974,7 @@ async def initialise_distribution(
     with anyio.CancelScope(shield=True):
         await _apply_staged_changes(staged, [*obsolete_skills, *obsolete_policies])
     try:
+        await _update_runtime_ignores(target)
         await _ensure_runtime_collections(target)
         claude = await has_claude(Path(target))
         await bootstrap(Path(target), Path(source), claude=claude)
@@ -1224,20 +1217,18 @@ async def _apply_staged_changes(
     await _clean_up_paths([backup for _, backup in backups])
 
 
-async def _local_runtime_ignore_contents(destination: anyio.Path) -> str | None:
+def _local_runtime_ignore_contents(existing: str) -> str | None:
     required = (
         "/current-change",
         "/current-sidecars",
+        "/specle.dir",
+        "/sessions/",
         "/*.json",
         ".*.json",
         "*.lock",
         "*.tmp",
         "/reviews/",
     )
-    try:
-        existing = await destination.read_text()
-    except FileNotFoundError:
-        return "\n".join(required) + "\n"
     obsolete = {
         "/specs/*/.*.json",
         "/*.tmp",
@@ -1290,10 +1281,7 @@ async def _ensure_runtime_collections(target: anyio.Path) -> None:
 
 async def _update_runtime_ignores(target: anyio.Path) -> None:
     destination = target / ".specle" / ".gitignore"
-    contents = await _local_runtime_ignore_contents(destination)
-    if contents is not None:
-        await destination.parent.mkdir(parents=True, exist_ok=True)
-        await replace_text(destination, contents)
+    await update_locked_text(destination, _local_runtime_ignore_contents)
 
 
 async def _discover_obsolete_managed_skills(

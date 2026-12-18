@@ -51,6 +51,8 @@ lifecycle:
 
 # Generate implementation tasks
 
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+
 Produce a `tasks.md` of atomic, independently verifiable, test-first tasks for a normal change,
 matching the existing `tasks.md` files in `.specle/specs/`.
 

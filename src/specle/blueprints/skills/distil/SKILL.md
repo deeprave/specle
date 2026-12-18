@@ -41,6 +41,8 @@ lifecycle:
 
 # Distil proposed capabilities
 
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+
 Derive a spec's proposed changes to current capabilities into its own `capabilities.md`. This is a planning artifact; do not modify `.specle/capability/`. Successful distillation advances `planned` work to `distilled`. Completion applies the final proposal before archiving the spec.
 
 ## Short operation locks

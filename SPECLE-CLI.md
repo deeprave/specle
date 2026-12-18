@@ -24,6 +24,8 @@ Select any top-level context section by its key, such as `--milestones`, `--todo
 
 List active specs and their recorded state, dependencies and next actions. Use `--archive` for archived records instead.
 
+Unarchived completed and cancelled changes and sidecars remain in the list with `syncspecs` as their next action. Known concurrent sidecars appear as dependency context for their change; this does not change stored dependencies. A valid pause record takes precedence.
+
 ```console
 specle specs
 specle specs --archive --markdown
@@ -58,16 +60,21 @@ specle capability workflow
 
 ## Coordinate spec updates
 
+### `paths`
+
+`specle paths` outputs the resolved control directory, shared record paths and worktree-local selector paths as JSON. A worktree can specify its control directory with an ignored `.specle/specle.dir` containing an absolute path or a path relative to that worktree. The main worktree defaults to its own `.specle` directory. A conventional linked worktree without a binding inherits the main worktree's binding or default. For a separate Git directory, configure the linked worktree's `.specle/specle.dir` manually.
+
 ### `lock` and `unlock`
 
 ```sh
 specle lock my-change
 specle lock --timeout 60s my-change my-bugfix
 specle lock --specs --archive --capability
+specle lock --context
 specle unlock 12345
 ```
 
-`lock` acquires requested collection locks in a fixed order, then named spec locks in lexical order, and prints the holder PID after acquisition. The `--specs`, `--archive`, and `--capability` options request exclusive collection locks; individual spec locks also hold the specs collection shared. The timeout bounds acquisition and, once acquired, the holder's lifetime; it defaults to 30 seconds. Choose a duration long enough for the operation and call `unlock` promptly when finished. Successful unlock means the holder was signalled; its process exit releases the locks.
+`lock` acquires requested collection and context locks in a fixed order, then named spec locks in lexical order, and prints the holder PID after acquisition. The `--specs`, `--archive`, and `--capability` options request exclusive collection locks; individual spec locks also hold the specs collection shared. `--context` locks the shared context document. The timeout bounds acquisition and, once acquired, the holder's lifetime; it defaults to 30 seconds. Choose a duration long enough for the operation and call `unlock` promptly when finished. Successful unlock means the holder was signalled; its process exit releases the locks.
 
 Re-read the spec records after acquisition. If an operation needs an existing active spec that no longer exists or has been archived, release the locks and report the changed state. To include an additional spec, release all locks, acquire the expanded set, and re-read. Do not hold locks while awaiting a user decision. Locks coordinate participating operations and do not make multiple writes atomic.
 
@@ -135,6 +142,10 @@ specle session remove --worktree /path/to/worktree --revision REVISION
 ```
 
 `list` outputs recorded associations as JSON. `register` requires `--spec`, `--branch`, `--worktree`, `--client` and `--state` (`pending` or `ready`); optional `--session-id` and `--host-id` identify the associated session and host. `remove` requires the worktree and its current `--revision` from the registry, preventing removal of a changed association. It removes the association, not the worktree.
+
+Associations are stored in ignored `sessions/<spec>.json` files under the control directory. Each spec and worktree can have one registered association.
+
+Commands that traverse the registry hold its `sessions/.lock` for the duration of the traversal.
 
 ## Install and update guidance
 

@@ -14,6 +14,7 @@ import anyio
 from filelock import AsyncFileLock
 
 from specle.collection_locks import collection_lock
+from specle.paths import SpeclePaths, ensure_control_ignores
 from specle.spec_record import is_change_name
 
 
@@ -43,20 +44,24 @@ async def hold_locks(
 ) -> None:
     """Acquire locks, report the holder PID, then hold until expiry."""
     collections = collections or []
-    if any(name not in {"specs", "archive", "capability"} for name in collections):
+    if any(
+        name not in {"specs", "archive", "capability", "context"}
+        for name in collections
+    ):
         raise SpecLockError("invalid collection name")
     if (not names and not collections) or any(
         not is_change_name(name) for name in names
     ):
         raise SpecLockError("invalid spec name")
-    runtime = anyio.Path(workspace) / ".specle"
+    runtime = anyio.Path((await SpeclePaths.resolve(workspace)).root)
     if not await runtime.is_dir():
         raise SpecLockError("Specle runtime directory is unavailable")
+    await ensure_control_ignores(Path(runtime))
     directory = runtime / "specs"
     required = set(collections)
     if names:
         required.add("specs")
-    for name in sorted(required):
+    for name in sorted(required - {"context"}):
         await (runtime / name).mkdir(parents=True, exist_ok=True)
     async with AsyncExitStack() as stack:
         try:
@@ -67,7 +72,11 @@ async def hold_locks(
                 for name in sorted(modes):
                     await stack.enter_async_context(
                         collection_lock(
-                            workspace / ".specle" / name / ".lock",
+                            Path(
+                                runtime / "context.lock"
+                                if name == "context"
+                                else runtime / name / ".lock"
+                            ),
                             exclusive=modes[name],
                         )
                     )

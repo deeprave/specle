@@ -2,29 +2,44 @@
 
 ## Problem and outcome
 
-Specle currently derives authoritative specs, archives, capabilities, context and local worktree state from one `.specle/` directory. A project with independent worktrees, or a related group of projects, needs those authoritative records in one separately managed control-plane checkout while each worktree retains its own ignored runtime state.
+Specle needs to share authoritative records across worktrees or related projects while retaining worktree-local runtime state. An optional control-directory binding identifies where shared Specle data lives without requiring changes to project files outside `.specle/`.
 
-Support an ignored `.specle.root` file at a worktree root. Its one path value may be relative to that worktree root or absolute and identifies the control plane's `.specle/` directory. A worktree with no `.specle.root` retains the current standalone behaviour.
+## Control-directory binding
 
-The control plane owns authoritative `specs/`, `archive/`, `capability/`, shared context, project registration and spec reservations. A worktree owns local `current-change`, `current-sidecars`, reviews and other ignored runtime JSON. Every Specle-managed skill must resolve the appropriate location before reading or changing either kind of state.
+Use a Git-ignored `.specle/specle.dir` within each worktree. It contains the path to the control directory itself: an absolute path is recommended, and a relative path resolves from the current worktree root. The path is complete; do not append `.specle` to it. The control directory may have any name and may be reached through symlinks.
 
-## Registry and reservations
+In the main Git worktree, use Git’s current worktree top-level directory to resolve its `.specle/specle.dir` or default `.specle/`, including when Git metadata lives elsewhere. An additional worktree with its own binding uses that binding. Without one, a conventional linked worktree inherits the main worktree’s resolved binding or default `.specle/`. When Git metadata is stored separately, set the linked worktree’s `.specle/specle.dir` manually. When Git is not initialised, use `.specle/` in the current project directory.
 
-Refactor the shared session-registry support into a peer project registry and expose it through a `specle registry` CLI group that shares the underlying implementation with `session`.
+Resolve `specs/`, `archive/`, `capability/`, the session registry in `sessions/`, and shared `context.json` against the control directory. Use `specle lock --context` to lock, reread and update shared context as a coordinated operation, following the existing short-lock protocol and ordering. The current worktree owns `.specle/current-change`, `.specle/current-sidecars`, and other local runtime data; the same local ignore rules apply.
 
-- `registry add` takes the control-plane directory and a project name from context, usually the current directory basename. It registers the current project with the control plane, creates `.specle.root`, and adds that ignored file to the project `.gitignore`.
-- `registry rm` unregisters the current project, removes `.specle.root`, and removes only the corresponding ignore entry.
-- The CLI assigns dash-less UUID identifiers for the project and its owner. `.specle.root` and the registry store the control-plane binding, project name, project identifier and owner identifier. The registry does not need to retain a Git URL or worktree path. Separate non-root worktrees use their own binding and local runtime files while resolving authoritative records through the same control plane.
-- `session new` follows the same registration protocol for its new worktree: it retains the existing project name and project identifier, creates a distinct owner identifier, and writes the resulting binding before the new session begins work.
+## Sessions, registry and reservations
 
-Starting any spec reserves it for one owner. A normal change and each sidecar are independently owned specs, but a linked delivery set must have the same owner. Activation must refuse a spec already reserved by another owner. Commit and complete must confirm continuing ownership of the primary spec and every linked sidecar before their first control-plane mutation.
+Use a shared session registry in the control directory’s Git-ignored `sessions/` directory, with one `<spec>.json` record per registered spec and its worktree session. Enforce one registered worktree association per spec as well as one association per worktree. Commands that traverse multiple session records, including listing, registration and removal, acquire the shared `sessions/.lock` while traversing. Preserve session commands; do not migrate old combined registry records. Do not introduce a separate project registry. Keep session associations distinct from reservation ownership. The separate session-registry investigation can consider further contention and multi-project concerns. Activation registers the main session when a change or standalone sidecar is activated. Sidecars activated alongside a change use that session association rather than creating another record; each spec retains its own reservation. Retain the session association when the spec is paused, completed or cancelled; remove unneeded associations through `session clean`. For the main worktree, it removes only an unneeded association and leaves the checkout intact; for an additional worktree it removes a safely disposable checkout and its association.
 
-The CLI owns reservation mutation and reporting: lock, unlock, list, check, validate and explicit force-unlock. The control plane may force-unlock one or more specs at the user's direction. Reservations do not expire automatically; an owner releases them or an authorised user explicitly breaks them.
+Before opening a new session, the originating session checks the spec’s reservation under its short operation lock and handles an existing reservation according to the user-directed reservation policy. After the worktree binding is established, the new session uses its own identity and rechecks and acquires the reservation during activation; the originating session does not pass its ownership to the new session. When `session` creates a Git worktree for a spec, establish that worktree's `.specle/specle.dir` with the absolute path to the control directory, reserve the spec for the new session, and activate it there. Establish the binding before resolving shared records for reservation and activation. The original worktree's selector and local runtime state remain independent.
+
+Reservations remain skill-managed using the session and delegated-agent information available to skills. The CLI resolves shared paths and supplies short operation locks; it does not own or populate reservation records. Linked delivery sets retain the requirement for one owning session across the parent and participating sidecars; commit and complete check their reservations before authoritative mutation. Retain the implemented reservation and session ownership model.
+
+## Shared lifecycle and delivery
+
+Lifecycle skills from activation through completion must resolve authoritative records against the control directory. Git operations for shared records, including `syncspecs`, use the repository containing that directory rather than assuming the current worktree contains the records; report when the required Git operation cannot proceed. For an out-of-worktree control directory, completion can follow the current full-completion default without pushing an additional spec commit. Archiving specs becomes the responsibility of `syncspecs`. For a separate control checkout, `syncspecs` follows the configured delivery model, including its starting-branch requirements. A branch-and-PR model uses the configured default branch, a delivery branch and a PR for control records when the model requires them.
+
+## Terminal spec reporting
+
+Unarchived `complete` and `cancelled` changes and sidecars remain visible in `specs` and `specle specs`. Complete records use `complete` until `.completed.json` exists, then `syncspecs`; cancelled records use `syncspecs`. Show known concurrent sidecars as dependency context on their change, using the local active sidecar registry for the selected change and recorded historical relationships, without changing stored dependencies; an authoritative pause record continues to take precedence.
 
 ## Boundaries
 
-The control plane remains an ordinary writable checkout. This change does not enforce its checked-out Git branch, introduce a bare repository, create a multi-project Python workspace, or add cross-machine coordination. Its configuration must not use branch or pull-request handling for control-plane records.
+The control plane remains an ordinary writable checkout. Do not add branch restrictions beyond the configured delivery model, introduce a bare repository or Python workspace, or add cross-machine coordination. Control-record delivery follows the configured model, including branches and pull requests when required.
 
 ## Verification direction
 
-Verify standalone compatibility; absolute and relative bindings; ancestor and externally located control planes; registration and deregistration including exact ignore-rule preservation; local selectors versus shared authoritative records; non-root worktrees; reservation acquisition, ownership mismatch, release, forced break, validation and listing; and ownership checks for linked sidecars before commit and complete. Exercise all managed skills or shared path interfaces that resolve Specle records.
+Verify standalone and shared layouts, path resolution including symlinks and arbitrary directory names, local selectors, shared specs and context, new-session binding and activation, reservation ownership, and the shared session registry, including per-spec associations. Exercise relevant skills and CLI path resolution without introducing negative-existence regressions.
+
+## Review follow-up corrections
+
+An empty control-directory binding is equivalent to an absent binding. Route outstanding review follow-up to `resolve` before `commit`, including incomplete accepted dispatches without pending replies. Paused shared records and duplicate-location diagnostics must work when the control directory is outside the worktree.
+
+## Recovery and delivery follow-up
+
+Pause refs belong to the recorded worktree repository, including when spec records are held elsewhere. Completion readiness is recorded in ignored `.completed.json` only after final delivery; `syncspecs` uses its presence, while cancellation remains independent. Spikes do not otherwise produce project commits and `syncspecs` handles spec record delivery. Preserve paused session associations and coordinate ignore-file changes using the file itself as the lock. Explicit binding failures and Git metadata errors must not silently select another inventory.

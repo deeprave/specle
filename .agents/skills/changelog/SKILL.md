@@ -8,6 +8,8 @@ usage: >-
 
 # Publish a changelog entry
 
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+
 This is a Specle-project workflow, not a distributable Specle skill. It publishes the human-facing record for one already completed work item.
 
 ## Short operation locks

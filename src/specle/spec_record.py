@@ -137,7 +137,7 @@ class SpecRecord:
         return cls(
             directory.name,
             directory,
-            directory.parent == SpeclePaths(root).archive,
+            directory.parent == (await SpeclePaths.resolve(root)).archive,
             root=root,
         )
 
@@ -266,7 +266,7 @@ class SpecRecord:
                     "git",
                     "--no-optional-locks",
                     "-C",
-                    str(self.root),
+                    str(marker.get("worktree") or self.root),
                     "rev-parse",
                     "--verify",
                     "--quiet",
@@ -350,7 +350,20 @@ class SpecRecord:
             or not isinstance(head, str)
         ):
             return None
-        relative = Path(path).relative_to(self.root).as_posix()
+        saved_status = marker.get("saved_status")
+        if isinstance(saved_status, dict):
+            status, _ = await self._parse_status(
+                path,
+                tolerant_archive_dates=self.tolerant_archive_dates,
+                contents=json.dumps(saved_status),
+            )
+            if status is not None and status.get("kind") == ChangeKind.CHANGE:
+                return status
+        try:
+            repo_root = Path(str(marker.get("worktree") or self.root))
+            relative = Path(path).relative_to(repo_root).as_posix()
+        except ValueError:
+            return None
         trees = [head]
         if isinstance(ref, str) and ref.startswith("refs/"):
             trees = [f"{ref}^3", ref, head]
@@ -361,7 +374,7 @@ class SpecRecord:
                         "git",
                         "--no-optional-locks",
                         "-C",
-                        str(self.root),
+                        str(repo_root),
                         "show",
                         f"{tree}:{relative}",
                     ],
@@ -461,7 +474,7 @@ class SpecRecord:
         """Locate a unique active or archived spec by its stable identity."""
         if not is_change_name(name):
             raise ChangeStateError("invalid spec name")
-        paths = SpeclePaths(root)
+        paths = await SpeclePaths.resolve(root)
         matches = []
         for archived in (False, True):
             directory = anyio.Path(paths.collection(archived))
@@ -523,7 +536,7 @@ class SpecRecord:
         tolerant_archive_dates: bool = False,
         listing: bool = False,
     ) -> tuple[list[SpecRecord], list[ChangeIssue]]:
-        collection = anyio.Path(SpeclePaths(root).collection(archived))
+        collection = anyio.Path((await SpeclePaths.resolve(root)).collection(archived))
         if not await collection.exists():
             return [], []
         if not await collection.is_dir():
@@ -681,7 +694,7 @@ class SpecRecord:
                         blocked = True
                         continue
                     executed.append(name)
-        if not pending:
+        if not pending and not blocked and not executed:
             return ReviewReadiness.NONE
         parent, _ = await self.status()
         delivery = parent.get("delivery") if parent else None
@@ -739,7 +752,9 @@ class SpecRecord:
             )
             if not jointly_committed:
                 blocked = True
-        return ReviewReadiness.BLOCKED if blocked else ReviewReadiness.READY
+        if blocked:
+            return ReviewReadiness.BLOCKED
+        return ReviewReadiness.READY if pending else ReviewReadiness.NONE
 
     async def task_plan(self) -> tuple[Artifact, int | None]:
         """Return the task artifact and count of unfinished tasks when valid."""
@@ -836,7 +851,9 @@ class SpecRecordCache:
         resolved = Path(str(await (await anyio.Path(root).expanduser()).resolve()))
         async with self._lock:
             key = (resolved, name, archived, tolerant_archive_dates)
-            directory = SpeclePaths(resolved).collection(archived) / name
+            directory = (await SpeclePaths.resolve(resolved)).collection(
+                archived
+            ) / name
             record = self._records.get(key)
             if record is not None:
                 fresh = anyio.current_time() - record._created < _TTL

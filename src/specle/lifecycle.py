@@ -127,7 +127,9 @@ class Lifecycle:
 
     @classmethod
     async def load(cls, root: Path) -> Lifecycle:
-        return cls(await load_lifecycle_skills(root), root)
+        instance = cls(await load_lifecycle_skills(root), root)
+        instance._paths = await SpeclePaths.resolve(root)
+        return instance
 
     async def next_action(
         self,
@@ -170,10 +172,20 @@ class Lifecycle:
         selected = await self._is_selected(record.name)
         if (
             not record.archived
-            and kind == ChangeKind.CHANGE
-            and status == ChangeStatus.COMPLETE
+            and (
+                kind in {ChangeKind.CHANGE, *SIDECAR_KINDS}
+                or (kind == ChangeKind.SPIKE and status == ChangeStatus.COMPLETE)
+            )
+            and status in {ChangeStatus.COMPLETE, ChangeStatus.CANCELLED}
         ):
-            return ManagedSkill.COMPLETE
+            if status == ChangeStatus.CANCELLED:
+                return ManagedSkill.SYNCSPECS
+            completed = anyio.Path(record.directory) / ".completed.json"
+            return (
+                ManagedSkill.SYNCSPECS
+                if await completed.is_file()
+                else ManagedSkill.COMPLETE
+            )
         if not record.archived and status == ChangeStatus.CANCELLED:
             return ManagedSkill.CANCEL
         for _, action, route in self._routes:
@@ -227,13 +239,6 @@ class Lifecycle:
         if condition == "unselected":
             return not selected
         if condition in {"review-actions-pending", "review-actions-blocked"}:
-            current, _ = await record.status()
-            if (
-                current
-                and current.get("status") == ChangeStatus.APPROVED
-                and current.get("delivery")
-            ):
-                return False
             readiness = await record.review_readiness()
             return readiness == (
                 ReviewReadiness.READY

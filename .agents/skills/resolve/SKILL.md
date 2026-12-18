@@ -30,6 +30,7 @@ lifecycle:
       next: complete
   routes:
     - statuses:
+        - approved
         - committed
       kinds:
         - change
@@ -38,7 +39,6 @@ lifecycle:
       when:
         - review-actions-blocked
       priority: 0
-      blocked: true
     - statuses:
         - approved
         - committed

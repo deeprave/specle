@@ -7,6 +7,7 @@ from pathlib import Path
 
 import anyio
 
+from specle.paths import ControlDirectoryError
 from specle.spec_locks import SpecLockError, hold_locks, parse_duration
 
 
@@ -25,7 +26,7 @@ def run() -> None:
             args.timeout,
             args.collections.split(",") if args.collections else [],
         )
-    except (SpecLockError, OSError) as error:
+    except (ControlDirectoryError, SpecLockError, OSError) as error:
         raise SystemExit(str(error)) from error
 
 

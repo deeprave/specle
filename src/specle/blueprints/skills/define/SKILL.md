@@ -14,6 +14,8 @@ lifecycle:
 
 # Define a spec
 
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+
 Create or refine a useful, evidence-led definition for a change, bugfix, refactor, or spike without selecting or commencing it. Default to `kind: change` when the kind is not specified; use the explicitly requested kind.
 
 A spec name MUST begin and end with a letter or digit, be lowercase, and be Unicode NFC-normalised and consist of non-empty components of Unicode alphanumeric characters or Unicode combining marks, separated by single ASCII hyphens (`-`); leading, trailing, and repeated hyphens are invalid. The entire name MUST NOT be `CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, or `LPT1`–`LPT9`, case-insensitively. A new slug SHOULD be verb-led, for example `add-`, `create-`, or `refactor-`, but this is a recommendation rather than a validity requirement.

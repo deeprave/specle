@@ -1,19 +1,29 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "defined",
+  "status": "committed",
   "created_at": 1796801691,
-  "activated_at": null,
-  "updated_at": 1796802260,
-  "progress": {},
+  "activated_at": 1797543336,
+  "updated_at": 1797623335,
+  "progress": {
+    "tasks_completed": 27,
+    "tasks_total": 27
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass"
   },
   "review": {
-    "status": "not-run"
+    "status": "pass",
+    "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/113",
+    "head_branch": "feature/support-control-plane",
+    "target_branch": "main",
+    "event": "pull-request-update"
+  },
   "relationships": [],
   "dependencies": [],
-  "revision_note": "Use CLI-assigned IDs and register each session worktree as a distinct owner."
+  "revision_note": "Clear the matching selector after spike completion.",
+  "first_build_at": 1797554494
 }

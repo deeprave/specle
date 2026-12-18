@@ -43,6 +43,8 @@ lifecycle:
 
 # Estimate complexity
 
+Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+
 Provide an advisory complexity assessment for the current (or described) work. This does not block
 anything.
 

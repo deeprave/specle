@@ -48,7 +48,7 @@ from specle.lifecycle import (
     validate_runtime_records,
 )
 from specle.markdown import table
-from specle.paths import ArtifactName, SpeclePaths
+from specle.paths import ArtifactName, ControlDirectoryError, SpeclePaths
 from specle.reconcile import (
     ReconcileError,
     analyse,
@@ -106,11 +106,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--version", "-v", action="version", version=f"%(prog)s {__version__}"
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("paths", help="Show shared and worktree-local record paths.")
     lock = commands.add_parser("lock", help="Acquire short-term spec operation locks.")
     lock.add_argument(
         "--timeout", default="30s", help="Acquisition and hold duration in seconds."
     )
-    for collection in ("specs", "archive", "capability"):
+    for collection in ("specs", "archive", "capability", "context"):
         lock.add_argument(
             f"--{collection}",
             action="store_true",
@@ -307,6 +308,24 @@ async def main(args: list[str] | None = None) -> None:
     elif unknown:
         parser.error(f"unrecognized arguments: {' '.join(unknown)}")
 
+    if parsed.command == "paths":
+        paths = await SpeclePaths.resolve(Path.cwd())
+        print(
+            json.dumps(
+                {
+                    "control": str(paths.root),
+                    "specs": str(paths.specs),
+                    "archive": str(paths.archive),
+                    "capability": str(paths.capability),
+                    "sessions": str(paths.root / "sessions"),
+                    "context": str(paths.context),
+                    "current_change": str(paths.current_change),
+                    "current_sidecars": str(paths.current_sidecars),
+                }
+            )
+        )
+        return
+
     if parsed.command in {"lock", "unlock"}:
         try:
             if parsed.command == "lock":
@@ -317,7 +336,7 @@ async def main(args: list[str] | None = None) -> None:
                         parse_duration(parsed.timeout),
                         [
                             name
-                            for name in ("specs", "archive", "capability")
+                            for name in ("specs", "archive", "capability", "context")
                             if getattr(parsed, name)
                         ],
                     )
@@ -770,7 +789,7 @@ async def _show_current_context(target: Path, name: str | None = None) -> None:
 
 async def _show_capability(target: Path, name: str | None) -> None:
     """List capability records or display one validated record."""
-    capability_directory = anyio.Path(SpeclePaths(target).capability)
+    capability_directory = anyio.Path((await SpeclePaths.resolve(target)).capability)
     if name is None:
         try:
             entries = [
@@ -913,11 +932,60 @@ async def _report_specs(
             raise SystemExit("invalid or unreadable selector")
     records = snapshot.archived if archived else snapshot.active
     issues = snapshot.archived_issues if archived else snapshot.active_issues
+    sidecar_kinds = {ChangeKind.BUGFIX, ChangeKind.REFACTOR}
+    known_sidecars: dict[str, object] = {}
+    sidecars_by_parent: dict[str, list[str]] = {}
+    for sidecar in (*snapshot.active, *snapshot.archived):
+        sidecar_status = (await sidecar.status())[0] or {}
+        if sidecar_status.get("kind") not in sidecar_kinds:
+            continue
+        known_sidecars[sidecar.name] = sidecar_status["kind"]
+        sidecar_relationships = sidecar_status.get("relationships", [])
+        if not isinstance(sidecar_relationships, list):
+            continue
+        for relationship in sidecar_relationships:
+            if not isinstance(relationship, dict):
+                continue
+            parent_name = relationship.get("change")
+            if (
+                isinstance(parent_name, str)
+                and relationship.get("type") == "origin"
+                and relationship.get("delivery") == "with-related-change"
+            ):
+                sidecars_by_parent.setdefault(parent_name, []).append(sidecar.name)
     rows = []
     for record in records:
         timestamp, date, diagnostic = await _report_timestamp(record, archived=archived)
         uppercase = record.name != record.name.lower()
         status = (await record.status())[0] or {}
+        recorded_dependencies = status.get("dependencies", [])
+        dependencies = (
+            list(recorded_dependencies)
+            if isinstance(recorded_dependencies, list)
+            else []
+        )
+        if status.get("kind") == ChangeKind.CHANGE:
+            relationships = status.get("relationships", [])
+            for relationship in (
+                relationships if isinstance(relationships, list) else []
+            ):
+                if not isinstance(relationship, dict):
+                    continue
+                name = relationship.get("change")
+                if (
+                    isinstance(name, str)
+                    and relationship.get("delivery") == "with-related-change"
+                    and relationship.get("type") == known_sidecars.get(name)
+                    and _safe_report_name(name) not in dependencies
+                ):
+                    dependencies.append(_safe_report_name(name))
+            for name in sidecars_by_parent.get(record.name, []):
+                if _safe_report_name(name) not in dependencies:
+                    dependencies.append(_safe_report_name(name))
+            if not archived and record.name == snapshot.selected_name:
+                for name in active_sidecars:
+                    if name not in dependencies:
+                        dependencies.append(name)
         marker_state = await pause_marker_report(record, runtime_diagnostics)
         rows.append(
             {
@@ -928,7 +996,7 @@ async def _report_specs(
                 else "suspended"
                 if marker_state.suspended
                 else status.get("status"),
-                "dependencies": status.get("dependencies", []),
+                "dependencies": dependencies,
                 "timestamp": timestamp,
                 "date": date,
                 "next_action": SpecReportAction.RECONCILE
@@ -970,18 +1038,10 @@ async def _report_specs(
             status=SpecReportStatus.DUPLICATE,
             next_action=SpecReportAction.RECONCILE,
             diagnostic="duplicate locations: "
-            + ", ".join(f".specle/{path.parent.name}/{name}" for name, path in group),
+            + ", ".join(str(path) for _, path in group),
         )
         rows = [row for row in rows if row["name"] not in names]
         rows.append(representative)
-    if not archived:
-        rows = [
-            row
-            for row in rows
-            if row["diagnostic"] is not None
-            or row["status"] != ChangeStatus.COMPLETE
-            or row["kind"] == ChangeKind.CHANGE
-        ]
     rows.sort(key=lambda row: str(row["name"]))
     include_diagnostics = any(row["diagnostic"] is not None for row in rows)
     if as_json:
@@ -1075,7 +1135,7 @@ async def _report_specs(
 
 async def _preflight_project(target: Path) -> None:
     root = await anyio.Path(target).expanduser()
-    paths = SpeclePaths(Path(root))
+    paths = await SpeclePaths.resolve(Path(root))
     for candidate in (
         anyio.Path(paths.specs),
         anyio.Path(paths.archive),
@@ -1331,7 +1391,10 @@ def _report_update_plan(
 
 def run() -> None:
     """Run the application using AnyIO's default asyncio runtime."""
-    anyio.run(main)
+    try:
+        anyio.run(main)
+    except ControlDirectoryError as error:
+        raise SystemExit(str(error)) from error
 
 
 if __name__ == "__main__":

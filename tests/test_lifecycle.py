@@ -97,9 +97,7 @@ async def test_pending_review_checks_local_findings_in_same_scope(
             }
         )
     )
-    assert await next_lifecycle_action(record, "example") == (
-        None if unfinished else "resolve"
-    )
+    assert await next_lifecycle_action(record, "example") == "resolve"
 
 
 @pytest.mark.anyio
@@ -184,7 +182,7 @@ async def test_approved_pr_followup_routes_to_commit_before_response(
     await (anyio.Path(record.directory) / "review-findings.json").write_text(
         json.dumps({"items": [{"review_actions": {"response": "pending"}}]})
     )
-    assert await next_lifecycle_action(record, "example") == "commit"
+    assert await next_lifecycle_action(record, "example") == "resolve"
 
 
 @pytest.mark.anyio
@@ -228,9 +226,30 @@ async def test_pending_review_waits_for_executed_sidecar(
             }
         )
     )
-    assert await next_lifecycle_action(parent, "parent") == (
-        "resolve" if ready else None
+    assert await next_lifecycle_action(parent, "parent") == "resolve"
+
+
+@pytest.mark.anyio
+async def test_incomplete_dispatch_without_review_reply_routes_to_resolve(
+    tmp_path: Path,
+) -> None:
+    record = await _record(
+        "example", tmp_path / "example", {"kind": "change", "status": "approved"}, False
     )
+    await (anyio.Path(record.directory) / "review-findings.json").write_text(
+        json.dumps(
+            {
+                "items": [
+                    {
+                        "decision": "accept",
+                        "route": "revise",
+                        "dispatch": {"state": "pending"},
+                    }
+                ]
+            }
+        )
+    )
+    assert await next_lifecycle_action(record, "example") == "resolve"
 
 
 @pytest.mark.anyio
@@ -310,9 +329,7 @@ async def test_jointly_committed_sidecar_allows_review_reconciliation(
             }
         )
     )
-    assert await next_lifecycle_action(parent, "parent") == (
-        "resolve" if mismatch == "none" else None
-    )
+    assert await next_lifecycle_action(parent, "parent") == "resolve"
 
 
 @pytest.mark.anyio
@@ -376,7 +393,7 @@ async def test_deferred_define_waits_for_other_unfinished_followup(
             }
         )
     )
-    assert await next_lifecycle_action(record, "example") is None
+    assert await next_lifecycle_action(record, "example") == "resolve"
 
 
 @pytest.mark.anyio
@@ -477,7 +494,7 @@ async def test_defined_spike_next_action_depends_on_selection(tmp_path: Path) ->
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    "status,action", [("approved", "commit"), ("committed", "complete")]
+    "status,action", [("spiking", "complete"), ("committed", "complete")]
 )
 async def test_spike_delivery_state_is_valid_and_reports_next_action(
     tmp_path: Path, status: str, action: str
@@ -585,6 +602,25 @@ async def test_pause_marker_preserves_normal_status_and_routes_activate(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("kind", ["change", "bugfix", "refactor"])
+@pytest.mark.parametrize("status", ["complete", "cancelled"])
+async def test_unarchived_terminal_changes_and_sidecars_route_to_syncspecs(
+    tmp_path: Path, kind: str, status: str
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "example", status=status, kind=kind)
+    snapshot = await read_change_state(target)
+    record = await resolve_change(snapshot, "example")
+
+    assert await next_lifecycle_action(record, None) == (
+        "syncspecs" if status == "cancelled" else "complete"
+    )
+    if status == "complete":
+        await (anyio.Path(record.directory) / ".completed.json").write_text("{}")
+        assert await next_lifecycle_action(record, None) == "syncspecs"
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("status", ["complete", "cancelled"])
 async def test_active_paused_change_resumes_its_recorded_terminal_status(
     tmp_path: Path, status: str
@@ -625,10 +661,9 @@ async def test_active_paused_change_resumes_its_recorded_terminal_status(
     snapshot = await read_change_state(target)
     restored = await resolve_change(snapshot, "example")
     assert ((await restored.status())[0] or {})["status"] == status
-    if status == "complete":
-        assert await next_lifecycle_action(restored, "example") == "complete"
-    else:
-        assert await next_lifecycle_action(restored, "example") == "cancel"
+    assert await next_lifecycle_action(restored, "example") == (
+        "syncspecs" if status == "cancelled" else "complete"
+    )
     assert (
         await validate_runtime_records(
             target, tuple(skill.metadata for skill in inventory.skills)
@@ -727,9 +762,12 @@ async def test_paused_sidecar_is_discoverable_from_its_own_marker(
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("kind", ["bugfix", "refactor", "spike"])
+@pytest.mark.parametrize(
+    ("kind", "next_action"),
+    [("bugfix", "syncspecs"), ("refactor", "syncspecs"), ("spike", "cancel")],
+)
 async def test_interrupted_cancellation_is_valid_and_retryable(
-    tmp_path: Path, kind: str
+    tmp_path: Path, kind: str, next_action: str
 ) -> None:
     target = tmp_path / "project"
     _write_status(target, "example", status="cancelled", kind=kind)
@@ -743,7 +781,7 @@ async def test_interrupted_cancellation_is_valid_and_retryable(
         )
         == ()
     )
-    assert await next_lifecycle_action(record, None) == "cancel"
+    assert await next_lifecycle_action(record, None) == next_action
 
 
 @pytest.mark.anyio
@@ -920,7 +958,7 @@ async def test_paused_spike_delivery_lifecycle_allows_completion_and_resume() ->
     assert activate is not None and complete is not None
     assert "paused" in complete.accepts
     assert any(
-        t.source == LifecycleState("paused", kind="spike")
+        t.source == LifecycleState("spiking", kind="spike")
         and t.target == LifecycleState("paused", kind="spike")
         and t.next_skill == "activate"
         for t in complete.transitions

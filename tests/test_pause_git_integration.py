@@ -20,6 +20,72 @@ async def git(root: Path, *args: str) -> str:
 
 
 @pytest.mark.anyio
+async def test_pause_status_uses_external_control_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle.spec_record import SpecRecord
+
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    workspace = anyio.Path(tmp_path / "workspace")
+    control = anyio.Path(tmp_path / "control")
+    directory = control / "specs" / "example"
+    await workspace.mkdir()
+    await directory.mkdir(parents=True)
+    await git(Path(control), "init", "-q")
+    await git(Path(control), "config", "user.name", "Specle Test")
+    await git(Path(control), "config", "user.email", "specle@example.invalid")
+    await git(Path(control), "config", "commit.gpgsign", "false")
+    status = {
+        "$schema": "specle://schemas/change-status/1.0",
+        "kind": "change",
+        "status": "building",
+        "created_at": 1,
+        "activated_at": 1,
+        "progress": {},
+        "verification": {"status": "not-run"},
+        "review": {"status": "not-run"},
+        "delivery": None,
+        "relationships": [],
+        "dependencies": [],
+    }
+    await (directory / "status.json").write_text(json.dumps(status))
+    await git(Path(control), "add", "specs")
+    await git(Path(control), "commit", "-qm", "saved status")
+    await git(Path(workspace), "init", "-q")
+    await git(Path(workspace), "config", "user.name", "Specle Test")
+    await git(Path(workspace), "config", "user.email", "specle@example.invalid")
+    await git(Path(workspace), "config", "commit.gpgsign", "false")
+    await git(Path(workspace), "commit", "-qm", "worktree", "--allow-empty")
+    head = await git(Path(workspace), "rev-parse", "HEAD")
+    await git(Path(workspace), "update-ref", "refs/specle/pause/example", head)
+    marker = {
+        "$schema": "specle://schemas/pause-marker/1.0",
+        "spec": "example",
+        "suspended": True,
+        "lifecycle_status": "building",
+        "sidecars": [],
+        "worktree": str(workspace),
+        "branch": "feature/example",
+        "pause_base": head,
+        "head": head,
+        "phase": "ready",
+        "stash_ref": "refs/specle/pause/example",
+        "saved_status": status,
+    }
+    await (directory / ".paused.json").write_text(json.dumps(marker))
+    await (directory / "status.json").write_text(
+        json.dumps({**status, "status": "defined"})
+    )
+
+    saved, error = await SpecRecord(
+        "example", Path(directory), False, root=Path(workspace)
+    ).status()
+    assert error is None
+    assert saved is not None and saved["status"] == "building"
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("default_has_status", [False, True])
 async def test_clean_feature_branch_pause_uses_recorded_head_for_status(
     tmp_path: Path,
