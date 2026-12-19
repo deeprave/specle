@@ -37,3 +37,6 @@
   - [x] 12.1 Exercise nested references and their specified missing-reference diagnostic without changing user-owned document handling.
   - [x] 12.2 Extend managed inventory validation and clarify policy-relative resolution for workflow callers.
 - [x] 13. Check the initialized workflow contents against its source blueprint in the existing installation test.
+- [x] 14. Preserve archived targets for callers that allow them in both operation-lock workflow copies.
+- [x] 15. Repair malformed installed managed workflow metadata under `specle update --force` while retaining strict blueprint validation.
+- [x] 16. Handle undecodable workflow documents without claiming files of unknown ownership and report managed decoding errors clearly.

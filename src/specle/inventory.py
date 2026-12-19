@@ -6,7 +6,7 @@ import json
 import re
 import uuid
 from collections import defaultdict, deque
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from importlib.resources import as_file, files
@@ -25,7 +25,7 @@ from specle.bootstrap import (
     link_claude_skills,
     normalise_shared_onboarding_example,
 )
-from specle.file_reading import read_regular_text
+from specle.file_reading import read_regular_bytes, read_regular_text
 from specle.file_writing import replace_text, update_locked_text
 from specle.schema_registry import SCHEMA_IDENTIFIERS
 from specle.state_enums import ChangeKind, ChangeStatus, ManagedSkill
@@ -174,6 +174,7 @@ class DistributionInventory:
     unmanaged_resources: tuple[Path, ...]
     lifecycle: LifecycleAnalysis
     package_diagnostics: tuple[str, ...]
+    unknown_encoding_resources: tuple[Path, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -494,6 +495,7 @@ async def scan_managed_inventory(
     *,
     packaged: bool = False,
     validate_dependencies: bool = True,
+    repair_workflows: bool = False,
 ) -> DistributionInventory:
     """Asynchronously scan one blueprint or installed `.agents` root."""
     root = await anyio.Path(distribution_root).expanduser()
@@ -550,7 +552,8 @@ async def scan_managed_inventory(
         workflow_resources,
         unmanaged_workflows,
         nested_references,
-    ) = await _scan_managed_workflows(root)
+        unknown_encoding_resources,
+    ) = await _scan_managed_workflows(root, repair=repair_workflows and not packaged)
     workflow_references.extend(nested_references)
     if validate_dependencies and workflow_references:
         workflow_names = {resource.path.stem for resource in workflow_resources}
@@ -594,6 +597,7 @@ async def scan_managed_inventory(
         (*unmanaged_resources, *unmanaged_workflows),
         analyse_lifecycle(metadata),
         diagnostics,
+        unknown_encoding_resources,
     )
 
 
@@ -650,6 +654,17 @@ def compare_managed_inventories(
     return tuple(sorted(diagnostics))
 
 
+def _check_workflow_ownership(
+    root: Path, unknown: tuple[Path, ...], candidates: Iterable[Path]
+) -> None:
+    for candidate in candidates:
+        if candidate in unknown:
+            raise SkillInstallationError(
+                f"{root / candidate}: ownership cannot be established "
+                "because the file is not valid UTF-8"
+            )
+
+
 async def build_update_plan(
     blueprint: DistributionInventory,
     installed: DistributionInventory,
@@ -675,6 +690,11 @@ async def build_update_plan(
         ]
         actions.extend(action for action in plan.actions if action.action == "remove")
         plan = replace(plan, actions=tuple(actions))
+    _check_workflow_ownership(
+        installed.root,
+        installed.unknown_encoding_resources,
+        (a.path for a in plan.actions),
+    )
     projected = (
         tuple(record.metadata for record in blueprint.skills)
         if force
@@ -712,6 +732,11 @@ async def update_distribution(
         )
     if plan is None:
         plan = await build_update_plan(blueprint, installed, Path(target), force=force)
+    _check_workflow_ownership(
+        installed.root,
+        installed.unknown_encoding_resources,
+        (a.path for a in plan.actions),
+    )
     if dry_run:
         return plan
     if force:
@@ -872,50 +897,73 @@ async def _scan_managed_policies(
 
 async def _scan_managed_workflows(
     root: anyio.Path,
-) -> tuple[tuple[ResourceVersion, ...], tuple[Path, ...], tuple[tuple[Path, str], ...]]:
+    *,
+    repair: bool = False,
+) -> tuple[
+    tuple[ResourceVersion, ...],
+    tuple[Path, ...],
+    tuple[tuple[Path, str], ...],
+    tuple[Path, ...],
+]:
     """Discover managed workflow documents without claiming user-owned files."""
     directory = root / "workflows"
     if not await directory.is_dir():
-        return (), (), ()
+        return (), (), (), ()
     resources: list[ResourceVersion] = []
     unmanaged: list[Path] = []
     references: list[tuple[Path, str]] = []
+    unknown_encoding: list[Path] = []
     paths = [path async for path in directory.glob("*.md")]
     for path in sorted(paths, key=lambda candidate: candidate.name):
         try:
-            contents = await read_regular_text(path)
+            raw = await read_regular_bytes(path)
         except (FileNotFoundError, OSError) as error:
             raise SkillMetadataError(f"unable to read {path}: {error}") from error
         relative = Path("workflows") / path.name
+        try:
+            contents = raw.decode("utf-8")
+        except UnicodeDecodeError as error:
+            if _has_specle_managed_text(raw.decode("utf-8", errors="replace")):
+                raise SkillMetadataError(f"{path} is not valid UTF-8") from error
+            unmanaged.append(relative)
+            unknown_encoding.append(relative)
+            continue
         if not _has_specle_managed_text(contents):
             unmanaged.append(relative)
             continue
-        references.extend(
-            (Path(path), name) for name in _WORKFLOW_REFERENCE.findall(contents)
-        )
         try:
             values = load(
                 _frontmatter_text(Path(path), contents), _WORKFLOW_FRONTMATTER_SCHEMA
             ).data
-        except StrictYAMLError as error:
+            name = values["name"]
+            if not _SKILL_NAME.fullmatch(name) or name != path.stem:
+                raise SkillMetadataError(
+                    f"{path} has a workflow name that does not match its filename"
+                )
+            if not values["description"].strip() or not values["usage"].strip():
+                raise SkillMetadataError(
+                    f"{path} requires a workflow description and usage"
+                )
+            version = _parse_version(values.get("specle_version"), Path(path))
+        except (StrictYAMLError, SkillMetadataError) as error:
+            if repair:
+                resources.append(ResourceVersion(relative, None))
+                continue
+            if isinstance(error, SkillMetadataError):
+                raise
             raise SkillMetadataError(
                 f"{path} has invalid workflow frontmatter"
             ) from error
-        name = values["name"]
-        if not _SKILL_NAME.fullmatch(name) or name != path.stem:
-            raise SkillMetadataError(
-                f"{path} has a workflow name that does not match its filename"
-            )
-        if not values["description"].strip() or not values["usage"].strip():
-            raise SkillMetadataError(
-                f"{path} requires a workflow description and usage"
-            )
-        resources.append(
-            ResourceVersion(
-                relative, _parse_version(values.get("specle_version"), Path(path))
-            )
+        references.extend(
+            (Path(path), name) for name in _WORKFLOW_REFERENCE.findall(contents)
         )
-    return tuple(resources), tuple(unmanaged), tuple(references)
+        resources.append(ResourceVersion(relative, version))
+    return (
+        tuple(resources),
+        tuple(unmanaged),
+        tuple(references),
+        tuple(unknown_encoding),
+    )
 
 
 def _compare_resources(
@@ -1009,6 +1057,13 @@ async def initialise_distribution(
         (source / resource.path, agents_root / resource.path)
         for resource in inventory.resources
     ]
+    if force:
+        _, _, _, unknown_encoding = await _scan_managed_workflows(
+            agents_root, repair=True
+        )
+        _check_workflow_ownership(
+            Path(agents_root), unknown_encoding, (r.path for r in inventory.resources)
+        )
     index_destination = skills_root / ManagedSkill.SPECLE / "index.json"
     destinations = [
         *(skills_root / skill.name for skill in skills),
@@ -1418,7 +1473,7 @@ async def _discover_obsolete_policies(
             continue
         try:
             contents = await read_regular_text(path)
-        except (FileNotFoundError, OSError):
+        except (FileNotFoundError, OSError, UnicodeDecodeError):
             continue
         if _has_specle_managed_text(contents):
             obsolete.append(path)

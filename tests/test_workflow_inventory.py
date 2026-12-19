@@ -101,6 +101,25 @@ async def test_invalid_workflow_reference_reports_the_calling_skill(
 
 
 @pytest.mark.anyio
+async def test_packaged_workflow_validation_remains_strict_during_repair(
+    tmp_path: Path,
+) -> None:
+    root = anyio.Path(tmp_path)
+    skill = root / "skills" / "specle" / "SKILL.md"
+    workflow = root / "workflows" / "broken.md"
+    await skill.parent.mkdir(parents=True)
+    await workflow.parent.mkdir(parents=True)
+    await skill.write_text(
+        "---\nname: specle\nspecle_managed: true\nspecle_group: Reference\n"
+        "description: Reference.\nusage: Use for help.\n---\n"
+    )
+    await workflow.write_text("---\nname: [broken\nspecle_managed: true\n---\n")
+
+    with pytest.raises(SkillMetadataError, match="invalid workflow frontmatter"):
+        await scan_managed_inventory(tmp_path, packaged=True, repair_workflows=True)
+
+
+@pytest.mark.anyio
 async def test_managed_workflow_references_are_resolved_and_report_missing_targets(
     tmp_path: Path,
 ) -> None:

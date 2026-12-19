@@ -34,6 +34,12 @@ Extend the existing managed inventory so packaged and installed workflows are di
 
 Validate workflow filename/name agreement, required front matter and declared managed references, and provide actionable diagnostics for missing, malformed or unresolved managed workflows. Resolve relative to the relevant guidance root. Do not replace, delete or treat user-owned workflow documents as managed merely because they are in the workflow directory; preserve existing project-owned content and explicit update safeguards. Keep skill discovery and the generated skill index focused on skills.
 
+### Recovery and ownership boundaries
+
+The operation-lock workflow stops on an archived record only when its caller requires an active spec; callers that explicitly allow archived targets retain their own collection locks and eligibility rules.
+
+Keep packaged workflow validation strict. For an explicit `update --force`, allow a malformed installed workflow that is demonstrably Specle-managed to be included for replacement without treating arbitrary project-owned files as managed. Keep ordinary validation and non-force updates strict. A non-UTF-8 file whose ownership cannot be established remains untouched; a workflow identifiable as managed but undecodable produces a clear metadata diagnostic. Do not silently overwrite an undecodable file of unknown ownership, including at a managed destination.
+
 ## Errors and output
 
 Report the affected skill or workflow, logical workflow name and expected resolved location when a managed reference cannot be satisfied. Invalid managed metadata and installation conflicts use the existing inventory/update diagnostic and confirmation patterns. A failed preflight or unresolved conflict must not partially apply a managed update. Keep the exact interface and rendering consistent with existing CLI conventions; do not expose workflow internals as a new user-facing command without a separate decision.

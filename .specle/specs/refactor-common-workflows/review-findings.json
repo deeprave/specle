@@ -63,6 +63,22 @@
       "review_phase": "post-correction-verification",
       "implementation_revision": "sha256:ce9fe419d70f58495c6fdfc436f9c2b02836a6cbb938455aa0b483ac56134dea",
       "outcome": "approve"
+    },
+    {
+      "id": "user-external-review-workflows-20261219",
+      "system": "user",
+      "kind": "external-review",
+      "implementation_revision": "origin/main comparison, exact reviewed revision unspecified",
+      "fingerprint": "sha256:20125620fbe71a5927b7817eace7fbc768550e6ee25872ed6038788fbed95840"
+    },
+    {
+      "id": "independent-workflow-repair-review",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797648030,
+      "review_phase": "post-correction-verification",
+      "implementation_revision": "sha256:aa11f2aa7acd27e4f6ec08e6037cecc43000c240fabfc9b70e19be1edb586aa2",
+      "outcome": "approve"
     }
   ],
   "items": [
@@ -170,6 +186,84 @@
         "execution": "in-place"
       },
       "outcome": "The installation test now compares the installed workflow contents with the source blueprint."
+    },
+    {
+      "id": "user-workflow-archive",
+      "source_ids": [
+        "user-external-review-workflows-20261219"
+      ],
+      "severity": "P3",
+      "description": "A shared lock workflow rejects archived targets even when the calling operation supports them.",
+      "evidence": [
+        ".agents/workflows/operation-locks.md:12"
+      ],
+      "analysis": "The workflow unconditionally rejects an archived required spec, while summary explicitly supports archived targets.",
+      "recommendation": "Accept: apply this guard only when the caller requires an active spec.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "Allow archived targets where the caller permits them; preserve the active-only guard for operations that require active specs.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Operation-lock guidance preserves archived targets where callers permit them."
+    },
+    {
+      "id": "user-workflow-repair",
+      "source_ids": [
+        "user-external-review-workflows-20261219"
+      ],
+      "severity": "P3",
+      "description": "Malformed managed workflow metadata prevents update --force from repairing it.",
+      "evidence": [
+        "src/specle/inventory.py:896"
+      ],
+      "analysis": "Installed inventory scanning validates workflow metadata before the update plan is computed, including for --force.",
+      "recommendation": "Consider accepting a repair path that preserves strict blueprint validation and ownership protections.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "Allow update --force to repair malformed installed managed workflows while preserving strict blueprint validation and project-owned files.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Force update repairs malformed installed managed workflow metadata while blueprint validation stays strict."
+    },
+    {
+      "id": "user-workflow-encoding",
+      "source_ids": [
+        "user-external-review-workflows-20261219"
+      ],
+      "severity": "P3",
+      "description": "A non-UTF-8 workflow file causes a decoding exception while scanning inventory.",
+      "evidence": [
+        "src/specle/inventory.py:886"
+      ],
+      "analysis": "The scanner reads each markdown file as UTF-8 before checking ownership, and catches OSError but not UnicodeDecodeError.",
+      "recommendation": "Consider protecting user-owned files and reporting managed decoding errors cleanly.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "Preserve files whose ownership cannot be established and provide an actionable error for identifiable managed workflows that cannot be decoded.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Undecodable unknown-ownership workflows are preserved and identifiable managed workflows report a metadata error."
     }
   ],
   "resolutions": [
