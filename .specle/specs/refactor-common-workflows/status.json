@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1797628470,
   "activated_at": 1797629362,
   "progress": {
@@ -12,7 +12,7 @@
     "status": "pass"
   },
   "review": {
-    "status": "pass",
+    "status": "resolved",
     "findings": 0
   },
   "delivery": {
@@ -23,7 +23,7 @@
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797648030,
+  "updated_at": 1797650203,
   "revision_note": "Preserve archived targets and repair or safely report invalid installed workflows.",
   "first_build_at": 1797639154
 }

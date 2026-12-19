@@ -312,6 +312,28 @@
         "pending": 0,
         "failed": 0
       }
+    },
+    {
+      "outcome": "Three accepted workflow corrections implemented, independently reviewed and delivered.",
+      "resolved_at": 1797650203,
+      "source_ids": [
+        "user-external-review-workflows-20261219"
+      ],
+      "item_ids": [
+        "user-workflow-archive",
+        "user-workflow-repair",
+        "user-workflow-encoding"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 3,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 3,
+        "completed": 3,
+        "pending": 0,
+        "failed": 0
+      }
     }
   ]
 }
