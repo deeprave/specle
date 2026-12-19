@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1797628470,
   "activated_at": 1797629362,
   "progress": {
@@ -15,10 +15,15 @@
     "status": "resolved",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/115",
+    "head_branch": "feature/refactor-common-workflows",
+    "target_branch": "main",
+    "event": "pull-request-create"
+  },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797643837,
+  "updated_at": 1797644441,
   "revision_note": "Validate logical references from managed workflows as well as skills.",
   "first_build_at": 1797639154
 }
