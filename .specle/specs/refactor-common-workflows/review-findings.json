@@ -1,0 +1,75 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-workflows-review-1",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797639751,
+      "review_phase": "post-verification",
+      "implementation_revision": "sha256:bfdd458b16f0e8b53b29854fc3749a56a7ead3250cd6c478fd8ade1e3fff439b",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-workflows-recheck-1",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797643837,
+      "review_phase": "post-correction-verification",
+      "implementation_revision": "sha256:494d752c9071ee067e22d6a003b3ad2a7834abf7151e07e22e38fc57080958e3",
+      "outcome": "approve"
+    }
+  ],
+  "items": [
+    {
+      "id": "workflow-review-001-nested-references",
+      "source_ids": [
+        "independent-workflows-review-1"
+      ],
+      "severity": "P2",
+      "description": "Managed workflow references inside other managed workflows are not validated.",
+      "evidence": [
+        "src/specle/inventory.py:520",
+        "src/specle/blueprints/workflows/capability-snapshot.md",
+        "src/specle/blueprints/policies/workflows.md"
+      ],
+      "analysis": "Inventory collects declared references from skills only, although workflows also invoke shared workflows; missing nested references are not diagnosed.",
+      "recommendation": "Validate declared references in managed workflow documents and clarify that the resolution policy applies to workflow callers.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "User confirmed validation of nested workflow references and clarification of policy resolution.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Validated declared references in managed workflows and clarified policy-relative resolution for workflow callers."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "Accepted correction implemented, verified and independently reviewed.",
+      "resolved_at": 1797643837,
+      "source_ids": [
+        "independent-workflows-review-1"
+      ],
+      "item_ids": [
+        "workflow-review-001-nested-references"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

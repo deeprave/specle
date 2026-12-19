@@ -115,7 +115,7 @@ lifecycle:
 
 # Activate a change
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 Commence an explicitly named change using the route for its kind. Normal changes and spikes are selected; bugfixes and refactors remain non-selected.
 
@@ -125,13 +125,17 @@ When activating a normal change or a standalone sidecar, record the session usin
 
 ## Short operation locks
 
+Use the `reservation` workflow for applicable reservation checks and updates; preserve the specific boundaries below.
+
 Before checking and writing or clearing the current-change selector, acquire the exclusive specs collection lock with `specle lock --specs` and any other required resources as one set. Reread the selector after acquisition and keep the lock through the selector update. Release before user decisions or long-running work; reacquire and revalidate before changing it.
 
-Lock the named active spec and any related spec records needed for each bounded activation or resume update; use `--archive` when checking archived records. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the named active spec and any related spec records needed for each bounded activation or resume update; use `--archive` when checking archived records. Use the `operation-locks` workflow.
 
 ## Workflow
 
-Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
+Use the `milestones` workflow for any lifecycle milestone recorded by this skill.
+
+Apply the lifecycle policy when recording a transition.
 
 After checking whether an existing selected change permits this activation, and before any recovery mutation, branch switch, selection or spec mutation, acquire or check the target reservation according to `.agents/policies/reservation.md`. If a reservation belongs to another session, request explicit user-directed takeover and recheck it under the short lock before changing ownership. Check the reservations of any sidecars whose records will be recovered before mutating them.
 

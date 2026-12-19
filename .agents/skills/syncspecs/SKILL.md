@@ -11,7 +11,7 @@ usage: >-
 
 # Synchronise Specle inventory
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 Deliver additions, changes, deletions and archive moves under `.specle/specs/`, `.specle/archive/` and `.specle/capability/`. These are file changes: do not distinguish cancellations, spec kinds or lifecycle statuses. Synchronise whole spec directories, preserving any user-owned `references/` material without interpreting or reconstructing it. Do not select, activate or complete a spec.
 
@@ -19,7 +19,9 @@ Use `specle paths` to identify the control directory. If it is not inside a Git 
 
 ## Short operation locks
 
-Use `--specs --archive --capability` for a bounded preview or preflight inventory snapshot, releasing before reporting or user decisions. Reacquire all three for the inventory commit and obsolete spec-lock cleanup as described below. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Use the `reservation` workflow for applicable reservation checks and updates; preserve the specific boundaries below.
+
+Use `--specs --archive --capability` for a bounded preview or preflight inventory snapshot, releasing before reporting or user decisions. Reacquire all three for the inventory commit and obsolete spec-lock cleanup as described below. Use the `operation-locks` workflow.
 
 ## Modes
 

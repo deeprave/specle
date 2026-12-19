@@ -51,22 +51,24 @@ lifecycle:
 
 # Generate implementation tasks
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 Produce a `tasks.md` of atomic, independently verifiable, test-first tasks for a normal change,
 matching the existing `tasks.md` files in `.specle/specs/`.
 
 ## Short operation locks
 
-Lock the target spec for bounded plan and status reads or updates. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the target spec for bounded plan and status reads or updates. Use the `operation-locks` workflow.
 
 ## Change independence
 
-Specs are independent by default. A queued or future spec must not create a dependency through ordering, conceptual overlap, or anticipated functionality. Record a dependency only for an obvious, already-implemented technical prerequisite or an explicit user decision, and make it visible in the affected tasks and spec artifacts. Constraints, features, expectations, and functionality from a future spec must not constrain this spec until that future spec is implemented.
+Apply the change-independence rules in the lifecycle policy. Make any permitted dependency visible in the affected tasks and spec artifacts.
 
 ## Workflow
 
-Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration. A selected normal change recorded as `planned` may return to this skill only when its task plan is missing or invalid; retain existing work and do not infer completion.
+Use the `target` workflow with the eligibility and selection rules below.
+
+Apply the lifecycle policy when recording a transition. A selected normal change recorded as `planned` may return to this skill only when its task plan is missing or invalid; retain existing work and do not infer completion.
 
 1. Read `.specle/current-change` when present and the target `status.json` to locate the selected change. A named unselected normal change is also valid for explicit planning; it must remain unselected.
 2. Require and read `requirements.md`, `spec.md`, and `estimate.md`. For M/L/XL work require and read `design.md` for architecture and dependency ordering; S-sized work may proceed without design.

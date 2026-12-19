@@ -1,0 +1,24 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "change",
+  "status": "approved",
+  "created_at": 1797628470,
+  "activated_at": 1797629362,
+  "progress": {
+    "tasks_completed": 12,
+    "tasks_total": 12
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "resolved",
+    "findings": 0
+  },
+  "delivery": null,
+  "relationships": [],
+  "dependencies": [],
+  "updated_at": 1797643837,
+  "revision_note": "Validate logical references from managed workflows as well as skills.",
+  "first_build_at": 1797639154
+}

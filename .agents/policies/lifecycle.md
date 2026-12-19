@@ -17,6 +17,12 @@ New spec slugs SHOULD be verb-led, such as `add-`, `create-`, `fix-`, or `refact
 
 Before a lifecycle workflow mutates a spec, check for duplicate valid identities across active and archived directories using Unicode NFC normalisation and case folding. If the target is ambiguous, stop and direct the user to `specle reconcile diagnose <name>`; do not choose or change either record implicitly.
 
+## Change independence
+
+Specs are independent by default. A queued or future spec must not create a dependency through ordering, conceptual overlap, or anticipated functionality. Record a dependency only for an obvious, already-implemented technical prerequisite or an explicit user decision. Constraints, features, expectations and functionality from a future change must not constrain a change until that future change is implemented.
+
+Before applying or recording a lifecycle transition, consult the invoking skill's `lifecycle` frontmatter declaration.
+
 ## States and next skill
 
 | Status            | Meaning                                                                                                                    | Next                                                                                                |

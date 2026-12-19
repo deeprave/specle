@@ -35,6 +35,18 @@ from specle.update_models import (
 )
 
 _SKILL_NAME = re.compile(r"[a-z][a-z0-9-]*")
+_WORKFLOW_REFERENCE = re.compile(
+    r"\b(?:use|follow) the `([^`]+)` workflow\b", re.IGNORECASE
+)
+_WORKFLOW_FRONTMATTER_SCHEMA = Map(
+    {
+        "name": Str(),
+        "description": Str(),
+        "usage": Str(),
+        "specle_managed": Bool(),
+        Optional("specle_version"): Str(),
+    }
+)
 _LIFECYCLE_STATUSES = tuple(str(value) for value in ChangeStatus)
 _LIFECYCLE_KINDS = tuple(str(value) for value in ChangeKind if value.is_workflow_kind())
 _LIFECYCLE_STATE_SCHEMA = Str() | Map(
@@ -495,6 +507,7 @@ async def scan_managed_inventory(
     skills: list[ManagedSkillInventory] = []
     names: set[str] = set()
     unmanaged: list[Path] = []
+    workflow_references: list[tuple[Path, str]] = []
     directories = [path async for path in skills_root.iterdir() if await path.is_dir()]
     for directory in sorted(directories, key=lambda path: path.name):
         skill_file = directory / "SKILL.md"
@@ -507,6 +520,9 @@ async def scan_managed_inventory(
         if not _has_specle_managed_text(contents):
             unmanaged.append(Path(skill_file))
             continue
+        workflow_references.extend(
+            (Path(skill_file), name) for name in _WORKFLOW_REFERENCE.findall(contents)
+        )
         metadata = _read_skill_metadata(Path(skill_file), contents)
         if metadata.name != directory.name:
             raise SkillMetadataError(f"{skill_file} does not match its directory name")
@@ -530,6 +546,31 @@ async def scan_managed_inventory(
     if validate_dependencies:
         _validate_skill_dependencies(metadata)
     policy_resources, unmanaged_resources = await _scan_managed_policies(root)
+    (
+        workflow_resources,
+        unmanaged_workflows,
+        nested_references,
+    ) = await _scan_managed_workflows(root)
+    workflow_references.extend(nested_references)
+    if validate_dependencies and workflow_references:
+        workflow_names = {resource.path.stem for resource in workflow_resources}
+        for caller_path, name in workflow_references:
+            if _SKILL_NAME.fullmatch(name) is None:
+                raise SkillMetadataError(
+                    f"{caller_path} references an invalid workflow name '{name}'"
+                )
+            if name not in workflow_names:
+                expected = Path(root / "workflows" / f"{name}.md")
+                raise SkillMetadataError(
+                    f"{caller_path} references workflow '{name}', expected at {expected}"
+                )
+        if not any(
+            resource.path == Path("policies/workflows.md")
+            for resource in policy_resources
+        ):
+            raise SkillMetadataError(
+                f"managed workflow references require {root / 'policies' / 'workflows.md'}"
+            )
     root_path = Path(root)
     diagnostics = _package_completeness_diagnostics(
         root_path, tuple(skills), policy_resources
@@ -541,15 +582,16 @@ async def scan_managed_inventory(
             for resource in (
                 *(resource for skill in skills for resource in skill.resources),
                 *policy_resources,
+                *workflow_resources,
             )
             if resource.version is None
         )
     return DistributionInventory(
         root_path,
         tuple(skills),
-        policy_resources,
+        (*policy_resources, *workflow_resources),
         tuple(unmanaged),
-        unmanaged_resources,
+        (*unmanaged_resources, *unmanaged_workflows),
         analyse_lifecycle(metadata),
         diagnostics,
     )
@@ -828,6 +870,54 @@ async def _scan_managed_policies(
     return tuple(resources), tuple(unmanaged)
 
 
+async def _scan_managed_workflows(
+    root: anyio.Path,
+) -> tuple[tuple[ResourceVersion, ...], tuple[Path, ...], tuple[tuple[Path, str], ...]]:
+    """Discover managed workflow documents without claiming user-owned files."""
+    directory = root / "workflows"
+    if not await directory.is_dir():
+        return (), (), ()
+    resources: list[ResourceVersion] = []
+    unmanaged: list[Path] = []
+    references: list[tuple[Path, str]] = []
+    paths = [path async for path in directory.glob("*.md")]
+    for path in sorted(paths, key=lambda candidate: candidate.name):
+        try:
+            contents = await read_regular_text(path)
+        except (FileNotFoundError, OSError) as error:
+            raise SkillMetadataError(f"unable to read {path}: {error}") from error
+        relative = Path("workflows") / path.name
+        if not _has_specle_managed_text(contents):
+            unmanaged.append(relative)
+            continue
+        references.extend(
+            (Path(path), name) for name in _WORKFLOW_REFERENCE.findall(contents)
+        )
+        try:
+            values = load(
+                _frontmatter_text(Path(path), contents), _WORKFLOW_FRONTMATTER_SCHEMA
+            ).data
+        except StrictYAMLError as error:
+            raise SkillMetadataError(
+                f"{path} has invalid workflow frontmatter"
+            ) from error
+        name = values["name"]
+        if not _SKILL_NAME.fullmatch(name) or name != path.stem:
+            raise SkillMetadataError(
+                f"{path} has a workflow name that does not match its filename"
+            )
+        if not values["description"].strip() or not values["usage"].strip():
+            raise SkillMetadataError(
+                f"{path} requires a workflow description and usage"
+            )
+        resources.append(
+            ResourceVersion(
+                relative, _parse_version(values.get("specle_version"), Path(path))
+            )
+        )
+    return tuple(resources), tuple(unmanaged), tuple(references)
+
+
 def _compare_resources(
     expected: tuple[ResourceVersion, ...],
     actual: tuple[ResourceVersion, ...],
@@ -929,12 +1019,25 @@ async def initialise_distribution(
         skills_root, {skill.name for skill in skills}
     )
     obsolete_policies = await _discover_obsolete_policies(
-        policies_root, {resource.path.name for resource in inventory.resources}
+        policies_root,
+        {
+            resource.path.name
+            for resource in inventory.resources
+            if resource.path.parent == Path("policies")
+        },
+    )
+    obsolete_workflows = await _discover_obsolete_policies(
+        agents_root / "workflows",
+        {
+            resource.path.name
+            for resource in inventory.resources
+            if resource.path.parent == Path("workflows")
+        },
     )
     collisions = [
         destination for destination in destinations if await destination.exists()
     ]
-    collisions.extend((*obsolete_skills, *obsolete_policies))
+    collisions.extend((*obsolete_skills, *obsolete_policies, *obsolete_workflows))
     if collisions and not force:
         raise SkillInstallationError(
             "distribution-managed destination already exists: "
@@ -972,7 +1075,9 @@ async def initialise_distribution(
             await _clean_up_paths(temporary_paths)
         raise
     with anyio.CancelScope(shield=True):
-        await _apply_staged_changes(staged, [*obsolete_skills, *obsolete_policies])
+        await _apply_staged_changes(
+            staged, [*obsolete_skills, *obsolete_policies, *obsolete_workflows]
+        )
     try:
         await _update_runtime_ignores(target)
         await _ensure_runtime_collections(target)

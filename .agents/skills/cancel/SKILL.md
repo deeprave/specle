@@ -61,7 +61,7 @@ lifecycle:
 
 # Cancel a change
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 Cancel one explicitly named active change when its intended work should end without claiming delivery. Cancellation records durable history as `cancelled`, leaving archival to `syncspecs`; it is not a delivery method and does not replace `complete`.
 
@@ -69,13 +69,17 @@ Before cancellation changes a spec or an associated sidecar, check its reservati
 
 ## Short operation locks
 
+Use the `reservation` workflow for applicable reservation checks and updates; preserve the specific boundaries below.
+
 Before checking and writing or clearing the current-change selector, acquire the exclusive specs collection lock with `specle lock --specs` and any other required resources as one set. Reread the selector after acquisition and keep the lock through the selector update. Release before user decisions or long-running work; reacquire and revalidate before changing it.
 
-Lock the affected specs and appropriate collections for coordinated cancellation cleanup. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the affected specs and appropriate collections for coordinated cancellation cleanup. Use the `operation-locks` workflow.
 
 ## Workflow
 
-Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
+Use the `milestones` workflow for any lifecycle milestone recorded by this skill.
+
+Apply the lifecycle policy when recording a transition.
 
 1. Require an explicit stable spec name and locate its active, unarchived directory. Cancellation is available at any status, including paused, without activation. If already archived, report that it is cancelled and do not mutate the archive. If cancellation was interrupted, inspect the remaining spec, pause data and work before continuing cleanup.
 2. Inspect the target, its pause record if present, its branch and exact protected stash ref, the local sidecar registry, active dependencies and relationships, and staged, unstaged and untracked changes. For a paused parent, use its `sidecars` list; for a selected active parent, use `current-sidecars` as the authority for locally active sidecars. Read the target record and sidecar records, specs and plans from their own pause records or the change-owned saved work where needed. Materialize the target spec and the retained sidecar files before removing the ref or branch, without restoring unrelated implementation work. Do not infer file ownership from Git status or from relationship metadata. Distinguish a dedicated change branch from the configured default branch; never delete the default branch.

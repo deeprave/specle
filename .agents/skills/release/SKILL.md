@@ -14,7 +14,7 @@ This skill establishes or resumes the release change and then uses the ordinary 
 
 ## Short operation locks
 
-Use `--specs --archive` for the bounded active and archived name check and record creation; release before user decisions or invoking lifecycle skills. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Use `--specs --archive` for the bounded active and archived name check and record creation; release before user decisions or invoking lifecycle skills. Use the `operation-locks` workflow.
 
 ## Availability
 
@@ -40,7 +40,7 @@ Derive the change name by prefixing the canonical version with `release-` and re
 The release change must plan and execute the following activities using the confirmed version and published origin tag. These are implementation tasks of the release change, not work performed before it is defined or activated.
 
 1. Update `[project].version` in `pyproject.toml` to the canonical version and regenerate `uv.lock` so the package version agrees.
-2. Compare each versioned managed skill and policy blueprint document with the previous release's tagged revision. For each document added or changed since that release, set its `specle_version` to the version in `pyproject.toml`; retain each unchanged document's existing version. If no previous release exists, set each versioned blueprint document to the chosen version. Do not modify unversioned non-managed resources or bump any API or schema version without user authorisation. Synchronise the corresponding installed managed copies and their version metadata when they match the blueprint apart from the version; if a copy has local content differences, preserve them and report the drift for user direction. A document version records the release where it last changed; changes between releases do not use separate revision identifiers.
+2. Compare each versioned managed skill, policy and workflow blueprint document with the previous release's tagged revision. For each document added or changed since that release, set its `specle_version` to the version in `pyproject.toml`; retain each unchanged document's existing version. If no previous release exists, set each versioned blueprint document to the chosen version. Do not modify unversioned non-managed resources or bump any API or schema version without user authorisation. Synchronise the corresponding installed managed copies and their version metadata when they match the blueprint apart from the version; if a copy has local content differences, preserve them and report the drift for user direction. A document version records the release where it last changed; changes between releases do not use separate revision identifiers.
 3. Update `CHANGELOG.md` with significant user-facing changes since the previous release, excluding skill changes.
 4. Update `CHANGELOG-SKILLS.md` for skill changes since the previous release:
    - Update the current skill versions table to the actual release mappings: retain unchanged versions without bold and show changed skill versions in bold. Add or remove skills as appropriate.

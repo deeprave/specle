@@ -51,7 +51,7 @@ lifecycle:
 
 # Complete delivery
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 `complete` is the normal finalisation workflow. It completes the delivery and records the terminal state in the shared control directory. `syncspecs` subsequently archives the complete spec directory, including any user-owned `references/` material, without interpreting or reconstructing it.
 
@@ -65,7 +65,11 @@ Leave completed spec directories in the active collection for `syncspecs` to arc
 
 ## Short operation locks
 
-Acquire the complete set of affected spec and collection locks for bounded checks and mutations. Include `--capability` when comparing or applying proposals. Release locks before user interaction or external delivery, then reacquire and reread before mutation. Follow `.agents/policies/locking.md` and the reservation policy.
+Use the `capability-snapshot` workflow when inspecting or applying shared capability records.
+
+Use the `reservation` workflow for applicable reservation checks and updates; preserve the specific boundaries below.
+
+Acquire the complete set of affected spec and collection locks for bounded checks and mutations. Include `--capability` when comparing or applying proposals. Release locks before user interaction or external delivery, then reacquire and reread before mutation. Use the `operation-locks` workflow and follow the reservation policy.
 
 ## Workflow
 

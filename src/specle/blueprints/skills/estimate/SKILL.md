@@ -43,22 +43,24 @@ lifecycle:
 
 # Estimate complexity
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 Provide an advisory complexity assessment for the current (or described) work. This does not block
 anything.
 
 ## Short operation locks
 
-Lock the target spec for bounded record reads and estimate or status writes. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the target spec for bounded record reads and estimate or status writes. Use the `operation-locks` workflow.
 
 ## Change independence
 
-Specs are independent by default. A queued or future spec must not create a dependency through ordering, conceptual overlap, or anticipated functionality. Record a dependency only for an obvious, already-implemented technical prerequisite or an explicit user decision, and make it visible in the estimate and affected change artifacts. Constraints, features, expectations, and functionality from a future change must not constrain this change until that future change is implemented.
+Apply the change-independence rules in the lifecycle policy. Make any permitted dependency visible in the estimate and affected change artifacts.
 
 ## Workflow
 
-Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration. A selected normal change recorded as `planned` may return to this skill only when its estimate is missing or invalid; retain existing work and do not infer completion.
+Use the `target` workflow with the eligibility and selection rules below.
+
+Apply the lifecycle policy when recording a transition. A selected normal change recorded as `planned` may return to this skill only when its estimate is missing or invalid; retain existing work and do not infer completion.
 
 1. Read `.specle/current-change` when present and the target's `status.json`. Default to the selected normal change. A named unselected normal change or spike is valid for advisory estimation only; it must remain unselected. A spike may be estimated at `defined` or `spiking`.
 2. Read `requirements.md` (or `spec.md`) thoroughly.

@@ -15,9 +15,11 @@ Produce `summary.md` as a concise human account of completed work. It is a commu
 
 ## Short operation locks
 
-Lock the named active spec, or `--archive` for an archived target, for bounded artifact reads and summary writes. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the named active spec, or `--archive` for an archived target, for bounded artifact reads and summary writes. Use the `operation-locks` workflow.
 
 ## Workflow
+
+Use the `target` workflow with the eligibility and selection rules below.
 
 1. Read `.specle/current-change` when present, relevant policies, steering, applicable project guidance, and the target status record. Resolve the target in either active specs or archive. Select the local work item by default, including a selected archived completed item awaiting an explicit completion resumption on its original or recovery PR.
 2. Apply the state guard before writing anything. The selected record must have `status: "complete"`. Otherwise, stop and identify the owning next workflow. Do not imply completion, run verification or review, or change lifecycle state.

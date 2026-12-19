@@ -39,11 +39,13 @@ Use the project's documented command runner for every command.
 
 ## Short operation locks
 
-Lock the target spec for bounded artifact snapshots and verification or status updates; release during tests and external checks, then reacquire and reread before recording results. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the target spec for bounded artifact snapshots and verification or status updates; release during tests and external checks, then reacquire and reread before recording results. Use the `operation-locks` workflow.
 
 ## Step 1 — Establish what to verify
 
-Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
+Use the `target` workflow with the eligibility and selection rules below.
+
+Apply the lifecycle policy when recording a transition.
 
 1. Read `.specle/current-change` when present and discover active specs by their `status.json`. Verify the locally selected change by default. When an abbreviated target or previously committed normal change with retained delivery evidence is explicitly named, verify that named target instead without changing the local selection. If the selected target has `kind: "spike"`, stop: spikes proceed from recorded findings to delivery and do not enter implementation verification.
 2. Locate the target change and read its documents in full:

@@ -11,7 +11,7 @@ usage: >-
 
 # Manage independent spec sessions
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 Use `session new <spec-name>` for a separate user-accessible session on its own branch and worktree, `session list` for known sessions, and `session clean <spec-name>` to remove a disposed, safely removable worktree. The current session, checkout, selector, and existing staged, unstaged and untracked work remain untouched. A subagent or worktree attached to the current session is not a separate user-accessible session.
 
@@ -21,7 +21,9 @@ A separate session has its own reservation identity. The originating session che
 
 ## Short operation locks
 
-Lock the named local active spec while snapshotting its local definition and requirements. Session-registry operations use their own separate registry lock. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Use the `reservation` workflow for applicable reservation checks and updates; preserve the specific boundaries below.
+
+Lock the named local active spec while snapshotting its local definition and requirements. Session-registry operations use their own separate registry lock. Use the `operation-locks` workflow.
 
 ## Shared registry
 

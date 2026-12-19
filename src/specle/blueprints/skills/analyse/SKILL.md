@@ -11,11 +11,13 @@ usage: >-
 
 # Analyse the codebase and update project guidance
 
+Use the `control-directory` workflow before accessing Specle records.
+
 Assess the codebase against its recorded project guidance and propose concrete updates.
 
 ## Short operation locks
 
-Lock the selected spec while taking the current-state snapshot. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the selected spec while taking the current-state snapshot. Use the `operation-locks` workflow.
 
 ## Workflow
 

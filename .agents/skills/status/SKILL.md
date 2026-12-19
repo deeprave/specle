@@ -11,13 +11,13 @@ usage: >-
 
 # Report current work
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 Provide a concise, read-only orientation report for this checkout. This is not a pending-work inventory; use `specs` for that.
 
 ## Short operation locks
 
-Lock the selected and registered active specs together for the bounded status snapshot; include `--archive` when consulting an archived target. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the selected and registered active specs together for the bounded status snapshot; include `--archive` when consulting an archived target. Use the `operation-locks` workflow.
 
 ## Invocation modes
 
