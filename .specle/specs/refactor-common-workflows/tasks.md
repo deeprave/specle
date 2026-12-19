@@ -36,3 +36,4 @@
 - [x] 12. Validate references from managed workflows as well as skills.
   - [x] 12.1 Exercise nested references and their specified missing-reference diagnostic without changing user-owned document handling.
   - [x] 12.2 Extend managed inventory validation and clarify policy-relative resolution for workflow callers.
+- [x] 13. Check the initialized workflow contents against its source blueprint in the existing installation test.

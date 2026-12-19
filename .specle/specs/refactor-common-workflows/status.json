@@ -1,18 +1,18 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "committed",
+  "status": "approved",
   "created_at": 1797628470,
   "activated_at": 1797629362,
   "progress": {
-    "tasks_completed": 12,
-    "tasks_total": 12
+    "tasks_completed": 13,
+    "tasks_total": 13
   },
   "verification": {
     "status": "pass"
   },
   "review": {
-    "status": "resolved",
+    "status": "pass",
     "findings": 0
   },
   "delivery": {
@@ -23,7 +23,7 @@
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797644441,
-  "revision_note": "Validate logical references from managed workflows as well as skills.",
+  "updated_at": 1797645914,
+  "revision_note": "Strengthen the existing workflow installation test to compare blueprint content.",
   "first_build_at": 1797639154
 }

@@ -18,6 +18,51 @@
       "review_phase": "post-correction-verification",
       "implementation_revision": "sha256:494d752c9071ee067e22d6a003b3ad2a7834abf7151e07e22e38fc57080958e3",
       "outcome": "approve"
+    },
+    {
+      "id": "sourcery-pr115-4985510292",
+      "system": "github",
+      "kind": "pull-request-review-comment",
+      "url": "https://github.com/deeprave/specle/pull/115#discussion_r4985510292",
+      "reviewed_at": 1797644721,
+      "review_phase": "pull-request",
+      "implementation_revision": "6bc9b1e9eecf4dfd0d3d5cd90b0a52a720223bce"
+    },
+    {
+      "id": "sourcery-pr115-4985510286",
+      "system": "github",
+      "kind": "pull-request-review-comment",
+      "url": "https://github.com/deeprave/specle/pull/115#discussion_r4985510286",
+      "reviewed_at": 1797644721,
+      "review_phase": "pull-request",
+      "implementation_revision": "6bc9b1e9eecf4dfd0d3d5cd90b0a52a720223bce"
+    },
+    {
+      "id": "sourcery-pr115-4985510294",
+      "system": "github",
+      "kind": "pull-request-review-comment",
+      "url": "https://github.com/deeprave/specle/pull/115#discussion_r4985510294",
+      "reviewed_at": 1797644721,
+      "review_phase": "pull-request",
+      "implementation_revision": "6bc9b1e9eecf4dfd0d3d5cd90b0a52a720223bce"
+    },
+    {
+      "id": "sourcery-pr115-4985510297",
+      "system": "github",
+      "kind": "pull-request-review-comment",
+      "url": "https://github.com/deeprave/specle/pull/115#discussion_r4985510297",
+      "reviewed_at": 1797644721,
+      "review_phase": "pull-request",
+      "implementation_revision": "6bc9b1e9eecf4dfd0d3d5cd90b0a52a720223bce"
+    },
+    {
+      "id": "independent-pr115-followup-review",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797645914,
+      "review_phase": "post-correction-verification",
+      "implementation_revision": "sha256:ce9fe419d70f58495c6fdfc436f9c2b02836a6cbb938455aa0b483ac56134dea",
+      "outcome": "approve"
     }
   ],
   "items": [
@@ -48,6 +93,83 @@
         "execution": "in-place"
       },
       "outcome": "Validated declared references in managed workflows and clarified policy-relative resolution for workflow callers."
+    },
+    {
+      "id": "pr115-4985510292",
+      "source_ids": [
+        "sourcery-pr115-4985510292"
+      ],
+      "severity": "P2",
+      "description": "Fresh initialization fails when the workflows directory does not exist.",
+      "evidence": [
+        "src/specle/inventory.py:1194"
+      ],
+      "analysis": "The staging helper _copy_file creates destination.parent recursively before writing, including the workflows directory. The packaged initialization test exercises a fresh target.",
+      "recommendation": "Decline: the claimed failure is already handled.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The copy helper creates the destination parent, and packaged initialization succeeds on a fresh target."
+    },
+    {
+      "id": "pr115-4985510286",
+      "source_ids": [
+        "sourcery-pr115-4985510286"
+      ],
+      "severity": "P3",
+      "description": "A symlinked workflow directory can cause updates to operate on documents outside the checkout.",
+      "evidence": [
+        "src/specle/inventory.py:877"
+      ],
+      "analysis": "The scanner follows a workflow-directory symlink; update operations may affect its target. Whether to prohibit this depends on the supported installation and symlink model.",
+      "recommendation": "Discuss whether workflow-directory symlinks should be supported before choosing a restriction.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Workflow-directory symlinks are supported; updating the linked shared guidance is the intended behavior."
+    },
+    {
+      "id": "pr115-4985510294",
+      "source_ids": [
+        "sourcery-pr115-4985510294"
+      ],
+      "severity": "P4",
+      "description": "The workflow update dry-run test does not assert that the target remains unchanged.",
+      "evidence": [
+        "tests/test_inventory_initialisation.py:98"
+      ],
+      "analysis": "The test checks the planned action, but immediately applies it without checking the target after preview.",
+      "recommendation": "Accept a focused check of the dry-run no-write contract.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "No current dry-run mutation was demonstrated; the proposed assertion addresses a hypothetical defect."
+    },
+    {
+      "id": "pr115-4985510297",
+      "source_ids": [
+        "sourcery-pr115-4985510297"
+      ],
+      "severity": "P4",
+      "description": "The workflow initialization test checks existence but not installed contents.",
+      "evidence": [
+        "tests/test_inventory_initialisation.py:77"
+      ],
+      "analysis": "An empty or incorrect copied document would satisfy this test.",
+      "recommendation": "Accept a content comparison against the blueprint.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "pending"
+      },
+      "rationale": "Check the installed workflow contents against the source blueprint as part of the existing installation test.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "The installation test now compares the installed workflow contents with the source blueprint."
     }
   ],
   "resolutions": [

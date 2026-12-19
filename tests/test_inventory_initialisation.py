@@ -74,7 +74,10 @@ async def test_initialisation_installs_workflows_and_preserves_project_workflow(
     await initialise_distribution(source, Path(target))
 
     installed_workflow = target / ".agents" / "workflows" / "control-directory.md"
-    assert await installed_workflow.is_file()
+    assert (
+        await installed_workflow.read_text()
+        == await (workflows / "control-directory.md").read_text()
+    )
     assert await (target / ".agents" / "policies" / "workflows.md").is_file()
     assert await custom.read_text() == "# Project workflow\n"
 
