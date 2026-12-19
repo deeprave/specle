@@ -1,17 +1,24 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "defined",
+  "status": "approved",
   "created_at": 1797196357,
-  "activated_at": null,
-  "progress": {},
+  "activated_at": 1797660799,
+  "progress": {
+    "tasks_completed": 12,
+    "tasks_total": 12
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass"
   },
   "review": {
-    "status": "not-run"
+    "status": "resolved",
+    "findings": 0
   },
   "delivery": null,
   "relationships": [],
-  "dependencies": []
+  "dependencies": [],
+  "updated_at": 1797673110,
+  "first_build_at": 1797661281,
+  "revision_note": "Clarify sidecar creation, explicit joint delivery and retired-skill changelog handling."
 }

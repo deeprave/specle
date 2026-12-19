@@ -1,0 +1,135 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-retire-sidecars-review-1",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797661894,
+      "review_phase": "post-verification",
+      "implementation_revision": "sha256:f8f9d57f1761685e33ef2d64613c1e6664907b8ac1bfc72f10e5d7a32f67217a",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "user-retired-skills-changelog",
+      "system": "user",
+      "kind": "instruction"
+    },
+    {
+      "id": "independent-retire-sidecars-review-2",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797673110,
+      "review_phase": "post-verification",
+      "implementation_revision": "sha256:f6cd93f335c229638c264e8b5969280cbea0edd853c06cca8dd98189982f6312",
+      "outcome": "approve"
+    }
+  ],
+  "items": [
+    {
+      "id": "retire-review-001-new-sidecar",
+      "source_ids": [
+        "independent-retire-sidecars-review-1"
+      ],
+      "severity": "P2",
+      "description": "An authorised review execution route can try to activate a sidecar before its record exists.",
+      "evidence": [
+        "src/specle/blueprints/skills/resolve/SKILL.md:74"
+      ],
+      "analysis": "The old abbreviated skills could create new sidecars; the replacement route currently assumes an existing named record.",
+      "recommendation": "Define a new sidecar before activation when the accepted execution route refers to new work, preserving authorisation and selection.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Use $define <type> <slug> explicitly to create a new sidecar before the authorised activation or Build route.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "New authorised sidecar work is defined before activation or Build."
+    },
+    {
+      "id": "retire-review-002-joint-delivery",
+      "source_ids": [
+        "independent-retire-sidecars-review-1"
+      ],
+      "severity": "P3",
+      "description": "Shared preparation and activation disagree about explicit linking of an already-built sidecar.",
+      "evidence": [
+        "src/specle/blueprints/workflows/sidecar-preparation.md:12",
+        "src/specle/blueprints/skills/activate/SKILL.md:124"
+      ],
+      "analysis": "The shared workflow forbids linking during activation while activation permits a user-requested joint delivery for an already-built sidecar.",
+      "recommendation": "Clarify the existing explicit already-built sidecar case without permitting links during preparation or before first Build.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Preparation never links; activation may honour an explicit joint-delivery request for a sidecar that has already entered Build.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Preparation does not create links; activation may honour explicit joint delivery for an already-built sidecar."
+    },
+    {
+      "id": "retire-review-003-changelog",
+      "source_ids": [
+        "user-retired-skills-changelog"
+      ],
+      "severity": "P3",
+      "description": "The next release must retain the retired sidecar skills in the skills changelog, with *retired* in their version column.",
+      "evidence": [
+        "CHANGELOG-SKILLS.md",
+        ".agents/skills/release/SKILL.md"
+      ],
+      "analysis": "The current release instructions say to add or remove skill rows, so they do not preserve the retirement history as requested. Managed version mappings are updated at release time.",
+      "recommendation": "Update release guidance so retired skill rows remain and their version column reads *retired* in the next release; preserve historical entries.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "User explicitly directed that both retired sidecar skills remain in the next release skills changelog with *retired* in the version column.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Release guidance retains retired skill rows with retired version cells."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797673110,
+      "source_ids": [
+        "independent-retire-sidecars-review-1",
+        "user-retired-skills-changelog"
+      ],
+      "item_ids": [
+        "retire-review-001-new-sidecar",
+        "retire-review-002-joint-delivery",
+        "retire-review-003-changelog"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 3,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 3,
+        "completed": 3,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

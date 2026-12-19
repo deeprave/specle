@@ -400,6 +400,40 @@ async def test_retired_skill_with_a_modified_resource_is_removed_atomically(
 
 
 @pytest.mark.anyio
+async def test_update_reconciles_legacy_managed_sidecars_and_preserves_local_skill(
+    tmp_path: Path,
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    await initialise_distribution(source, target)
+    skills = target / ".agents" / "skills"
+    _write_skill(skills, "bugfix", "Alternatives")
+    _write_skill(skills, "refactor", "Alternatives")
+    _write_skill(skills, "local-helper", "Reference")
+    local = skills / "local-helper" / "SKILL.md"
+    local.write_text(local.read_text().replace("specle_managed: true\n", ""))
+    original = local.read_text()
+    blueprint = await scan_managed_inventory(source)
+    installed = await scan_managed_inventory(target / ".agents")
+
+    result = await update_distribution(source, target, blueprint, installed)
+
+    assert result.converged
+    assert {action.path for action in result.actions if action.action == "remove"} >= {
+        Path("skills/bugfix"),
+        Path("skills/refactor"),
+    }
+    assert local.read_text() == original
+    index = json.loads((skills / "specle" / "index.json").read_text())
+    assert any(
+        skill["name"] == "define"
+        for group in index["groups"]
+        for skill in group["skills"]
+    )
+
+
+@pytest.mark.anyio
 async def test_version_aware_update_requires_confirmation_for_unmanaged_policy(
     tmp_path: Path,
 ) -> None:
