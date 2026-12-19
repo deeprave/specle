@@ -32,7 +32,7 @@ Inspected all 29 distributed blueprint skills and their installed counterparts. 
 
 ## Scope decisions for design
 
-Choose the final workflow set and logical reference syntax after reviewing the candidates. A policy should define resolution; the references are agent-interpreted Specle guidance, not a built-in Codex resolver. Decide how project-only skills may consume common workflows without distributing project-specific behavior. Preserve the existing skill entry points and avoid a proliferation of trivial one-line workflows.
+Choose the final workflow set and logical reference syntax after reviewing the candidates. A policy should define resolution; the references are agent-interpreted Specle guidance, not a built-in Codex resolver. Decide how project-only skills may consume common workflows without distributing project-specific behavior. Preserve the existing skill entry points and avoid creating workflows that contain only one instruction.
 
 ## Per-skill coverage
 
