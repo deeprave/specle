@@ -192,6 +192,32 @@
         "pending": 0,
         "failed": 0
       }
+    },
+    {
+      "outcome": "One accepted installation-test improvement delivered; three findings declined.",
+      "resolved_at": 1797646893,
+      "source_ids": [
+        "sourcery-pr115-4985510292",
+        "sourcery-pr115-4985510286",
+        "sourcery-pr115-4985510294",
+        "sourcery-pr115-4985510297"
+      ],
+      "item_ids": [
+        "pr115-4985510292",
+        "pr115-4985510286",
+        "pr115-4985510294",
+        "pr115-4985510297"
+      ],
+      "counts": {
+        "total": 4,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 3,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
     }
   ]
 }
