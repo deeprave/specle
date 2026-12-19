@@ -53,13 +53,15 @@ lifecycle:
 
 # Resolve triaged review findings
 
-Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
+Use the `control-directory` workflow before accessing Specle records.
+
+Apply the lifecycle policy when recording a transition.
 
 Dispatch recorded review decisions without revisiting the triage or silently implementing work outside the selected workflows.
 
 ## Short operation locks
 
-Lock the target spec for bounded findings, dispatch and lifecycle record updates; release before invoking a downstream workflow or external integration. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the target spec for bounded findings, dispatch and lifecycle record updates; release before invoking a downstream workflow or external integration. Use the `operation-locks` workflow.
 
 ## Workflow
 

@@ -8,13 +8,13 @@ usage: >-
 
 # Publish a changelog entry
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 This is a Specle-project workflow, not a distributable Specle skill. It publishes the human-facing record for one already completed work item.
 
 ## Short operation locks
 
-Use `--archive` to snapshot the completed archived record and summary before publishing. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Use `--archive` to snapshot the completed archived record and summary before publishing. Use the `operation-locks` workflow.
 
 ## Select and validate the target
 

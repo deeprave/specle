@@ -1,0 +1,42 @@
+# Tasks: Common managed workflows
+
+- [x] 1. Establish workflow metadata and managed inventory discovery in `src/specle/inventory.py` and focused inventory tests.
+  - [x] 1.1 Add meaningful tests for managed workflow metadata, filename/name agreement and separation from user-owned documents.
+  - [x] 1.2 Implement discovery and validated `name`, `description`, `usage`, `specle_managed` and `specle_version` metadata without adding workflows to the skill index.
+- [x] 2. Resolve and validate logical workflow references in inventory and validation code.
+  - [x] 2.1 Test reference discovery and resolution from the policy directory, including a global-style guidance root and actionable specified diagnostics.
+  - [x] 2.2 Implement the agreed agent-readable reference convention and managed-reference validation without interpreting unrelated prose.
+- [x] 3. Install workflow blueprints through `specle init`.
+  - [x] 3.1 Test managed policy and workflow installation and preservation of project-owned destinations.
+  - [x] 3.2 Extend `src/specle/inventory.py` initialization, packaging and validation for workflow resources.
+- [x] 4. Update existing managed workflows through `specle update`.
+  - [x] 4.1 Test workflow additions and upgrades, dry-run, existing-user content and applicable conflict or force behavior.
+  - [x] 4.2 Extend `src/specle/update.py` and distribution staging, comparison and cleanup while preserving current update guarantees.
+- [x] 5. Add managed `workflows.md` and distil repeated policy rules.
+  - [x] 5.1 Check that the managed policy explains logical names, policy-relative resolution, required reads and global installations.
+  - [x] 5.2 Update installed and blueprint policies for workflow resolution and repeated rules or invariants without duplicating existing authorities.
+- [x] 6. Implement shared path and operation-coordination workflows.
+  - [x] 6.1 Check representative callers retain local/shared path distinctions, lock parameters, rereads and stop conditions.
+  - [x] 6.2 Add concise managed workflows for control paths, bounded locks and applicable reservation handling, and refactor affected skills.
+- [x] 7. Implement target and lifecycle milestone workflows.
+  - [x] 7.1 Check selected, named and archived targets and milestone evidence retain their distinct boundaries.
+  - [x] 7.2 Extract cohesive target-resolution and milestone procedures and refactor applicable installed and blueprint skills.
+- [x] 8. Implement shared sidecar and progression procedures where the audit establishes common steps.
+  - [x] 8.1 Check kind-specific evidence, first-build links, preparation-only hand-offs and distinct confirmation gates.
+  - [x] 8.2 Extract applicable shared procedures while retaining bugfix/refactor differences and caller-specific lifecycle actions.
+- [x] 9. Consolidate applicable capability and review procedures.
+  - [x] 9.1 Check capability snapshot and review follow-up contracts, including release-before-interaction and separate review decisions.
+  - [x] 9.2 Extract only common bounded procedures and update corresponding skill references without changing external authority.
+- [x] 10. Complete the audit-driven skill and documentation pass.
+  - [x] 10.1 Check all 29 distributed skills and both project-only skills against the audit; preserve project-specific content and skill entry points.
+  - [x] 10.2 Update remaining applicable references, installed/packaged guidance and CLI documentation; preserve release-time versioning.
+- [x] 11. Verify the complete change.
+  - [x] 11.1 Run supported-behavior and specified error-contract tests plus project pytest, ruff, formatting and ty gates.
+  - [x] 11.2 Validate installed and packaged inventories and compare the implementation with requirements, design, capability proposal and the full skill audit.
+- [x] 12. Validate references from managed workflows as well as skills.
+  - [x] 12.1 Exercise nested references and their specified missing-reference diagnostic without changing user-owned document handling.
+  - [x] 12.2 Extend managed inventory validation and clarify policy-relative resolution for workflow callers.
+- [x] 13. Check the initialized workflow contents against its source blueprint in the existing installation test.
+- [x] 14. Preserve archived targets for callers that allow them in both operation-lock workflow copies.
+- [x] 15. Repair malformed installed managed workflow metadata under `specle update --force` while retaining strict blueprint validation.
+- [x] 16. Handle undecodable workflow documents without claiming files of unknown ownership and report managed decoding errors clearly.

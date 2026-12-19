@@ -52,6 +52,110 @@ async def test_initialises_a_fresh_project_target_and_generates_an_index(
 
 
 @pytest.mark.anyio
+async def test_initialisation_installs_workflows_and_preserves_project_workflow(
+    tmp_path: Path,
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    workflows = anyio.Path(source / "workflows")
+    await workflows.mkdir()
+    await (workflows / "control-directory.md").write_text(
+        "---\nname: control-directory\ndescription: Resolve shared paths.\n"
+        "usage: Use before accessing records.\nspecle_managed: true\n"
+        "specle_version: '1.0'\n---\n\n# Control directory\n"
+    )
+    await anyio.Path(source / "policies" / "workflows.md").write_text(
+        "---\nspecle_managed: true\nspecle_version: '1.0'\n---\n"
+    )
+    target = anyio.Path(tmp_path / "project")
+    custom = target / ".agents" / "workflows" / "custom.md"
+    await custom.parent.mkdir(parents=True)
+    await custom.write_text("# Project workflow\n")
+
+    await initialise_distribution(source, Path(target))
+
+    installed_workflow = target / ".agents" / "workflows" / "control-directory.md"
+    assert (
+        await installed_workflow.read_text()
+        == await (workflows / "control-directory.md").read_text()
+    )
+    assert await (target / ".agents" / "policies" / "workflows.md").is_file()
+    assert await custom.read_text() == "# Project workflow\n"
+
+
+@pytest.mark.anyio
+async def test_update_previews_and_installs_managed_workflow(tmp_path: Path) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = anyio.Path(tmp_path / "project")
+    await target.mkdir()
+    await initialise_distribution(source, Path(target))
+    workflows = anyio.Path(source / "workflows")
+    await workflows.mkdir()
+    await (workflows / "control-directory.md").write_text(
+        "---\nname: control-directory\ndescription: Resolve shared paths.\n"
+        "usage: Use before accessing records.\nspecle_managed: true\n"
+        "specle_version: '1.0'\n---\n\n# Control directory\n"
+    )
+    blueprint = await scan_managed_inventory(source)
+    installed = await scan_managed_inventory(Path(target / ".agents"))
+
+    preview = await update_distribution(
+        source, Path(target), blueprint, installed, dry_run=True
+    )
+    assert any(
+        action.path == Path("workflows/control-directory.md")
+        for action in preview.actions
+    )
+    await update_distribution(source, Path(target), blueprint, installed, plan=preview)
+    installed_workflow = target / ".agents" / "workflows" / "control-directory.md"
+    assert await installed_workflow.is_file()
+    original = await (workflows / "control-directory.md").read_text()
+    await (workflows / "control-directory.md").write_text(
+        original.replace("'1.0'", "'1.1'").replace(
+            "Resolve shared paths.", "Resolve control paths."
+        )
+    )
+    blueprint = await scan_managed_inventory(source)
+    installed = await scan_managed_inventory(Path(target / ".agents"))
+    result = await update_distribution(source, Path(target), blueprint, installed)
+    assert any(
+        action.action == "upgrade"
+        and action.path == Path("workflows/control-directory.md")
+        for action in result.actions
+    )
+    assert "Resolve control paths." in await installed_workflow.read_text()
+
+
+@pytest.mark.anyio
+async def test_update_preserves_conflicting_project_workflow_without_approval(
+    tmp_path: Path,
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = anyio.Path(tmp_path / "project")
+    await target.mkdir()
+    await initialise_distribution(source, Path(target))
+    workflows = anyio.Path(source / "workflows")
+    await workflows.mkdir()
+    await (workflows / "control-directory.md").write_text(
+        "---\nname: control-directory\ndescription: Resolve shared paths.\n"
+        "usage: Use before accessing records.\nspecle_managed: true\n"
+        "specle_version: '1.0'\n---\n"
+    )
+    local = target / ".agents" / "workflows" / "control-directory.md"
+    await local.parent.mkdir(parents=True, exist_ok=True)
+    await local.write_text("# Project-owned workflow\n")
+    blueprint = await scan_managed_inventory(source)
+    installed = await scan_managed_inventory(Path(target / ".agents"))
+
+    result = await update_distribution(source, Path(target), blueprint, installed)
+
+    assert any(
+        action.path == Path("workflows/control-directory.md")
+        for action in result.declined
+    )
+    assert await local.read_text() == "# Project-owned workflow\n"
+
+
+@pytest.mark.anyio
 async def test_initialises_a_home_like_target_without_project_state(
     tmp_path: Path,
 ) -> None:

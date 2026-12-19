@@ -84,6 +84,8 @@ Re-read the spec records after acquisition. If an operation needs an existing ac
 
 Check an installed Specle target for inventory, lifecycle and managed-resource problems, or validate the packaged blueprints before distribution. Validation is read-only.
 
+Managed workflows are installed and updated alongside skills and policies. Validation checks workflow metadata and declared skill references against the workflows in the same guidance installation. The `workflows.md` policy explains how agents resolve and read those documents; workflows are not skill index entries. Project-owned workflow documents are preserved by the existing installation and update safeguards.
+
 ```console
 specle validate /path/to/project
 specle validate /path/to/project --verbose

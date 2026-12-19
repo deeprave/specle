@@ -11,7 +11,7 @@ usage: >-
 
 # Show specs
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 Produce a read-only inventory of actionable specs under `.specle/specs/`. Terminal archives are historical evidence, not pending delivery. Do not change
 `.specle/current-change`, per-spec `status.json` files, spec files, or the working tree.
@@ -20,7 +20,7 @@ List readable spec records without applying naming validation. Show an existing 
 
 ## Short operation locks
 
-Use `--specs --archive` while taking a bounded inventory snapshot, including dependency and archived-name checks. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Use `--specs --archive` while taking a bounded inventory snapshot, including dependency and archived-name checks. Use the `operation-locks` workflow.
 
 ## Workflow
 

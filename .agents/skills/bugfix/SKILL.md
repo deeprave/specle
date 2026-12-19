@@ -19,25 +19,27 @@ lifecycle:
 
 # Bugfix (abbreviated TDD)
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 Resolve a defect with a lightweight, reproduce-first flow without displacing unrelated active work.
 
-A spec name MUST begin and end with a letter or digit, be lowercase, and be Unicode NFC-normalised and consist of non-empty components of Unicode alphanumeric characters or Unicode combining marks, separated by single ASCII hyphens (`-`); leading, trailing, and repeated hyphens are invalid. The entire name MUST NOT be `CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, or `LPT1`–`LPT9`, case-insensitively. A new slug SHOULD be verb-led, for example `fix-`, `add-`, or `create-`, but this is a recommendation rather than a validity requirement.
+Apply the spec-name rules in the lifecycle policy. A new slug SHOULD be verb-led, for example `fix-`, `add-`, or `create-`, but this is a recommendation rather than a validity requirement.
 
 ## Short operation locks
 
-Lock a new or existing named spec for its creation or updates; lock all related named specs for relationship updates and use `--archive` for archived-name checks. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock a new or existing named spec for its creation or updates; lock all related named specs for relationship updates and use `--archive` for archived-name checks. Use the `operation-locks` workflow.
 
 ## Preparation-only hand-off
 
-When `activate` or `distil` invokes this skill for an existing named item in preparation-only mode, read its status and existing artifacts, fill only missing or incomplete kind-specific specification and task prerequisites, and return the result to the calling skill. Revisit completed preparation when the spec or design has changed. Do not create another record, select a change, alter delivery relationships, invoke `build`, or execute tasks in this mode. Report an actionable failure if the prerequisites cannot be established. The caller resumes its own workflow on success.
+When `activate` or `distil` invokes this skill in preparation-only mode, use the `sidecar-preparation` workflow.
 
 When the user explicitly requests joint delivery of an existing named item with the selected normal change, re-read both records and establish the reciprocal relationship as one recoverable update under lifecycle policy. Do not infer this request from activation or overwrite a conflicting relationship.
 
 ## Workflow
 
-Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
+Use the `milestones` workflow for any lifecycle milestone recorded by this skill.
+
+Apply the lifecycle policy when recording a transition.
 
 1. Read `.specle/current-change` when present and preserve its selected change; this workflow must not replace it.
 2. Read the relevant authoritative `.agents/project/` documents, then understand the bug from the description and inspect the codebase to find the relevant area.

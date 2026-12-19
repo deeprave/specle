@@ -23,14 +23,14 @@ lifecycle:
 
 # Review a verified implementation
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 Review a verified Specle target against the repository's standards. This is a distinct quality
 gate, not a substitute for verification or a client-specific pull-request workflow.
 
 ## Short operation locks
 
-Lock the target spec for bounded snapshots and findings or status updates; release before delegating review and reacquire and reread before recording results. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the target spec for bounded snapshots and findings or status updates; release before delegating review and reacquire and reread before recording results. Use the `operation-locks` workflow.
 
 ## Independent review
 
@@ -38,7 +38,9 @@ Delegate the review to an independent agent whenever the host supports delegatio
 
 ## Workflow
 
-Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
+Use the `target` workflow with the eligibility and selection rules below.
+
+Apply the lifecycle policy when recording a transition.
 
 1. Read `.specle/current-change` when present, the selected target's `status.json`, `.agents/policies/{lifecycle,testing,review,delivery,context}.md`, applicable `.agents/steering/` overrides, and the relevant authoritative `.agents/project/` documents. A reviewing agent is one that neither built nor participated in design; it may read local hand-off context but updates it only when project policy explicitly permits them.
 2. Select the target. By default it is the locally selected change, which must have `status: "verified"`. A non-selected target must be explicitly named and have `status: "verified"`; it never replaces the local selection. Reject archived targets: they are immutable, and a later defect uses independent work. A spike does not enter review; report its findings and optional outcome change instead. If the selected implementation target is not verified, stop and direct the user to `verify` (or `verify <spec-name>`); do not run verification implicitly.

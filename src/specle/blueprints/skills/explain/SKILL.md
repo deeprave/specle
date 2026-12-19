@@ -11,15 +11,17 @@ usage: >-
 
 # Explain a Specle change
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 Give a concise, evidence-based explanation of one Specle work item. This is a discussion and navigation skill: it never selects, activates, edits, implements, or delivers work.
 
 ## Short operation locks
 
-Lock the named active spec for its snapshot, or use `--archive` for an archived target; release before discussion. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the named active spec for its snapshot, or use `--archive` for an archived target; release before discussion. Use the `operation-locks` workflow.
 
 ## Workflow
+
+Use the `target` workflow with the eligibility and selection rules below.
 
 1. Require an explicit stable spec name unless `.specle/current-change` identifies an active selection. Resolve the name in `.specle/specs/` or `.specle/archive/`; never infer a target from directory ordering.
 2. Read the target `status.json`, relevant `.agents/policies/lifecycle.md`, applicable steering and project guidance, and every available artifact that defines the target:

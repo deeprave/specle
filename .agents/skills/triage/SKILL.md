@@ -28,15 +28,17 @@ lifecycle:
 
 # Triage review findings
 
+Use the `control-directory` workflow before accessing Specle records.
+
 Consolidate review feedback for one work item, decide what should happen to each finding, and leave implementation to `resolve` or the selected downstream workflow.
 
 ## Short operation locks
 
-Lock the target spec for bounded review-findings and status reads or writes; release before each user decision and reread after reacquisition. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the target spec for bounded review-findings and status reads or writes; release before each user decision and reread after reacquisition. Use the `operation-locks` workflow.
 
 ## Workflow
 
-Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
+Apply the lifecycle policy when recording a transition.
 
 1. Read `.specle/current-change` when present, the target `status.json`, `.agents/policies/{review,lifecycle}.md`, applicable `.agents/steering/` overrides, and `.agents/project/review.md`.
 2. Select the target. Default to the locally selected normal change. A non-selected target must be explicitly named. A `committed` normal change may be selected for external feedback without replacing `.specle/current-change`; bugfixes and refactors also remain explicit. Archived records do not enter triage. A spike does not enter triage.

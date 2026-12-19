@@ -13,7 +13,7 @@ usage: >-
 
 # External work-source integration
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 Bridge a Specle change with external work sources and an optional delivery destination
 configured for this project. A source supplies incoming work; a destination receives published
@@ -25,7 +25,7 @@ If the requested source, destination, or required connection is not configured, 
 
 ## Short operation locks
 
-Lock the target spec for bounded tracker-link and status reads or updates; release before user interaction or external source and destination calls. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the target spec for bounded tracker-link and status reads or updates; release before user interaction or external source and destination calls. Use the `operation-locks` workflow.
 
 ## Capabilities
 

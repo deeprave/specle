@@ -42,7 +42,7 @@ lifecycle:
 
 # Revise a change
 
-Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
+Apply the lifecycle policy when recording a transition.
 
 Preserve one change's history when accepted feedback exposes an error in its requirements,
 architecture, or assumptions. Revise the existing planning artifacts in place so that the next
@@ -54,13 +54,15 @@ use `bugfix` for that case.
 
 ## Short operation locks
 
-Lock the target spec for bounded planning artifact and status updates; lock any additional affected spec records together. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the target spec for bounded planning artifact and status updates; lock any additional affected spec records together. Use the `operation-locks` workflow.
 
 ## Change independence
 
-Specs are independent by default. A queued or future spec must not create a dependency through ordering, conceptual overlap, or anticipated functionality. Record a dependency only for an obvious, already-implemented technical prerequisite or an explicit user decision, and make it visible in the affected change artifacts and context. Constraints, features, expectations, and functionality from a future change must not constrain this change until that future change is implemented.
+Apply the change-independence rules in the lifecycle policy. Make any permitted dependency visible in the affected change artifacts and context.
 
 ## Workflow
+
+Use the `target` workflow with the eligibility and selection rules below.
 
 1. Identify the target from `.specle/current-change` and per-change `status.json`. Default to the selected normal change. A `bugfix` or `refactor`, or a committed normal change, is valid only when the user explicitly names it; preserve the local selection throughout that non-selected revision. Reject archived targets: they are immutable, and a later defect requires independent work. Do not create a new change, switch to an unrelated one, or split accepted review feedback into a separate change.
 2. Read the feedback and its accepted disposition. For a normal target, read `requirements.md`, `spec.md`, `design.md`, and `tasks.md` when present. For an abbreviated target, read its `spec.md` and `tasks.md`.

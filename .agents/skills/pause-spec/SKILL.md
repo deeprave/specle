@@ -11,7 +11,7 @@ usage: >-
 
 # Pause a spec
 
-Resolve shared record paths through `.agents/policies/control-paths.md` before using the paths in this skill.
+Use the `control-directory` workflow before accessing Specle records.
 
 Suspend selected normal work or a standalone active sidecar for later recovery. Suspension is an ignored per-spec `.paused.json` marker; it never changes `status.json`, creates delivery evidence, or completes work. A valid marker makes `activate` the next action.
 
@@ -19,9 +19,11 @@ Before pausing, check the reservation of every spec whose record will be changed
 
 ## Short operation locks
 
+Use the `reservation` workflow for applicable reservation checks and updates; preserve the specific boundaries below.
+
 Before checking and writing or clearing the current-change selector, acquire the exclusive specs collection lock with `specle lock --specs` and any other required resources as one set. Reread the selector after acquisition and keep the lock through the selector update. Release before user decisions or long-running work; reacquire and revalidate before changing it.
 
-Lock the target and all affected sidecar specs for bounded pause record, registry-related spec and relationship updates; release before decisions and long Git operations. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the target and all affected sidecar specs for bounded pause record, registry-related spec and relationship updates; release before decisions and long Git operations. Use the `operation-locks` workflow.
 
 ## Standalone sidecar
 

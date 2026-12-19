@@ -153,6 +153,73 @@ def test_force_repairs_invalid_installed_lifecycle(tmp_path: Path) -> None:
     assert "    - paused\n" in skill.read_text()
 
 
+def test_force_repairs_malformed_installed_workflow_metadata(tmp_path: Path) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    workflow = target / ".agents/workflows/control-directory.md"
+    original = workflow.read_text()
+    workflow.write_text(original.replace("name: control-directory", "name: [invalid"))
+
+    anyio.run(main, ["update", str(target), "--force"])
+
+    assert workflow.read_text() == original
+
+
+def test_update_preserves_unowned_non_utf8_workflow(tmp_path: Path) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    workflow = target / ".agents/workflows/custom.md"
+    contents = b"# Project workflow\n\xff"
+    workflow.write_bytes(contents)
+
+    anyio.run(main, ["update", str(target), "--force"])
+
+    assert workflow.read_bytes() == contents
+
+
+def test_managed_non_utf8_workflow_reports_metadata_error(tmp_path: Path) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    workflow = target / ".agents/workflows/control-directory.md"
+    workflow.write_bytes(workflow.read_bytes() + b"\xff")
+
+    with pytest.raises(SystemExit, match="control-directory.md.*UTF-8"):
+        anyio.run(main, ["update", str(target)])
+
+
+def test_force_preserves_non_utf8_workflow_of_unknown_ownership(tmp_path: Path) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    workflow = target / ".agents/workflows/control-directory.md"
+    contents = b"# Project-owned workflow\n\xff"
+    workflow.write_bytes(contents)
+
+    with pytest.raises(SystemExit, match="control-directory.md.*ownership"):
+        anyio.run(main, ["update", str(target), "--force"])
+
+    assert workflow.read_bytes() == contents
+
+
+def test_force_init_preserves_non_utf8_workflow_of_unknown_ownership(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "target"
+    target.mkdir()
+    anyio.run(main, ["init", str(target)])
+    workflow = target / ".agents/workflows/control-directory.md"
+    contents = b"# Project-owned workflow\n\xff"
+    workflow.write_bytes(contents)
+
+    with pytest.raises(SystemExit, match="control-directory.md.*ownership"):
+        anyio.run(main, ["init", str(target), "--force"])
+
+    assert workflow.read_bytes() == contents
+
+
 def test_force_dry_run_reports_replacements_and_retirements(
     tmp_path: Path, capsys
 ) -> None:

@@ -20,15 +20,19 @@ lifecycle:
 
 # Commit approved work
 
+Use the `control-directory` workflow before accessing Specle records.
+
 Prepare or perform delivery for an approved target. This skill distinguishes local approval from final external delivery.
 
 ## Short operation locks
 
-Lock the target and all delivered related specs for bounded delivery-evidence and lifecycle updates. Release locks before confirmation, Git delivery, external calls or waiting. Follow `.agents/policies/locking.md` for acquisition, revalidation and release.
+Lock the target and all delivered related specs for bounded delivery-evidence and lifecycle updates. Release locks before confirmation, Git delivery, external calls or waiting. Use the `operation-locks` workflow.
 
 ## Workflow
 
-Before applying or recording a lifecycle transition, consult this skill's `lifecycle` frontmatter declaration.
+Use the `milestones` workflow for any lifecycle milestone recorded by this skill.
+
+Apply the lifecycle policy when recording a transition.
 
 1. Read `.specle/current-change` when present, the selected target's `status.json`, `.agents/policies/{lifecycle,delivery,testing,context}.md`, applicable `.agents/steering/` overrides, and `.agents/project/{delivery,security,testing,context,automation}.md` together with `.agents/policies/automation.md`. Context remains optional and never blocks delivery.
 2. Select the locally selected approved target by default. A non-selected target must be explicitly named, have `status: "approved"`, and must not replace `.specle/current-change`. Stop if delivery policy is missing or incomplete; direct the user to `onboard`.

@@ -694,7 +694,9 @@ async def main(args: list[str] | None = None) -> None:
                 if blueprint.lifecycle.diagnostics:
                     raise SkillMetadataError(blueprint.lifecycle.diagnostics[0].message)
                 installed = await scan_managed_inventory(
-                    target / ".agents", validate_dependencies=False
+                    target / ".agents",
+                    validate_dependencies=False,
+                    repair_workflows=parsed.force,
                 )
                 plan = await update_distribution(
                     source_root,

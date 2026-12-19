@@ -90,7 +90,8 @@ def test_pause_spec_declares_atomic_primary_worktree_recovery_contract() -> None
         in contents
     )
     assert "Alternate worktrees are unsupported" in contents
-    assert ".agents/policies/locking.md" in contents
+    assert "`operation-locks` workflow" in contents
+    assert (source_root.parent / "workflows" / "operation-locks.md").is_file()
 
 
 def test_pause_marker_files_are_ignored_in_a_disposable_git_worktree(
