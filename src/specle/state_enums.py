@@ -103,7 +103,6 @@ WORKFLOW_KINDS = frozenset((ChangeKind.CHANGE, ChangeKind.SPIKE, *SIDECAR_KINDS)
 class ManagedSkill(SpecleValue):
     ACTIVATE = auto()
     ANALYSE = auto()
-    BUGFIX = auto()
     BUILD = auto()
     CANCEL = auto()
     SPECS = auto()
@@ -117,7 +116,6 @@ class ManagedSkill(SpecleValue):
     EXPLAIN = auto()
     ONBOARD = auto()
     PAUSE_SPEC = "pause-spec"
-    REFACTOR = auto()
     RESOLVE = auto()
     REVIEW = auto()
     REVISE = auto()

@@ -50,7 +50,7 @@ implementation work remains part of the same change.
 
 Use this skill after feedback has been triaged and accepted (or varied) by the user. It is not the
 path for an implementation-only defect whose requirements, design, and task plan remain valid;
-use `bugfix` for that case.
+define a bugfix and activate it when execution is requested.
 
 ## Short operation locks
 

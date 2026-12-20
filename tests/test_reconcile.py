@@ -63,6 +63,39 @@ def test_spec_names_require_lowercase() -> None:
 
 
 @pytest.mark.anyio
+async def test_discovery_ignores_hidden_collection_entries(tmp_path: Path) -> None:
+    root = anyio.Path(tmp_path / ".specle")
+    for collection in ("specs", "archive"):
+        hidden = root / collection / ".example.tmp"
+        await hidden.mkdir(parents=True)
+        await (hidden / "status.json").write_text("incomplete")
+    spec = root / "specs" / "example"
+    await spec.mkdir()
+    await (spec / "status.json").write_text(
+        json.dumps(
+            {
+                "$schema": "specle://schemas/change-status/1.0",
+                "kind": "change",
+                "status": "defined",
+                "created_at": 1,
+                "activated_at": None,
+                "progress": {},
+                "verification": {"status": "not-run"},
+                "review": {"status": "not-run"},
+                "delivery": None,
+                "relationships": [],
+                "dependencies": [],
+            }
+        )
+    )
+    diagnostics: list[str] = []
+    records, issues = await SpecRecord.discover(tmp_path, False, diagnostics)
+    assert [record.name for record in records] == ["example"]
+    assert issues == [] and diagnostics == []
+    assert await reconciliation.collisions(tmp_path) == []
+
+
+@pytest.mark.anyio
 async def test_diagnosis_scores_progress_and_keeps_details_concise(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

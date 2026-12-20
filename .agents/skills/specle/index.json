@@ -77,7 +77,7 @@
         {
           "name": "define",
           "description": "Create or refine evidence-led, unselected change, bugfix, refactor, or spike specs under `.specle/specs/`.",
-          "usage": "Use to define a normal change, bugfix, refactor, or spike without activating or commencing it."
+          "usage": "Use `define [<type>] <slug>` to define a change, bugfix, refactor, or spike without activating or commencing it."
         },
         {
           "name": "design",
@@ -168,21 +168,6 @@
           "name": "track",
           "description": "Link Specle work to configured external sources and destinations.",
           "usage": "Use for explicitly named external imports, source checks, or authorised destination publishing; never write to a source."
-        }
-      ]
-    },
-    {
-      "name": "Alternatives",
-      "skills": [
-        {
-          "name": "bugfix",
-          "description": "Fix bounded defects with abbreviated test-first work.",
-          "usage": "Use for a clear, bounded defect that needs a reproduction and regression test; use change when the work introduces new behaviour or broader scope."
-        },
-        {
-          "name": "refactor",
-          "description": "Restructure code without changing observable behaviour.",
-          "usage": "Use for structural cleanup protected by documented invariants and tests; use change when new behaviour is needed."
         }
       ]
     },

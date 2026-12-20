@@ -2,6 +2,8 @@
 
 ## Requirement 1: Make define the sole sidecar-definition workflow
 
+The general invocation is `define [<type>] <slug>`; `change`, `bugfix`, `refactor`, and `spike` are supported types, and an omitted type defaults to `change`.
+
 **User Story:** As a developer, I want one workflow to create every spec kind, so that sidecar creation has one authoritative contract and never competes with legacy skills.
 
 ### Acceptance Criteria
@@ -20,6 +22,7 @@
 1. The packaged and installed `bugfix` and `refactor` skills SHALL be removed from managed inventories and generated indexes.
 2. No managed skill, policy, lifecycle route, documentation, or next-action output SHALL invoke, require, or recommend the retired skill names.
 3. Installation and update behaviour SHALL retire only the corresponding managed skill directories while preserving unrelated user-owned skills.
+4. The next release SHALL retain the retired skills in the skills changelog with *retired* in their version cells, preserving release-time version updates and historical entries.
 
 ## Requirement 3: Preserve sidecar safeguards through generic lifecycle owners
 
@@ -38,6 +41,12 @@
 
 ### Acceptance Criteria
 
-1. Tests SHALL cover definition, activation, named build, verification, registry and relationship handling for both sidecar kinds.
-2. Tests SHALL cover managed installation/update retirement and generated-index absence without treating absent-name assertions as the sole evidence of retirement.
+1. Verification SHALL inspect guidance for definition, activation, named build and verification for both sidecar kinds, and exercise executable CLI and lifecycle behavior including registry and relationship handling. Full agent-driven skill execution is outside this change.
+2. Tests SHALL exercise managed installation and update behavior, preservation of project-owned content, and supported generated-index contents without negative-existence assertions.
 3. The existing normal-change and spike workflows SHALL retain their behaviour.
+
+## Requirement 5: Complete new definitions before publication
+
+A new definition SHALL be prepared in the hidden sibling directory `.<spec-name>.tmp` and published to its final active spec path only after all required artifacts and valid initial lifecycle state are present. An interrupted preparation SHALL leave the final slug available for a subsequent definition attempt without overwriting an existing spec.
+
+Spec collection discovery SHALL skip entries whose names begin with a period. A shared managed workflow SHALL consolidate existing spec-name rules and discovery guidance without changing valid names. Spike estimation SHALL begin after publication and release of creation locks.

@@ -400,6 +400,61 @@ async def test_retired_skill_with_a_modified_resource_is_removed_atomically(
 
 
 @pytest.mark.anyio
+async def test_update_reconciles_legacy_managed_sidecars_and_preserves_local_skill(
+    tmp_path: Path,
+) -> None:
+    async def write_skill(root: anyio.Path, name: str, group: str) -> None:
+        skill = root / name / "SKILL.md"
+        await skill.parent.mkdir(parents=True)
+        await skill.write_text(
+            f'---\nname: {name}\nspecle_version: "1.0"\n'
+            f"description: {name.title()} skill.\nusage: Use {name} for tests.\n"
+            f"specle_managed: true\nspecle_group: {group}\n---\n\n# {name.title()}\n"
+        )
+        await (skill.parent / "resource.json").write_text('{"version": "old"}\n')
+
+    source = anyio.Path(tmp_path / "source")
+    for name, group in (
+        ("define", "Planning"),
+        ("specle", "Reference"),
+        ("verify", "Quality"),
+    ):
+        await write_skill(source / "skills", name, group)
+    await (source / "policies").mkdir(parents=True)
+    await (source / "policies" / "testing.md").write_text(
+        '---\nspecle_managed: true\nspecle_version: "1.0"\n---\n\n# Testing\n'
+    )
+    target = anyio.Path(tmp_path / "project")
+    await target.mkdir()
+    await initialise_distribution(Path(source), Path(target))
+    skills = target / ".agents" / "skills"
+    for name, group in (
+        ("bugfix", "Alternatives"),
+        ("refactor", "Alternatives"),
+        ("local-helper", "Reference"),
+    ):
+        await write_skill(skills, name, group)
+    local = skills / "local-helper" / "SKILL.md"
+    await local.write_text(
+        (await local.read_text()).replace("specle_managed: true\n", "")
+    )
+    original = await local.read_text()
+    blueprint = await scan_managed_inventory(Path(source))
+    installed = await scan_managed_inventory(Path(target / ".agents"))
+
+    result = await update_distribution(Path(source), Path(target), blueprint, installed)
+
+    assert result.converged
+    assert await local.read_text() == original
+    index = json.loads(await (skills / "specle" / "index.json").read_text())
+    assert any(
+        skill["name"] == "define"
+        for group in index["groups"]
+        for skill in group["skills"]
+    )
+
+
+@pytest.mark.anyio
 async def test_version_aware_update_requires_confirmation_for_unmanaged_policy(
     tmp_path: Path,
 ) -> None:

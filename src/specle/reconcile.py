@@ -108,7 +108,7 @@ async def collisions(root: Path) -> list[dict[str, Any]]:
         if not await folder.is_dir():
             continue
         async for entry in folder.iterdir():
-            if await entry.is_dir():
+            if not entry.name.startswith(".") and await entry.is_dir():
                 groups.setdefault(identity(entry.name), []).append(
                     {"name": entry.name, "location": location, "path": str(entry)}
                 )
@@ -146,7 +146,11 @@ async def _repair_archive_names_locked(
     folder = anyio.Path(paths.archive)
     if not await folder.is_dir():
         return []
-    entries = [entry async for entry in folder.iterdir() if await entry.is_dir()]
+    entries = [
+        entry
+        async for entry in folder.iterdir()
+        if not entry.name.startswith(".") and await entry.is_dir()
+    ]
     messages = []
     for source in entries:
         if name is not None and identity(source.name) != identity(name):
@@ -924,7 +928,7 @@ async def _reference_updates(
     folder = anyio.Path(paths.specs)
     if await folder.is_dir():
         async for directory in folder.iterdir():
-            if not await directory.is_dir():
+            if directory.name.startswith(".") or not await directory.is_dir():
                 continue
             file = directory / ArtifactName.STATUS
             record = await SpecRecord.for_directory(root, Path(directory))

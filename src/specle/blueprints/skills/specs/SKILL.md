@@ -13,6 +13,8 @@ usage: >-
 
 Use the `control-directory` workflow before accessing Specle records.
 
+Use the `spec-names` workflow when locating or enumerating spec records.
+
 Produce a read-only inventory of actionable specs under `.specle/specs/`. Terminal archives are historical evidence, not pending delivery. Do not change
 `.specle/current-change`, per-spec `status.json` files, spec files, or the working tree.
 

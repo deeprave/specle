@@ -202,14 +202,12 @@ async def test_lifecycle_owners_declare_lifecycle_metadata() -> None:
     source_root = project_root / "src" / "specle" / "blueprints" / "skills"
     lifecycle_owners = {
         "activate",
-        "bugfix",
         "build",
         "cancel",
         "commit",
         "complete",
         "design",
         "estimate",
-        "refactor",
         "resolve",
         "review",
         "revise",
