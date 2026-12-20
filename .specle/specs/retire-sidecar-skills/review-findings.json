@@ -23,6 +23,77 @@
       "review_phase": "post-verification",
       "implementation_revision": "sha256:f6cd93f335c229638c264e8b5969280cbea0edd853c06cca8dd98189982f6312",
       "outcome": "approve"
+    },
+    {
+      "id": "sourcery-pr116-e639017",
+      "system": "sourcery",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/116",
+      "implementation_revision": "e639017f802fd2b1242899fff7abf88112239e98"
+    },
+    {
+      "id": "independent-retire-sidecars-review-3",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797732483,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-retire-sidecars-review-4",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797733481,
+      "review_phase": "post-verification",
+      "outcome": "approve"
+    },
+    {
+      "id": "review-agent-refined-spike",
+      "system": "local",
+      "kind": "review-agent",
+      "reviewed_at": 1797734190,
+      "review_phase": "follow-up",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-retire-sidecars-review-5",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797734290,
+      "review_phase": "post-verification",
+      "outcome": "approve"
+    },
+    {
+      "id": "two-axis-spec-retire",
+      "system": "local",
+      "kind": "two-axis-review",
+      "reviewed_at": 1797734450,
+      "review_phase": "branch",
+      "implementation_revision": "origin/main...working-tree"
+    },
+    {
+      "id": "two-axis-standards-retire",
+      "system": "local",
+      "kind": "two-axis-review",
+      "reviewed_at": 1797734450,
+      "review_phase": "branch",
+      "implementation_revision": "origin/main...working-tree"
+    },
+    {
+      "id": "independent-retire-sidecars-review-6",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797735466,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-retire-sidecars-review-7",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797737932,
+      "review_phase": "post-verification",
+      "outcome": "approve"
     }
   ],
   "items": [
@@ -105,6 +176,283 @@
         "execution": "in-place"
       },
       "outcome": "Release guidance retains retired skill rows with retired version cells."
+    },
+    {
+      "id": "pr116-001",
+      "source_ids": [
+        "sourcery-pr116-e639017"
+      ],
+      "severity": "P3",
+      "description": "Interrupted definition can leave an incomplete spec that cannot be retried.",
+      "evidence": [
+        "https://github.com/deeprave/specle/pull/116#discussion_r4990286401"
+      ],
+      "analysis": "The directory, spec artifacts, and status are written separately; this ordering also exists on origin/main.",
+      "recommendation": "Decline as pre-existing and outside this change.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Address interrupted definition recovery in this change; existing behavior is not excluded solely because it predates the PR.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Implemented and independently reviewed; PR update and review responses remain pending."
+    },
+    {
+      "id": "pr116-002",
+      "source_ids": [
+        "sourcery-pr116-e639017"
+      ],
+      "severity": "P4",
+      "description": "Keyword assertions may pass even when guidance contains contradictory instructions.",
+      "evidence": [
+        "https://github.com/deeprave/specle/pull/116#discussion_r4990286403"
+      ],
+      "analysis": "The tests check selected wording but do not establish full semantic consistency.",
+      "recommendation": "Assess whether a meaningful contract check is available without negative tests or brittle wording.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Negative assertions for retired items conflict with project policy; stronger substring assertions cannot reliably establish semantic consistency."
+    },
+    {
+      "id": "pr116-003",
+      "source_ids": [
+        "sourcery-pr116-e639017"
+      ],
+      "severity": "P4",
+      "description": "New guidance tests use synchronous filesystem reads.",
+      "evidence": [
+        "https://github.com/deeprave/specle/pull/116#discussion_r4990286407"
+      ],
+      "analysis": "Repository instructions specify asynchronous filesystem work using anyio.Path.",
+      "recommendation": "Convert the new tests to async reads.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Use async filesystem reads in new tests as required by repository instructions.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Implemented and independently reviewed; PR update and review responses remain pending."
+    },
+    {
+      "id": "pr116-004",
+      "source_ids": [
+        "sourcery-pr116-e639017"
+      ],
+      "severity": "P4",
+      "description": "The update test asserts removal of named retired skills.",
+      "evidence": [
+        "https://github.com/deeprave/specle/pull/116#discussion_r4990286411"
+      ],
+      "analysis": "The test asserts remove actions for retired paths; project policy prohibits tests whose purpose is asserting removed items no longer exist.",
+      "recommendation": "Remove the retired-path assertions while retaining project-owned content coverage.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Remove negative assertions concerning retired paths while retaining the remaining supported behavior checks.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Implemented and independently reviewed; PR update and review responses remain pending."
+    },
+    {
+      "id": "retire-review-004-spike",
+      "source_ids": [
+        "independent-retire-sidecars-review-3"
+      ],
+      "severity": "P2",
+      "description": "Spike estimation is invoked before the new definition is published.",
+      "evidence": [
+        "src/specle/blueprints/skills/define/SKILL.md:42"
+      ],
+      "analysis": "Estimate cannot locate the new spike while its final directory does not exist.",
+      "recommendation": "Publish the complete definition and release creation locks before spike estimation.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Publish the completed spike and release creation locks before estimation.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Implemented and independently reviewed; PR update and review responses remain pending."
+    },
+    {
+      "id": "retire-review-005-temp-discovery",
+      "source_ids": [
+        "independent-retire-sidecars-review-3"
+      ],
+      "severity": "P2",
+      "description": "Interrupted temporary directories may be discovered as invalid spec records.",
+      "evidence": [
+        "src/specle/blueprints/skills/define/SKILL.md:41"
+      ],
+      "analysis": "Spec discovery scans collection directories; a leftover temporary directory is ignored by Git but not necessarily by inventory.",
+      "recommendation": "Place temporary definitions where they cannot be mistaken for spec records while retaining same-filesystem publication.",
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Use .<spec-name>.tmp inside specs; a shared spec-name and discovery workflow and CLI collection scanners skip period-prefixed entries. Preserve the existing naming policy, excluding underscores; consolidate its written rules in the workflow and retain CLI enforcement.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Implemented and independently reviewed; PR update and review responses remain pending."
+    },
+    {
+      "id": "retire-review-006-refined-spike",
+      "source_ids": [
+        "review-agent-refined-spike"
+      ],
+      "severity": "P2",
+      "description": "Refining an existing spike no longer invokes Estimate.",
+      "evidence": [
+        "src/specle/blueprints/skills/define/SKILL.md:43"
+      ],
+      "analysis": "The Estimate hand-off is inside the step for new definitions; the previous instruction covered both new and refined spikes. Estimate supports named defined spikes.",
+      "recommendation": "After either new publication or existing refinement, release locks and invoke Estimate for a spike.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Restore the Estimate hand-off for refined spikes after releasing locks.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Estimate follows new and refined spike definitions after lock release; independent review approved."
+    },
+    {
+      "id": "axis-001",
+      "source_ids": [
+        "two-axis-spec-retire"
+      ],
+      "severity": "P3",
+      "description": "Tests do not exercise both sidecar kinds through the full definition-to-verification workflow.",
+      "evidence": [
+        "tests/test_define_sidecar_guidance.py:10"
+      ],
+      "analysis": "The spec asks for coverage across the workflow; current skill guidance is instructional and tests inspect its text while existing lifecycle tests exercise parts separately.",
+      "recommendation": "Clarify practical verification against the actual executable boundaries before changing tests.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Clarify feasible guidance and executable lifecycle verification; define independent agent integration evaluation separately.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Addressed and independently reviewed; delivery remains pending."
+    },
+    {
+      "id": "axis-002",
+      "source_ids": [
+        "two-axis-standards-retire"
+      ],
+      "severity": "P4",
+      "description": "New inventory test uses synchronous filesystem access.",
+      "evidence": [
+        "tests/test_inventory_initialisation.py:415"
+      ],
+      "analysis": "New async test uses pathlib synchronous reads and writes; project instructions require async filesystem operations.",
+      "recommendation": "Use anyio.Path and awaited operations for the new test.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Use anyio.Path and awaited filesystem access in the new test.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Addressed and independently reviewed; delivery remains pending."
+    },
+    {
+      "id": "axis-003",
+      "source_ids": [
+        "two-axis-standards-retire"
+      ],
+      "severity": "P4",
+      "description": "Guidance tests depend on exact wording.",
+      "evidence": [
+        "tests/test_define_sidecar_guidance.py:10"
+      ],
+      "analysis": "Literal heading and phrase checks may fail when equivalent guidance is reworded; related contradictory-guidance testing was previously declined.",
+      "recommendation": "Consider replacing brittle wording assertions with meaningful supported contract checks.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Replace brittle wording assertions with meaningful contract checks where possible; otherwise remove assertions without useful coverage.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Addressed and independently reviewed; delivery remains pending."
+    },
+    {
+      "id": "retire-review-007-async-source",
+      "source_ids": [
+        "independent-retire-sidecars-review-6"
+      ],
+      "severity": "P4",
+      "description": "The new async inventory test still calls a synchronous source setup helper.",
+      "evidence": [
+        "tests/test_inventory_initialisation.py:406"
+      ],
+      "analysis": "_write_distribution uses synchronous filesystem operations; the accepted test update did not change this call.",
+      "recommendation": "Use an async source setup helper or construct the source fixture with anyio.Path.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Complete the accepted async test correction, including source setup helper calls.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Addressed and independently reviewed; delivery remains pending."
     }
   ],
   "resolutions": [

@@ -41,6 +41,12 @@ The general invocation is `define [<type>] <slug>`; `change`, `bugfix`, `refacto
 
 ### Acceptance Criteria
 
-1. Tests SHALL cover definition, activation, named build, verification, registry and relationship handling for both sidecar kinds.
+1. Verification SHALL inspect guidance for definition, activation, named build and verification for both sidecar kinds, and exercise executable CLI and lifecycle behavior including registry and relationship handling. Full agent-driven skill execution is outside this change.
 2. Tests SHALL exercise managed installation and update behavior, preservation of project-owned content, and supported generated-index contents without negative-existence assertions.
 3. The existing normal-change and spike workflows SHALL retain their behaviour.
+
+## Requirement 5: Complete new definitions before publication
+
+A new definition SHALL be prepared in the hidden sibling directory `.<spec-name>.tmp` and published to its final active spec path only after all required artifacts and valid initial lifecycle state are present. An interrupted preparation SHALL leave the final slug available for a subsequent definition attempt without overwriting an existing spec.
+
+Spec collection discovery SHALL skip entries whose names begin with a period. A shared managed workflow SHALL consolidate existing spec-name rules and discovery guidance without changing valid names. Spike estimation SHALL begin after publication and release of creation locks.

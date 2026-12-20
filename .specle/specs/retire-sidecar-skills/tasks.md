@@ -30,3 +30,19 @@
 - [x] 10. Correct authorised review execution to define a new sidecar before activation, using `$define <type> <slug>`.
 - [x] 11. Clarify the distinction between preparation and explicit joint-delivery linking for an already-built sidecar.
 - [x] 12. Update release guidance to retain retired skill rows with *retired* version cells in the next skills changelog.
+
+- [x] 13. Publish new definitions only after their required artifacts and status are complete, allowing a fresh retry after interruption.
+- [x] 14. Use asynchronous filesystem reads in the new sidecar guidance tests.
+- [x] 15. Remove negative assertions about retired skill paths while retaining the other update checks.
+
+- [x] 16. Publish spike definitions and release creation locks before estimation.
+- [x] 17. Consolidate existing spec naming and hidden-entry discovery into a managed workflow, and update collection scans.
+- [x] 18. Verify supported inventory and reconciliation with hidden temporary entries.
+
+- [x] 19. Invoke Estimate after both new and refined spike definitions, after releasing locks.
+
+- [x] 20. Align verification criteria with instructional guidance and executable lifecycle boundaries.
+- [x] 21. Use asynchronous filesystem operations in the new inventory test.
+- [x] 22. Remove wording-sensitive assertions without useful contract coverage.
+
+- [x] 23. Make the new inventory test source setup asynchronous, including helper filesystem operations.

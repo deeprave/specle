@@ -18,3 +18,7 @@ The next release retains both retired skills in the skills changelog with *retir
 ## Verification direction
 
 Exercise direct definition and activation of both sidecar kinds, their required contract/task artifacts, named build and verification, sidecar registry/relationship behaviour, installed/blueprint inventory retirement, next-action reporting, and existing-record compatibility. Verify that no supported workflow references the retired skills.
+
+New definitions are published only after their required artifacts and initial status have been prepared together in a temporary sibling directory, so an interrupted preparation does not block the final slug.
+
+Spec discovery skips period-prefixed collection entries; shared guidance retains existing name validity rules. Publish a spike before estimating it.

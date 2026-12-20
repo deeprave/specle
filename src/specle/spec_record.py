@@ -545,7 +545,9 @@ class SpecRecord:
         records: list[SpecRecord] = []
         issues: list[ChangeIssue] = []
         directories = [
-            path async for path in collection.iterdir() if await path.is_dir()
+            path
+            async for path in collection.iterdir()
+            if not path.name.startswith(".") and await path.is_dir()
         ]
         for directory in sorted(directories, key=lambda path: path.name):
             path = Path(directory)

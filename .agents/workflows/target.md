@@ -9,5 +9,7 @@ specle_version: "1.1.0"
 # Target
 
 1. Use the `control-directory` workflow and the calling skill's rules for explicit names, default selection, accepted kinds, lifecycle states and active or archived locations.
+
+Use the `spec-names` workflow when locating or enumerating spec records.
 2. If a name was supplied, locate that exact record in permitted collections; otherwise read the worktree-local current-change selector if the caller permits a selected default. Read the target's status and relevant artifacts from the resolved shared path.
 3. Apply the caller's eligibility checks and report missing, ambiguous or ineligible targets. Do not implicitly select, replace, create or mutate a target. For a later mutation, use the `operation-locks` workflow and reread protected state.

@@ -5,20 +5,24 @@
   "created_at": 1797196357,
   "activated_at": 1797660799,
   "progress": {
-    "tasks_completed": 12,
-    "tasks_total": 12
+    "tasks_completed": 23,
+    "tasks_total": 23
   },
   "verification": {
     "status": "pass"
   },
   "review": {
-    "status": "resolved",
-    "findings": 0
+    "status": "pass"
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/116",
+    "head_branch": "feature/retire-sidecar-skills",
+    "target_branch": "main",
+    "event": "pull-request-created"
+  },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797673110,
+  "updated_at": 1797737932,
   "first_build_at": 1797661281,
-  "revision_note": "Clarify sidecar creation, explicit joint delivery and retired-skill changelog handling."
+  "revision_note": "Finish asynchronous source fixture setup."
 }

@@ -13,6 +13,8 @@ Retire the managed bugfix and refactor skill entry points from the supported inv
 
 ## Modified: Spec lifecycle and planning
 
+New definitions are published with all required artifacts and initial lifecycle state together so interrupted preparation leaves the final slug available for a retry.
+
 Preserve kind-specific Build, verification, review and delivery contracts while routing sidecars through the generic lifecycle owners. Existing sidecar records remain usable without archive rewrites; normal change and spike paths remain intact.
 
 ## Modified: Release preparation
@@ -24,3 +26,7 @@ At the next release, retain retired skills in the skills changelog with *retired
 Describe the unified definition and named activation path accurately in installed and packaged entrypoints, skills, reporting and lifecycle documentation.
 
 Sources: `spec.md`, `requirements.md`, `design.md`, `tasks.md`; current `sidecars.md`, `distribution.md`, `workflow.md` and `workflow-help.md` capability records.
+
+## Modified: Spec names and discovery
+
+The shared naming workflow retains existing name validity rules. Spec discovery skips period-prefixed collection entries, including temporary definitions. Spike estimation follows new publication or existing refinement after releasing locks.

@@ -403,29 +403,50 @@ async def test_retired_skill_with_a_modified_resource_is_removed_atomically(
 async def test_update_reconciles_legacy_managed_sidecars_and_preserves_local_skill(
     tmp_path: Path,
 ) -> None:
-    source = _write_distribution(tmp_path / "source")
-    target = tmp_path / "project"
-    target.mkdir()
-    await initialise_distribution(source, target)
-    skills = target / ".agents" / "skills"
-    _write_skill(skills, "bugfix", "Alternatives")
-    _write_skill(skills, "refactor", "Alternatives")
-    _write_skill(skills, "local-helper", "Reference")
-    local = skills / "local-helper" / "SKILL.md"
-    local.write_text(local.read_text().replace("specle_managed: true\n", ""))
-    original = local.read_text()
-    blueprint = await scan_managed_inventory(source)
-    installed = await scan_managed_inventory(target / ".agents")
+    async def write_skill(root: anyio.Path, name: str, group: str) -> None:
+        skill = root / name / "SKILL.md"
+        await skill.parent.mkdir(parents=True)
+        await skill.write_text(
+            f'---\nname: {name}\nspecle_version: "1.0"\n'
+            f"description: {name.title()} skill.\nusage: Use {name} for tests.\n"
+            f"specle_managed: true\nspecle_group: {group}\n---\n\n# {name.title()}\n"
+        )
+        await (skill.parent / "resource.json").write_text('{"version": "old"}\n')
 
-    result = await update_distribution(source, target, blueprint, installed)
+    source = anyio.Path(tmp_path / "source")
+    for name, group in (
+        ("define", "Planning"),
+        ("specle", "Reference"),
+        ("verify", "Quality"),
+    ):
+        await write_skill(source / "skills", name, group)
+    await (source / "policies").mkdir(parents=True)
+    await (source / "policies" / "testing.md").write_text(
+        '---\nspecle_managed: true\nspecle_version: "1.0"\n---\n\n# Testing\n'
+    )
+    target = anyio.Path(tmp_path / "project")
+    await target.mkdir()
+    await initialise_distribution(Path(source), Path(target))
+    skills = target / ".agents" / "skills"
+    for name, group in (
+        ("bugfix", "Alternatives"),
+        ("refactor", "Alternatives"),
+        ("local-helper", "Reference"),
+    ):
+        await write_skill(skills, name, group)
+    local = skills / "local-helper" / "SKILL.md"
+    await local.write_text(
+        (await local.read_text()).replace("specle_managed: true\n", "")
+    )
+    original = await local.read_text()
+    blueprint = await scan_managed_inventory(Path(source))
+    installed = await scan_managed_inventory(Path(target / ".agents"))
+
+    result = await update_distribution(Path(source), Path(target), blueprint, installed)
 
     assert result.converged
-    assert {action.path for action in result.actions if action.action == "remove"} >= {
-        Path("skills/bugfix"),
-        Path("skills/refactor"),
-    }
-    assert local.read_text() == original
-    index = json.loads((skills / "specle" / "index.json").read_text())
+    assert await local.read_text() == original
+    index = json.loads(await (skills / "specle" / "index.json").read_text())
     assert any(
         skill["name"] == "define"
         for group in index["groups"]

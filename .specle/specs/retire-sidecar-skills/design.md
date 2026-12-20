@@ -40,3 +40,13 @@ If a named sidecar lacks enough information for its kind-specific prerequisites,
 ## Verification strategy
 
 Use supported-behavior checks for both kind-specific definitions and plans, activation and preparation, named Build and verification, sidecar registry and relationships, update or initialization of managed guidance while preserving project-owned material, and existing sidecar record compatibility. Check generated index and next-action behavior through supported current workflows. Do not add tests whose purpose is asserting that retired names, files, or interfaces are absent or rejected. Confirm installed and blueprint guidance and lifecycle validation agree, and run project pytest, Ruff, formatting, type checking and Specle validation.
+
+## Interrupted definition recovery
+
+Prepare each new definition in the ignored `.<spec-name>.tmp` directory alongside the final spec path while holding the appropriate spec and archive locks. Write the complete kind-specific artifacts and initial status there, then rename it into place only when the final path remains available. A failed or interrupted preparation does not publish an incomplete spec; a later attempt may use a fresh temporary directory without overwriting an existing definition.
+
+Use a shared spec-names workflow as the single written source for existing naming rules and hidden-entry discovery. Specle CLI discovery and reconciliation scans skip period-prefixed collection entries. Publish new spikes before invoking Estimate; invoke Estimate after either creation or refinement and release locks first.
+
+## Verification boundaries
+
+Inspect instructional guidance directly and exercise executable lifecycle, registry and relationship behavior with appropriate tests. Real-agent skill execution is outside this change. Avoid tests coupled to incidental prose.
