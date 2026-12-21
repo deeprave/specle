@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1796908020,
   "activated_at": 1797767772,
-  "updated_at": 1797826063,
+  "updated_at": 1797891403,
   "progress": {
     "tasks_completed": 19,
     "tasks_total": 19
@@ -17,7 +17,12 @@
     "findings": 0,
     "updated_at": 1797826063
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/117",
+    "head_branch": "feature/add-release-kind",
+    "target_branch": "main",
+    "event": "pull-request-created"
+  },
   "relationships": [],
   "dependencies": [],
   "revision_note": "End the docs verification handoff before corrective Build.",
