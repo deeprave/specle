@@ -152,12 +152,14 @@ def test_workflow_kind_and_preparation_groups() -> None:
     assert ChangeKind.CHANGE.is_workflow_kind()
     assert ChangeKind.BUGFIX.is_sidecar()
     assert ChangeKind.REFACTOR.is_sidecar()
-    assert not ChangeKind.DOCS.is_workflow_kind()
+    assert ChangeKind.DOCS.is_sidecar()
+    assert ChangeKind.DOCS.is_workflow_kind()
+    assert ChangeKind.RELEASE.is_workflow_kind()
     assert ChangeStatus.ESTIMATED.is_preparation()
     assert not ChangeStatus.BUILDING.is_preparation()
 
 
-def test_lifecycle_metadata_rejects_unsupported_status_and_nonworkflow_kind(
+def test_lifecycle_metadata_accepts_docs_and_release_kinds(
     tmp_path,
 ) -> None:
     import pytest
@@ -170,8 +172,11 @@ def test_lifecycle_metadata_rejects_unsupported_status_and_nonworkflow_kind(
 
     with pytest.raises(SkillMetadataError, match="unsupported lifecycle status"):
         _parse_lifecycle({"accepts": ["unknown"]}, tmp_path)
-    with pytest.raises(SkillMetadataError, match="unsupported lifecycle kind"):
-        _parse_lifecycle_state({"status": "defined", "kind": "docs"}, tmp_path)
+    for kind in ("docs", "release"):
+        assert (
+            _parse_lifecycle_state({"status": "defined", "kind": kind}, tmp_path).kind
+            == kind
+        )
 
 
 def test_lifecycle_diagnostics_show_string_values(tmp_path) -> None:

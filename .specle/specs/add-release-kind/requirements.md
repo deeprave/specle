@@ -1,73 +1,34 @@
-# Requirements
+# Requirements: Add release and documentation spec kinds
 
-## Requirement 1: Recognise releases as an expedited workflow kind
+## Requirement 1: Support release and docs kinds
 
-**User Story:** As a maintainer, I want a release to have its own Specle kind and lifecycle, so release work has durable evidence without being forced through planning steps that do not apply.
+1. Specle SHALL recognise `release` as a selected workflow kind and `docs` as a sidecar workflow kind in the durable schema, lifecycle metadata, validation, routing, status and relevant user-facing guidance.
+2. Both kinds SHALL use applicable verification, review, triage, resolve, delivery and completion mechanisms while preserving their recorded kind and existing delivery identities.
+3. Existing normal changes, bugfixes, refactors and spikes SHALL retain their established behavior, selection and relationship rules.
 
-### Acceptance Criteria
+## Requirement 2: Expedite release preparation
 
-1. The status schema, enums, lifecycle metadata, validation, and status reporting SHALL recognise `release` as a workflow kind.
-2. A release SHALL be selected normal work, not a sidecar, and SHALL remain eligible for the common verification, review, delivery, triage, resolve, revision, and completion routes.
-3. A release SHALL skip creation and requirements for `spec.md`, `requirements.md`, and `estimate.md`.
-4. Existing `change`, `bugfix`, `refactor`, and `spike` lifecycle behaviour SHALL remain unchanged.
+1. A release SHALL have a spec, minimal requirements and tasks sufficient to describe and carry out the release.
+2. A release SHALL NOT require a capability proposal. Other applicable checks and lifecycle evidence remain available.
+3. Project configuration SHALL describe applicable version management, including locations and multiple version-bearing files, changelog updates and release delivery mechanics, including CI-triggered actions where relevant. Unknown project-specific procedures SHALL be established with the user rather than invented.
+4. Configuration SHALL support simple release scenarios without requiring a local release skill. If a project-owned local release skill exists, a release spec SHALL reference it as a potentially more comprehensive description of release activities and MAY hand off applicable work to it after activation.
+5. Release verification and review SHALL precede delivery; triage and resolve SHALL be available when findings occur, without imposing unnecessary work when there are none.
 
-## Requirement 2: Require and adopt a project-local release skill
+## Requirement 3: Support requirements-led documentation work
 
-**User Story:** As a maintainer, I want every release kind to depend on a repository-local release skill, so project-specific release procedures are established before release work starts.
+1. A docs sidecar SHALL capture the user's documentation requirements and any useful focus or affected documentation; it SHALL NOT require a specific or detailed task plan. It preserves the selected change or release, registers in current-sidecars, and follows established sidecar first-Build relationship, pause, verification and delivery rules.
+2. The docs lifecycle SHALL support sequencing, implementation, verification, review and delivery appropriate to the work, prioritising readable documentation.
+3. Documentation verification SHALL use applicable configured validation tools and support manual user review. Guidance SHALL identify Markdown-to-PDF rendering as an optional review aid.
+4. Findings from automated validation or manual review SHALL follow applicable triage and resolution routes without requiring findings when there are none.
 
-### Acceptance Criteria
+## Requirement 4: Honour project delivery and preserve evidence
 
-1. Before defining or activating a `release` record, Specle SHALL require a repository-local, non-Specle `release` skill.
-2. When the local release skill is absent, the release flow SHALL stop before creating or selecting a release record and SHALL explain that project-specific release requirements are not established.
-3. The agent SHALL elicit the required release procedure one focused question at a time. At minimum, it SHALL establish:
-   - where the version is managed (code, configuration, or manually), whether the agent may update it, and whether each update requires confirmation or an explicit override;
-   - which changelogs require updates;
-   - whether release notes must be published and, if so, their destination and delivery procedure; and
-   - every other activity required to prepare the project's release.
-4. The elicitation SHALL also cover the project's artefacts, checks, delivery branch, pull request, tagging, publishing, and any other release-specific obligations that apply.
-5. After the user establishes that procedure, the agent SHALL create and validate the repository-local release skill before resuming release definition or activation.
-6. The adopted skill SHALL remain project-owned and non-Specle; portable Specle SHALL not infer or package a universal release, tag, publish, or provider procedure.
+1. Each kind SHALL follow the configured local or remote delivery model and retain durable delivery evidence through correction and completion.
+2. Completion SHALL preserve user authority over external actions and leave terminal records for `syncspecs` to archive under the existing workflow.
+3. Verification SHALL cover supported release and docs routes, the optional local release skill, configuration-only releases, documentation validation guidance and compatibility with existing kinds.
 
-## Requirement 3: Derive release work from the release skill
+## Requirement 5: Reconcile repository documentation
 
-**User Story:** As a maintainer, I want a release record to enumerate the activities owned by the release skill, so the task plan is complete and the release workflow has one authoritative source.
+Audit the existing `docs/` documentation against the current implementation and managed guidance. Update outdated lifecycle, layout, frontmatter and spec-record information as needed, including the release and docs kinds, while preserving accurate unrelated content.
 
-### Acceptance Criteria
-
-1. Defining or activating a release SHALL create or complete its durable task plan from the adopted local release skill's release-preparation activities.
-2. The task plan SHALL include version selection and validation, version and lockfile updates, managed-document version updates, changelog and documentation work, release preflight, and the configured delivery branch and commit boundary when applicable.
-3. Release task enumeration SHALL use a maintained structured contract, not parse Markdown prose at runtime.
-4. A release task plan SHALL be inspectable and track progress through the same durable status record used by other workflow kinds.
-
-## Requirement 4: Expedite implementation without weakening quality gates
-
-**User Story:** As a maintainer, I want release work to skip only unnecessary planning and alignment prompts, so a release moves quickly while retaining validation and review.
-
-### Acceptance Criteria
-
-1. Release activation SHALL bypass ordinary spec, estimate, and requirements preparation and proceed to release task execution through its declared lifecycle route.
-2. Build SHALL not request the normal implementation-alignment confirmation for a `release` record.
-3. Build SHALL retain task-progress recording and verification/review invalidation semantics for releases.
-4. Releases SHALL run the configured verification and review stages before an initial delivery commit.
-
-## Requirement 5: Route corrections through the release lifecycle
-
-**User Story:** As a maintainer, I want validation, review, and pull-request feedback on a release to follow explicit correction routes, so a release can be repaired and redelivered without losing its evidence.
-
-### Acceptance Criteria
-
-1. Validation or review findings for a release SHALL support triage, resolve, and revise routing to correct incomplete or incorrect release tasks.
-2. A revised release SHALL return to the earliest affected task or build work, then complete fresh verification and review before delivery.
-3. Pull-request findings on a committed release SHALL support the same triage, resolve, revise, corrective recommit, and delivery-evidence update loop.
-4. A corrective release commit SHALL preserve the original delivery identity and avoid a duplicate release record or pull request unless the configured completion recovery path requires one.
-
-## Requirement 6: Complete releases on their recorded delivery path
-
-**User Story:** As a maintainer, I want a completed release to archive and merge through the same durable path as other delivered work, so the release state is accurate and recoverable.
-
-### Acceptance Criteria
-
-1. Commit SHALL record the configured branch-and-pull-request delivery evidence for an approved release before it becomes `committed`.
-2. Complete SHALL archive-finalise the release on its existing pull request, push the archival update, and request auto-merge when the repository permits it.
-3. After merge, complete SHALL fast-forward the configured local target branch and clear only the matching release selector.
-4. Retryable completion SHALL perform only the first missing phase and SHALL not rewrite immutable archived records.
+A docs sidecar awaiting verification after an all-declined review SHALL report `verify` without requiring a task plan; work still in Build or failing verification SHALL continue to report `build`.

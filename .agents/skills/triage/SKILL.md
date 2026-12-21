@@ -38,6 +38,10 @@ Lock the target spec for bounded review-findings and status reads or writes; rel
 
 ## Workflow
 
+Treat `release` as selected change-like work and `docs` as a named sidecar, preserving their applicable lifecycle, reservation and delivery safeguards. A docs sidecar does not require a detailed task plan; a release does not require a capability proposal or release-specific distillation. Preserve kind-specific requirements when reconciling findings and applying the workflow below.
+
+For docs work without a task plan, the all-declined shortcut uses the existing completed work and prior verification evidence rather than requiring a task checklist. Do not infer completion merely from the absence of a plan.
+
 Apply the lifecycle policy when recording a transition.
 
 1. Read `.specle/current-change` when present, the target `status.json`, `.agents/policies/{review,lifecycle}.md`, applicable `.agents/steering/` overrides, and `.agents/project/review.md`.

@@ -96,8 +96,9 @@ class ChangeKind(SpecleValue):
         return self in WORKFLOW_KINDS
 
 
-SIDECAR_KINDS = frozenset((ChangeKind.BUGFIX, ChangeKind.REFACTOR))
-WORKFLOW_KINDS = frozenset((ChangeKind.CHANGE, ChangeKind.SPIKE, *SIDECAR_KINDS))
+SIDECAR_KINDS = frozenset((ChangeKind.BUGFIX, ChangeKind.REFACTOR, ChangeKind.DOCS))
+SELECTED_CHANGE_KINDS = frozenset((ChangeKind.CHANGE, ChangeKind.RELEASE))
+WORKFLOW_KINDS = frozenset((*SELECTED_CHANGE_KINDS, ChangeKind.SPIKE, *SIDECAR_KINDS))
 
 
 class ManagedSkill(SpecleValue):

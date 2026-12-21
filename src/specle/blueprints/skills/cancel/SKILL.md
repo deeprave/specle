@@ -77,6 +77,10 @@ Lock the affected specs and appropriate collections for coordinated cancellation
 
 ## Workflow
 
+Treat `release` as selected change-like work and `docs` as a named sidecar, preserving their applicable lifecycle, reservation and delivery safeguards. A docs sidecar does not require a detailed task plan; a release does not require a capability proposal or release-specific distillation. Preserve kind-specific requirements when reconciling findings and applying the workflow below.
+
+When resetting a docs sidecar, preserve its `requirements.md`, including requirements captured in its pause record, so it remains independently restartable.
+
 Use the `milestones` workflow for any lifecycle milestone recorded by this skill.
 
 Apply the lifecycle policy when recording a transition.

@@ -6,14 +6,43 @@ specle_group: Implementation
 description: >-
   Implement active Specle tasks with TDD.
 usage: >-
-  Use for a distilled or building normal change or explicitly named bugfix or refactor; execute its tasks and continue to verification.
+  Use for active change, release, docs, bugfix, or refactor work; implement its applicable plan or requirements and continue to verification.
 lifecycle:
   accepts:
+    - defined
     - planned
     - distilled
     - building
     - review-findings
   transitions:
+    - from:
+        status: defined
+        kind: docs
+      to:
+        status: building
+        kind: docs
+      next: build
+    - from:
+        status: defined
+        kind: release
+      to:
+        status: building
+        kind: release
+      next: build
+    - from:
+        status: planned
+        kind: docs
+      to:
+        status: building
+        kind: docs
+      next: build
+    - from:
+        status: planned
+        kind: release
+      to:
+        status: building
+        kind: release
+      next: build
     - from: distilled
       to: building
       next: build
@@ -25,9 +54,20 @@ lifecycle:
       next: verify
   routes:
     - statuses:
+        - defined
+        - planned
+      kinds:
+        - docs
+        - release
+      when:
+        - selected
+      priority: 15
+    - statuses:
         - distilled
       kinds:
         - change
+        - docs
+        - release
         - bugfix
         - refactor
       when:
@@ -37,6 +77,8 @@ lifecycle:
         - building
       kinds:
         - change
+        - docs
+        - release
         - bugfix
         - refactor
       when:
@@ -55,6 +97,12 @@ Work through the target change’s tasks one at a time, keeping its tracking fil
 Lock the target and affected related specs for each bounded lifecycle, task or relationship update; use `--capability` while snapshotting capability records. Never hold these locks during implementation or tests. Use the `operation-locks` workflow.
 
 ## Workflow
+
+Use the `release-configuration` workflow for a release.
+
+For selected `release` work and explicitly named `docs` sidecar work, the following kind-specific rules take precedence over normal-change preparation and task-plan requirements. A release requires its spec, minimal requirements and release task plan, but does not require a capability proposal or distillation. A docs sidecar requires its spec and requirements, but does not require a detailed task plan. Before starting named docs work, enforce sidecar limits and register it without changing `current-change`. From `defined`, `planned`, or `distilled`, apply first-Build alignment, then record `building`, `first_build_at`, and stale verification and review. On a docs sidecar's first Build, create any applicable parent relationship as for other sidecars. Implement release tasks or the user's documentation requirements; track actual progress without inventing a detailed docs task plan. On completion invoke named `verify`. On corrective entry preserve existing first-Build and delivery evidence.
+
+Before starting or resuming corrective implementation on a docs sidecar already in `building`, acquire its operation lock, reread its status, and mark verification and review evidence `stale` with an updated timestamp. Release the lock before changing implementation. This ends any prior verification hand-off even if Build is interrupted before work is complete. If no implementation is needed and Build is handing off directly to verification, preserve the evidence and invoke `verify` instead.
 
 Use the `milestones` workflow for any lifecycle milestone recorded by this skill.
 

@@ -1,14 +1,14 @@
 ---
 name: release
 description: >-
-  Prepare a repository release as a normal Specle change after confirming no active spec or sidecar remains.
+  Prepare a repository release using the release spec lifecycle.
 usage: >-
-  Use with an optional proposed version to define or resume a release-<version> Specle change and run it through the normal lifecycle.
+  Use with an optional proposed version to define or resume a release-<version> spec, or carry out release activities for the selected release spec.
 ---
 
 # Prepare a release change
 
-Prepare a repository release through a normal Specle change. A release is not an unrecorded branch operation: its scope, tasks, verification, review, delivery evidence, and completion belong to `release-<version>`.
+Prepare a repository release through a `release` spec. A release is not an unrecorded branch operation: its scope, tasks, verification, review, delivery evidence, and completion belong to the release spec.
 
 This skill establishes or resumes the release change and then uses the ordinary lifecycle. It does not replace `define`, `activate`, `build`, `verify`, `review`, `commit`, or `complete`; it does not push, open or update a pull request, tag, publish, or create a release directly.
 
@@ -18,7 +18,7 @@ Use `--specs --archive` for the bounded active and archived name check and recor
 
 ## Availability
 
-Before identifying a release version or creating a record, inspect `.specle/current-change` and `.specle/current-sidecars`. Require that neither names an active spec or sidecar. If either does, report its name and recorded lifecycle state, then stop without defining, selecting, or modifying a release change.
+Before identifying a release version or creating a record, inspect `.specle/current-change` and `.specle/current-sidecars`. A selected `release` may use this skill for its existing release activities without defining or activating it again. Otherwise require no selected spec or active sidecar before creating a release; report any conflicting work and stop.
 
 ## Release version
 
@@ -26,14 +26,16 @@ Before identifying a release version or creating a record, inspect `.specle/curr
 2. Review the changes since that release and their impact, including breaking changes. Recommend a likely next version and explain whether it is a major, minor or point release and why. Ask the user to confirm that version or specify a different one, and wait for their response before changing any version. If the user already explicitly supplied their chosen version, use that choice rather than asking again.
 3. Validate and normalise the chosen version using PEP 440 and ensure it is greater than the latest published version when one exists. Read and retain the original `[project].version` for preflight; if the requested version is lower than it, report both and stop. Do not update release files yet: the release change owns those implementation activities.
 
+When this skill is handling an already selected release, keep that spec's identity, skip the record-establishment section, and carry out only the activities requested by its calling lifecycle stage. Do not define or activate another release.
+
 ## Establish the release change
 
 Derive the change name by prefixing the canonical version with `release-` and replacing its separators with hyphens. Inspect both active and archived records with that exact name.
 
-1. If no record exists, invoke `define` for a normal `change` named `release-<version>`. Its `spec.md` and `requirements.md` must record the confirmed version, prior-release tag comparison, selected delivery branch `chore/release_<canonical-version>`, and every release activity below. Its future task plan must make each applicable activity explicit.
-2. If an active record exists, do not create or replace it. Reuse its recorded scope and invoke its applicable lifecycle owner. A `defined`, `estimated`, `designed`, `planned`, or `distilled` normal release change is eligible for named `activate`; a later state continues through its recorded next action.
+1. If no record exists, invoke `define release release-<version>`. Its `spec.md` and minimal `requirements.md` record the confirmed version, prior-release tag comparison, selected delivery branch `chore/release_<canonical-version>`, and applicable release activities. Its task plan makes each applicable activity explicit.
+2. If an active record exists, do not create or replace it. If it is the selected release, return to its calling workflow and carry out the applicable activities below without invoking `define` or `activate` again. Otherwise reuse its recorded scope and invoke its applicable lifecycle owner.
 3. If an archived record exists, do not reconstruct or modify it. Report its delivery evidence and use its recorded next or terminal state rather than creating a duplicate release change.
-4. For a newly defined or activation-eligible record, invoke `activate <release-name>` and execute the release through the normal planning, build, verification, review, commit, and completion stages. Preserve activation's explanation and confirmation boundary and every later authorisation boundary.
+4. For a newly defined or activation-eligible record, invoke `activate <release-name>` and follow the release lifecycle. Preserve activation's explanation and confirmation boundary and every later authorisation boundary.
 
 ## Release documentation
 
@@ -58,4 +60,4 @@ Perform every preflight check as part of the active release change before its de
 
 ## Deliver the release change
 
-Use the normal `commit` skill for the approved release change. Its delivery plan must use `chore/release_<canonical-version>`, show the complete proposed commit contents including every staged, unstaged, and untracked non-ignored file, request explicit authorisation, and commit the authorised release as `chore: release <canonical-version>`. `commit` records the release delivery evidence in the release change; `complete` owns archival finalisation on that delivery path.
+Use `commit` for the approved release. Its delivery plan must use `chore/release_<canonical-version>`, show the complete proposed commit contents including every staged, unstaged, and untracked non-ignored file, request explicit authorisation, and commit the authorised release as `chore: release <canonical-version>`. `commit` records delivery evidence; `complete` finalises delivery and `syncspecs` archives the terminal record.

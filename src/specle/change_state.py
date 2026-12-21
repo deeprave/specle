@@ -18,9 +18,9 @@ from specle.spec_record import (
     resolve_change,
 )
 from specle.state_enums import (
+    SELECTED_CHANGE_KINDS,
     SIDECAR_KINDS,
     TERMINAL_STATUSES,
-    ChangeKind,
 )
 
 __all__ = [
@@ -100,7 +100,7 @@ async def _read_active_sidecars(
         )
         if (
             not selected_status
-            or selected_status.get("kind") != ChangeKind.CHANGE
+            or selected_status.get("kind") not in SELECTED_CHANGE_KINDS
             or (
                 selected_record is not None
                 and (await selected_record.pause_marker()) != (None, None)

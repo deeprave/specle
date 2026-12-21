@@ -72,12 +72,12 @@
         {
           "name": "activate",
           "description": "Commence a named change using the workflow appropriate to its kind.",
-          "usage": "Use with a named normal change, spike, bugfix, or refactor to begin or resume its applicable workflow."
+          "usage": "Use with a named change, release, docs spec, spike, bugfix, or refactor to begin or resume its applicable workflow."
         },
         {
           "name": "define",
-          "description": "Create or refine evidence-led, unselected change, bugfix, refactor, or spike specs under `.specle/specs/`.",
-          "usage": "Use `define [<type>] <slug>` to define a change, bugfix, refactor, or spike without activating or commencing it."
+          "description": "Create or refine evidence-led, unselected specs for supported work kinds.",
+          "usage": "Use `define [<type>] <slug>` to define a change, bugfix, refactor, spike, release, or docs spec without activating or commencing it."
         },
         {
           "name": "design",
@@ -112,7 +112,7 @@
         {
           "name": "build",
           "description": "Implement active Specle tasks with TDD.",
-          "usage": "Use for a distilled or building normal change or explicitly named bugfix or refactor; execute its tasks and continue to verification."
+          "usage": "Use for active change, release, docs, bugfix, or refactor work; implement its applicable plan or requirements and continue to verification."
         }
       ]
     },
@@ -152,7 +152,7 @@
         {
           "name": "commit",
           "description": "Deliver approved Specle work according to project policy.",
-          "usage": "Use after local review approves a change, bugfix, or refactor to perform its configured commit, push, and pull-request delivery actions."
+          "usage": "Use after local review approves a change, release, bugfix, refactor, or docs spec to perform its configured commit, push, and pull-request delivery actions."
         },
         {
           "name": "complete",

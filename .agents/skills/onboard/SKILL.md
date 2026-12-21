@@ -11,6 +11,8 @@ usage: >-
 
 # Onboard a project overlay
 
+When the project establishes release practices, record confirmed version locations and update rules, changelogs, delivery and release mechanics including CI-triggered actions in project-owned release guidance. Use the `release-configuration` workflow. Do not require a local release skill; when one exists, record its role as a more comprehensive project procedure. Unknown practices remain unestablished until needed and confirmed.
+
 Use the `control-directory` workflow before accessing Specle records.
 
 Create or refresh `.agents/project/`. These repository-local documents are authoritative project facts for reusable skills and are managed by the user after onboarding.

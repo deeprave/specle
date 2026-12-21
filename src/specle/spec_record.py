@@ -21,7 +21,13 @@ from specle.schema_registry import (
     SchemaRegistryError,
     validate_instance,
 )
-from specle.state_enums import ChangeKind, ChangeStatus, ReviewReadiness
+from specle.state_enums import (
+    SELECTED_CHANGE_KINDS,
+    SIDECAR_KINDS,
+    ChangeKind,
+    ChangeStatus,
+    ReviewReadiness,
+)
 
 if TYPE_CHECKING:
     from specle.lifecycle import Lifecycle
@@ -174,12 +180,19 @@ class SpecRecord:
 
     async def artifact(self, name: ArtifactName) -> Artifact:
         async with self._lock:
-            if name == ArtifactName.SPEC and not self.archived:
+            if (
+                name in {ArtifactName.SPEC, ArtifactName.REQUIREMENTS}
+                and not self.archived
+            ):
                 marker = await self._sidecar_pause_marker()
                 if marker is not None:
-                    return Artifact(
-                        ArtifactState.AVAILABLE, str(marker["restart_spec"])
+                    field = (
+                        "restart_spec"
+                        if name == ArtifactName.SPEC
+                        else "restart_requirements"
                     )
+                    if isinstance(marker.get(field), str):
+                        return Artifact(ArtifactState.AVAILABLE, str(marker[field]))
             return await self._artifact(ArtifactName(name))
 
     async def _artifact(self, name: ArtifactName) -> Artifact:
@@ -256,7 +269,7 @@ class SpecRecord:
         ref = marker.get("stash_ref")
         if (
             marker.get("spec") != self.name
-            or not isinstance(marker.get("sidecars"), list)
+            or marker.get("change") is not None
             or not isinstance(ref, str)
         ):
             return None
@@ -298,10 +311,7 @@ class SpecRecord:
             )
         except TypeError:
             return None
-        if status is None or status.get("kind") not in {
-            ChangeKind.BUGFIX,
-            ChangeKind.REFACTOR,
-        }:
+        if status is None or status.get("kind") not in SIDECAR_KINDS:
             return None
         return status
 
@@ -346,7 +356,7 @@ class SpecRecord:
         head = marker.get("head")
         if (
             marker.get("spec") != self.name
-            or not isinstance(marker.get("sidecars"), list)
+            or marker.get("change") is not None
             or not isinstance(head, str)
         ):
             return None
@@ -357,7 +367,10 @@ class SpecRecord:
                 tolerant_archive_dates=self.tolerant_archive_dates,
                 contents=json.dumps(saved_status),
             )
-            if status is not None and status.get("kind") == ChangeKind.CHANGE:
+            if status is not None and status.get("kind") in {
+                *SELECTED_CHANGE_KINDS,
+                *SIDECAR_KINDS,
+            }:
                 return status
         try:
             repo_root = Path(str(marker.get("worktree") or self.root))
@@ -389,7 +402,10 @@ class SpecRecord:
                 )
             except (OSError, UnicodeDecodeError):
                 return None
-            if status is not None and status.get("kind") == ChangeKind.CHANGE:
+            if status is not None and status.get("kind") in {
+                *SELECTED_CHANGE_KINDS,
+                *SIDECAR_KINDS,
+            }:
                 return status
         return None
 

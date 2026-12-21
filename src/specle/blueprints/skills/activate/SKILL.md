@@ -13,7 +13,7 @@ requires:
 description: >-
   Commence a named change using the workflow appropriate to its kind.
 usage: >-
-  Use with a named normal change, spike, bugfix, or refactor to begin or resume its applicable workflow.
+  Use with a named change, release, docs spec, spike, bugfix, or refactor to begin or resume its applicable workflow.
 lifecycle:
   accepts:
     - distilled
@@ -31,6 +31,27 @@ lifecycle:
     - complete
     - cancelled
   transitions:
+    - from:
+        status: planned
+        kind: docs
+      to:
+        status: planned
+        kind: docs
+      next: build
+    - from:
+        status: defined
+        kind: docs
+      to:
+        status: planned
+        kind: docs
+      next: build
+    - from:
+        status: defined
+        kind: release
+      to:
+        status: defined
+        kind: release
+      next: build
     - from:
         status: defined
         kind: spike
@@ -89,6 +110,7 @@ lifecycle:
         - distilled
       kinds:
         - change
+        - release
       when:
         - unselected
       priority: 10
@@ -99,6 +121,7 @@ lifecycle:
       kinds:
         - bugfix
         - refactor
+        - docs
       when:
         - unselected
       priority: 10
@@ -115,7 +138,7 @@ lifecycle:
 
 Use the `control-directory` workflow before accessing Specle records.
 
-Commence an explicitly named change using the route for its kind. Normal changes and spikes are selected; bugfixes and refactors remain non-selected.
+Commence an explicitly named change using the route for its kind. Normal changes, releases and spikes are selected; bugfixes, refactors and docs remain non-selected sidecars.
 
 ## Session association
 
@@ -133,6 +156,12 @@ Lock the named active spec and any related spec records needed for each bounded 
 
 ## Workflow
 
+For a `release`, apply the normal selected-change reservation, selection, session, explanation, recovery and confirmation safeguards. After explanation, require its spec, minimal requirements and release tasks, then proceed to `build <spec-name>` without requiring an estimate, design or capability proposal. Preserve later recorded lifecycle status on resume.
+
+For a named `docs` sidecar, apply the same reservation, local registry, session and recovery rules as other sidecars while preserving `current-change`. Require its spec and requirements, but not a detailed task plan. Register it, record first activation and `planned` when applicable, then invoke `build <spec-name>`. Do not establish a relationship until its first Build. These kind-specific rules take precedence over the normal-change and sidecar preparation chains below.
+
+When detaching a paused docs sidecar from its parent, restore its captured `restart_requirements` as `requirements.md` along with `restart_spec` before removing its pause record. If the requirements are missing or inconsistent, stop for user-directed repair without discarding recovery data.
+
 Use the `milestones` workflow for any lifecycle milestone recorded by this skill.
 
 Apply the lifecycle policy when recording a transition.
@@ -148,9 +177,9 @@ When resuming the change itself, if its pause record has a non-null protected re
 For a complete parent-owned paused-sidecar set, refresh `origin/main` for a remote delivery model, or resolve the current configured local default branch for a local model. A pause-time base is diagnostic evidence, not a frozen rebase target. Rebase every non-default context onto that current target before applying an exact recorded protected ref; a default-branch context needs no rebase. Before applying the ref, record the current state of each `detached_sidecars` spec directory, including absence and any ignored marker, and inspect the current target and local work for independently developed sidecar changes. After ref application, preserve that recorded sidecar directory state, including an intentionally absent or archived spec, rather than resurrecting an older stashed sidecar spec. Remove the detached sidecar's historical delivery link from the restored change status without changing unrelated relationships. Inspect overlaps between restored work and the separately developed sidecar even where Git reports no textual conflict. Resolve conflicts in favour of the separately developed sidecar while preserving unrelated change work; do not silently discard ambiguous work. Preserve an unresolved rebase or ref-application conflict for the user to resolve, abort, or explicitly restart; never reset, force-switch, discard, or reapply a ref. Do not overwrite any current ignored sidecar `.paused.json`. A parent with no recorded ref is a valid clean resume. Only after the change and every listed sidecar have recovered, atomically remove their markers and the retired change ref, restore `.specle/current-change` and register the recovered started sidecars without replacing any already active sidecar, then resume the recorded lifecycle action and return. A sidecar already registered without a change remains active; do not infer a relationship from the resumed change. Preserve its existing work and report any recovery obstruction without overwriting it. Do not pass a recovered change through first-activation preparation or impose a lifecycle-status allowlist. Do not partially restore a parent-owned set or change its `status.json` merely because it was paused.
 
 1. Read `.specle/current-change` when present, the named active directory under `.specle/specs/`, its `status.json`, `.agents/policies/{lifecycle,context}.md`, and applicable `.agents/project/context.md`. Context remains optional and never blocks activation.
-2. Require an explicit active directory with that exact name. Do not impose a status allowlist on a normal change; derive its next action from its recorded lifecycle. A spike may be activated from `defined` or resumed from `paused`; a `spiking` spike is already active and continues without another activation; a bugfix or refactor may be activated from `defined`, `planned`, or `distilled`. Reject archived or missing records and unsupported kinds with a clear diagnostic; use the applicable kind-specific route for other work.
+2. Require an explicit active directory with that exact name. Do not impose a status allowlist on a normal change or release; derive its next action from its recorded lifecycle. A spike may be activated from `defined` or resumed from `paused`; a `spiking` spike is already active and continues without another activation; a bugfix, refactor, or docs sidecar may be activated from `defined`, `planned`, or `distilled`. Reject archived or missing records and unsupported kinds with a clear diagnostic; use the applicable kind-specific route for other work.
 3. For a spike, first offer the isolated worktree option described below and apply the user’s choice. Before modifying the spike record or selecting it, require the chosen worktree to be completely clean: no staged, unstaged or untracked files. If it is not clean, report the work and stop; never stash, discard or move it automatically. This clean-worktree requirement applies only to spikes. For a normal change or spike, check `.specle/current-change` in the worktree where the work will be performed. If it selects another active, unarchived change, stop and ask the user to resolve it regardless of its recorded status; never replace that local selection implicitly. An archived complete record with pending delivery finalisation remains resumable through `complete` and blocks replacement. An archived cancelled record is terminal and may be replaced. When the chosen worktree is separate, preserve the original worktree’s selector.
-4. Before recording first activation, check the lifecycle milestone guidance in `.agents/policies/context.md`; after the durable activation update, reconcile the milestone using `activated_at`. Do not record another milestone on resume. For a normal change, write only the selected name and trailing newline to ignored `.specle/current-change` in the worktree where the work will be performed. Set `activated_at` to current Unix seconds as a JSON number when it is `null`, retain the first activation timestamp on later resumes, and write `updated_at` in the same status update. When activating a `kind: change` target, set the current chat title to `<project>: <spec-name>` if the host provides that capability. Use the current project’s name or established designation for `<project>`; if title changes are unavailable or fail, continue activation. For a spike, defer selector and tracked status writes until the investigation preparation below completes its branch and rebase operations. Activation is the sole selector writer except for complete's matching post-merge or post-push cleanup and cancel's matching terminal cleanup. Do not rename the chat for a spike, bugfix, or refactor.
+4. Before recording first activation, check the lifecycle milestone guidance in `.agents/policies/context.md`; after the durable activation update, reconcile the milestone using `activated_at`. Do not record another milestone on resume. For a normal change, write only the selected name and trailing newline to ignored `.specle/current-change` in the worktree where the work will be performed. Set `activated_at` to current Unix seconds as a JSON number when it is `null`, retain the first activation timestamp on later resumes, and write `updated_at` in the same status update. When activating a `kind: change` or `kind: release` target, set the current chat title to `<project>: <spec-name>` if the host provides that capability. Use the current project’s name or established designation for `<project>`; if title changes are unavailable or fail, continue activation. For a spike, defer selector and tracked status writes until the investigation preparation below completes its branch and rebase operations. Activation is the sole selector writer except for complete's matching post-merge or post-push cleanup and cancel's matching terminal cleanup. Do not rename the chat for a spike, bugfix, refactor, or docs sidecar.
 5. For a normal change, invoke `explain` with `<spec-name>` after selection. Present the recorded purpose, scope, constraints, available planning artifacts, lifecycle state, and the next preparation action, then consult `.agents/policies/automation.md` and `.agents/project/automation.md`. Request confirmation and wait before pre-build planning unless a complete, unambiguous decision-gated policy sets post-activation confirmation to `not required`. Present the explanation in either case. This choice does not replace Build’s separate alignment decision.
 6. For a named bugfix or refactor, preserve `.specle/current-change` even when absent. Read the abbreviated `spec.md` and any existing `tasks.md`. Reuse completed preparation, including for an already `distilled` sidecar; revisit preparation when the spec or design has changed. When preparation is needed, use the `sidecar-preparation` workflow to complete prerequisites and return here; if an already distilled sidecar needs preparation revisited, return it to `planned` first. On failure stop without marking the target ready. Once ready, check the first-activation milestone guidance immediately before updating the record. Set `activated_at` to current Unix seconds only if null, retain it on resume, set the record to `planned` if needed unless already `distilled`, and update `updated_at`. After the durable update, reconcile the activation milestone. Register the sidecar in the worktree-local registry as specified by lifecycle policy. Do not infer a relationship from activation; Build creates any applicable historical delivery link when the sidecar first enters `building`, and the explicit joint-delivery case above applies only to a sidecar that has already entered Build. Then invoke `distil <spec-name>` if not already distilled, followed by `build <spec-name>` and return. Do not audit, stash, or move the user’s work.
 7. For a spike, follow the investigation procedure below and return; do not invoke `build`.

@@ -6,21 +6,25 @@ Specle separates stable, human-maintained guidance from agent-managed runtime st
 .agents/
   skills/                         # Core Markdown skill inventory
   policies/                       # Package-owned generic Markdown policy
+  workflows/                      # Package-owned reusable procedures
   steering/                       # Project-owned generic Markdown guidance
   project/                        # Project-specific Markdown guidance
 
 .specle/
   .gitignore                       # Ignores worktree-local runtime selection/cache
   current-change                     # Ignored one-line selected spec name
-  context.json                       # Optional ignored local hand-off document
+  current-sidecars                   # Ignored worktree-local sidecar registry
+  specle.dir                         # Optional ignored control-directory binding
+  context.json                       # Optional ignored shared hand-off document
+  sessions/                          # Ignored shared session records
   specs/
     <spec-slug>/                   # Active or queued self-contained spec
   archive/
     <spec-slug>/                   # Terminal completed or cancelled spec
 ```
 
-The Specle distribution inventory lives in `src/specle/blueprints/skills/` and
-`src/specle/blueprints/policies/`. Installation copies those inventories into the target project's
+The Specle distribution inventory lives in `src/specle/blueprints/skills/`,
+`src/specle/blueprints/policies/` and `src/specle/blueprints/workflows/`. Installation copies those inventories into the target project's
 `.agents/` directory; it does not replace `.agents/steering/` or `.agents/project/`.
 
 Each skill blueprint declares a human-facing `specle_group`, concise `description`, detailed `usage`, and optional direct `requires` dependencies in its frontmatter. `specle_managed: true` identifies managed skills and policies; `specle_group` supplies the skill inventory group. Specle validates declared dependencies and manages only the distributed inventory; unrelated installed skills are left untouched. The `specle` guide uses the generated installed inventory's group, description, and usage metadata to present available skills. See [FRONTMATTER.md](FRONTMATTER.md) for the complete metadata contract.
@@ -31,6 +35,7 @@ Guidance in `.agents/` is Markdown and remains human-maintained. The generated `
 
 - `.agents/skills/` is the core skill inventory distributed and updated by Specle.
 - `.agents/policies/` contains package-owned generic policy distributed and updated by Specle.
+- `.agents/workflows/` contains package-owned reusable procedures resolved relative to the workflows policy.
 - `.agents/steering/` contains project-owned generic steering. Specle does not install, update, or remove it.
 - `.agents/project/` contains project-specific documents referenced by skills. The onboarding skill creates or updates this directory; users manage it thereafter. Specle distribution updates must leave it untouched.
 
@@ -40,9 +45,11 @@ Guidance in `.agents/` is Markdown and remains human-maintained. The generated `
 
 Every spec directory owns a versioned `status.json`. It records its `kind` separately from lifecycle status. The initial kinds are `change`, `bugfix`, `refactor`, `spike`, `docs`, and `release`; unsupported kinds are reported as invalid spec state. Directory name is the stable identity; active versus archived location is the durable classification.
 
-`.specle/current-change` is an ignored, one-line worktree-local selector. It is absent in a fresh clone until `activate` selects a normal change or spike. It is never committed, copied, or synchronised between worktrees.
+`.specle/current-change` is an ignored, one-line worktree-local selector. It is absent in a fresh clone until `activate` selects a change, release or spike. It is never committed, copied, or synchronised between worktrees. `current-sidecars` records locally active bugfixes, refactors and docs sidecars.
 
-`.specle/context.json` is an optional, ignored, worktree-local hand-off document. It transfers current useful context between agents, sessions, subagents, and reviewers; it is not committed, merged, or copied between worktrees. `.agents/policies/context.md` enables maintenance by default, while `.agents/project/context.md` may disable it or decide whether reviewing agents may update it. It has no lifecycle authority and is never required by a Specle skill.
+`.specle/context.json` is an optional, ignored hand-off document in the shared control directory. It transfers current useful context between agents, sessions, subagents, and reviewers; it is not committed or merged. `.agents/policies/context.md` enables maintenance by default, while `.agents/project/context.md` may disable it or decide whether reviewing agents may update it. It has no lifecycle authority and is never required by a Specle skill.
+
+`specle paths` resolves the shared control directory and the worktree-local selectors. An optional `.specle/specle.dir` binds a worktree to a control directory. Specs, archive, capability records, sessions and context use that shared directory; selectors remain local to each worktree.
 
 Its `context/1.0` contract recognises three optional collections: reverse-chronological additive `milestones` with a non-empty human-readable local `date_added` date-and-time string, `subject`, optional `change`, and optional any-shaped `detail`; `todos` with the same fields for informal follow-ups; and `directives` with `subject` and optional `detail` for current user defaults or denials. Prefer local ISO 8601 with an explicit numeric offset for `date_added`, but do not treat the preferred form as a validity gate. All document and item shapes accept additional JSON properties. Keep the document concise and current: prune no-longer-relevant milestones and obsolete todos, and remove or mark a todo transferred when a defined change owns it. It is a hand-off, not a diary, command or verification log, authoritative backlog, or permanent history.
 
@@ -55,7 +62,7 @@ Agent-managed records that cross skill or external-system boundaries identify th
 Use `specle schemas export <destination>` to create a portable copy of every schema resource. The command refuses to replace an existing destination unless `--force` is explicit, stages the complete export first, and preserves the existing destination if replacement fails.
 The exported `registry.json` maps each stable schema URI to its relative resource path; offline consumers can register those resources under the listed URIs before validating schemas with internal `$ref` values.
 
-Active specs live in `.specle/specs/`; durably terminal specs live in `.specle/archive/`. An archive record is either completed delivery or cancelled work; its `status.json` states which. Each spec has a self-contained directory named with its unique kebab-case slug. The slug is its stable identity.
+Active and queued specs live in the shared `specs/` collection; completed or cancelled specs remain there until `syncspecs` archives them. An archive record is either completed delivery or cancelled work; its `status.json` states which. Each spec has a self-contained directory named with its unique slug. The slug is its stable identity.
 
 Artifacts belonging to a spec stay in that spec's directory rather than in a top-level artifacts directory.
 
@@ -81,7 +88,7 @@ Use JSON for operational state that agents must update, query, compare, or valid
 - `findings.json` for a spike's findings, recommendations, outcome, and optional outcome spec.
 - `review-findings.json` for source-aware review findings, triage decisions, and routes.
 - `tracker-links.json` for external work-source links and the optional delivery destination for that change.
-- A sidecar may include `relationships` with its origin stable spec name, relationship type, and delivery mode. This is required before executing it alongside a selected origin. For concurrent delivery, both records declare `delivery: "with-related-change"`: the parent names the sidecar with `type: "bugfix"` or `"refactor"`, and the sidecar names the parent with `type: "origin"`. The optional `delivery` property is a non-empty string in the change-status schemas. Only this reciprocal pair permits the parent to deliver and archive the sidecar with it.
+- A sidecar may include historical `relationships` with its origin, relationship type, and delivery mode. Applicable reciprocal `with-related-change` relationships are established when the sidecar first enters Build; local activity is determined by `current-sidecars`, not by those relationships. Joint delivery validates the reciprocal records.
 
 ## External work links
 
@@ -118,7 +125,7 @@ A spike is a `kind: "spike"` spec for a bounded investigation. Its `spec.md` des
 }
 ```
 
-Paused spikes record their latest `paused_at` and `resumed_at` and append `spike_activity` periods with `started_at` and `stopped_at`; periods may include additional hand-off context. A separately retained WIP branch and commit are recorded in the spike record. `outcome_change` is the stable name of a resulting spec when one exists. `outcome.md` summarises the investigation and records how experimental worktree changes were handled. The spike’s own record-keeping is separate from experiments; its records follow commit and archival finalisation.
+Paused spikes record their latest `paused_at` and `resumed_at` and append `spike_activity` periods with `started_at` and `stopped_at`; periods may include additional hand-off context. `outcome_change` is the stable name of a resulting spec when one exists. `outcome.md` summarises the investigation and records how experimental worktree changes were handled. `complete` finalises the investigation and `syncspecs` handles record delivery and archival.
 
 ## Completed-work summaries
 
