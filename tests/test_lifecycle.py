@@ -1128,6 +1128,34 @@ async def test_docs_review_handoff_without_task_plan(
 
 
 @pytest.mark.anyio
+async def test_docs_completed_build_resumes_verification_without_tasks(
+    tmp_path: Path,
+) -> None:
+    record = await _record(
+        "example",
+        tmp_path / "example",
+        {"kind": "docs", "status": "building", "progress": {"build_complete": True}},
+        False,
+    )
+    assert await next_lifecycle_action(record, "example") == "verify"
+
+
+@pytest.mark.anyio
+async def test_selected_spike_reports_active_sidecar_conflict(tmp_path: Path) -> None:
+    from specle.change_state import read_active_sidecars_in_order
+
+    target = tmp_path / "project"
+    _write_status(target, "explore", status="spiking", kind="spike")
+    _write_status(target, "writing", status="building", kind="docs")
+    await set_selection(target, "explore")
+    await set_selection(target, "writing", sidecar=True)
+    snapshot = await read_change_state(target)
+    _, names, diagnostics = await read_active_sidecars_in_order(target, snapshot)
+    assert names == ("writing",)
+    assert "active sidecars cannot coexist with a selected spike" in diagnostics
+
+
+@pytest.mark.anyio
 async def test_completed_release_tasks_route_to_verification(tmp_path: Path) -> None:
     record = await _record(
         "example",

@@ -13,3 +13,7 @@ Respect configured delivery models, user authority, project-specific release and
 ## Verification direction
 
 Check both kinds across definition, activation, lifecycle routing, status, verification and delivery, including a configuration-only release, an optional local-skill release, and requirements-led documentation work. Preserve existing change, sidecar and spike behavior.
+
+Selected primary work retains its own kind and receives shared selection safeguards. A missing protected ref reports the saved kind when validated evidence establishes it.
+
+Docs Build records its completion before Verify so an interrupted handoff is resumable. A spike is exclusive of active sidecars in its worktree. Local release handoff reuses confirmed project-specific context.

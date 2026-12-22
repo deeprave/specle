@@ -32,3 +32,7 @@
 Audit the existing `docs/` documentation against the current implementation and managed guidance. Update outdated lifecycle, layout, frontmatter and spec-record information as needed, including the release and docs kinds, while preserving accurate unrelated content.
 
 A docs sidecar awaiting verification after an all-declined review SHALL report `verify` without requiring a task plan; work still in Build or failing verification SHALL continue to report `build`.
+
+Selected primary work SHALL preserve its actual spec kind and apply selector, conflict and lifecycle safeguards without assuming it is kind change. Lost protected-ref reports SHALL show the kind only when validated saved evidence establishes it.
+
+A docs sidecar SHALL record Build completion before handing off to verification, clear that evidence before further implementation or after verification failure, and resume an interrupted handoff at Verify. A spike and active sidecars SHALL be mutually exclusive within a worktree. Release handoff SHALL reuse established project-specific release context.

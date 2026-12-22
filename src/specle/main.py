@@ -1228,7 +1228,7 @@ def _issue_row(issue: ChangeIssue) -> dict[str, object]:
     lost_ref = issue.diagnostic == MISSING_PAUSE_REF and not issue.archived
     return {
         "name": _safe_report_name(issue.name),
-        "kind": None,
+        "kind": issue.kind if lost_ref else None,
         "status": "suspended" if lost_ref else None,
         "dependencies": [],
         "timestamp": None,

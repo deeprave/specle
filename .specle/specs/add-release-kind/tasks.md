@@ -24,3 +24,10 @@
 - [x] 18. Preserve docs verification routing after an all-declined review without requiring a task plan.
 
 - [x] 19. End an interrupted verification handoff before corrective Build work starts.
+
+- [x] 20. Audit selected-primary safeguards and remove change-only assumptions while preserving kind-specific preparation.
+- [x] 21. Report the validated saved kind when a protected pause ref is missing.
+
+- [x] 22. Record and resume docs Build-to-Verify handoffs.
+- [x] 23. Enforce worktree exclusivity between spikes and sidecars.
+- [x] 24. Reuse selected release context for local skill handoff.

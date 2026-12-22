@@ -20,13 +20,13 @@ Use `--specs --archive` for the bounded active and archived name check and recor
 
 Before identifying a release version or creating a record, inspect `.specle/current-change` and `.specle/current-sidecars`. A selected `release` may use this skill for its existing release activities without defining or activating it again. Otherwise require no selected spec or active sidecar before creating a release; report any conflicting work and stop.
 
+When handling an already selected release, read its confirmed version and prior-release context from its spec and project guidance. Keep that spec's identity, skip version selection and record establishment, and carry out only the activities requested by its calling lifecycle stage. Do not repeat remote tag discovery or version confirmation unless needed for the requested activity or the recorded context is insufficient; in that case report the missing information and obtain it as appropriate. Do not define or activate another release.
+
 ## Release version
 
 1. Inspect release tags on `origin` rather than assuming local tags are current. Identify the latest published `v<version>` tag using PEP 440 version ordering, obtain the tagged revision needed for comparison, and distinguish the absence of a release tag from a remote or Git failure. If no release tag exists, record that this is the first release; stop on a remote or Git failure or an inaccessible tag.
 2. Review the changes since that release and their impact, including breaking changes. Recommend a likely next version and explain whether it is a major, minor or point release and why. Ask the user to confirm that version or specify a different one, and wait for their response before changing any version. If the user already explicitly supplied their chosen version, use that choice rather than asking again.
 3. Validate and normalise the chosen version using PEP 440 and ensure it is greater than the latest published version when one exists. Read and retain the original `[project].version` for preflight; if the requested version is lower than it, report both and stop. Do not update release files yet: the release change owns those implementation activities.
-
-When this skill is handling an already selected release, keep that spec's identity, skip the record-establishment section, and carry out only the activities requested by its calling lifecycle stage. Do not define or activate another release.
 
 ## Establish the release change
 

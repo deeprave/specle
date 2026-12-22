@@ -21,6 +21,7 @@ from specle.state_enums import (
     SELECTED_CHANGE_KINDS,
     SIDECAR_KINDS,
     TERMINAL_STATUSES,
+    ChangeKind,
 )
 
 __all__ = [
@@ -89,7 +90,7 @@ async def _read_active_sidecars(
             issues.append(f"stale sidecar: {name}")
         else:
             names.append(name)
-    if len(names) > 1:
+    if names:
         try:
             selected = await SpecRecord.selected(target_directory)
         except ChangeStateError:
@@ -98,7 +99,9 @@ async def _read_active_sidecars(
         selected_status = (
             (await selected_record.status())[0] if selected_record else None
         )
-        if (
+        if selected_status and selected_status.get("kind") == ChangeKind.SPIKE:
+            issues.append("active sidecars cannot coexist with a selected spike")
+        elif len(names) > 1 and (
             not selected_status
             or selected_status.get("kind") not in SELECTED_CHANGE_KINDS
             or (

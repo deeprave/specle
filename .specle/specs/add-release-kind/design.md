@@ -41,3 +41,7 @@ A docs sidecar remains unselected, registers in current-sidecars, and follows ex
 For an interrupted all-declined handoff, use the existing resolved review and passing prior verification evidence to identify the pending verification route. A failed verification or stale evidence must not trigger that route. Do not infer completion from a missing task plan.
 
 Before corrective Build starts changing implementation, invalidate prior review and verification evidence under the spec lock. This ends any verification handoff; an interruption must leave Build as the next action.
+
+Use the shared primary-kind classification for runtime decisions and generic selected-primary language for shared safeguards; retain kind-specific preparation rules. For a missing protected ref, derive reporting kind from validated status captured in the pause record rather than assuming a kind.
+
+Record docs Build completion in the existing progress record before invoking Verify; clear it before subsequent implementation and when verification fails. Keep the all-declined route. Check worktree selector and sidecar registry before spike activation, sidecar activation, named Build and pause. A selected release hands off directly using its recorded project-specific context.

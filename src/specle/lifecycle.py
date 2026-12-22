@@ -248,10 +248,20 @@ class Lifecycle:
             )
         if condition == "verification-handoff":
             status, _ = await record.status()
+            progress = status.get("progress") if status else None
             return bool(
                 status
-                and _nested_status(status, "review") == "resolved"
-                and _nested_status(status, "verification") == "pass"
+                and _nested_status(status, "verification") != "fail"
+                and (
+                    (
+                        isinstance(progress, dict)
+                        and progress.get("build_complete") is True
+                    )
+                    or (
+                        _nested_status(status, "review") == "resolved"
+                        and _nested_status(status, "verification") == "pass"
+                    )
+                )
             )
         if condition.startswith(("estimate-", "design-")):
             _, size = await record.estimate_size()
@@ -707,7 +717,7 @@ async def _validate_record(
     diagnostics: list[LifecycleDiagnostic],
 ) -> None:
     status = record.get("status")
-    kind = record.get("kind", ChangeKind.CHANGE)
+    kind = record.get("kind")
     if not isinstance(kind, str):
         diagnostics.append(_diagnostic(path, "invalid-kind", "kind"))
     if not isinstance(status, str) or status not in statuses:

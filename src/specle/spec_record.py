@@ -50,6 +50,7 @@ class ChangeIssue:
     directory: Path
     archived: bool
     diagnostic: str
+    kind: str | None = None
 
 
 def is_change_name(value: str) -> bool:
@@ -594,7 +595,29 @@ class SpecRecord:
             else:
                 assert diagnostic is not None
                 diagnostics.append(diagnostic)
-                issues.append(ChangeIssue(directory.name, path, archived, diagnostic))
+                kind = None
+                if diagnostic == MISSING_PAUSE_REF and not archived:
+                    marker, marker_diagnostic = await record.pause_marker()
+                    saved = (marker or {}).get("saved_status")
+                    if marker_diagnostic is None and isinstance(saved, dict):
+                        saved_status, _ = await cls._parse_status(
+                            directory / ArtifactName.STATUS,
+                            tolerant_archive_dates=tolerant_archive_dates,
+                            contents=json.dumps(saved),
+                        )
+                        if (
+                            saved_status is not None
+                            and marker is not None
+                            and marker.get("spec") == directory.name
+                            and marker.get("lifecycle_status")
+                            == saved_status.get("status")
+                        ):
+                            value = saved_status.get("kind")
+                            if isinstance(value, str):
+                                kind = value
+                issues.append(
+                    ChangeIssue(directory.name, path, archived, diagnostic, kind)
+                )
         return records, issues
 
     @staticmethod
