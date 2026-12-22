@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "change",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1796908020,
   "activated_at": 1797767772,
-  "updated_at": 1797910385,
+  "updated_at": 1797910636,
   "progress": {
     "tasks_completed": 24,
     "tasks_total": 24
@@ -21,7 +21,7 @@
     "reference": "https://github.com/deeprave/specle/pull/117",
     "head_branch": "feature/add-release-kind",
     "target_branch": "main",
-    "event": "pull-request-created"
+    "event": "pull-request-update"
   },
   "relationships": [],
   "dependencies": [],
