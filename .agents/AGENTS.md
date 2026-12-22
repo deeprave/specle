@@ -32,7 +32,7 @@ A clean verification result is `verified`, not `complete`; a subsequent passing 
 
 `cancel <spec-name>` cancels an explicitly named active or paused change without first activating it. It preserves unrelated work, resets associated sidecars for independent work, removes related refs, branch and links, and leaves the cancelled spec for `syncspecs` to archive.
 
-Use `define bugfix <slug>` for a bounded defect, `define refactor <slug>` for behaviour-preserving work, and `define spike <slug>` followed by `activate` for a bounded spike investigation. `activate <spec-name>` prepares and commences a named bugfix or refactor without changing the local selection.
+Use `define bugfix <slug>` for a bounded defect, `define refactor <slug>` for behaviour-preserving work, `define docs <slug>` for a requirements-led documentation sidecar, and `define spike <slug>` followed by `activate` for a bounded investigation. Use `define release <slug>` for release work. `activate <spec-name>` prepares and commences a named sidecar without changing the local selection.
 
 When each step ends, suggest the next step and any alternatives, if they exist. When the user explicitly says `next`, automatically invoke the previously suggested next step; do not require them to restate its command.
 

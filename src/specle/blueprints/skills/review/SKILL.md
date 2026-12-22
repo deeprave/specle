@@ -38,14 +38,16 @@ Delegate the review to an independent agent whenever the host supports delegatio
 
 ## Workflow
 
+Treat `release` as selected change-like work and `docs` as a named sidecar, preserving their applicable lifecycle, reservation and delivery safeguards. A docs sidecar does not require a detailed task plan; a release does not require a capability proposal or release-specific distillation. Preserve kind-specific requirements when reconciling findings and applying the workflow below.
+
 Use the `target` workflow with the eligibility and selection rules below.
 
 Apply the lifecycle policy when recording a transition.
 
 1. Read `.specle/current-change` when present, the selected target's `status.json`, `.agents/policies/{lifecycle,testing,review,delivery,context}.md`, applicable `.agents/steering/` overrides, and the relevant authoritative `.agents/project/` documents. A reviewing agent is one that neither built nor participated in design; it may read local hand-off context but updates it only when project policy explicitly permits them.
 2. Select the target. By default it is the locally selected change, which must have `status: "verified"`. A non-selected target must be explicitly named and have `status: "verified"`; it never replaces the local selection. Reject archived targets: they are immutable, and a later defect uses independent work. A spike does not enter review; report its findings and optional outcome change instead. If the selected implementation target is not verified, stop and direct the user to `verify` (or `verify <spec-name>`); do not run verification implicitly.
-3. Read the target's `spec.md` and `tasks.md`, plus `requirements.md` and `design.md` when present. For abbreviated work, use its abbreviated verification contract in `spec.md`.
-4. Get the target changes with `git diff` and `git diff --staged`. Scope the review to files named by the target's task plan or explicitly named by the user; do not treat unrelated working-tree changes as part of the target.
+3. Read the target's `spec.md` and `tasks.md`, plus `requirements.md` and `design.md` when present. For a docs spec, read its requirements and any available task plan; a task plan is optional. For abbreviated work, use its abbreviated verification contract in `spec.md`.
+4. Get the target changes with `git diff` and `git diff --staged`. Scope the review to files named by the target's task plan or explicitly named by the user. For docs work without a task plan, derive the scope from its requirements and the actual target changes, including relevant untracked files. Do not treat unrelated working-tree changes as part of the target.
 5. Check compliance with the portable policy, applicable steering overrides, and project architecture, API, security, and test guidance. Evaluate correctness, readability, test coverage, security, and performance.
 
 ## Output

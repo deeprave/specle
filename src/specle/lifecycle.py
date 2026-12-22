@@ -27,6 +27,7 @@ from specle.inventory import (
 from specle.paths import ArtifactName, SpeclePaths
 from specle.spec_record import MISSING_PAUSE_REF, ArtifactState
 from specle.state_enums import (
+    SELECTED_CHANGE_KINDS,
     SIDECAR_KINDS,
     ChangeKind,
     ChangeStatus,
@@ -49,7 +50,7 @@ def is_semantically_valid_pause_marker(
 ) -> bool:
     """Require a marker to match an eligible record's durable identity and state."""
     return (
-        status.get("kind") in {ChangeKind.CHANGE, *SIDECAR_KINDS}
+        status.get("kind") in {*SELECTED_CHANGE_KINDS, *SIDECAR_KINDS}
         and marker.get("spec") == name
         and marker.get("lifecycle_status") == status.get("status")
     )
@@ -159,7 +160,7 @@ class Lifecycle:
             if is_semantically_valid_pause_marker(
                 record.name, current, marker
             ) and kind in {
-                ChangeKind.CHANGE,
+                *SELECTED_CHANGE_KINDS,
                 *SIDECAR_KINDS,
             }:
                 diagnostics = await validate_runtime_records(
@@ -173,7 +174,7 @@ class Lifecycle:
         if (
             not record.archived
             and (
-                kind in {ChangeKind.CHANGE, *SIDECAR_KINDS}
+                kind in {*SELECTED_CHANGE_KINDS, *SIDECAR_KINDS}
                 or (kind == ChangeKind.SPIKE and status == ChangeStatus.COMPLETE)
             )
             and status in {ChangeStatus.COMPLETE, ChangeStatus.CANCELLED}
@@ -245,6 +246,23 @@ class Lifecycle:
                 if condition == "review-actions-pending"
                 else ReviewReadiness.BLOCKED
             )
+        if condition == "verification-handoff":
+            status, _ = await record.status()
+            progress = status.get("progress") if status else None
+            return bool(
+                status
+                and _nested_status(status, "verification") != "fail"
+                and (
+                    (
+                        isinstance(progress, dict)
+                        and progress.get("build_complete") is True
+                    )
+                    or (
+                        _nested_status(status, "review") == "resolved"
+                        and _nested_status(status, "verification") == "pass"
+                    )
+                )
+            )
         if condition.startswith(("estimate-", "design-")):
             _, size = await record.estimate_size()
             if condition == "estimate-missing":
@@ -303,14 +321,14 @@ def reciprocal_relationship(
     first_kind, second_kind = first.get("kind"), second.get("kind")
     if not isinstance(first_kind, str) or not isinstance(second_kind, str):
         return False
-    if first_kind == ChangeKind.CHANGE and second_kind in SIDECAR_KINDS:
+    if first_kind in SELECTED_CHANGE_KINDS and second_kind in SIDECAR_KINDS:
         parent, parent_name, sidecar, sidecar_name = (
             first,
             first_name,
             second,
             second_name,
         )
-    elif second_kind == ChangeKind.CHANGE and first_kind in SIDECAR_KINDS:
+    elif second_kind in SELECTED_CHANGE_KINDS and first_kind in SIDECAR_KINDS:
         parent, parent_name, sidecar, sidecar_name = (
             second,
             second_name,
@@ -420,7 +438,7 @@ async def _validate_paused_sidecars(
         statuses[name] = (await record.status())[0] or {}
     for name, marker in markers.items():
         kind = statuses.get(name, {}).get("kind")
-        if kind == ChangeKind.CHANGE:
+        if kind in SELECTED_CHANGE_KINDS:
             sidecars = marker.get("sidecars")
             valid = isinstance(sidecars, list) and "change" not in marker
             for sidecar in sidecars if isinstance(sidecars, list) else ():
@@ -447,6 +465,10 @@ async def _validate_paused_sidecars(
                     sidecar_status.get("kind") not in SIDECAR_KINDS
                     or sidecar_marker.get("saved_status") != sidecar_status
                     or not sidecar_marker.get("restart_spec")
+                    or (
+                        sidecar_status.get("kind") == ChangeKind.DOCS
+                        and not sidecar_marker.get("restart_requirements")
+                    )
                     or not isinstance(first_build_at, (int, float))
                     or isinstance(first_build_at, bool)
                     or sidecar_marker.get("stash_ref") is not None
@@ -455,6 +477,17 @@ async def _validate_paused_sidecars(
                     break
         else:
             parent = marker.get("change")
+            if kind in SIDECAR_KINDS and parent is None:
+                if "sidecars" not in marker and "detached_sidecars" not in marker:
+                    continue
+                diagnostics.append(
+                    _diagnostic(
+                        records[name].directory / ArtifactName.PAUSED,
+                        "invalid-pause-marker",
+                        "standalone sidecar",
+                    )
+                )
+                continue
             if not isinstance(parent, str):
                 diagnostics.append(
                     _diagnostic(
@@ -494,6 +527,9 @@ async def _validate_paused_sidecars(
                 and marker.get("stash_ref") is None
                 and marker.get("saved_status") == statuses[name]
                 and bool(marker.get("restart_spec"))
+                and (
+                    kind != ChangeKind.DOCS or bool(marker.get("restart_requirements"))
+                )
             )
         if not valid:
             diagnostics.append(
@@ -529,7 +565,9 @@ async def _validate_concurrent_relationships(
                 parent = await refresh_record(parent)
             except ChangeStateError:
                 continue
-            if ((await parent.status())[0] or {}).get("kind") != ChangeKind.CHANGE:
+            if ((await parent.status())[0] or {}).get(
+                "kind"
+            ) not in SELECTED_CHANGE_KINDS:
                 continue
             relationships = ((await parent.status())[0] or {}).get("relationships")
             if not isinstance(relationships, list):
@@ -622,8 +660,11 @@ async def _validate_concurrent_relationships(
                 ):
                     continue
                 parent = by_name.get(parent_name)
-                if parent is None and await _is_archived_cancelled(
-                    snapshot, parent_name, ChangeKind.CHANGE
+                if parent is None and any(
+                    [
+                        await _is_archived_cancelled(snapshot, parent_name, kind)
+                        for kind in SELECTED_CHANGE_KINDS
+                    ]
                 ):
                     continue
                 if parent is not None:
@@ -634,7 +675,7 @@ async def _validate_concurrent_relationships(
                 if (
                     parent is None
                     or ((await parent.status())[0] or {}).get("kind")
-                    != ChangeKind.CHANGE
+                    not in SELECTED_CHANGE_KINDS
                 ):
                     diagnostics.append(
                         _sidecar_diagnostic(
@@ -676,7 +717,7 @@ async def _validate_record(
     diagnostics: list[LifecycleDiagnostic],
 ) -> None:
     status = record.get("status")
-    kind = record.get("kind", ChangeKind.CHANGE)
+    kind = record.get("kind")
     if not isinstance(kind, str):
         diagnostics.append(_diagnostic(path, "invalid-kind", "kind"))
     if not isinstance(status, str) or status not in statuses:

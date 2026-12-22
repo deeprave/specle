@@ -1,22 +1,19 @@
-# Add a release spec kind
+# Add release and documentation spec kinds
 
-Specle recognises `release` in its status schema but does not currently treat it as a workflow kind. Releases therefore use a normal change and manually carry the work described by the repository-local `release` skill. This leaves the release lifecycle and its delivery record dependent on conventions rather than the kind's own workflow.
+Specle recognises `release` and `docs` in durable kind values but does not yet support them as full lifecycle workflows. Introduce release as selected work and docs as a sidecar, with appropriate expedited preparation, verification, review and delivery, while preserving existing kinds and lifecycle safeguards.
 
-Make `release` a first-class expedited spec kind. A release should remain selected work with durable lifecycle and delivery evidence, but it should skip ordinary discovery artefacts and implementation alignment that do not add value to a versioned release. A release kind has a direct dependency on a repository-local, non-Specle `release` skill: that skill is the authoritative source of project-specific release preparation and must enumerate those activities as the release record's task plan.
+A `release` has a spec, minimal requirements and a task plan. It does not require a capability proposal. Project configuration describes version management, version locations, changelogs and the applicable delivery and release mechanics, including CI where relevant. Simple releases use that configuration. When a project-owned local release skill exists, the release spec references it as a potentially more comprehensive description of the release procedure and may hand off applicable activities to it after activation. A local release skill is optional. Triage and resolve remain available when findings occur.
 
-When a repository has no local release skill, release work must stop before a release record is defined or activated. The agent must elicit the project's release procedure one focused question at a time, create and validate a local release skill from those answers, then use that adopted skill for the release flow. Portable Specle must not invent or package a universal provider, publishing, tagging, or release procedure.
+A `docs` sidecar has requirements and may identify the documentation and focus to update, but it does not require a specific or detailed task plan. It preserves the selected change or release and uses the sidecar registry and first-Build relationship rules. Its work is driven by the user's requirements, prioritises readability, and follows suitable lifecycle sequencing, verification and delivery. Document validation may use project-configured tools; record common examples separately where useful. Audit and update existing `docs/` documents for current behavior and resolve significant existing drift. User review can include rendering Markdown to PDF. Findings may come from automated tools or manual review. An interrupted all-declined review handoff continues to verification without requiring a docs task plan.
 
-The expedited lifecycle is:
+## Boundaries
 
-1. Create or resume a `release` record without `spec.md`, `requirements.md`, or `estimate.md`.
-2. Enumerate the release tasks from the release skill and activate the release directly into its executable work.
-3. Build the tasks without the normal implementation-alignment confirmation, then validate and review the completed release.
-4. Route validation or review findings through triage, resolve, and revise so incomplete or incorrect release tasks are corrected, then revalidated and rereviewed.
-5. Commit the approved release. Pull-request findings may use the same triage, resolve, revise, and corrective recommit loop.
-6. Complete the delivery by archive-finalising on the existing pull request, pushing the archive update, requesting auto-merge, then synchronising local `main` after merge.
-
-This change concerns the generic Specle lifecycle and managed skills, not a particular package version, publishing provider, tag, or release contents.
+Respect configured delivery models, user authority, project-specific release and documentation practices, and existing ownership of archival by `syncspecs`. Do not assume a release provider, publish automatically, or require an optional local skill for simple release work. Avoid making this change depend on future analysis or other independent specs.
 
 ## Verification direction
 
-Exercise definition, activation, task enumeration, build, verification, review, triage, resolve, revision, recommit, and completion routing for `release` records. Prove that skipped artefacts and the skipped build-alignment prompt apply only to releases, that release delivery evidence is recorded before archival, and that existing normal changes, sidecars, and spikes retain their current behaviour.
+Check both kinds across definition, activation, lifecycle routing, status, verification and delivery, including a configuration-only release, an optional local-skill release, and requirements-led documentation work. Preserve existing change, sidecar and spike behavior.
+
+Selected primary work retains its own kind and receives shared selection safeguards. A missing protected ref reports the saved kind when validated evidence establishes it.
+
+Docs Build records its completion before Verify so an interrupted handoff is resumable. A spike is exclusive of active sidecars in its worktree. Local release handoff reuses confirmed project-specific context.

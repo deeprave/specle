@@ -18,13 +18,23 @@ lifecycle:
     - statuses:
         - building
       kinds:
+        - docs
+      when:
+        - verification-handoff
+      priority: 5
+    - statuses:
+        - building
+      kinds:
         - change
+        - release
         - bugfix
         - refactor
       when:
         - tasks-complete
       priority: 5
 ---
+
+<!-- cspell:ignore handoff -->
 
 # Verify implementation against change
 
@@ -43,6 +53,10 @@ Lock the target spec for bounded artifact snapshots and verification or status u
 
 ## Step 1 — Establish what to verify
 
+For a selected `release`, verify its spec, minimal requirements, release tasks, applicable project release configuration and any referenced local release skill. No capability proposal is required. For an explicitly named `docs` sidecar, preserve the current selection and verify its requirements and delivered documentation without requiring a detailed task plan; use applicable project-configured validation and review readability. A release or docs target with prior delivery retains its delivery identity on corrective verification. These rules override the normal-change artifact requirements below.
+
+Documentation checks may include project-configured Markdown formatting, spelling and prose tools. Manual review can inspect rendered Markdown; rendering Markdown to PDF is an optional review aid, not a replacement for the configured checks.
+
 Use the `target` workflow with the eligibility and selection rules below.
 
 Apply the lifecycle policy when recording a transition.
@@ -57,7 +71,7 @@ Apply the lifecycle policy when recording a transition.
    `.agents/policies/{lifecycle,testing}.md`, applicable `.agents/steering/` overrides, and all applicable authoritative
    `.agents/project/` documents.
 
-Only `bugfix`, `refactor`, and previously committed normal changes with retained delivery evidence may be verified as explicitly named non-selected work, including an all-declined triage hand-off recorded as `building`. Never choose a non-selected item implicitly; preserve `.specle/current-change` throughout such a verification.
+Only `bugfix`, `refactor`, `docs`, and previously committed normal changes with retained delivery evidence may be verified as explicitly named non-selected work, including an all-declined triage hand-off recorded as `building`. Never choose a non-selected item implicitly; preserve `.specle/current-change` throughout such a verification.
 
 ## Step 2 — Run the project quality gates
 
@@ -115,7 +129,7 @@ Produce a clear verification report:
 - **Next step** — if PASS, use `review`; if FAIL, list the specific fixes needed before
   re-verifying (use `build` to fix, then re-run `verify`).
 
-After reporting, update only the target `status.json` according to `lifecycle.md`, writing current Unix-second `updated_at` with every status mutation. For a selected normal change, a PASS records verification as `pass`, resets a stale review to `not-run`, and sets status `verified`; a FAIL records verification as `fail` and sets status `building`. For a named committed normal target, a PASS sets only its matching status to `verified`; a FAIL leaves only that status `building`. For a named abbreviated change, a PASS sets only its status to `verified`; a FAIL leaves only that status `building`. Verification alone never marks a change complete.
+After reporting, update only the target `status.json` according to `lifecycle.md`, writing current Unix-second `updated_at` with every status mutation. For a selected normal change, a PASS records verification as `pass`, resets a stale review to `not-run`, and sets status `verified`; a FAIL records verification as `fail` and sets status `building`. For a named committed normal target, a PASS sets only its matching status to `verified`; a FAIL leaves only that status `building`. For a named abbreviated change, a PASS sets only its status to `verified`; a FAIL leaves only that status `building`. For a docs sidecar, clear `progress.build_complete` when verification fails so further work routes to Build. Verification alone never marks a change complete.
 
 Keep evidence concrete (cite files, lines, and test names). Do not report PASS on a criterion whose
 only support is a checked task box or a claim in `spec.md`.

@@ -8,7 +8,7 @@ requires:
 description: >-
   Deliver approved Specle work according to project policy.
 usage: >-
-  Use after local review approves a change, bugfix, or refactor to perform its configured commit, push, and pull-request delivery actions.
+  Use after local review approves a change, release, bugfix, refactor, or docs spec to perform its configured commit, push, and pull-request delivery actions.
 lifecycle:
   accepts:
     - approved
@@ -30,6 +30,8 @@ Lock the target and all delivered related specs for bounded delivery-evidence an
 
 ## Workflow
 
+Treat `release` as selected change-like work and `docs` as a named sidecar, preserving their applicable lifecycle, reservation and delivery safeguards. A docs sidecar does not require a detailed task plan; a release does not require a capability proposal or release-specific distillation. Preserve kind-specific requirements when reconciling findings and applying the workflow below.
+
 Use the `milestones` workflow for any lifecycle milestone recorded by this skill.
 
 Apply the lifecycle policy when recording a transition.
@@ -37,7 +39,7 @@ Apply the lifecycle policy when recording a transition.
 1. Read `.specle/current-change` when present, the selected target's `status.json`, `.agents/policies/{lifecycle,delivery,testing,context}.md`, applicable `.agents/steering/` overrides, and `.agents/project/{delivery,security,testing,context,automation}.md` together with `.agents/policies/automation.md`. Context remains optional and never blocks delivery.
 2. Select the locally selected approved target by default. A non-selected target must be explicitly named, have `status: "approved"`, and must not replace `.specle/current-change`. Stop if delivery policy is missing or incomplete; direct the user to `onboard`.
 3. Read the target’s tasks, review evidence and its `delivery` field in `status.json` when present. Do not infer a delivery reference from a branch or pull request.
-4. For a normal parent target, derive candidate sidecars only from its own `relationships` entries with `delivery: "with-related-change"`. A declaration naming an archived cancelled sidecar is historical, not an active candidate; preserve it and continue without requiring reciprocal validation. Validate each remaining candidate as an active bugfix or refactor with matching kind and exactly one reciprocal declaration. Include ready linked sidecars by default unless the user chooses separate delivery; leave unready or separately delivered linked work in place for completion to unlink if necessary. A committed sidecar included in this delivery must have matching delivery evidence. Do not audit which code the user chose to include or infer additional work. Run applicable project-required pre-delivery checks, including any configured secret check.
+4. For a selected primary parent, derive candidate sidecars only from its own `relationships` entries with `delivery: "with-related-change"`. A declaration naming an archived cancelled sidecar is historical, not an active candidate; preserve it and continue without requiring reciprocal validation. Validate each remaining candidate as an active bugfix, refactor, or docs sidecar with matching kind and exactly one reciprocal declaration. Include ready linked sidecars by default unless the user chooses separate delivery; leave unready or separately delivered linked work in place for completion to unlink if necessary. A committed sidecar included in this delivery must have matching delivery evidence. Do not audit which code the user chose to include or infer additional work. Run applicable project-required pre-delivery checks, including any configured secret check.
 5. Apply the pre-commit confirmation choice from the portable and project automation policies. A complete decision-gated policy may waive the separate local commit confirmation, but never authorises external delivery. Explain the exact planned external action and obtain explicit user authorisation before any external write. If required authority or policy is absent, provide exact instructions and leave the target approved.
 6. Immediately before recording each delivered member as `committed`, check `.agents/policies/context.md` for the new-delivery milestone. After recording the durable delivery evidence and transition, reconcile the milestone per member. A retry or update of the same delivery is not a new delivery. Apply the selected model:
    - **Local-only Git:** create the authorised local implementation commit, record its commit and applicable branch evidence with current Unix-second `updated_at` on the parent and each validated sidecar, and move every delivered member to `committed` for joint archive finalisation.

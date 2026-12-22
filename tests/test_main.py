@@ -1420,6 +1420,83 @@ def test_index_force_reports_lifecycle_diagnostics_and_regenerates(
 
 
 @pytest.mark.anyio
+async def test_specs_reports_release_and_docs_kinds(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    target = anyio.Path(tmp_path) / "target"
+    for kind in ("docs", "release"):
+        directory = target / ".specle" / "specs" / kind
+        await directory.mkdir(parents=True)
+        record = {
+            "$schema": "specle://schemas/change-status/1.0",
+            "kind": kind,
+            "status": "defined",
+            "created_at": 0,
+            "activated_at": None,
+            "progress": {},
+            "verification": {"status": "not-run"},
+            "review": {"status": "not-run"},
+            "delivery": None,
+            "relationships": [],
+            "dependencies": [],
+        }
+        await (directory / "status.json").write_text(json.dumps(record))
+    monkeypatch.chdir(Path(target))
+    await main(["specs", "--json"])
+    rows = json.loads(capsys.readouterr().out)["specs"]
+    assert [(row["kind"], row["next_action"]) for row in rows] == [
+        ("docs", "activate"),
+        ("release", "activate"),
+    ]
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("kind", ["change", "release", "docs", "bugfix", "refactor"])
+async def test_specs_reports_saved_kind_for_missing_pause_ref(
+    tmp_path: Path, monkeypatch, capsys, kind: str
+) -> None:
+    target = anyio.Path(tmp_path)
+    await anyio.run_process(["git", "init", "-q", str(tmp_path)])
+    directory = target / ".specle" / "specs" / "example"
+    await directory.mkdir(parents=True)
+    saved = {
+        "$schema": "specle://schemas/change-status/1.0",
+        "kind": kind,
+        "status": "building",
+        "created_at": 1,
+        "activated_at": 1,
+        "progress": {},
+        "verification": {"status": "not-run"},
+        "review": {"status": "not-run"},
+        "delivery": None,
+        "relationships": [],
+        "dependencies": [],
+    }
+    marker = {
+        "$schema": "specle://schemas/pause-marker/1.0",
+        "spec": "example",
+        "suspended": True,
+        "lifecycle_status": "building",
+        "worktree": str(tmp_path),
+        "branch": "main",
+        "pause_base": "abc",
+        "head": "abc",
+        "phase": "ready",
+        "stash_ref": "refs/specle/pause/missing",
+        "saved_status": saved,
+    }
+    await (directory / ".paused.json").write_text(json.dumps(marker))
+    monkeypatch.chdir(tmp_path)
+    await main(["specs", "--json"])
+    row = json.loads(capsys.readouterr().out)["specs"][0]
+    assert (row["kind"], row["status"], row["next_action"]) == (
+        kind,
+        "suspended",
+        "activate",
+    )
+
+
+@pytest.mark.anyio
 async def test_changes_reports_unsupported_kind_and_status(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:

@@ -1,0 +1,500 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-release-docs-review-1",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797804457,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-release-docs-review-2",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797809558,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-release-docs-review-3",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797811143,
+      "review_phase": "post-verification",
+      "outcome": "approve"
+    },
+    {
+      "id": "two-axis-release-docs-spec",
+      "system": "local",
+      "kind": "two-axis-review",
+      "reviewed_at": 1797814472,
+      "review_phase": "branch",
+      "implementation_revision": "origin/main...working-tree"
+    },
+    {
+      "id": "independent-release-docs-review-4",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797814695,
+      "review_phase": "post-verification",
+      "outcome": "approve"
+    },
+    {
+      "id": "review-agent-release-docs-routing",
+      "system": "local",
+      "kind": "code-review",
+      "reviewed_at": 1797814889,
+      "review_phase": "branch",
+      "implementation_revision": "origin/main...working-tree"
+    },
+    {
+      "id": "independent-release-docs-review-5",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797815202,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-release-docs-review-6",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797826063,
+      "review_phase": "post-verification",
+      "outcome": "approve"
+    },
+    {
+      "id": "local-sourcery-release-docs-20261221",
+      "system": "sourcery",
+      "kind": "local-review",
+      "reviewed_at": 1797892841,
+      "review_phase": "branch",
+      "implementation_revision": "11ebda2"
+    },
+    {
+      "id": "independent-release-docs-review-7",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797893572,
+      "review_phase": "post-verification",
+      "outcome": "approve"
+    },
+    {
+      "id": "adversarial-release-docs-20261222",
+      "system": "local",
+      "kind": "adversarial-review",
+      "reviewed_at": 1797909396,
+      "review_phase": "branch",
+      "implementation_revision": "origin/main...working-tree"
+    },
+    {
+      "id": "independent-release-docs-review-8",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1797910385,
+      "review_phase": "post-verification",
+      "outcome": "approve"
+    }
+  ],
+  "items": [
+    {
+      "id": "release-docs-review-001",
+      "source_ids": [
+        "independent-release-docs-review-1"
+      ],
+      "severity": "P2",
+      "description": "Review requires a task plan and task-named files even for docs specs that need no detailed tasks.",
+      "evidence": [
+        "src/specle/blueprints/skills/review/SKILL.md:49",
+        "src/specle/blueprints/skills/review/SKILL.md:50"
+      ],
+      "analysis": "The docs workflow permits no tasks.md, but review requires it and scopes changes to task-named or user-named files.",
+      "recommendation": "Make docs task plans optional for review and derive its scope from requirements and the actual target changes.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Review docs requirements and actual target changes without requiring a task plan.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Docs review no longer requires a task plan and derives scope from requirements and target changes."
+    },
+    {
+      "id": "release-docs-review-002",
+      "source_ids": [
+        "independent-release-docs-review-2"
+      ],
+      "severity": "P2",
+      "description": "Previously committed release and docs specs are excluded from named non-selected verification.",
+      "evidence": [
+        "src/specle/blueprints/skills/verify/SKILL.md:65"
+      ],
+      "analysis": "Corrective revisions can preserve delivery while another spec is selected, but verification explicitly restricts non-selected targets to sidecars and previously committed normal changes.",
+      "recommendation": "Extend named non-selected verification and outcome guidance to previously committed release and docs specs.",
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Docs is an unselected sidecar and must support named verification; release remains selected work.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Docs is a named sidecar with requirements-led verification; release remains selected work. Independent review approved."
+    },
+    {
+      "id": "release-docs-review-003",
+      "source_ids": [
+        "two-axis-release-docs-spec"
+      ],
+      "severity": "P3",
+      "description": "Release guidance presents using an existing local release skill procedure as mandatory.",
+      "evidence": [
+        "src/specle/blueprints/skills/define/SKILL.md:54",
+        "src/specle/blueprints/workflows/release-configuration.md"
+      ],
+      "analysis": "The agreed spec requires a reference to an existing local release skill but says applicable work may be handed off; current wording says to use its procedure where applicable.",
+      "recommendation": "Clarify that the reference is required when the skill exists while delegation is optional.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Reference an available local skill during definition; optional handoff or execution of release activities occurs only after activation.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Installed and blueprint guidance require a local skill reference and allow an optional handoff after activation; independent review approved."
+    },
+    {
+      "id": "release-docs-review-004",
+      "source_ids": [
+        "review-agent-release-docs-routing"
+      ],
+      "severity": "P2",
+      "description": "A docs sidecar without a task plan reports build after an all-declined triage handoff to verification.",
+      "evidence": [
+        "src/specle/blueprints/skills/build/SKILL.md:80",
+        "src/specle/lifecycle.py:267"
+      ],
+      "analysis": "The tasks-incomplete predicate treats a missing task plan as incomplete. Docs work does not require a task plan, and triage sets status building before direct verification, so an interrupted handoff reports build.",
+      "recommendation": "Preserve the direct verification handoff for docs work without requiring a detailed task plan.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Preserve the direct verification handoff for docs sidecars without requiring a task plan.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Docs verification handoff uses prior evidence; corrective Build invalidates it before work starts. Independent review approved."
+    },
+    {
+      "id": "release-docs-review-005",
+      "source_ids": [
+        "independent-release-docs-review-5"
+      ],
+      "severity": "P2",
+      "description": "Existing review and verification evidence can misidentify ongoing corrective docs Build as a verification handoff.",
+      "evidence": [
+        "src/specle/lifecycle.py:249",
+        "src/specle/blueprints/skills/build/SKILL.md:103"
+      ],
+      "analysis": "Corrective Build can start from building before the previous resolved review and passing verification are invalidated; interruption can leave the new predicate recommending verify despite unfinished Build work.",
+      "recommendation": "Reliably distinguish the handoff from new Build work and test interruption during corrective Build.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "End the verification handoff before new Build work starts so interrupted work cannot be mistaken for completed work.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Docs verification handoff uses prior evidence; corrective Build invalidates it before work starts. Independent review approved."
+    },
+    {
+      "id": "release-docs-review-006",
+      "source_ids": [
+        "local-sourcery-release-docs-20261221"
+      ],
+      "severity": "P2",
+      "description": "Standalone docs pause may lose requirements without a separate restart copy.",
+      "evidence": [
+        "src/specle/blueprints/skills/pause-spec/SKILL.md:30",
+        "src/specle/blueprints/skills/activate/SKILL.md:173"
+      ],
+      "analysis": "Standalone recovery restores its own branch and protected ref, including the worktree files; associated sidecar detachment needs a separate copy because it intentionally does not apply the parent ref.",
+      "recommendation": "Decline unless a concrete standalone recovery path cannot restore requirements.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Standalone pause resumes its own saved work; an associated docs sidecar restarts independently from its captured definition without applying its parent ref."
+    },
+    {
+      "id": "release-docs-review-007",
+      "source_ids": [
+        "local-sourcery-release-docs-20261221"
+      ],
+      "severity": "P3",
+      "description": "Lost protected-ref reports omit the affected record kind.",
+      "evidence": [
+        "src/specle/main.py:1228",
+        "src/specle/spec_record.py:231"
+      ],
+      "analysis": "The old hard-coded change kind became invalid once standalone sidecars can own refs; recovery status may still be available in saved_status.",
+      "recommendation": "Accept accurate kind reporting when reliable saved evidence exists, without assuming change.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Report the correct kind when saved evidence supports it and leave it unknown otherwise.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Validated saved kinds are reported for lost refs; shared primary safeguards preserve the actual kind. Independent review approved."
+    },
+    {
+      "id": "release-docs-review-008",
+      "source_ids": [
+        "local-sourcery-release-docs-20261221"
+      ],
+      "severity": "P3",
+      "description": "Make release selector and conflict handling explicit.",
+      "evidence": [
+        "src/specle/blueprints/skills/activate/SKILL.md:159",
+        "src/specle/blueprints/skills/activate/SKILL.md:181"
+      ],
+      "analysis": "A kind-specific instruction applies selected-change safeguards to releases, but the concrete conflict and selector steps mention only a normal change.",
+      "recommendation": "Accept explicit release wording in both steps to remove ambiguity.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Audit assumptions that selected work must be kind change, preserve the actual kind and make primary-kind handling extensible beyond change and release.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Validated saved kinds are reported for lost refs; shared primary safeguards preserve the actual kind. Independent review approved."
+    },
+    {
+      "id": "release-docs-review-009",
+      "source_ids": [
+        "adversarial-release-docs-20261222"
+      ],
+      "severity": "P2",
+      "description": "A docs sidecar without a task plan cannot durably report its initial Build-to-Verify handoff.",
+      "evidence": [
+        "src/specle/blueprints/skills/build/SKILL.md:103",
+        "tests/test_lifecycle.py:1099"
+      ],
+      "analysis": "Build invokes Verify directly without recording its completion, so interruption leaves the same building state as unfinished documentation work. This is distinct from the all-declined triage handoff.",
+      "recommendation": "Accept a durable way to resume at Verify without treating all missing task plans as completed.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Record completion of docs Build so interruption resumes at verification without inferring completion from an absent task plan.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Implemented and independently reviewed docs verification handoff, spike exclusivity and selected-release context handling."
+    },
+    {
+      "id": "release-docs-review-010",
+      "source_ids": [
+        "adversarial-release-docs-20261222"
+      ],
+      "severity": "P2",
+      "description": "Standalone sidecar pause can run while a spike is selected.",
+      "evidence": [
+        "src/specle/blueprints/skills/pause-spec/SKILL.md:30",
+        "src/specle/blueprints/skills/activate/SKILL.md:181"
+      ],
+      "analysis": "A selected spike is not a primary spec, yet the standalone pause branch returns the worktree to the default branch without clearing the spike selection; the normal pause path rejects spikes.",
+      "recommendation": "Clarify and safeguard pause when a spike is selected.",
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "A spike is exclusive in its worktree: do not activate a spike while sidecars are registered or activate or build a sidecar while a spike is selected. Preserve existing selection and registry until explicitly changed.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Implemented and independently reviewed docs verification handoff, spike exclusivity and selected-release context handling."
+    },
+    {
+      "id": "release-docs-review-011",
+      "source_ids": [
+        "adversarial-release-docs-20261222"
+      ],
+      "severity": "P3",
+      "description": "A local release-skill handoff can repeat version selection.",
+      "evidence": [
+        ".agents/skills/release/SKILL.md:25",
+        ".agents/skills/release/SKILL.md:29"
+      ],
+      "analysis": "The version-selection and remote-tag steps precede the selected-release handoff instruction even when the requested release activity is narrower.",
+      "recommendation": "Reuse confirmed release context and enter the requested activity directly.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "Reuse the confirmed release context for the requested activity. Version determination is project-specific and must not be generalized from this project.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Implemented and independently reviewed docs verification handoff, spike exclusivity and selected-release context handling."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797811143,
+      "source_ids": [
+        "independent-release-docs-review-1",
+        "independent-release-docs-review-2"
+      ],
+      "item_ids": [
+        "release-docs-review-001",
+        "release-docs-review-002"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 1,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797814695,
+      "source_ids": [
+        "two-axis-release-docs-spec"
+      ],
+      "item_ids": [
+        "release-docs-review-003"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797826063,
+      "source_ids": [
+        "review-agent-release-docs-routing",
+        "independent-release-docs-review-5"
+      ],
+      "item_ids": [
+        "release-docs-review-004",
+        "release-docs-review-005"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797893572,
+      "source_ids": [
+        "local-sourcery-release-docs-20261221"
+      ],
+      "item_ids": [
+        "release-docs-review-006",
+        "release-docs-review-007",
+        "release-docs-review-008"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1797910385,
+      "source_ids": [
+        "adversarial-release-docs-20261222"
+      ],
+      "item_ids": [
+        "release-docs-review-009",
+        "release-docs-review-010",
+        "release-docs-review-011"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 2,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 3,
+        "completed": 3,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

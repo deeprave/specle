@@ -17,6 +17,41 @@ lifecycle:
     - triaged
     - committed
   transitions:
+    - from:
+        status: defined
+        kind: docs
+      to:
+        status: planned
+        kind: docs
+      next: build
+    - from:
+        status: triaged
+        kind: release
+      to:
+        status: planned
+        kind: release
+      next: build
+    - from:
+        status: triaged
+        kind: docs
+      to:
+        status: planned
+        kind: docs
+      next: build
+    - from:
+        status: committed
+        kind: release
+      to:
+        status: planned
+        kind: release
+      next: build
+    - from:
+        status: committed
+        kind: docs
+      to:
+        status: planned
+        kind: docs
+      next: build
     - from: defined
       to: defined
       next: estimate
@@ -62,9 +97,13 @@ Apply the change-independence rules in the lifecycle policy. Make any permitted 
 
 ## Workflow
 
+Treat `release` as selected change-like work and `docs` as a named sidecar, preserving their applicable lifecycle, reservation and delivery safeguards. A docs sidecar does not require a detailed task plan; a release does not require a capability proposal or release-specific distillation. Preserve kind-specific requirements when reconciling findings and applying the workflow below.
+
+For a revised release or docs spec, reconcile the applicable artifacts without creating a detailed docs task plan and preserve any prior delivery evidence. Continue active work to its kind-specific Build route; an unregistered docs sidecar awaits named activation. Do not require normal-change estimation or distillation on corrective re-entry.
+
 Use the `target` workflow with the eligibility and selection rules below.
 
-1. Identify the target from `.specle/current-change` and per-change `status.json`. Default to the selected normal change. A `bugfix` or `refactor`, or a committed normal change, is valid only when the user explicitly names it; preserve the local selection throughout that non-selected revision. Reject archived targets: they are immutable, and a later defect requires independent work. Do not create a new change, switch to an unrelated one, or split accepted review feedback into a separate change.
+1. Identify the target from `.specle/current-change` and per-change `status.json`. Default to the selected normal change. A `bugfix`, `refactor`, or `docs` sidecar, or a committed normal change, is valid only when the user explicitly names it; preserve the local selection throughout that non-selected revision. Reject archived targets: they are immutable, and a later defect requires independent work. Do not create a new change, switch to an unrelated one, or split accepted review feedback into a separate change.
 2. Read the feedback and its accepted disposition. For a normal target, read `requirements.md`, `spec.md`, `design.md`, and `tasks.md` when present. For an abbreviated target, read its `spec.md` and `tasks.md`.
    Read the applicable lifecycle and authoritative `.agents/project/` documents before revising architecture or contracts.
 3. Classify each accepted finding:

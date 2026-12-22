@@ -85,6 +85,7 @@ from specle.spec_record import (
     is_change_name,
 )
 from specle.state_enums import (
+    SELECTED_CHANGE_KINDS,
     ChangeKind,
     ChangeStatus,
     ManagedSkill,
@@ -966,7 +967,7 @@ async def _report_specs(
             if isinstance(recorded_dependencies, list)
             else []
         )
-        if status.get("kind") == ChangeKind.CHANGE:
+        if status.get("kind") in SELECTED_CHANGE_KINDS:
             relationships = status.get("relationships", [])
             for relationship in (
                 relationships if isinstance(relationships, list) else []
@@ -1227,7 +1228,7 @@ def _issue_row(issue: ChangeIssue) -> dict[str, object]:
     lost_ref = issue.diagnostic == MISSING_PAUSE_REF and not issue.archived
     return {
         "name": _safe_report_name(issue.name),
-        "kind": "change" if lost_ref else None,
+        "kind": issue.kind if lost_ref else None,
         "status": "suspended" if lost_ref else None,
         "dependencies": [],
         "timestamp": None,

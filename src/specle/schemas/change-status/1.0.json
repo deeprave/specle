@@ -81,6 +81,9 @@
         "tasks_total": {
           "type": "integer",
           "minimum": 0
+        },
+        "build_complete": {
+          "type": "boolean"
         }
       },
       "additionalProperties": true

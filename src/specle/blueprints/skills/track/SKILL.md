@@ -37,7 +37,7 @@ When the configured connection supports the requested operation:
 
 ## Workflow
 
-1. Read `.agents/project/tracking.md`, `.specle/current-change` when present, and the target `status.json`. Default the target to the selected normal change. A `bugfix` or `refactor` is a valid target only when the user explicitly names it; never select a sidecar implicitly.
+1. Read `.agents/project/tracking.md`, `.specle/current-change` when present, and the target `status.json`. Default the target to the selected primary spec. A sidecar is a valid target only when the user explicitly names it; never select a sidecar implicitly.
 2. Identify the requested operation: import, check sources, or publish destination. Identify the configured source item or destination record by its project-guidance convention.
 3. For an import, use the selected existing target change. If the user asks to establish a new change and no unfinished active change would be displaced, use `define` to create it before importing. Otherwise, ask which existing or new change should receive the imported material.
 4. Use only the connector or tool named by the project's tracking guidance. Source operations are read-only.

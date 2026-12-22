@@ -97,6 +97,7 @@ _SKILL_FRONTMATTER_SCHEMA = Map(
                                         "tasks-present",
                                         "tasks-complete",
                                         "tasks-incomplete",
+                                        "verification-handoff",
                                         "review-actions-pending",
                                         "review-actions-blocked",
                                     )
