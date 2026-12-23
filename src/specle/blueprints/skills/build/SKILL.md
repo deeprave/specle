@@ -65,7 +65,9 @@ lifecycle:
     - statuses:
         - distilled
       kinds:
-        - change
+        - feature
+        - tooling
+        - chore
         - docs
         - release
         - bugfix
@@ -76,7 +78,9 @@ lifecycle:
     - statuses:
         - building
       kinds:
-        - change
+        - feature
+        - tooling
+        - chore
         - docs
         - release
         - bugfix
@@ -94,25 +98,25 @@ Work through the target change’s tasks one at a time, keeping its tracking fil
 
 ## Short operation locks
 
-Lock the target and affected related specs for each bounded lifecycle, task or relationship update; use `--capability` while snapshotting capability records. Never hold these locks during implementation or tests. Use the `operation-locks` workflow.
+Lock the target and affected related changes for each bounded lifecycle, task or relationship update; use `--capability` while snapshotting capability records. Never hold these locks during implementation or tests. Use the `operation-locks` workflow.
 
 ## Workflow
 
 Use the `release-configuration` workflow for a release.
 
-For selected `release` work and explicitly named `docs` sidecar work, the following kind-specific rules take precedence over normal-change preparation and task-plan requirements. A release requires its spec, minimal requirements and release task plan, but does not require a capability proposal or distillation. A docs sidecar requires its spec and requirements, but does not require a detailed task plan. Before starting named docs work, enforce sidecar limits and register it without changing `current-change`. From `defined`, `planned`, or `distilled`, apply first-Build alignment, then record `building`, `first_build_at`, and stale verification and review. On a docs sidecar's first Build, create any applicable parent relationship as for other sidecars. Implement release tasks or the user's documentation requirements; track actual progress without inventing a detailed docs task plan. On completion invoke named `verify`. On corrective entry preserve existing first-Build and delivery evidence.
+For selected `release` work and explicitly named `docs` sidecar work, the following kind-specific rules take precedence over normal-change preparation and task-plan requirements. A release requires its story, minimal requirements and release task plan, but does not require a capability proposal or distillation. A docs sidecar requires its story and requirements, but does not require a detailed task plan. Before starting named docs work, enforce sidecar limits and register it without changing `current-change`. From `defined`, `planned`, or `distilled`, apply first-Build alignment, then record `building`, `first_build_at`, and stale verification and review. On a docs sidecar's first Build, create any applicable parent relationship as for other sidecars. Implement release tasks or the user's documentation requirements; track actual progress without inventing a detailed docs task plan. On completion invoke named `verify`. On corrective entry preserve existing first-Build and delivery evidence.
 
 Before starting or resuming implementation on a docs sidecar, acquire its operation lock, reread its status, clear `progress.build_complete`, and mark verification and review evidence `stale` with an updated timestamp. Release the lock before changing implementation. This ends any prior verification hand-off even if Build is interrupted before work is complete. After the documentation work is complete, acquire the lock, reread the record, set `progress.build_complete` to `true` and update `updated_at`; release the lock before invoking `verify`. If no implementation is needed and Build is handing off directly to verification, preserve the evidence and invoke `verify` instead.
 
-Before registering or building any sidecar, check the local selector under the selector and affected-spec locks. If a spike is selected, stop without changing the sidecar or registry; preserve both existing work items.
+Before registering or building any sidecar, check the local selector under the selector and affected-change locks. If a spike is selected, stop without changing the sidecar or registry; preserve both existing work items.
 
 Use the `milestones` workflow for any lifecycle milestone recorded by this skill.
 
 Apply the lifecycle policy when recording a transition.
 
-1. Read `.specle/current-change` when present, the selected target's `status.json`, `.agents/policies/lifecycle.md`, applicable `.agents/steering/` overrides, and the relevant authoritative `.agents/project/` documents. Default to the selected normal change. A named non-selected committed normal target, bugfix, or refactor is permitted only when explicitly requested; update only that target and preserve the local selection. For an abbreviated target, require its kind-specific `spec.md` and `tasks.md`; a pre-Build sidecar does not require a relationship to the selected normal change. Reject archived targets: archival records are immutable and cannot be built.
+1. Read `.specle/current-change` when present, the selected target's `status.json`, `.agents/policies/lifecycle.md`, applicable `.agents/steering/` overrides, and the relevant authoritative `.agents/project/` documents. Default to the selected normal change. A named non-selected committed normal target, bugfix, or refactor is permitted only when explicitly requested; update only that target and preserve the local selection. For an abbreviated target, require its kind-specific `story.md` and `tasks.md`; a pre-Build sidecar does not require a relationship to the selected normal change. Reject archived targets: archival records are immutable and cannot be built.
 2. Run a lifecycle preflight before reading or changing `tasks.md`:
-   - `defined` — advise `activate <spec-name>` for abbreviated work or `estimate` for normal work.
+   - `defined` — advise `activate <change-name>` for abbreviated work or `estimate` for normal work.
    - `estimated` — stop and advise `tasks` for S-sized work or `design` for M/L/XL work.
    - `designed` — stop and advise `tasks`.
    - `planned` — invoke `distil` first and continue only after it records `distilled`; preserve the existing selection.
@@ -128,7 +132,7 @@ Apply the lifecycle policy when recording a transition.
    On first Build entry for a normal change or sidecar, read its applicable specification and task artifacts, then present a concise alignment summary: intended outcome, scope and non-goals, acceptance direction, planned tasks, and material assumptions or limits. Consult the portable and project automation policies. Require the user's explicit confirmation before implementation unless a complete decision-gated policy sets pre-build confirmation to `not required`. Always present the summary. If the user corrects it, stop for revision rather than commencing the build.
 4. For an explicitly named bugfix or refactor, first enforce the lifecycle policy sidecar limit before any status or registry mutation. Then check the first-activation milestone guidance in `.agents/policies/context.md` immediately before commencing it. If `activated_at` is null, set it and `updated_at` to current Unix seconds in the sidecar status; retain an existing timestamp. After the durable update, reconcile its activation milestone without duplicating a prior activation. Register its name idempotently in the worktree-local sidecar registry under lifecycle policy before implementation. Preserve other entries and the normal selection; if registry validation or update fails, report it and stop. Read `tasks.md`; find the first uncompleted task (`- [ ]`).
 5. Before implementation, consult the current `.specle/capability/` records relevant to the planned work and its design decisions. Preserve those records during build; completion applies the final capability proposal.
-6. Immediately after any required alignment and before implementation, transition a `distilled` target to `building` and set `first_build_at` to the current Unix second if absent; preserve an existing numeric value. If this is a registered sidecar and a primary spec is selected, create the applicable reciprocal historical delivery link as a recoverable operation at this first-Build transition. Update `updated_at` and mark prior verification and review evidence stale. A parent Build does not start or set this field on a sidecar.
+6. Immediately after any required alignment and before implementation, transition a `distilled` target to `building` and set `first_build_at` to the current Unix second if absent; preserve an existing numeric value. If this is a registered sidecar and a primary change is selected, create the applicable reciprocal historical delivery link as a recoverable operation at this first-Build transition. Update `updated_at` and mark prior verification and review evidence stale. A parent Build does not start or set this field on a sidecar.
 7. For each task, in order:
    a. For a bugfix, reproduce the defect and write a failing regression test before the fix. For a refactor, establish its baseline and behaviour-preserving invariants before restructuring; retain equivalent coverage. For normal changes, use test-first development.
    b. Implement the task without speculative changes or intentional behaviour changes for refactors.
@@ -146,7 +150,7 @@ Apply the lifecycle policy when recording a transition.
 
 ## Next
 
-After all tasks complete, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `verify <spec-name>`; otherwise report it and wait.
+After all tasks complete, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `verify <change-name>`; otherwise report it and wait.
 
-- When all tasks are complete: use `verify <spec-name>` to confirm the implementation against the change.
+- When all tasks are complete: use `verify <change-name>` to confirm the implementation against the change.
 - Use `review` for a quality pass on the diff.

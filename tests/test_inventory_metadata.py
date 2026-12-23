@@ -64,17 +64,17 @@ def test_packaged_inventory_includes_convert_sdd() -> None:
 
     names = {path.parent.name for path in source_root.glob("*/SKILL.md")}
 
-    assert "convert-sdd" in names
+    assert "convert" in names
 
 
 def test_pause_spec_declares_atomic_primary_worktree_recovery_contract() -> None:
     source_root = Path(__file__).parents[1] / "src" / "specle" / "blueprints" / "skills"
-    skill = source_root / "pause-spec" / "SKILL.md"
+    skill = source_root / "pause" / "SKILL.md"
 
     metadata = _metadata(skill)
     contents = skill.read_text()
 
-    assert metadata.name == "pause-spec"
+    assert metadata.name == "pause"
     assert "primary worktree" in contents
     assert "`*.tmp`" in contents
     assert "`.paused.json`" in contents
@@ -102,7 +102,7 @@ def test_pause_marker_files_are_ignored_in_a_disposable_git_worktree(
     specle.mkdir()
     source_ignore = Path(__file__).parents[1] / ".specle" / ".gitignore"
     (specle / ".gitignore").write_text(source_ignore.read_text())
-    marker = specle / "specs" / "example" / ".paused.json"
+    marker = specle / "changes" / "example" / ".paused.json"
     marker.parent.mkdir(parents=True)
     marker.write_text("{}")
 
@@ -160,15 +160,15 @@ def test_convert_sdd_skill_declares_safe_conversion_contract() -> None:
         / "specle"
         / "blueprints"
         / "skills"
-        / "convert-sdd"
+        / "convert"
         / "SKILL.md"
     )
 
     metadata = _metadata(skill)
     contents = skill.read_text()
 
-    assert metadata.name == "convert-sdd"
-    assert "convert-sdd <sdd>" in contents
+    assert metadata.name == "convert"
+    assert "convert <sdd>" in contents
     for identifier in (
         "spec-kit",
         "openspec",
@@ -274,7 +274,7 @@ def test_cancel_guidance_cleans_up_before_archiving() -> None:
         in contents
     )
     assert "ask the user to decide before removing or overwriting anything" in contents
-    assert "preserve its identity, spec and plan files exactly as they are" in contents
+    assert "preserve its identity, story and plan files exactly as they are" in contents
     assert (
         contents.index("Remove the exact change-owned stash")
         < contents.index("write `cancelled`, `updated_at` and `cancelled_at` durably")

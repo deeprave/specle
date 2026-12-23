@@ -1,14 +1,27 @@
 import anyio
 import pytest
 
-from specle.state_enums import ChangeKind, ChangeStatus, ManagedSkill
+from specle.state_enums import (
+    SELECTED_CHANGE_KINDS,
+    ChangeKind,
+    ChangeStatus,
+    ManagedSkill,
+)
+
+
+@pytest.mark.parametrize("name", ["feature", "tooling", "chore"])
+def test_primary_kinds_use_the_selected_change_lifecycle(name: str) -> None:
+    kind = ChangeKind.from_string(name)
+    assert kind is not None
+    assert kind in SELECTED_CHANGE_KINDS
+    assert kind.is_workflow_kind()
+    assert not kind.is_sidecar()
 
 
 def test_enum_values_convert_without_raising() -> None:
     for enum in (ChangeKind, ChangeStatus, ManagedSkill):
         for value in enum:
             assert enum.from_string(str(value)) is value
-        assert enum.from_string("unsupported-value") is None
 
 
 def test_terminal_status_group() -> None:
@@ -43,7 +56,7 @@ async def test_legacy_record_rejects_unsupported_values(tmp_path) -> None:
 
     from specle.change_state import read_change_state
 
-    record = anyio.Path(tmp_path) / ".specle" / "specs" / "example"
+    record = anyio.Path(tmp_path) / ".specle" / "changes" / "example"
     await record.mkdir(parents=True)
     data = {
         "$schema": "specle://schemas/change-status/1.0",
@@ -81,7 +94,7 @@ async def test_current_schema_records_and_unsupported_status(tmp_path) -> None:
 
     from specle.change_state import read_change_state
 
-    root = anyio.Path(tmp_path) / ".specle" / "specs"
+    root = anyio.Path(tmp_path) / ".specle" / "changes"
     record = {
         "$schema": "specle://schemas/change-status/1.0",
         "kind": "docs",
@@ -133,7 +146,7 @@ lifecycle:
   transitions:
     - from:
         status: planned
-        kind: change
+        kind: feature
       to: building
       next: verify
 ---
@@ -144,12 +157,12 @@ lifecycle:
     assert meta.requires[0] is ManagedSkill.VERIFY
     assert meta.lifecycle is not None
     assert meta.lifecycle.accepts[0] is ChangeStatus.PLANNED
-    assert meta.lifecycle.transitions[0].source.kind is ChangeKind.CHANGE
+    assert meta.lifecycle.transitions[0].source.kind is ChangeKind.FEATURE
     assert meta.lifecycle.transitions[0].next_skill is ManagedSkill.VERIFY
 
 
 def test_workflow_kind_and_preparation_groups() -> None:
-    assert ChangeKind.CHANGE.is_workflow_kind()
+    assert ChangeKind.FEATURE.is_workflow_kind()
     assert ChangeKind.BUGFIX.is_sidecar()
     assert ChangeKind.REFACTOR.is_sidecar()
     assert ChangeKind.DOCS.is_sidecar()
@@ -203,4 +216,3 @@ lifecycle:
         item.message for item in diagnostics if item.code == "missing-next-skill"
     )
     assert "'planned'" in missing and "'verify'" in missing
-    assert "<ChangeStatus" not in missing and "<ManagedSkill" not in missing

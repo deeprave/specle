@@ -10,10 +10,11 @@ from pathlib import Path
 
 import anyio
 
+from specle.change_record import MISSING_PAUSE_REF, ArtifactState
 from specle.change_state import (
+    ChangeRecord,
     ChangeStateError,
     ChangeStateSnapshot,
-    SpecRecord,
     refresh_record,
 )
 from specle.file_reading import read_regular_text
@@ -25,7 +26,6 @@ from specle.inventory import (
     scan_managed_inventory,
 )
 from specle.paths import ArtifactName, SpeclePaths
-from specle.spec_record import MISSING_PAUSE_REF, ArtifactState
 from specle.state_enums import (
     SELECTED_CHANGE_KINDS,
     SIDECAR_KINDS,
@@ -74,7 +74,7 @@ class PauseMarkerReport:
 
 
 async def pause_marker_report(
-    record: SpecRecord, diagnostics: Iterable[LifecycleDiagnostic]
+    record: ChangeRecord, diagnostics: Iterable[LifecycleDiagnostic]
 ) -> PauseMarkerReport:
     """Classify a marker for reports using local and parent-sidecar validity."""
     if record.archived:
@@ -134,7 +134,7 @@ class Lifecycle:
 
     async def next_action(
         self,
-        record: SpecRecord,
+        record: ChangeRecord,
     ) -> ManagedSkill | None:
         """Resolve the next action through graph routes and transition edges."""
         current, diagnostic = await record.status()
@@ -180,10 +180,10 @@ class Lifecycle:
             and status in {ChangeStatus.COMPLETE, ChangeStatus.CANCELLED}
         ):
             if status == ChangeStatus.CANCELLED:
-                return ManagedSkill.SYNCSPECS
+                return ManagedSkill.SYNC
             completed = anyio.Path(record.directory) / ".completed.json"
             return (
-                ManagedSkill.SYNCSPECS
+                ManagedSkill.SYNC
                 if await completed.is_file()
                 else ManagedSkill.COMPLETE
             )
@@ -230,7 +230,7 @@ class Lifecycle:
         return False
 
     async def _matches(
-        self, condition: str, record: SpecRecord, selected: bool
+        self, condition: str, record: ChangeRecord, selected: bool
     ) -> bool:
         """Evaluate a declared graph predicate against selection or artifacts."""
         if condition == "always":
@@ -353,12 +353,14 @@ def reciprocal_relationship(
     )
 
 
-async def _reciprocal_relationship_count(sidecar: SpecRecord, parent_name: str) -> int:
+async def _reciprocal_relationship_count(
+    sidecar: ChangeRecord, parent_name: str
+) -> int:
     return relationship_count((await sidecar.status())[0] or {}, parent_name, "origin")
 
 
 def _sidecar_diagnostic(
-    parent: SpecRecord, code: str, detail: str
+    parent: ChangeRecord, code: str, detail: str
 ) -> LifecycleDiagnostic:
     return LifecycleDiagnostic(
         code,
@@ -412,7 +414,7 @@ async def validate_runtime_records(
             diagnostics.append(
                 LifecycleDiagnostic(
                     "archived-not-complete",
-                    f"{record.directory / ArtifactName.STATUS}: archived spec is not terminal",
+                    f"{record.directory / ArtifactName.STATUS}: archived change is not terminal",
                 )
             )
     await _validate_paused_sidecars(snapshot.state, diagnostics)
@@ -500,7 +502,9 @@ async def _validate_paused_sidecars(
             parent_marker = markers.get(parent)
             if parent_marker is None:
                 try:
-                    parent_record = await SpecRecord.locate(records[name].root, parent)
+                    parent_record = await ChangeRecord.locate(
+                        records[name].root, parent
+                    )
                     if not parent_record.archived:
                         parent_marker, _ = await parent_record.pause_marker()
                 except ChangeStateError:
@@ -702,7 +706,7 @@ async def _validate_concurrent_relationships(
 
 async def read_runtime_snapshot(target_directory: Path) -> RuntimeSnapshot:
     """Asynchronously read durable records for validation and reporting."""
-    state = await SpecRecord.snapshot(target_directory)
+    state = await ChangeRecord.snapshot(target_directory)
     diagnostics = tuple(
         LifecycleDiagnostic("invalid-runtime-state", message)
         for message in state.diagnostics

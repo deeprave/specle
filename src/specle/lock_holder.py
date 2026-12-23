@@ -7,16 +7,17 @@ from pathlib import Path
 
 import anyio
 
+from specle.change_locks import ChangeLockError, hold_locks, parse_duration
 from specle.paths import ControlDirectoryError
-from specle.spec_locks import SpecLockError, hold_locks, parse_duration
 
 
 def run() -> None:
     """Parse the internal holder arguments and retain the acquired locks."""
     parser = argparse.ArgumentParser(description="Hold Specle operation locks.")
+    parser.add_argument("--skip-ignores", action="store_true")
     parser.add_argument("timeout", type=parse_duration, help="Lock timeout in seconds.")
     parser.add_argument("collections", help="Comma-separated exclusive collections.")
-    parser.add_argument("names", nargs="*", help="Spec names to lock.")
+    parser.add_argument("names", nargs="*", help="Change names to lock.")
     args = parser.parse_args()
     try:
         anyio.run(
@@ -25,8 +26,9 @@ def run() -> None:
             args.names,
             args.timeout,
             args.collections.split(",") if args.collections else [],
+            args.skip_ignores,
         )
-    except (ControlDirectoryError, SpecLockError, OSError) as error:
+    except (ControlDirectoryError, ChangeLockError, OSError) as error:
         raise SystemExit(str(error)) from error
 
 

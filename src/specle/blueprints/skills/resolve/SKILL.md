@@ -31,7 +31,9 @@ lifecycle:
         - approved
         - committed
       kinds:
-        - change
+        - feature
+        - tooling
+        - chore
         - docs
         - release
         - bugfix
@@ -43,7 +45,9 @@ lifecycle:
         - approved
         - committed
       kinds:
-        - change
+        - feature
+        - tooling
+        - chore
         - docs
         - release
         - bugfix
@@ -63,7 +67,7 @@ Dispatch recorded review decisions without revisiting the triage or silently imp
 
 ## Short operation locks
 
-Lock the target spec for bounded findings, dispatch and lifecycle record updates; release before invoking a downstream workflow or external integration. Use the `operation-locks` workflow.
+Lock the target change for bounded findings, dispatch and lifecycle record updates; release before invoking a downstream workflow or external integration. Use the `operation-locks` workflow.
 
 ## Workflow
 
@@ -79,7 +83,7 @@ Treat `release` as selected change-like work and `docs` as a named sidecar, pres
    - `prepare-bugfix`, `prepare-refactor`, or `prepare-docs` — use `$define <type> <slug>` with the matching sidecar kind to create an unselected sidecar at `defined`; this is the default for new bounded follow-up work. Do not activate it unless explicitly requested.
    - `bugfix`, `refactor`, or `docs` with `execution: "execute"` — when explicitly authorised, use `$define <type> <slug>` first if this is new sidecar work. Then use the named sidecar’s supported `activate` or `build` route according to its recorded state, preserving the existing selection and lifecycle preconditions.
    - `define` — only after every other current finding is settled, create the independent normal change as unselected `defined` work. Do not complete the origin: restore it to `approved` when it has only local review history or `committed` when it has a submitted delivery, then direct it to its own delivery step. Until then, leave the route pending and report the remaining work. A named non-selected target must preserve the unrelated local selection.
-7. Update each dispatched finding in `review-findings.json` with its dispatch state, selected workflow, execution mode, resulting spec name when applicable, and any failure or deferred reason. Preserve all source history and decisions.
+7. Update each dispatched finding in `review-findings.json` with its dispatch state, selected workflow, execution mode, resulting change name when applicable, and any failure or deferred reason. Preserve all source history and decisions.
 8. Let each downstream workflow own its lifecycle transition. Do not mark the originating review target complete merely because accepted or varied decisions were dispatched. A committed normal change with accepted or varied implementation work returns through build, verification, review, approval, and commit. When follow-up and any configured review actions are complete, for active targets whose findings are terminally no-action (`decline`, `skip`, `defer`, or `duplicate`) or have completed dispatched follow-up, record `review.status: "resolved"` with `findings: 0` and current Unix-second `updated_at`. Restore a previously committed target to `committed` and direct the user to `complete`; restore a locally reviewed target to `approved` and direct the user to `commit`. Only a target whose configured delivery outcome is already evidenced may become `complete`. Never change `.specle/current-change` for a named non-selected target. Report the terminal dispositions and every resulting work item.
 
 ## Resolution history

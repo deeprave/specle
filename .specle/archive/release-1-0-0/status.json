@@ -1,10 +1,17 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
-  "kind": "change",
+  "kind": "chore",
   "status": "complete",
-  "progress": { "tasks_completed": 9, "tasks_total": 9 },
-  "verification": { "status": "pass" },
-  "review": { "status": "pass" },
+  "progress": {
+    "tasks_completed": 9,
+    "tasks_total": 9
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "pass"
+  },
   "delivery": {
     "reference": "https://github.com/deeprave/specle/pull/89",
     "head_branch": "feature/release-1-0-0",

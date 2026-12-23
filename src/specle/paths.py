@@ -39,11 +39,18 @@ async def ensure_control_ignores(root: Path) -> None:
     await update_locked_text(ignore, update)
 
 
+class CollectionName(StrEnum):
+    CHANGES = "changes"
+    ARCHIVE = "archive"
+    CAPABILITY = "capability"
+
+
 class ArtifactName(StrEnum):
     PAUSED = ".paused.json"
     STATUS = "status.json"
-    SPEC = "spec.md"
+    STORY = "story.md"
     REQUIREMENTS = "requirements.md"
+    ACCEPTANCE = "acceptance.md"
     ESTIMATE = "estimate.md"
     DESIGN = "design.md"
     CAPABILITIES = "capabilities.md"
@@ -60,7 +67,7 @@ class SpeclePaths:
     workspace: Path
     control_root: Path | None = None
     root: Path = field(init=False)
-    specs: Path = field(init=False)
+    changes: Path = field(init=False)
     archive: Path = field(init=False)
     capability: Path = field(init=False)
     current_change: Path = field(init=False)
@@ -71,9 +78,9 @@ class SpeclePaths:
         local = self.workspace / ".specle"
         root = self.control_root or local
         object.__setattr__(self, "root", root)
-        object.__setattr__(self, "specs", root / "specs")
-        object.__setattr__(self, "archive", root / "archive")
-        object.__setattr__(self, "capability", root / "capability")
+        object.__setattr__(self, "changes", root / CollectionName.CHANGES)
+        object.__setattr__(self, "archive", root / CollectionName.ARCHIVE)
+        object.__setattr__(self, "capability", root / CollectionName.CAPABILITY)
         object.__setattr__(self, "current_change", local / "current-change")
         object.__setattr__(self, "current_sidecars", local / "current-sidecars")
         object.__setattr__(self, "context", root / "context.json")
@@ -151,4 +158,4 @@ class SpeclePaths:
         return cls(workspace, control)
 
     def collection(self, archived: bool) -> Path:
-        return self.archive if archived else self.specs
+        return self.archive if archived else self.changes

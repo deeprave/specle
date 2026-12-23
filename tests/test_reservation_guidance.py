@@ -20,7 +20,7 @@ async def test_install_distributes_reservation_guidance_and_ignores_records(
     for relative in (
         "policies/reservation.md",
         "skills/activate/SKILL.md",
-        "skills/pause-spec/SKILL.md",
+        "skills/pause/SKILL.md",
         "skills/cancel/SKILL.md",
         "skills/complete/SKILL.md",
         "skills/session/SKILL.md",
@@ -36,6 +36,6 @@ async def test_install_distributes_reservation_guidance_and_ignores_records(
             str(tmp_path),
             "check-ignore",
             "-q",
-            ".specle/specs/example/.reservation.json",
+            ".specle/changes/example/.reservation.json",
         ]
     )

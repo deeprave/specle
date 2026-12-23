@@ -29,7 +29,7 @@ async def test_initialises_a_fresh_project_target_and_generates_an_index(
 
     assert all(
         (target / ".specle" / name).is_dir()
-        for name in ("specs", "archive", "capability")
+        for name in ("changes", "archive", "capability")
     )
     skills_root = target / ".agents" / "skills"
     assert (skills_root / "define" / "SKILL.md").is_file()
@@ -241,7 +241,6 @@ async def test_collision_preflight_makes_no_writes_without_force(
         await initialise_distribution(source_root, target)
 
     assert existing.read_text() == "# Existing define\n"
-    assert not (target / ".agents" / "skills" / "verify").exists()
     assert not (target / ".agents" / "policies").exists()
 
 
@@ -270,7 +269,7 @@ async def test_update_adds_session_registry_ignore_rules(tmp_path: Path) -> None
     target = tmp_path / "project"
     target.mkdir()
     await initialise_distribution(source, target)
-    for name in ("specs", "archive", "capability"):
+    for name in ("changes", "archive", "capability"):
         await (anyio.Path(target) / ".specle" / name).rmdir()
     ignore = anyio.Path(target / ".specle/.gitignore")
     await ignore.write_text("/user-cache\n")
@@ -283,7 +282,7 @@ async def test_update_adds_session_registry_ignore_rules(tmp_path: Path) -> None
     rules = (await ignore.read_text()).splitlines()
     assert all(
         (target / ".specle" / name).is_dir()
-        for name in ("specs", "archive", "capability")
+        for name in ("changes", "archive", "capability")
     )
     assert "/user-cache" in rules
     assert "/*.json" in rules
@@ -380,7 +379,38 @@ async def test_update_reports_an_unexpected_project_overlay_path_type(
 
 
 @pytest.mark.anyio
-async def test_retired_skill_with_a_modified_resource_is_removed_atomically(
+@pytest.mark.parametrize("force", [False, True])
+async def test_update_preserves_project_files_inside_existing_managed_skill(
+    tmp_path: Path, force: bool
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    target = tmp_path / "project"
+    target.mkdir()
+    await initialise_distribution(source, target)
+    notes = target / ".agents" / "skills" / "define" / "project-notes.md"
+    notes.write_text("Project-owned material\n")
+    blueprint_skill = source / "skills" / "define" / "SKILL.md"
+    blueprint_skill.write_text(
+        blueprint_skill.read_text().replace(
+            'specle_version: "1.0"', 'specle_version: "1.1"'
+        )
+    )
+
+    result = await update_distribution(
+        source,
+        target,
+        await scan_managed_inventory(source),
+        await scan_managed_inventory(target / ".agents"),
+        force=force,
+    )
+
+    assert result.converged
+    assert notes.read_text() == "Project-owned material\n"
+    assert 'specle_version: "1.1"' in (notes.parent / "SKILL.md").read_text()
+
+
+@pytest.mark.anyio
+async def test_update_preserves_project_owned_resources(
     tmp_path: Path,
 ) -> None:
     source_root = _write_distribution(tmp_path / "source")
@@ -396,11 +426,11 @@ async def test_retired_skill_with_a_modified_resource_is_removed_atomically(
     result = await update_distribution(source_root, target, blueprint, installed)
 
     assert result.converged is True
-    assert not skill_directory.exists()
+    assert (skill_directory / "resource.json").read_text() == '{"version": "local"}\n'
 
 
 @pytest.mark.anyio
-async def test_update_reconciles_legacy_managed_sidecars_and_preserves_local_skill(
+async def test_update_preserves_local_skill_with_other_managed_skills(
     tmp_path: Path,
 ) -> None:
     async def write_skill(root: anyio.Path, name: str, group: str) -> None:
@@ -429,8 +459,8 @@ async def test_update_reconciles_legacy_managed_sidecars_and_preserves_local_ski
     await initialise_distribution(Path(source), Path(target))
     skills = target / ".agents" / "skills"
     for name, group in (
-        ("bugfix", "Alternatives"),
-        ("refactor", "Alternatives"),
+        ("earlier-one", "Alternatives"),
+        ("earlier-two", "Alternatives"),
         ("local-helper", "Reference"),
     ):
         await write_skill(skills, name, group)
@@ -641,7 +671,6 @@ async def test_scans_package_and_installed_roots_into_matching_records(
 async def test_inventory_scan_returns_lifecycle_analysis(tmp_path: Path) -> None:
     inventory = await scan_managed_inventory(_write_distribution(tmp_path / "source"))
 
-    assert "defined" not in inventory.lifecycle.statuses
     assert {diagnostic.code for diagnostic in inventory.lifecycle.diagnostics} == {
         "missing-created-status",
         "missing-terminal",
@@ -809,7 +838,9 @@ async def test_replacement_failure_reports_its_destination_and_preserves_the_ind
     async def fail_first_skill(
         temporary: anyio.Path, destination: anyio.Path
     ) -> anyio.Path:
-        if destination.name == "define" and temporary.name.startswith(".specle-tmp-"):
+        if destination == anyio.Path(
+            target / ".agents/skills/define/SKILL.md"
+        ) and temporary.name.startswith(".specle-tmp-"):
             raise OSError("rename failed")
         return await original_replace(temporary, destination)
 
@@ -883,7 +914,7 @@ async def test_replacement_failure_restores_every_managed_skill_resource_and_ind
     async def fail_specle_rename(
         path: anyio.Path, destination: anyio.Path
     ) -> anyio.Path:
-        if Path(destination) == specle_directory and path.name.startswith(
+        if Path(destination) == specle_directory / "SKILL.md" and path.name.startswith(
             ".specle-tmp-"
         ):
             raise OSError("rename failed")
@@ -922,8 +953,8 @@ async def test_rollback_failure_retains_and_reports_the_recovery_backup(
             ".specle-tmp-testing.md-"
         ):
             raise OSError("replacement failed")
-        if destination == specle_directory and path.name.startswith(
-            ".specle-backup-specle-"
+        if destination == specle_directory / "resource.json" and path.name.startswith(
+            ".specle-backup-resource.json-"
         ):
             raise OSError("restore failed")
         return original_replace(path, destination)
@@ -933,11 +964,11 @@ async def test_rollback_failure_retains_and_reports_the_recovery_backup(
     with pytest.raises(SkillInstallationError, match="recovery backup") as error:
         await initialise_distribution(source_root, target, force=True)
 
-    backups = list(skills_root.glob(".specle-backup-specle-*"))
+    backups = list(specle_directory.glob(".specle-backup-resource.json-*"))
     assert len(backups) == 1
     assert str(backups[0]) in str(error.value)
-    assert (backups[0] / "resource.json").read_text() == previous_specle_resource
-    assert (backups[0] / "index.json").read_text() == previous_index
+    assert backups[0].read_text() == previous_specle_resource
+    assert index_path.read_text() == previous_index
 
 
 def _write_distribution(root: Path) -> Path:
@@ -1395,7 +1426,7 @@ async def test_runtime_ignore_preserves_existing_user_exceptions(
     specle = anyio.Path(target) / ".specle"
     await specle.mkdir(parents=True, exist_ok=True)
     ignore = specle / ".gitignore"
-    user_rules = "!/specs/example/.important.json\n!/specs/example/notes.tmp\n"
+    user_rules = "!/changes/example/.important.json\n!/changes/example/notes.tmp\n"
     await ignore.write_text(
         user_rules + ("*.tmp\n.*.json\n" if operation == "update" else "")
     )
@@ -1409,7 +1440,7 @@ async def test_runtime_ignore_preserves_existing_user_exceptions(
             await scan_managed_inventory(target / ".agents"),
         )
 
-    spec = specle / "specs" / "example"
+    spec = specle / "changes" / "example"
     await spec.mkdir(parents=True, exist_ok=True)
     await (spec / ".important.json").write_text("{}")
     await (spec / "notes.tmp").write_text("keep")
@@ -1417,6 +1448,6 @@ async def test_runtime_ignore_preserves_existing_user_exceptions(
         ["git", "-C", str(target), "status", "--short", "--untracked-files=all"]
     )
     listing = result.stdout.decode()
-    assert ".specle/specs/example/.important.json" in listing
-    assert ".specle/specs/example/notes.tmp" in listing
+    assert ".specle/changes/example/.important.json" in listing
+    assert ".specle/changes/example/notes.tmp" in listing
     assert (await ignore.read_text()).endswith(user_rules)

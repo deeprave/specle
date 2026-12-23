@@ -34,7 +34,7 @@ Consolidate review feedback for one work item, decide what should happen to each
 
 ## Short operation locks
 
-Lock the target spec for bounded review-findings and status reads or writes; release before each user decision and reread after reacquisition. Use the `operation-locks` workflow.
+Lock the target change for bounded review-findings and status reads or writes; release before each user decision and reread after reacquisition. Use the `operation-locks` workflow.
 
 ## Workflow
 
@@ -54,7 +54,7 @@ Apply the lifecycle policy when recording a transition.
    - **Batch:** present all findings in severity order and record the user's decisions.
    - **Automatic:** record automatic decisions only where project policy permits; present any decision or open question using the one-at-a-time format.
 7. Record decisions in `review-findings.json`. Accepted and varied findings must have a proposed route; their decisions remain distinct even when they share a downstream workflow. Declined, skipped, deferred, and duplicate findings retain their rationale and source history. Do not implement anything.
-8. When every current finding has a decision, present a complete decision-and-route summary including every severity, decision, rationale and proposed route. If the current scope has at least one finding, every current finding is declined, there is no follow-up or review-response action remaining, and the task plan is complete, record a resolution-history entry using the `resolve` schema with all scoped items counted as no-action. Preserve source history, delivery identity and prior decisions. Set review status to `resolved` with zero findings, set the target status to `building` with current Unix-second `updated_at`, and invoke `verify <spec-name>` directly without `resolve`. This is an immediate verification hand-off, not a new Build entry or implementation step. Preserve the selected target for named sidecars and previously delivered normal changes.
+8. When every current finding has a decision, present a complete decision-and-route summary including every severity, decision, rationale and proposed route. If the current scope has at least one finding, every current finding is declined, there is no follow-up or review-response action remaining, and the task plan is complete, record a resolution-history entry using the `resolve` schema with all scoped items counted as no-action. Preserve source history, delivery identity and prior decisions. Set review status to `resolved` with zero findings, set the target status to `building` with current Unix-second `updated_at`, and invoke `verify <change-name>` directly without `resolve`. This is an immediate verification hand-off, not a new Build entry or implementation step. Preserve the selected target for named sidecars and previously delivered normal changes.
 9. For every other scope, set the active target to `triaged` with current Unix-second `updated_at`, then stop and wait for explicit `resolve` or a user-requested decision revision, including in decision-gated progression mode. Do not apply the shortcut to skipped, deferred, duplicate, accepted, varied or undecided findings, incomplete tasks, or pending review responses or other follow-up actions.
 
 ## Decision elicitation
@@ -81,5 +81,5 @@ Preserve existing source history, item decisions, routes, dispatches, resolution
 
 ## Next
 
-- `verify <spec-name>` — immediately verify the all-declined, no-action case.
+- `verify <change-name>` — immediately verify the all-declined, no-action case.
 - `resolve` — route other triaged findings to their selected workflows.

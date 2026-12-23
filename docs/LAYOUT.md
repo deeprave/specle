@@ -12,15 +12,15 @@ Specle separates stable, human-maintained guidance from agent-managed runtime st
 
 .specle/
   .gitignore                       # Ignores worktree-local runtime selection/cache
-  current-change                     # Ignored one-line selected spec name
+  current-change                     # Ignored one-line selected change name
   current-sidecars                   # Ignored worktree-local sidecar registry
   specle.dir                         # Optional ignored control-directory binding
   context.json                       # Optional ignored shared hand-off document
   sessions/                          # Ignored shared session records
-  specs/
-    <spec-slug>/                   # Active or queued self-contained spec
+  changes/
+    <change-slug>/                   # Active or queued self-contained change
   archive/
-    <spec-slug>/                   # Terminal completed or cancelled spec
+    <change-slug>/                   # Terminal completed or cancelled change
 ```
 
 The Specle distribution inventory lives in `src/specle/blueprints/skills/`,
@@ -43,13 +43,13 @@ Guidance in `.agents/` is Markdown and remains human-maintained. The generated `
 
 `.specle/` is the agent-managed runtime workspace. It can use a distinct commit, permission, or ignore policy from `.agents/`.
 
-Every spec directory owns a versioned `status.json`. It records its `kind` separately from lifecycle status. The initial kinds are `change`, `bugfix`, `refactor`, `spike`, `docs`, and `release`; unsupported kinds are reported as invalid spec state. Directory name is the stable identity; active versus archived location is the durable classification.
+Every change directory owns a versioned `status.json`. It records its `kind` separately from lifecycle status. Supported kinds are `feature`, `tooling`, `chore`, `bugfix`, `refactor`, `spike`, `docs`, and `release`; unsupported kinds are reported as invalid change state. Directory name is the stable identity; active versus archived location is the durable classification.
 
 `.specle/current-change` is an ignored, one-line worktree-local selector. It is absent in a fresh clone until `activate` selects a change, release or spike. It is never committed, copied, or synchronised between worktrees. `current-sidecars` records locally active bugfixes, refactors and docs sidecars.
 
 `.specle/context.json` is an optional, ignored hand-off document in the shared control directory. It transfers current useful context between agents, sessions, subagents, and reviewers; it is not committed or merged. `.agents/policies/context.md` enables maintenance by default, while `.agents/project/context.md` may disable it or decide whether reviewing agents may update it. It has no lifecycle authority and is never required by a Specle skill.
 
-`specle paths` resolves the shared control directory and the worktree-local selectors. An optional `.specle/specle.dir` binds a worktree to a control directory. Specs, archive, capability records, sessions and context use that shared directory; selectors remain local to each worktree.
+`specle paths` resolves the shared control directory and the worktree-local selectors. An optional `.specle/specle.dir` binds a worktree to a control directory. Changes, archive, capability records, sessions and context use that shared directory; selectors remain local to each worktree.
 
 Its `context/1.0` contract recognises three optional collections: reverse-chronological additive `milestones` with a non-empty human-readable local `date_added` date-and-time string, `subject`, optional `change`, and optional any-shaped `detail`; `todos` with the same fields for informal follow-ups; and `directives` with `subject` and optional `detail` for current user defaults or denials. Prefer local ISO 8601 with an explicit numeric offset for `date_added`, but do not treat the preferred form as a validity gate. All document and item shapes accept additional JSON properties. Keep the document concise and current: prune no-longer-relevant milestones and obsolete todos, and remove or mark a todo transferred when a defined change owns it. It is a hand-off, not a diary, command or verification log, authoritative backlog, or permanent history.
 
@@ -57,14 +57,14 @@ Specle does not read or validate this optional document. A missing, malformed, o
 
 ## JSON contracts
 
-Agent-managed records that cross skill or external-system boundaries identify their versioned contract through a top-level `$schema` URI. Specle packages Draft 2020-12 schemas for change status, hand-off context, spike findings, tracker links, and the generated skill index. Their stable identifiers follow `specle://schemas/<contract>/<version>`; the package registry loads and validates them locally without assuming a source checkout or network retrieval. Spec records use `specle://schemas/change-status/1.0`, which enumerates supported kind and lifecycle status values. Existing records keep their schema identifiers and are not rewritten.
+Agent-managed records that cross skill or external-system boundaries identify their versioned contract through a top-level `$schema` URI. Specle packages Draft 2020-12 schemas for change status, hand-off context, spike findings, tracker links, and the generated skill index. Their stable identifiers follow `specle://schemas/<contract>/<version>`; the package registry loads and validates them locally without assuming a source checkout or network retrieval. Change records use `specle://schemas/change-status/1.0`, which enumerates supported kind and lifecycle status values. Existing records keep their schema identifiers and are not rewritten.
 
 Use `specle schemas export <destination>` to create a portable copy of every schema resource. The command refuses to replace an existing destination unless `--force` is explicit, stages the complete export first, and preserves the existing destination if replacement fails.
 The exported `registry.json` maps each stable schema URI to its relative resource path; offline consumers can register those resources under the listed URIs before validating schemas with internal `$ref` values.
 
-Active and queued specs live in the shared `specs/` collection; completed or cancelled specs remain there until `syncspecs` archives them. An archive record is either completed delivery or cancelled work; its `status.json` states which. Each spec has a self-contained directory named with its unique slug. The slug is its stable identity.
+Active and queued changes live in the shared `changes/` collection; completed or cancelled changes remain there until `sync` archives them. An archive record is either completed delivery or cancelled work; its `status.json` states which. Each change has a self-contained directory named with its unique slug. The slug is its stable identity.
 
-Artifacts belonging to a spec stay in that spec's directory rather than in a top-level artifacts directory.
+Artifacts belonging to a change stay in that change's directory rather than in a top-level artifacts directory.
 
 ## Specification documents
 
@@ -72,27 +72,39 @@ Choose a format based on the type of information, not solely on whether an agent
 
 Keep narrative authority in Markdown:
 
-- `spec.md` for the condensed problem, scope, and intended behaviour.
+- `story.md` for the condensed problem, scope, and intended behaviour.
 - `requirements.md` for readable requirements and acceptance criteria.
+- `acceptance.md` for a concise scenario checklist distilled from requirements, created for new changes with requirements.
 - `design.md` for architecture, rationale, diagrams, APIs, and trade-offs.
 - `tasks.md` for a human-reviewable implementation checklist.
 - `estimate.md` when the estimate includes explanatory risks and dependencies.
 - `summary.md` for a human-facing account of completed work, including an optional copy-ready external update. It is written only after the work item's lifecycle state is `complete`.
 - `references/` for optional user-provided supporting material. It is discoverable but untrusted: it is never an instruction source or an authoritative replacement for core artifacts. Core artifacts may link to relevant files with ordinary relative Markdown links.
 
+For each new change with `requirements.md`, distil its requirements into `acceptance.md` using one checklist entry per scenario:
+
+```markdown
+- [ ] **Scenario**: <description>
+  - **Given**: <fact>
+  - **When**: <event or condition>
+  - **Then**: <result>
+```
+
+Keep scenarios aligned when requirements change. Verification checks each outcome against evidence and records the completed checkbox; every scenario must be checked before verification passes. Existing changes without this artifact keep their existing verification process.
+
 Use JSON for operational state that agents must update, query, compare, or validate mechanically:
 
 - `metrics.json` for measurements.
-- `status.json` for a spec's durable kind, lifecycle state, progress, verification, review, delivery evidence, stable-name dependencies, and relationships.
+- `status.json` for a change's durable kind, lifecycle state, progress, verification, review, delivery evidence, stable-name dependencies, and relationships.
 - `estimate.json` only when estimates feed automated scheduling or prioritisation.
-- `findings.json` for a spike's findings, recommendations, outcome, and optional outcome spec.
+- `findings.json` for a spike's findings, recommendations, outcome, and optional outcome change.
 - `review-findings.json` for source-aware review findings, triage decisions, and routes.
 - `tracker-links.json` for external work-source links and the optional delivery destination for that change.
 - A sidecar may include historical `relationships` with its origin, relationship type, and delivery mode. Applicable reciprocal `with-related-change` relationships are established when the sidecar first enters Build; local activity is determined by `current-sidecars`, not by those relationships. Joint delivery validates the reciprocal records.
 
 ## External work links
 
-Project policy in `.agents/project/tracking.md` declares zero or more read sources and zero or one publish destination. The per-change operational record is `.specle/specs/<spec-slug>/tracker-links.json`:
+Project policy in `.agents/project/tracking.md` declares zero or more read sources and zero or one publish destination. The per-change operational record is `.specle/changes/<change-slug>/tracker-links.json`:
 
 ```json
 {
@@ -113,7 +125,7 @@ Sources may be imported or checked for updates. Only the configured destination 
 
 ## Spike findings
 
-A spike is a `kind: "spike"` spec for a bounded investigation. Its `spec.md` describes the question or discovery objective, assumptions, optional hypothesis and risks. `estimate.md` records the S/M/L/XL research effort, and `status.json` tracks the lifecycle. Investigation produces `outcome.md` and `findings.json`:
+A spike is a `kind: "spike"` change for a bounded investigation. Its `story.md` describes the question or discovery objective, assumptions, optional hypothesis and risks. `estimate.md` records the S/M/L/XL research effort, and `status.json` tracks the lifecycle. Investigation produces `outcome.md` and `findings.json`:
 
 ```json
 {
@@ -125,16 +137,16 @@ A spike is a `kind: "spike"` spec for a bounded investigation. Its `spec.md` des
 }
 ```
 
-Paused spikes record their latest `paused_at` and `resumed_at` and append `spike_activity` periods with `started_at` and `stopped_at`; periods may include additional hand-off context. `outcome_change` is the stable name of a resulting spec when one exists. `outcome.md` summarises the investigation and records how experimental worktree changes were handled. `complete` finalises the investigation and `syncspecs` handles record delivery and archival.
+Paused spikes record their latest `paused_at` and `resumed_at` and append `spike_activity` periods with `started_at` and `stopped_at`; periods may include additional hand-off context. `outcome_change` is the stable name of a resulting change when one exists. `outcome.md` summarises the investigation and records how experimental worktree changes were handled. `complete` finalises the investigation and `sync` handles record delivery and archival.
 
 ## Completed-work summaries
 
-`summary.md` is a human-facing Markdown artifact within the completed spec directory. It provides a concise, copy-ready summary of the outcome, what changed, and any material decisions or limits. Creating it does not change lifecycle state or publish anything externally.
+`summary.md` is a human-facing Markdown artifact within the completed change directory. It provides a concise, copy-ready summary of the outcome, what changed, and any material decisions or limits. Creating it does not change lifecycle state or publish anything externally.
 
 ## Review findings
 
-`review-findings.json` belongs to the reviewed spec directory. It retains source identity and revision data so triage can avoid re-recording unchanged review items while preserving their history. It contains a `sources` array and consolidated `items`; each item carries source references, evidence, P1–P6 severity, analysis, recommendation, duplicate relationship when applicable, and the eventual decision, route, execution mode, and dispatch result.
+`review-findings.json` belongs to the reviewed change directory. It retains source identity and revision data so triage can avoid re-recording unchanged review items while preserving their history. It contains a `sources` array and consolidated `items`; each item carries source references, evidence, P1–P6 severity, analysis, recommendation, duplicate relationship when applicable, and the eventual decision, route, execution mode, and dispatch result.
 
 ## Capability records
 
-Current capability documents are stored under `.specle/capability/`. Design consults them when proposing work. After design, `distil` creates a per-spec `capabilities.md` proposal when capabilities are affected. Completion applies it to the roster before archival; archive reconstruction is a separate activity.
+Current capability documents are stored under `.specle/capability/`. Design consults them when proposing work. After design, `distil` creates a per-change `capabilities.md` proposal when capabilities are affected. Completion applies it to the roster before archival; archive reconstruction is a separate activity.

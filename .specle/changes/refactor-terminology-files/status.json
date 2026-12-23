@@ -1,0 +1,29 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "feature",
+  "status": "committed",
+  "created_at": 1797133512,
+  "activated_at": 1797919518,
+  "updated_at": 1797994578,
+  "progress": {
+    "tasks_completed": 27,
+    "tasks_total": 27
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "resolved",
+    "findings": 0
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/118",
+    "head_branch": "feature/refactor-terminology-files",
+    "target_branch": "main",
+    "event": "pull-request-created"
+  },
+  "relationships": [],
+  "dependencies": [],
+  "revision_note": "Reconcile accepted Matilda review decisions.",
+  "first_build_at": 1797943859
+}
