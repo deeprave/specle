@@ -44,7 +44,7 @@ async def test_one_spec_cannot_be_registered_to_two_worktrees(tmp_path: Path) ->
     }
     await register_session(tmp_path, association)
 
-    with pytest.raises(SessionRegistryError, match="spec already registered"):
+    with pytest.raises(SessionRegistryError, match="change already registered"):
         await register_session(
             tmp_path, {**association, "worktree": str(tmp_path / "two")}
         )

@@ -1,8 +1,8 @@
 # ruff: noqa: B018
 # Public reader and enum values used dynamically through iteration.
+from specle.change_record import ChangeRecordCache
 from specle.change_state import resolve_change
 from specle.paths import ArtifactName
-from specle.spec_record import SpecRecordCache
 from specle.state_enums import ChangeKind, ChangeStatus, ManagedSkill
 
 resolve_change
@@ -14,7 +14,7 @@ ChangeStatus.TRIAGED
 ManagedSkill.ANALYSE
 ManagedSkill.COMMIT
 ManagedSkill.CANCEL
-ManagedSkill.SPECS
+ManagedSkill.LIST
 ManagedSkill.DISTIL
 ManagedSkill.DEFINE
 ManagedSkill.EXPLAIN
@@ -25,12 +25,12 @@ ManagedSkill.RESOLVE
 ManagedSkill.REVIEW
 ManagedSkill.STATUS
 ManagedSkill.SUMMARY
-ManagedSkill.SYNCSPECS
+ManagedSkill.SYNC
 ManagedSkill.TRACK
 ManagedSkill.TRIAGE
 
 # Public enum members and classification methods are used through parsed values.
-ArtifactName.SPEC
+ArtifactName.STORY
 ArtifactName.REQUIREMENTS
 ArtifactName.FINDINGS
 ArtifactName.OUTCOME
@@ -40,8 +40,8 @@ ChangeKind.is_sidecar
 ManagedSkill.ACTIVATE
 ManagedSkill.BUILD
 ManagedSkill.VERIFY
-ManagedSkill.CONVERT_SDD
-ManagedSkill.PAUSE_SPEC
+ManagedSkill.CONVERT
+ManagedSkill.PAUSE
 
 # Public cache interface for invalidation after external writes.
-SpecRecordCache.invalidate
+ChangeRecordCache.invalidate

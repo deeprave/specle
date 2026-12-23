@@ -51,8 +51,11 @@ async def build_update_plan(
             existing.metadata.specle_version, current.metadata.specle_version
         ):
             actions.append(UpdateAction("upgrade", path, force_only=True))
-        elif _needs_update(
-            existing.metadata.specle_version, current.metadata.specle_version
+        elif (
+            _needs_update(
+                existing.metadata.specle_version, current.metadata.specle_version
+            )
+            or existing.update_repair
         ):
             actions.append(
                 UpdateAction(

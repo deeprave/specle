@@ -6,7 +6,7 @@ specle_group: Integration
 description: >-
   Archive one explicitly named active change as cancelled without claiming delivery.
 usage: >-
-  Use with a stable active spec name to cancel it immediately, including while paused.
+  Use with a stable active change name to cancel it immediately, including while paused.
 lifecycle:
   accepts:
     - defined
@@ -63,34 +63,34 @@ lifecycle:
 
 Use the `control-directory` workflow before accessing Specle records.
 
-Cancel one explicitly named active change when its intended work should end without claiming delivery. Cancellation records durable history as `cancelled`, leaving archival to `syncspecs`; it is not a delivery method and does not replace `complete`.
+Cancel one explicitly named active change when its intended work should end without claiming delivery. Cancellation records durable history as `cancelled`, leaving archival to `sync`; it is not a delivery method and does not replace `complete`.
 
-Before cancellation changes a spec or an associated sidecar, check its reservation under `.agents/policies/reservation.md`. Keep each affected reservation through cancellation cleanup and release it only after cancellation succeeds and the session no longer works on the spec. Preserve unrelated reservations.
+Before cancellation changes a change or an associated sidecar, check its reservation under `.agents/policies/reservation.md`. Keep each affected reservation through cancellation cleanup and release it only after cancellation succeeds and the session no longer works on the change. Preserve unrelated reservations.
 
 ## Short operation locks
 
 Use the `reservation` workflow for applicable reservation checks and updates; preserve the specific boundaries below.
 
-Before checking and writing or clearing the current-change selector, acquire the exclusive specs collection lock with `specle lock --specs` and any other required resources as one set. Reread the selector after acquisition and keep the lock through the selector update. Release before user decisions or long-running work; reacquire and revalidate before changing it.
+Before checking and writing or clearing the current-change selector, acquire the exclusive changes collection lock with `specle lock --changes` and any other required resources as one set. Reread the selector after acquisition and keep the lock through the selector update. Release before user decisions or long-running work; reacquire and revalidate before changing it.
 
-Lock the affected specs and appropriate collections for coordinated cancellation cleanup. Use the `operation-locks` workflow.
+Lock the affected changes and appropriate collections for coordinated cancellation cleanup. Use the `operation-locks` workflow.
 
 ## Workflow
 
 Treat `release` as selected change-like work and `docs` as a named sidecar, preserving their applicable lifecycle, reservation and delivery safeguards. A docs sidecar does not require a detailed task plan; a release does not require a capability proposal or release-specific distillation. Preserve kind-specific requirements when reconciling findings and applying the workflow below.
 
-When resetting a docs sidecar, preserve its `requirements.md`, including requirements captured in its pause record, so it remains independently restartable.
+When resetting a docs sidecar, preserve its `requirements.md` and any `acceptance.md`, including their contents captured in its pause record, so it remains independently restartable. Reset acceptance checkboxes for the fresh start.
 
 Use the `milestones` workflow for any lifecycle milestone recorded by this skill.
 
 Apply the lifecycle policy when recording a transition.
 
-1. Require an explicit stable spec name and locate its active, unarchived directory. Cancellation is available at any status, including paused, without activation. If already archived, report that it is cancelled and do not mutate the archive. If cancellation was interrupted, inspect the remaining spec, pause data and work before continuing cleanup.
-2. Inspect the target, its pause record if present, its branch and exact protected stash ref, the local sidecar registry, active dependencies and relationships, and staged, unstaged and untracked changes. For a paused parent, use its `sidecars` list; for a selected active parent, use `current-sidecars` as the authority for locally active sidecars. Read the target record and sidecar records, specs and plans from their own pause records or the change-owned saved work where needed. Materialize the target spec and the retained sidecar files before removing the ref or branch, without restoring unrelated implementation work. Do not infer file ownership from Git status or from relationship metadata. Distinguish a dedicated change branch from the configured default branch; never delete the default branch.
+1. Require an explicit stable change name and locate its active, unarchived directory. Cancellation is available at any status, including paused, without activation. If already archived, report that it is cancelled and do not mutate the archive. If cancellation was interrupted, inspect the remaining change, pause data and work before continuing cleanup.
+2. Inspect the target, its pause record if present, its branch and exact protected stash ref, the local sidecar registry, active dependencies and relationships, and staged, unstaged and untracked changes. For a paused parent, use its `sidecars` list; for a selected active parent, use `current-sidecars` as the authority for locally active sidecars. Read the target record and sidecar records, changes and plans from their own pause records or the change-owned saved work where needed. Materialize the target change and the retained sidecar files before removing the ref or branch, without restoring unrelated implementation work. Do not infer file ownership from Git status or from relationship metadata. Distinguish a dedicated change branch from the configured default branch; never delete the default branch.
 3. Identify the changes belonging to the cancelled work and preserve unrelated content. If ownership or separation is ambiguous, present the concrete files and ask the user to decide before removing or overwriting anything. For active work use the pause workflow's inspection and, where helpful, a temporary protected snapshot as an internal recovery step; do not require a separate pause. Keep any existing pause record until its saved work has been cleaned up.
-4. Preserve every affected sidecar's specification and existing plans, including files held only in the change's saved work. Reset each affected sidecar to `defined` with all lifecycle progress reset, including `first_build_at`, activation, delivery, verification, review and status progress fields; preserve its identity, spec and plan files exactly as they are. Remove its link to the cancelled change and its pause record, and remove it from the active sidecar registry. It must be available for independent activation. Preserve separately developed sidecars and unrelated changes.
+4. Preserve every affected sidecar's story and existing plans, including files held only in the change's saved work. Reset each affected sidecar to `defined` with all lifecycle progress reset, including `first_build_at`, activation, delivery, verification, review and status progress fields; preserve its identity, story and plan files exactly as they are. Remove its link to the cancelled change and its pause record, and remove it from the active sidecar registry. It must be available for independent activation. Preserve separately developed sidecars and unrelated changes.
 5. Remove the target from matching active dependency and sidecar relationships and clear its matching `current-change` selection. Remove the exact change-owned stash or protected ref and dedicated change branch when present. If that branch is checked out, first return to the configured default branch while preserving unrelated work; delete only the identified change branch, including its unmerged commits as part of the requested cancellation. Retain any existing pause record through these operations. Preserve unrelated refs and branches. If a cleanup operation fails, report the remaining state and leave the record unarchived; do not silently skip required cleanup.
-6. Once the related work, links, stash and branch have been cleaned up, write `cancelled`, `updated_at` and `cancelled_at` durably. If the status is already `cancelled`, preserve the original cancellation timestamp and continue any unfinished cleanup. Then remove the temporary snapshot and any associated `.paused.json` files, leave the cancelled spec in the active collection for `syncspecs` to archive after cleanup succeeds, and retain its session association for `session clean`. On retry, inspect the remaining state before continuing cleanup. Leave individual spec lock files in place for `syncspecs` cleanup. Release locks before user decisions and reacquire and reread afterward. Reconcile the cancellation milestone when enabled. Report any open pull request or already-published work without claiming that deleting a local branch undoes it.
+6. Once the related work, links, stash and branch have been cleaned up, write `cancelled`, `updated_at` and `cancelled_at` durably. If the status is already `cancelled`, preserve the original cancellation timestamp and continue any unfinished cleanup. Then remove the temporary snapshot and any associated `.paused.json` files, leave the cancelled change in the active collection for `sync` to archive after cleanup succeeds, and retain its session association for `session clean`. On retry, inspect the remaining state before continuing cleanup. Leave individual change lock files in place for `sync` cleanup. Release locks before user decisions and reacquire and reread afterward. Reconcile the cancellation milestone when enabled. Report any open pull request or already-published work without claiming that deleting a local branch undoes it.
 
 ## Boundaries
 

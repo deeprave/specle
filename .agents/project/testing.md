@@ -11,4 +11,4 @@ Run these tools through `uv` using the repository's configured invocations. Use 
 
 Tests use pytest and live under `tests/`; CI runs them on Python 3.13, 3.14 and 3.15. No numerical coverage threshold is established.
 
-Specle’s skills and guidance documents are product artifacts, so tests may cover them. Tests should check meaningful outcomes or contracts and avoid depending on incidental exact wording. Do not write tests whose purpose is to assert that removed or renamed items no longer exist.
+Specle’s skills and guidance documents are product artifacts, so tests may cover them. Tests should check meaningful outcomes or contracts and avoid depending on incidental exact wording. Do not write tests that assert the absence of nonexistent, removed or renamed commands, skills, class names or structures. Test supported behaviour instead.

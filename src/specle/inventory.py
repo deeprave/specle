@@ -16,7 +16,8 @@ from typing import NotRequired, TypedDict
 
 import anyio
 from packaging.version import InvalidVersion, Version
-from strictyaml import Bool, Enum, Int, Map, Optional, Seq, Str, load
+from strictyaml import Any as YamlAny
+from strictyaml import Bool, Enum, Int, Map, MapCombined, Optional, Seq, Str, load
 from strictyaml.exceptions import StrictYAMLError
 
 from specle.bootstrap import (
@@ -24,9 +25,12 @@ from specle.bootstrap import (
     has_claude,
     link_claude_skills,
     normalise_shared_onboarding_example,
+    retired_claude_skill_links,
 )
 from specle.file_reading import read_regular_bytes, read_regular_text
 from specle.file_writing import replace_text, update_locked_text
+from specle.migration_v1 import V1_OBSOLETE_IGNORE_RULES
+from specle.paths import CollectionName
 from specle.schema_registry import SCHEMA_IDENTIFIERS
 from specle.state_enums import ChangeKind, ChangeStatus, ManagedSkill
 from specle.update_models import (
@@ -35,6 +39,15 @@ from specle.update_models import (
 )
 
 _SKILL_NAME = re.compile(r"[a-z][a-z0-9-]*")
+_UPDATE_SKILL_FRONTMATTER_SCHEMA = MapCombined(
+    {
+        "name": Str(),
+        "specle_managed": Bool(),
+        Optional("specle_version"): Str(),
+    },
+    Str(),
+    YamlAny(),
+)
 _WORKFLOW_REFERENCE = re.compile(
     r"\b(?:use|follow) the `([^`]+)` workflow\b", re.IGNORECASE
 )
@@ -162,6 +175,7 @@ class ManagedSkillInventory:
 
     metadata: SkillMetadata
     resources: tuple[ResourceVersion, ...]
+    update_repair: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -302,6 +316,34 @@ def _read_skill_metadata(path: Path, contents: str) -> SkillMetadata:
         lifecycle=_parse_lifecycle(values.get("lifecycle"), path),
         specle_version=_parse_version(values.get("specle_version"), path),
         path=path,
+    )
+
+
+def _read_update_skill_metadata(path: Path, contents: str) -> SkillMetadata:
+    """Read installed identity and version without interpreting older metadata."""
+    try:
+        values = load(
+            _frontmatter_text(path, contents), _UPDATE_SKILL_FRONTMATTER_SCHEMA
+        ).data
+    except StrictYAMLError as error:
+        detail = getattr(error, "problem", str(error).splitlines()[0])
+        raise SkillMetadataError(f"{path} has invalid frontmatter: {detail}") from error
+    name = values["name"]
+    if not name.strip():
+        raise SkillMetadataError(f"{path} has an invalid skill name")
+
+    def text_value(key: str, default: str) -> str:
+        value = values.get(key)
+        return value if isinstance(value, str) else default
+
+    return SkillMetadata(
+        name=ManagedSkill.from_string(name) or name,
+        specle_group=text_value("specle_group", "Unknown"),
+        description=text_value("description", ""),
+        usage=text_value("usage", ""),
+        requires=(),
+        path=path,
+        specle_version=_parse_version(values.get("specle_version"), path),
     )
 
 
@@ -497,6 +539,7 @@ async def scan_managed_inventory(
     packaged: bool = False,
     validate_dependencies: bool = True,
     repair_workflows: bool = False,
+    update_read: bool = False,
 ) -> DistributionInventory:
     """Asynchronously scan one blueprint or installed `.agents` root."""
     root = await anyio.Path(distribution_root).expanduser()
@@ -526,7 +569,14 @@ async def scan_managed_inventory(
         workflow_references.extend(
             (Path(skill_file), name) for name in _WORKFLOW_REFERENCE.findall(contents)
         )
-        metadata = _read_skill_metadata(Path(skill_file), contents)
+        update_repair = False
+        try:
+            metadata = _read_skill_metadata(Path(skill_file), contents)
+        except SkillMetadataError:
+            if not update_read:
+                raise
+            metadata = _read_update_skill_metadata(Path(skill_file), contents)
+            update_repair = True
         if metadata.name != directory.name:
             raise SkillMetadataError(f"{skill_file} does not match its directory name")
         if metadata.name in names:
@@ -543,6 +593,7 @@ async def scan_managed_inventory(
                         metadata.specle_version,
                     ),
                 ),
+                update_repair,
             )
         )
     metadata = tuple(record.metadata for record in skills)
@@ -721,6 +772,7 @@ async def update_distribution(
     force: bool = False,
     dry_run: bool = False,
     approve_conflicts: bool = False,
+    preserve_migration: bool = False,
 ) -> UpdatePlan:
     """Asynchronously update a valid target using scanned document versions."""
     target = await anyio.Path(target_directory).expanduser()
@@ -741,7 +793,12 @@ async def update_distribution(
     if dry_run:
         return plan
     if force:
-        await initialise_distribution(Path(source), Path(target), force=True)
+        await initialise_distribution(
+            Path(source),
+            Path(target),
+            force=True,
+            preserve_migration=preserve_migration,
+        )
         return plan
     conflicts = tuple(
         action
@@ -757,7 +814,7 @@ async def update_distribution(
             await _ensure_runtime_collections(target)
             await normalise_shared_onboarding_example(Path(target))
             await link_claude_skills(
-                Path(target), tuple(record.metadata.name for record in installed.skills)
+                Path(target), _claude_skill_names(installed, preserve_migration)
             )
         except OSError as error:
             raise SkillInstallationError(
@@ -766,6 +823,14 @@ async def update_distribution(
         return replace(plan)
     index_skills = _projected_skill_metadata(blueprint, installed, approved)
     agents_root = target / ".agents"
+    retired_names = tuple(
+        action.path.parts[1]
+        for action in approved
+        if action.action == "remove"
+        and len(action.path.parts) == 2
+        and action.path.parts[0] == "skills"
+    )
+    retired_links = await retired_claude_skill_links(Path(target), retired_names)
     staged: list[tuple[anyio.Path, anyio.Path]] = []
     temporary_paths: list[anyio.Path] = []
     removals: list[anyio.Path] = []
@@ -774,14 +839,14 @@ async def update_distribution(
         for action in approved:
             destination = agents_root / action.path
             if action.path.parts[0] == "skills" and action.action != "remove":
-                temporary = _temporary_sibling(destination)
-                temporary_paths.append(temporary)
-                staging_directories.extend(
-                    await _missing_parent_directories(temporary.parent, agents_root)
+                await _stage_skill_tree(
+                    source / action.path,
+                    destination,
+                    agents_root,
+                    staged,
+                    temporary_paths,
+                    staging_directories,
                 )
-                await temporary.parent.mkdir(parents=True, exist_ok=True)
-                await _copy_tree(source / action.path, temporary)
-                staged.append((temporary, destination))
             elif action.action in {"add", "upgrade"}:
                 temporary = _temporary_sibling(destination)
                 temporary_paths.append(temporary)
@@ -791,7 +856,11 @@ async def update_distribution(
                 await _copy_file(source / action.path, temporary)
                 staged.append((temporary, destination))
             elif action.action == "remove":
-                removals.append(destination)
+                removals.append(
+                    destination / "SKILL.md"
+                    if action.path.parts[0] == "skills"
+                    else destination
+                )
     except (OSError, TypeError, ValueError) as error:
         await _clean_up_paths(temporary_paths)
         await _remove_empty_directories(staging_directories)
@@ -820,7 +889,7 @@ async def update_distribution(
     with anyio.CancelScope(shield=True):
         await _apply_staged_changes(
             staged,
-            removals,
+            [*removals, *retired_links],
             after_apply=generate_index,
             cleanup_directories=staging_directories,
         )
@@ -833,11 +902,21 @@ async def update_distribution(
             Path(agents_root), validate_dependencies=False
         )
         await link_claude_skills(
-            Path(target), tuple(record.metadata.name for record in current.skills)
+            Path(target), _claude_skill_names(current, preserve_migration)
         )
     except OSError as error:
         raise SkillInstallationError("unable to create Claude skill links") from error
     return replace(plan)
+
+
+def _claude_skill_names(
+    inventory: DistributionInventory, preserve_migration: bool
+) -> tuple[str, ...]:
+    return tuple(
+        record.metadata.name
+        for record in inventory.skills
+        if not preserve_migration or record.metadata.name != "migrate-from-v1"
+    )
 
 
 def _projected_skill_metadata(
@@ -1034,6 +1113,7 @@ async def initialise_distribution(
     *,
     force: bool = False,
     packaged: bool = False,
+    preserve_migration: bool = False,
 ) -> tuple[Path, ...]:
     """Asynchronously install packaged skills and policy documents."""
     target = await anyio.Path(target_directory).expanduser()
@@ -1082,6 +1162,16 @@ async def initialise_distribution(
             if resource.path.parent == Path("policies")
         },
     )
+    if preserve_migration:
+        obsolete_skills = tuple(
+            path for path in obsolete_skills if path.name != "migrate-from-v1"
+        )
+        obsolete_policies = tuple(
+            path for path in obsolete_policies if path.name != "migration-from-v1.md"
+        )
+    obsolete_skill_names = tuple(path.name for path in obsolete_skills)
+    obsolete_skills = tuple(path / "SKILL.md" for path in obsolete_skills)
+    retired_links = await retired_claude_skill_links(Path(target), obsolete_skill_names)
     obsolete_workflows = await _discover_obsolete_policies(
         agents_root / "workflows",
         {
@@ -1101,14 +1191,19 @@ async def initialise_distribution(
         )
     staged: list[tuple[anyio.Path, anyio.Path]] = []
     temporary_paths: list[anyio.Path] = []
+    staging_directories: list[anyio.Path] = []
     try:
         await skills_root.mkdir(parents=True, exist_ok=True)
         await policies_root.mkdir(parents=True, exist_ok=True)
         for source_path, destination in skill_destinations:
-            temporary = _temporary_sibling(destination)
-            temporary_paths.append(temporary)
-            await _copy_tree(source_path, temporary)
-            staged.append((temporary, destination))
+            await _stage_skill_tree(
+                source_path,
+                destination,
+                agents_root,
+                staged,
+                temporary_paths,
+                staging_directories,
+            )
         for source_path, destination in policy_destinations:
             temporary = _temporary_sibling(destination)
             temporary_paths.append(temporary)
@@ -1123,16 +1218,20 @@ async def initialise_distribution(
         staged.append((index_temporary, index_destination))
     except (OSError, TypeError, ValueError) as error:
         await _clean_up_paths(temporary_paths)
+        await _remove_empty_directories(staging_directories)
         raise SkillInstallationError(
             "unable to stage the Specle distribution"
         ) from error
     except BaseException:
         with anyio.CancelScope(shield=True):
             await _clean_up_paths(temporary_paths)
+            await _remove_empty_directories(staging_directories)
         raise
     with anyio.CancelScope(shield=True):
         await _apply_staged_changes(
-            staged, [*obsolete_skills, *obsolete_policies, *obsolete_workflows]
+            staged,
+            [*obsolete_skills, *obsolete_policies, *obsolete_workflows, *retired_links],
+            cleanup_directories=staging_directories,
         )
     try:
         await _update_runtime_ignores(target)
@@ -1269,6 +1368,37 @@ async def _copy_tree(source: anyio.Path, destination: anyio.Path) -> None:
             await _copy_file(child, target)
 
 
+async def _stage_skill_tree(
+    source: anyio.Path,
+    destination: anyio.Path,
+    agents_root: anyio.Path,
+    staged: list[tuple[anyio.Path, anyio.Path]],
+    temporary_paths: list[anyio.Path],
+    staging_directories: list[anyio.Path],
+) -> None:
+    """Stage managed files while leaving extra files in existing skills untouched."""
+    if not await destination.is_dir():
+        temporary = _temporary_sibling(destination)
+        temporary_paths.append(temporary)
+        staging_directories.extend(
+            await _missing_parent_directories(temporary.parent, agents_root)
+        )
+        await temporary.parent.mkdir(parents=True, exist_ok=True)
+        await _copy_tree(source, temporary)
+        staged.append((temporary, destination))
+        return
+    files = [path async for path in source.rglob("*") if await path.is_file()]
+    for path in sorted(files, key=str):
+        target = destination / path.relative_to(source)
+        temporary = _temporary_sibling(target)
+        temporary_paths.append(temporary)
+        staging_directories.extend(
+            await _missing_parent_directories(temporary.parent, agents_root)
+        )
+        await _copy_file(path, temporary)
+        staged.append((temporary, target))
+
+
 async def _remove_path(path: anyio.Path) -> None:
     """Remove a file or directory tree through AnyIO paths when present."""
     if await path.is_symlink():
@@ -1332,7 +1462,7 @@ async def _apply_staged_changes(
     destination: anyio.Path | None = None
     try:
         for destination in removals:
-            if await destination.exists():
+            if await destination.exists() or await destination.is_symlink():
                 backup = (
                     destination.parent
                     / f".specle-backup-{destination.name}-{uuid.uuid4().hex}"
@@ -1361,10 +1491,10 @@ async def _apply_staged_changes(
         for destination, backup in reversed(backups):
             try:
                 await _remove_path(destination)
-                if await backup.exists():
+                if await backup.exists() or await backup.is_symlink():
                     await backup.replace(destination)
             except OSError:
-                if await backup.exists():
+                if await backup.exists() or await backup.is_symlink():
                     unrestored.append(backup)
         await _clean_up_paths([temporary for temporary, _ in staged])
         recovery = ""
@@ -1390,27 +1520,10 @@ def _local_runtime_ignore_contents(existing: str) -> str | None:
         "*.tmp",
         "/reviews/",
     )
-    obsolete = {
-        "/specs/*/.*.json",
-        "/*.tmp",
-        "/*.lock",
-        "/*/.lock",
-        "/specs/*.lock",
-        "/specs/*/*.tmp",
-        "/specs/.lock",
-        "/archive/.lock",
-        "/capability/.lock",
-        "/specs/*/.pause.json",
-        "/specs/*/.paused.json",
-        "/specs/*/.cancelled-pause.json",
-        "/archive/*/.pause.json",
-        "/archive/*/.paused.json",
-        "/archive/*/.cancelled-pause.json",
-    }
     updated = "".join(
         line
         for line in existing.splitlines(keepends=True)
-        if line.rstrip("\r\n") not in obsolete
+        if line.rstrip("\r\n") not in V1_OBSOLETE_IGNORE_RULES
     )
     missing = [entry for entry in required if entry not in updated.splitlines()]
     lines = updated.splitlines(keepends=True)
@@ -1436,7 +1549,11 @@ def _local_runtime_ignore_contents(existing: str) -> str | None:
 
 
 async def _ensure_runtime_collections(target: anyio.Path) -> None:
-    for name in ("specs", "archive", "capability"):
+    for name in (
+        CollectionName.CHANGES,
+        CollectionName.ARCHIVE,
+        CollectionName.CAPABILITY,
+    ):
         await (target / ".specle" / name).mkdir(parents=True, exist_ok=True)
 
 

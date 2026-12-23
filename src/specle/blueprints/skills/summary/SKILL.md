@@ -15,18 +15,18 @@ Produce `summary.md` as a concise human account of completed work. It is a commu
 
 ## Short operation locks
 
-Lock the named active spec, or `--archive` for an archived target, for bounded artifact reads and summary writes. Use the `operation-locks` workflow.
+Lock the named active change, or `--archive` for an archived target, for bounded artifact reads and summary writes. Use the `operation-locks` workflow.
 
 ## Workflow
 
 Use the `target` workflow with the eligibility and selection rules below.
 
-1. Read `.specle/current-change` when present, relevant policies, steering, applicable project guidance, and the target status record. Resolve the target in either active specs or archive. Select the local work item by default, including a selected archived completed item awaiting an explicit completion resumption on its original or recovery PR.
+1. Read `.specle/current-change` when present, relevant policies, steering, applicable project guidance, and the target status record. Resolve the target in either active changes or archive. Select the local work item by default, including a selected archived completed item awaiting an explicit completion resumption on its original or recovery PR.
 2. Apply the state guard before writing anything. The selected record must have `status: "complete"`. Otherwise, stop and identify the owning next workflow. Do not imply completion, run verification or review, or change lifecycle state.
 3. Read the target's evidence in full:
    - For normal work, read its requirements, design, task plan, verification evidence, review outcome, and the relevant implementation.
-   - For a bugfix or refactor, read its abbreviated `spec.md`, task plan, verification evidence, review outcome, and the relevant implementation.
-   - For a spike, read `spec.md`, `estimate.md`, `findings.json` and `outcome.md` when present, including recommendations, outcome, experimental disposition, and `outcome_change`.
+   - For a bugfix or refactor, read its abbreviated `story.md`, task plan, verification evidence, review outcome, and the relevant implementation.
+   - For a spike, read `story.md`, `estimate.md`, `findings.json` and `outcome.md` when present, including recommendations, outcome, experimental disposition, and `outcome_change`.
 4. Write `summary.md` inside the target's resolved active or archived directory. Make it stand on its own for people who have not followed the workflow. Use this concise structure, omitting sections that do not apply:
 
    ```md

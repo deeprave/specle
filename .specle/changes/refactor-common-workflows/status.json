@@ -1,0 +1,29 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "chore",
+  "status": "complete",
+  "created_at": 1797628470,
+  "activated_at": 1797629362,
+  "progress": {
+    "tasks_completed": 16,
+    "tasks_total": 16
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "resolved",
+    "findings": 0
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/115",
+    "head_branch": "feature/refactor-common-workflows",
+    "target_branch": "main",
+    "event": "pull-request-update"
+  },
+  "relationships": [],
+  "dependencies": [],
+  "updated_at": 1797660233,
+  "revision_note": "Preserve archived targets and repair or safely report invalid installed workflows.",
+  "first_build_at": 1797639154
+}

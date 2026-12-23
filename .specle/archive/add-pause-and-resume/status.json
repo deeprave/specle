@@ -1,6 +1,6 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
-  "kind": "change",
+  "kind": "feature",
   "status": "complete",
   "created_at": 1796993824,
   "activated_at": 1797128935,

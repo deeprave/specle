@@ -25,7 +25,9 @@ lifecycle:
     - statuses:
         - building
       kinds:
-        - change
+        - feature
+        - tooling
+        - chore
         - release
         - bugfix
         - refactor
@@ -42,18 +44,18 @@ Verify that the current change implementation actually satisfies its requirement
 every acceptance criterion, closing gaps, adhering to the recorded guidance, and passing the
 project quality gates.
 
-Do **not** trust recorded status (checked `[x]` tasks or a `spec.md` that says "passing"). Re-verify
+Do **not** trust recorded status (checked `[x]` tasks or a `story.md` that says "passing"). Re-verify
 against the working tree every time.
 
 Use the project's documented command runner for every command.
 
 ## Short operation locks
 
-Lock the target spec for bounded artifact snapshots and verification or status updates; release during tests and external checks, then reacquire and reread before recording results. Use the `operation-locks` workflow.
+Lock the target change for bounded artifact snapshots and verification or status updates; release during tests and external checks, then reacquire and reread before recording results. Use the `operation-locks` workflow.
 
 ## Step 1 — Establish what to verify
 
-For a selected `release`, verify its spec, minimal requirements, release tasks, applicable project release configuration and any referenced local release skill. No capability proposal is required. For an explicitly named `docs` sidecar, preserve the current selection and verify its requirements and delivered documentation without requiring a detailed task plan; use applicable project-configured validation and review readability. A release or docs target with prior delivery retains its delivery identity on corrective verification. These rules override the normal-change artifact requirements below.
+For a selected `release`, verify its story, minimal requirements, release tasks, applicable project release configuration and any referenced local release skill. No capability proposal is required. For an explicitly named `docs` sidecar, preserve the current selection and verify its requirements and delivered documentation without requiring a detailed task plan; use applicable project-configured validation and review readability. A release or docs target with prior delivery retains its delivery identity on corrective verification. These rules override the normal-change artifact requirements below.
 
 Documentation checks may include project-configured Markdown formatting, spelling and prose tools. Manual review can inspect rendered Markdown; rendering Markdown to PDF is an optional review aid, not a replacement for the configured checks.
 
@@ -61,12 +63,12 @@ Use the `target` workflow with the eligibility and selection rules below.
 
 Apply the lifecycle policy when recording a transition.
 
-1. Read `.specle/current-change` when present and discover active specs by their `status.json`. Verify the locally selected change by default. When an abbreviated target or previously committed normal change with retained delivery evidence is explicitly named, verify that named target instead without changing the local selection. If the selected target has `kind: "spike"`, stop: spikes proceed from recorded findings to delivery and do not enter implementation verification.
+1. Read `.specle/current-change` when present and discover active changes by their `status.json`. Verify the locally selected change by default. When an abbreviated target or previously committed normal change with retained delivery evidence is explicitly named, verify that named target instead without changing the local selection. If the selected target has `kind: "spike"`, stop: spikes proceed from recorded findings to delivery and do not enter implementation verification.
 2. Locate the target change and read its documents in full:
-   - A normal selected change has `requirements.md`, whose **acceptance criteria** (`SHALL` clauses) and optional `## Contract` `checks[]` array are the conformance checklist. Read its `design.md`, `tasks.md`, and `spec.md` when present.
-   - A named `bugfix` may omit `requirements.md` and `design.md`. Its `spec.md` must state the bug, expected and actual behaviour, reproduction when inferable, root cause, fix approach, and regression-test evidence.
-   - A named `refactor` may omit `requirements.md` and `design.md`. Its `spec.md` must state the current and target state, behavioural invariants, baseline or characterisation evidence, and refactor approach.
-   - Every target needs `tasks.md` and `spec.md`. Stop and report an incomplete abbreviated contract rather than treating it as a normal change.
+   - A normal selected change has `requirements.md`, whose **acceptance criteria** (`SHALL` clauses) and optional `## Contract` `checks[]` array are the conformance checklist. Read its `design.md`, `tasks.md`, and `story.md` when present.
+   - A named `bugfix` may omit `requirements.md` and `design.md`. Its `story.md` must state the bug, expected and actual behaviour, reproduction when inferable, root cause, fix approach, and regression-test evidence.
+   - A named `refactor` may omit `requirements.md` and `design.md`. Its `story.md` must state the current and target state, behavioural invariants, baseline or characterisation evidence, and refactor approach.
+   - Every target needs `tasks.md` and `story.md`. Stop and report an incomplete abbreviated contract rather than treating it as a normal change.
 3. Read the relevant policy and steering docs so you can check adherence:
    `.agents/policies/{lifecycle,testing}.md`, applicable `.agents/steering/` overrides, and all applicable authoritative
    `.agents/project/` documents.
@@ -88,6 +90,8 @@ not pass verification, regardless of the acceptance-criteria review.
   the files the task names). A checked box with no corresponding code is a gap, not a pass.
 
 ## Step 4 — Check the verification contract
+
+If `acceptance.md` exists, read every scenario and assess its Given, When and Then against concrete evidence, including scenarios already checked. Report an empty checklist or a scenario missing any of those fields as a verification failure. Under the change operation lock, reread the file; if it changed, reassess the affected scenarios before recording results. Check off only scenarios whose outcomes are satisfied; uncheck any unmet or unverified scenario. Verification cannot pass while any scenario is unchecked. When the artifact is absent, use the existing verification contract without requiring or creating it.
 
 For a normal selected change, go through each requirement's `SHALL` clauses (and each `Contract.checks[]` entry, if present) one by one. For each, find the concrete evidence:
 
@@ -132,6 +136,6 @@ Produce a clear verification report:
 After reporting, update only the target `status.json` according to `lifecycle.md`, writing current Unix-second `updated_at` with every status mutation. For a selected normal change, a PASS records verification as `pass`, resets a stale review to `not-run`, and sets status `verified`; a FAIL records verification as `fail` and sets status `building`. For a named committed normal target, a PASS sets only its matching status to `verified`; a FAIL leaves only that status `building`. For a named abbreviated change, a PASS sets only its status to `verified`; a FAIL leaves only that status `building`. For a docs sidecar, clear `progress.build_complete` when verification fails so further work routes to Build. Verification alone never marks a change complete.
 
 Keep evidence concrete (cite files, lines, and test names). Do not report PASS on a criterion whose
-only support is a checked task box or a claim in `spec.md`.
+only support is a checked task box or a claim in `story.md`.
 
-On PASS, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `review <spec-name>`; on FAIL, stop with the required remediation.
+On PASS, read `.agents/project/automation.md`. In `decision-gated` mode, invoke `review <change-name>`; on FAIL, stop with the required remediation.

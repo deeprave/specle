@@ -1,4 +1,4 @@
-"""Shared per-spec registry for independent session associations."""
+"""Shared per-change registry for independent session associations."""
 
 import json
 from pathlib import Path
@@ -7,9 +7,9 @@ from uuid import uuid4
 import anyio
 from filelock import AsyncFileLock
 
+from specle.change_record import is_change_name
 from specle.file_writing import replace_text
 from specle.paths import SpeclePaths, ensure_control_ignores
-from specle.spec_record import is_change_name
 
 
 class SessionRegistryError(ValueError):
@@ -87,7 +87,7 @@ async def register_session(workspace: Path, entry: dict[str, str]) -> None:
                 and old.get("worktree") != entry["worktree"]
             ):
                 raise SessionRegistryError(
-                    "spec already registered to another worktree"
+                    "change already registered to another worktree"
                 )
             if old.get("worktree") == entry["worktree"]:
                 if any(

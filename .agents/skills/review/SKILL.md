@@ -30,7 +30,7 @@ gate, not a substitute for verification or a client-specific pull-request workfl
 
 ## Short operation locks
 
-Lock the target spec for bounded snapshots and findings or status updates; release before delegating review and reacquire and reread before recording results. Use the `operation-locks` workflow.
+Lock the target change for bounded snapshots and findings or status updates; release before delegating review and reacquire and reread before recording results. Use the `operation-locks` workflow.
 
 ## Independent review
 
@@ -45,8 +45,8 @@ Use the `target` workflow with the eligibility and selection rules below.
 Apply the lifecycle policy when recording a transition.
 
 1. Read `.specle/current-change` when present, the selected target's `status.json`, `.agents/policies/{lifecycle,testing,review,delivery,context}.md`, applicable `.agents/steering/` overrides, and the relevant authoritative `.agents/project/` documents. A reviewing agent is one that neither built nor participated in design; it may read local hand-off context but updates it only when project policy explicitly permits them.
-2. Select the target. By default it is the locally selected change, which must have `status: "verified"`. A non-selected target must be explicitly named and have `status: "verified"`; it never replaces the local selection. Reject archived targets: they are immutable, and a later defect uses independent work. A spike does not enter review; report its findings and optional outcome change instead. If the selected implementation target is not verified, stop and direct the user to `verify` (or `verify <spec-name>`); do not run verification implicitly.
-3. Read the target's `spec.md` and `tasks.md`, plus `requirements.md` and `design.md` when present. For a docs spec, read its requirements and any available task plan; a task plan is optional. For abbreviated work, use its abbreviated verification contract in `spec.md`.
+2. Select the target. By default it is the locally selected change, which must have `status: "verified"`. A non-selected target must be explicitly named and have `status: "verified"`; it never replaces the local selection. Reject archived targets: they are immutable, and a later defect uses independent work. A spike does not enter review; report its findings and optional outcome change instead. If the selected implementation target is not verified, stop and direct the user to `verify` (or `verify <change-name>`); do not run verification implicitly.
+3. Read the target's `story.md` and `tasks.md`, plus `requirements.md`, `acceptance.md`, and `design.md` when present. For a docs change, read its requirements and any available task plan; a task plan is optional. For abbreviated work, use its abbreviated verification contract in `story.md`.
 4. Get the target changes with `git diff` and `git diff --staged`. Scope the review to files named by the target's task plan or explicitly named by the user. For docs work without a task plan, derive the scope from its requirements and the actual target changes, including relevant untracked files. Do not treat unrelated working-tree changes as part of the target.
 5. Check compliance with the portable policy, applicable steering overrides, and project architecture, API, security, and test guidance. Evaluate correctness, readability, test coverage, security, and performance.
 
@@ -54,14 +54,14 @@ Apply the lifecycle policy when recording a transition.
 
 `APPROVE` or `REQUEST_CHANGES`, with specific, actionable findings (cite `file:line`) and a P1–P6 severity. Keep findings concrete; separate must-fix from nice-to-have.
 
-After an all-declined triage followed by verification, retain the existing decisions: do not reopen the same unchanged declined finding merely because it is rediscovered. Report materially new evidence or a distinct issue for triage. After reporting, record raw findings in the `items` array in `.specle/specs/<target>/review-findings.json`. When creating a new record, set `$schema` to `specle://schemas/review-findings/1.0`; preserve existing records and their fields without requiring migration. Add a source record for this review with a stable local identifier and revision or diff fingerprint. Each item records its source ID, severity, description, evidence, state `new`, and empty decision and route fields. Then record the review outcome and current Unix-second `updated_at` in the target `status.json` as required by `lifecycle.md`:
+After an all-declined triage followed by verification, retain the existing decisions: do not reopen the same unchanged declined finding merely because it is rediscovered. Report materially new evidence or a distinct issue for triage. After reporting, record raw findings in the `items` array in `.specle/changes/<target>/review-findings.json`. When creating a new record, set `$schema` to `specle://schemas/review-findings/1.0`; preserve existing records and their fields without requiring migration. Add a source record for this review with a stable local identifier and revision or diff fingerprint. Each item records its source ID, severity, description, evidence, state `new`, and empty decision and route fields. Then record the review outcome and current Unix-second `updated_at` in the target `status.json` as required by `lifecycle.md`:
 
 - `APPROVE` records review `pass` and changes the selected target to `approved`. `REQUEST_CHANGES` records the finding count and changes it to `review-findings`.
 - For a named non-selected target, update only its matching status and never change the local selection. A re-reviewed committed target must retain its delivery reference for the later `commit` update.
 
 ## Next
 
-After an `APPROVE`, consult the portable and project automation policies. In decision-gated mode with a complete policy setting pre-commit confirmation to `not required`, invoke `commit <spec-name>`; otherwise stop for commit authorisation. The choice does not authorise external delivery. After `REQUEST_CHANGES`, read `.agents/project/automation.md`; in `decision-gated` mode invoke `triage <spec-name>`, which collects user decisions and stops at its final summary.
+After an `APPROVE`, consult the portable and project automation policies. In decision-gated mode with a complete policy setting pre-commit confirmation to `not required`, invoke `commit <change-name>`; otherwise stop for commit authorisation. The choice does not authorise external delivery. After `REQUEST_CHANGES`, read `.agents/project/automation.md`; in `decision-gated` mode invoke `triage <change-name>`, which collects user decisions and stops at its final summary.
 
 - `triage` — decide how to handle review findings before addressing them.
 - `commit` — deliver an approved change according to the project policy.

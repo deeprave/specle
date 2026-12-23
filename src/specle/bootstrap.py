@@ -17,7 +17,7 @@ This repository has not yet established `.agents/project/` guidance. Use the `on
 _FORMATTED_ONBOARDING_EXAMPLE = """```md
 <!-- agents-onboard:start -->
 
-This repository has not yet established `.agents/project/` guidance. Use the `onboard` skill before feature work, then remove this marked bootstrap block.
+This repository has not yet established `.agents/project/` guidance. Use the `onboard` skill before change work, then remove this marked bootstrap block.
 <!-- agents-onboard:end -->
 ```"""
 _SHARED_DIRECTIONS = (
@@ -186,3 +186,22 @@ async def link_claude_skills(target: Path, names: tuple[str, ...]) -> None:
             await link.symlink_to(
                 Path("../../.agents/skills") / name, target_is_directory=True
             )
+
+
+async def retired_claude_skill_links(
+    target: Path, names: tuple[str, ...]
+) -> tuple[anyio.Path, ...]:
+    """Find only links matching Specle's generated targets for retired skills."""
+    root = anyio.Path(target)
+    claude = root / ".claude"
+    skills = claude / "skills"
+    if await claude.is_symlink() or await skills.is_symlink():
+        return ()
+    result = []
+    for name in names:
+        link = skills / name
+        if await link.is_symlink() and await link.readlink() == (
+            Path("../../.agents/skills") / name
+        ):
+            result.append(link)
+    return tuple(result)

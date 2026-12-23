@@ -5,10 +5,10 @@ from pathlib import Path
 import anyio
 import pytest
 
+from specle.change_record import ChangeRecord
 from specle.collection_locks import locked_update_file
 from specle.file_writing import update_locked_text
 from specle.paths import SpeclePaths
-from specle.spec_record import SpecRecord
 
 
 @pytest.mark.anyio
@@ -22,7 +22,7 @@ async def test_binding_resolves_shared_records_and_local_selectors(
 
     paths = await SpeclePaths.resolve(Path(workspace))
 
-    assert paths.specs == tmp_path / "control" / "specs"
+    assert paths.changes == tmp_path / "control" / "changes"
     assert paths.context == tmp_path / "control" / "context.json"
     assert paths.current_change == tmp_path / "project" / ".specle" / "current-change"
 
@@ -64,7 +64,7 @@ async def test_linked_worktree_inherits_main_binding(
 
     paths = await SpeclePaths.resolve(worktree)
 
-    assert paths.specs == tmp_path / "shared" / "specs"
+    assert paths.changes == tmp_path / "shared" / "changes"
     assert paths.current_sidecars == worktree / ".specle" / "current-sidecars"
 
     await (anyio.Path(root) / ".specle" / "specle.dir").unlink()
@@ -197,14 +197,14 @@ async def test_duplicate_diagnostic_reports_shared_locations(tmp_path: Path) -> 
     control = anyio.Path(tmp_path / "shared")
     await local.mkdir(parents=True)
     await (local / "specle.dir").write_text(str(control))
-    for collection in ("specs", "archive"):
+    for collection in ("changes", "archive"):
         record = control / collection / "example"
         await record.mkdir(parents=True)
         await (record / "status.json").write_text(
             json.dumps(
                 {
                     "$schema": "specle://schemas/change-status/1.0",
-                    "kind": "change",
+                    "kind": "feature",
                     "status": "defined",
                     "created_at": 1,
                     "activated_at": None,
@@ -218,10 +218,10 @@ async def test_duplicate_diagnostic_reports_shared_locations(tmp_path: Path) -> 
             )
         )
     result = await anyio.run_process(
-        [sys.executable, "-m", "specle.main", "specs", "--json"], cwd=workspace
+        [sys.executable, "-m", "specle.main", "list", "--json"], cwd=workspace
     )
-    row = json.loads(result.stdout)["specs"][0]
-    assert str(control / "specs" / "example") in row["diagnostic"]
+    row = json.loads(result.stdout)["changes"][0]
+    assert str(control / "changes" / "example") in row["diagnostic"]
     assert str(control / "archive" / "example") in row["diagnostic"]
 
 
@@ -232,14 +232,14 @@ async def test_inventory_reads_bound_specs_and_local_selection(tmp_path: Path) -
     await local.mkdir(parents=True)
     await (local / "specle.dir").write_text("../control\n")
     await (local / "current-change").write_text("example\n")
-    spec = anyio.Path(tmp_path / "control" / "specs" / "example")
+    spec = anyio.Path(tmp_path / "control" / "changes" / "example")
     await spec.mkdir(parents=True)
-    await (spec / "spec.md").write_text("# Example\n")
+    await (spec / "story.md").write_text("# Example\n")
     await (spec / "status.json").write_text(
         json.dumps(
             {
                 "$schema": "specle://schemas/change-status/1.0",
-                "kind": "change",
+                "kind": "feature",
                 "status": "defined",
                 "created_at": 1,
                 "activated_at": None,
@@ -253,7 +253,7 @@ async def test_inventory_reads_bound_specs_and_local_selection(tmp_path: Path) -
         )
     )
 
-    snapshot = await SpecRecord.snapshot(Path(workspace))
+    snapshot = await ChangeRecord.snapshot(Path(workspace))
 
     assert [record.name for record in snapshot.active] == ["example"]
     assert snapshot.selected_name == "example"
@@ -263,7 +263,7 @@ async def test_inventory_reads_bound_specs_and_local_selection(tmp_path: Path) -
     await (archived / "status.json").write_text(
         await (spec / "status.json").read_text()
     )
-    snapshot = await SpecRecord.snapshot(Path(workspace))
+    snapshot = await ChangeRecord.snapshot(Path(workspace))
     assert [record.name for record in snapshot.archived] == ["old-example"]
 
 

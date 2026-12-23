@@ -20,9 +20,9 @@
       "name": "Setup",
       "skills": [
         {
-          "name": "convert-sdd",
+          "name": "convert",
           "description": "Convert a project's existing specification-driven development records into Specle.",
-          "usage": "Use as convert-sdd <sdd> to inspect and safely convert a supported or unknown SDD system."
+          "usage": "Use as convert <sdd> to inspect and safely convert a supported or unknown SDD system."
         },
         {
           "name": "onboard",
@@ -35,24 +35,24 @@
       "name": "Coordination",
       "skills": [
         {
-          "name": "session",
-          "description": "Start, list, and clean up independent spec worktrees and sessions.",
-          "usage": "Use session new <spec-name>, session list, or session clean <spec-name> for independent work without displacing the current session."
+          "name": "list",
+          "description": "List pending and active Specle changes with next stages.",
+          "usage": "Use to inventory unfinished, selected, unselected, or dependent changes and report their recorded next steps; it never changes lifecycle state."
         },
         {
-          "name": "specs",
-          "description": "List pending and active Specle specs with next stages.",
-          "usage": "Use to inventory unfinished, selected, unselected, or dependent specs and report their recorded next steps; it never changes lifecycle state."
+          "name": "session",
+          "description": "Start, list, and clean up independent change worktrees and sessions.",
+          "usage": "Use session new <change-name>, session list, or session clean <change-name> for independent work without displacing the current session."
         },
         {
           "name": "status",
-          "description": "Report the current Specle spec and local worktree state.",
-          "usage": "Use to orient current work: show the selected spec, its lifecycle next action, and a compact Git worktree summary without changing anything."
+          "description": "Report the current Specle change and local worktree state.",
+          "usage": "Use to orient current work: show the selected change, its lifecycle next action, and a compact Git worktree summary without changing anything."
         },
         {
-          "name": "syncspecs",
+          "name": "sync",
           "description": "Synchronise pending Specle inventory records through the configured delivery model.",
-          "usage": "Use to preview, deliver or check changes in the Specle specs and archive without including other work."
+          "usage": "Use to preview, deliver or check changes in the Specle changes and archive without including other work."
         }
       ]
     },
@@ -72,12 +72,12 @@
         {
           "name": "activate",
           "description": "Commence a named change using the workflow appropriate to its kind.",
-          "usage": "Use with a named change, release, docs spec, spike, bugfix, or refactor to begin or resume its applicable workflow."
+          "usage": "Use with a named change, release, docs change, spike, bugfix, or refactor to begin or resume its applicable workflow."
         },
         {
           "name": "define",
-          "description": "Create or refine evidence-led, unselected specs for supported work kinds.",
-          "usage": "Use `define [<type>] <slug>` to define a change, bugfix, refactor, spike, release, or docs spec without activating or commencing it."
+          "description": "Create or refine evidence-led, unselected changes for supported work kinds.",
+          "usage": "Use `define [<type>] <slug>` to define work without activating or commencing it."
         },
         {
           "name": "design",
@@ -86,7 +86,7 @@
         },
         {
           "name": "distil",
-          "description": "Derive a spec's proposed capability changes from its planning documents.",
+          "description": "Derive a change's proposed capability changes from its planning documents.",
           "usage": "Use after applicable planning reaches planned to prepare capability changes before build."
         },
         {
@@ -147,12 +147,12 @@
         {
           "name": "cancel",
           "description": "Archive one explicitly named active change as cancelled without claiming delivery.",
-          "usage": "Use with a stable active spec name to cancel it immediately, including while paused."
+          "usage": "Use with a stable active change name to cancel it immediately, including while paused."
         },
         {
           "name": "commit",
           "description": "Deliver approved Specle work according to project policy.",
-          "usage": "Use after local review approves a change, release, bugfix, refactor, or docs spec to perform its configured commit, push, and pull-request delivery actions."
+          "usage": "Use after local review approves a change, release, bugfix, refactor, or docs change to perform its configured commit, push, and pull-request delivery actions."
         },
         {
           "name": "complete",
@@ -160,7 +160,7 @@
           "usage": "Use after committed delivery to finalise it, request final merge where applicable, or resume a missing finalisation phase."
         },
         {
-          "name": "pause-spec",
+          "name": "pause",
           "description": "Suspend selected normal work for later recovery without changing its lifecycle status.",
           "usage": "Use to pause the selected change and its materially started sidecars, or a standalone active sidecar."
         },

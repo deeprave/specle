@@ -7,6 +7,7 @@ from pathlib import Path
 import anyio
 from dateutil.parser import parse
 
+from specle.change_record import MISSING_PAUSE_REF, ChangeRecord
 from specle.change_state import (
     ChangeStateError,
     read_active_sidecars,
@@ -19,7 +20,6 @@ from specle.lifecycle import (
     validate_runtime_records,
 )
 from specle.paths import SpeclePaths
-from specle.spec_record import MISSING_PAUSE_REF, SpecRecord
 
 
 def _text(value: object) -> str:
@@ -54,7 +54,7 @@ async def report_status(
     runtime_diagnostics = await validate_runtime_records(
         target, await load_lifecycle_skills(target)
     )
-    snapshot = await SpecRecord.snapshot(target)
+    snapshot = await ChangeRecord.snapshot(target)
     lifecycle = await Lifecycle.load(target)
     _, names, diagnostics = await read_active_sidecars(target, snapshot)
     records = {record.name: record for record in (*snapshot.active, *snapshot.archived)}
@@ -64,9 +64,9 @@ async def report_status(
         )
     except FileNotFoundError:
         selected = ""
-    print("### Current spec\n" if markdown else "Current spec")
+    print("### Current change\n" if markdown else "Current change")
     if not selected:
-        print("No spec in progress")
+        print("No change in progress")
     elif selected not in records:
         print(selected)
     else:
@@ -95,7 +95,7 @@ async def report_status(
         if issue.diagnostic == MISSING_PAUSE_REF
     ]
     if suspended or lost_ref_issues:
-        print("\n### Suspended specs\n" if markdown else "\nSuspended specs")
+        print("\n### Suspended changes\n" if markdown else "\nSuspended changes")
     for record in suspended:
         print(
             f"`{record.name}`  " if markdown else record.name,

@@ -17,7 +17,7 @@ Assess the codebase against its recorded project guidance and propose concrete u
 
 ## Short operation locks
 
-Lock the selected spec while taking the current-state snapshot. Use the `operation-locks` workflow.
+Lock the selected change while taking the current-state snapshot. Use the `operation-locks` workflow.
 
 ## Workflow
 

@@ -1,4 +1,4 @@
-0# Specle CLI reference
+# Specle CLI reference
 
 The `specle` command installs and manages Specle guidance and inspects a project's work. Run `specle --help` or `specle <command> --help` for a concise synopsis. `-h` and `--help` display help without running a command; `-v` and `--version` report the installed version. Inspection commands use the current project; run them from its worktree.
 
@@ -6,7 +6,7 @@ The `specle` command installs and manages Specle guidance and inspects a project
 
 ### `status`
 
-Show the selected spec, its lifecycle and next action, active sidecars and a compact Git worktree summary. Context is optional; the command is read-only and does not list individual changed files.
+Show the selected change, its lifecycle and next action, active sidecars and a compact Git worktree summary. Context is optional; the command is read-only and does not list individual changed files.
 
 ```console
 specle status
@@ -20,34 +20,34 @@ specle status --todos --verbose
 
 Select any top-level context section by its key, such as `--milestones`, `--todos`, `--ideas` or `--notes`. Keys are discovered from the local context; `--all` displays every section. Entries are concise by default; `--verbose` includes details and additional fields, including structured values. Built-in options are reserved.
 
-### `specs`
+### `list`
 
-List active specs and their recorded state, dependencies and next actions. Use `--archive` for archived records instead.
+List active changes and their recorded state, dependencies and next actions. Use `--archive` for archived records instead.
 
-Unarchived completed and cancelled changes and sidecars remain in the list with `syncspecs` as their next action. Known concurrent sidecars appear as dependency context for their change; this does not change stored dependencies. A valid pause record takes precedence.
+Unarchived completed and cancelled changes and sidecars remain in the list with `sync` as their next action. Known concurrent sidecars appear as dependency context for their change; this does not change stored dependencies. A valid pause record takes precedence.
 
 ```console
-specle specs
-specle specs --archive --markdown
-specle specs --json --pretty
-specle specs --csv
+specle list
+specle list --archive --markdown
+specle list --json --pretty
+specle list --csv
 ```
 
 `--json`, `--csv` and `--markdown` select mutually exclusive output formats. `--pretty` indents JSON and requires `--json`. Without a format option the command uses its normal console presentation.
 
-### `spec`
+### `change`
 
-Display an explicitly named or selected spec and registered local sidecars as a read-only tree. When no spec is selected, display `-`. Select at most one artifact option to display a spec artifact: `--spec`, `--requirements`, `--design`, `--capabilities` (the spec's capability proposal), `--tasks`, or `--status` (rendered as YAML). `--list` displays the readable standard artifacts available for a selected or explicitly named spec. With an artifact option or `--list`, omit the name to use the selected spec, or supply a name for an active or archived spec.
+Display an explicitly named or selected change and registered local sidecars as a read-only tree. When no change is selected, display `-`. Select at most one artifact option: `--story`, `--requirements`, `--acceptance`, `--design`, `--capabilities` (the change's capability proposal), `--tasks`, or `--status` (rendered as YAML). `--list` displays the readable standard artifacts available for a selected or explicitly named change. With an artifact option or `--list`, omit the name to use the selected change, or supply a name for an active or archived change.
 
 ```console
-specle spec --requirements
-specle spec --tasks add-online-install
-specle spec --status add-online-install
-specle spec add-online-install --list
-specle spec
+specle change --requirements
+specle change --tasks add-online-install
+specle change --status add-online-install
+specle change add-online-install --list
+specle change
 ```
 
-The command reports missing or unreadable artifacts rather than changing them. `--list` reports only readable present standard artifacts in this order: `spec.md`, `requirements.md`, `estimate.md`, `design.md`, `capabilities.md`, `tasks.md`, and `status.json`. Use `specle capability` for capability records.
+The command reports missing or unreadable artifacts rather than changing them. `--list` reports only readable present standard artifacts in this order: `story.md`, `requirements.md`, `acceptance.md`, `estimate.md`, `design.md`, `capabilities.md`, `tasks.md`, and `status.json`. Use `specle capability` for capability records.
 
 ### `capability`
 
@@ -58,7 +58,7 @@ specle capability
 specle capability workflow
 ```
 
-## Coordinate spec updates
+## Coordinate change updates
 
 ### `paths`
 
@@ -69,20 +69,20 @@ specle capability workflow
 ```sh
 specle lock my-change
 specle lock --timeout 60s my-change my-bugfix
-specle lock --specs --archive --capability
+specle lock --changes --archive --capability
 specle lock --context
 specle unlock 12345
 ```
 
-`lock` acquires requested collection and context locks in a fixed order, then named spec locks in lexical order, and prints the holder PID after acquisition. The `--specs`, `--archive`, and `--capability` options request exclusive collection locks; individual spec locks also hold the specs collection shared. `--context` locks the shared context document. The timeout bounds acquisition and, once acquired, the holder's lifetime; it defaults to 30 seconds. Choose a duration long enough for the operation and call `unlock` promptly when finished. Successful unlock means the holder was signalled; its process exit releases the locks.
+`lock` acquires requested collection and context locks in a fixed order, then named change locks in lexical order, and prints the holder PID after acquisition. The `--changes`, `--archive`, and `--capability` options request exclusive collection locks; individual change locks also hold the changes collection shared. `--context` locks the shared context document. The timeout bounds acquisition and, once acquired, the holder's lifetime; it defaults to 30 seconds. Choose a duration long enough for the operation and call `unlock` promptly when finished. Successful unlock means the holder was signalled; its process exit releases the locks.
 
-Re-read the spec records after acquisition. If an operation needs an existing active spec that no longer exists or has been archived, release the locks and report the changed state. To include an additional spec, release all locks, acquire the expanded set, and re-read. Do not hold locks while awaiting a user decision. Locks coordinate participating operations and do not make multiple writes atomic.
+Re-read the change records after acquisition. If an operation needs an existing active change that no longer exists or has been archived, release the locks and report the changed state. To include an additional change, release all locks, acquire the expanded set, and re-read. Do not hold locks while awaiting a user decision. Locks coordinate participating operations and do not make multiple writes atomic.
 
 ## Troubleshooting and integrations
 
 ### `validate`
 
-Check an installed Specle target for inventory, lifecycle and managed-resource problems, or validate the packaged blueprints before distribution. Validation is read-only.
+Check an installed Specle target for inventory, lifecycle and managed-resource problems, or validate the packaged blueprints before distribution. After successful version 1 migration, validation also retires the temporary migration guidance.
 
 Managed workflows are installed and updated alongside skills and policies. Validation checks workflow metadata and declared skill references against the workflows in the same guidance installation. The `workflows.md` policy explains how agents resolve and read those documents; workflows are not skill index entries. Project-owned workflow documents are preserved by the existing installation and update safeguards.
 
@@ -106,7 +106,7 @@ specle index /path/to/project
 
 ### `reconcile`
 
-Discover and diagnose duplicate spec identities and invalid names as can happen during some git operations such as rebase, or branch merge. Start with the read-only list and diagnosis; they show the recommended action and unique files at risk.
+Discover and diagnose duplicate change identities and invalid names as can happen during some git operations such as rebase, or branch merge. Start with the read-only list and diagnosis; they show the recommended action and unique files at risk.
 
 ```console
 specle reconcile list
@@ -118,7 +118,7 @@ specle reconcile diagnose my-change --rename-active new-name
 
 - `--keep-archive` keeps the archive and removes the active copy (most likely outcome).
 - `--keep-active` keeps the active copy and removes the archive. Both keep actions report unique files removed and may repair the survivor's name should it contain invalid characters.
-- `--rename-active NAME` renames the active spec and identifiable references.
+- `--rename-active NAME` renames the active change and identifiable references.
 - `--repair [NAME]` repairs applicable status or invalid-name problems; supply a replacement name when automatic lowercase repair is unsuitable.
 
 These actions can remove records and unique files. Review the diagnosis and preserve anything needed before selecting one.
@@ -139,13 +139,13 @@ Manage local session associations used by host integrations. For the higher-leve
 
 ```console
 specle session list
-specle session register --spec my-change --branch feature/my-change --worktree /path/to/worktree --client codex --state ready
+specle session register --change my-change --branch feature/my-change --worktree /path/to/worktree --client codex --state ready
 specle session remove --worktree /path/to/worktree --revision REVISION
 ```
 
-`list` outputs recorded associations as JSON. `register` requires `--spec`, `--branch`, `--worktree`, `--client` and `--state` (`pending` or `ready`); optional `--session-id` and `--host-id` identify the associated session and host. `remove` requires the worktree and its current `--revision` from the registry, preventing removal of a changed association. It removes the association, not the worktree.
+`list` outputs recorded associations as JSON. `register` requires `--change`, `--branch`, `--worktree`, `--client` and `--state` (`pending` or `ready`); optional `--session-id` and `--host-id` identify the associated session and host. `remove` requires the worktree and its current `--revision` from the registry, preventing removal of a changed association. It removes the association, not the worktree.
 
-Associations are stored in ignored `sessions/<spec>.json` files under the control directory. Each spec and worktree can have one registered association.
+Associations are stored in ignored `sessions/<change>.json` files under the control directory. Each change and worktree can have one registered association.
 
 Commands that traverse the registry hold its `sessions/.lock` for the duration of the traversal.
 
@@ -170,4 +170,6 @@ specle update /path/to/project --dry-run
 specle update /path/to/project
 ```
 
-`--dry-run` reports the plan without writing. `--yes` approves all confirmation-required actions in that plan. `--force` replaces managed content, including locally modified resources, and allows replacement of newer managed versions. Review the preview before using either option. Project-owned steering and guidance are not managed by this update.
+`--dry-run` reports the plan without writing. `--yes` approves all confirmation-required actions in that plan. `--force` replaces managed content, including locally modified resources, and allows replacement of newer managed versions. Files added by a project alongside managed skill resources are preserved. Review the preview before using either option. Project-owned steering and guidance are not managed by this update.
+
+Every update refuses to proceed while the target worktree has a selected change or registered sidecar. When version 1 change records need conversion, update installs temporary migration guidance. Run the `migrate-from-v1` skill and validate the result; successful validation retires that guidance.

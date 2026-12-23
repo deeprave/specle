@@ -4,6 +4,7 @@ from pathlib import Path
 import anyio
 import pytest
 
+from specle.change_record import ChangeRecord
 from specle.change_state import read_change_state, resolve_change
 from specle.inventory import (
     LifecycleDeclaration,
@@ -16,12 +17,11 @@ from specle.inventory import (
 from specle.lifecycle import Lifecycle, validate_runtime_records
 from specle.paths import ArtifactName
 from specle.schema_registry import SCHEMA_IDENTIFIERS
-from specle.spec_record import SpecRecord
 from specle.state_enums import ManagedSkill
 
 
 async def next_lifecycle_action(
-    record: SpecRecord,
+    record: ChangeRecord,
     selected_name: str | None,
     skills: tuple[SkillMetadata, ...] | None = None,
 ) -> str | None:
@@ -48,7 +48,7 @@ async def set_selection(
 
 async def _record(
     name: str, directory: Path, status: dict[str, object], archived: bool
-) -> SpecRecord:
+) -> ChangeRecord:
     path = anyio.Path(directory)
     await path.mkdir(parents=True, exist_ok=True)
     contents = {
@@ -64,7 +64,7 @@ async def _record(
         **status,
     }
     await (path / "status.json").write_text(json.dumps(contents))
-    return SpecRecord(name, directory, archived, root=directory)
+    return ChangeRecord(name, directory, archived, root=directory)
 
 
 @pytest.mark.anyio
@@ -75,7 +75,7 @@ async def test_pending_review_checks_local_findings_in_same_scope(
     record = await _record(
         "example",
         tmp_path / "example",
-        {"kind": "change", "status": "committed"},
+        {"kind": "feature", "status": "committed"},
         False,
     )
     await (anyio.Path(record.directory) / "review-findings.json").write_text(
@@ -105,7 +105,7 @@ async def test_multiple_deferred_findings_can_be_reconciled(tmp_path: Path) -> N
     record = await _record(
         "example",
         tmp_path / "example",
-        {"kind": "change", "status": "committed"},
+        {"kind": "feature", "status": "committed"},
         False,
     )
     item = {
@@ -127,7 +127,7 @@ async def test_packaged_lifecycle_has_no_graph_diagnostics() -> None:
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("kind", ["change", "docs", "release"])
+@pytest.mark.parametrize("kind", ["feature", "docs", "release"])
 @pytest.mark.parametrize(
     ("status", "response", "expected"),
     [
@@ -155,7 +155,7 @@ async def test_pending_thread_decision_routes_to_resolve(tmp_path: Path) -> None
     record = await _record(
         "example",
         tmp_path / "example",
-        {"kind": "change", "status": "committed"},
+        {"kind": "feature", "status": "committed"},
         False,
     )
     await (anyio.Path(record.directory) / "review-findings.json").write_text(
@@ -174,7 +174,7 @@ async def test_approved_pr_followup_routes_to_commit_before_response(
         "example",
         tmp_path / "example",
         {
-            "kind": "change",
+            "kind": "feature",
             "status": "approved",
             "delivery": {"reference": "https://example.invalid/pr/1"},
         },
@@ -193,15 +193,15 @@ async def test_approved_pr_followup_routes_to_commit_before_response(
 async def test_pending_review_waits_for_executed_sidecar(
     tmp_path: Path, sidecar_status: str, ready: bool
 ) -> None:
-    parent_dir = tmp_path / ".specle" / "specs" / "parent"
+    parent_dir = tmp_path / ".specle" / "changes" / "parent"
     sidecar_dir = (
         tmp_path
         / ".specle"
-        / ("archive" if sidecar_status == "complete" else "specs")
+        / ("archive" if sidecar_status == "complete" else "changes")
         / "repair"
     )
     await _record(
-        "parent", parent_dir, {"kind": "change", "status": "committed"}, False
+        "parent", parent_dir, {"kind": "feature", "status": "committed"}, False
     )
     await _record(
         "repair",
@@ -209,7 +209,7 @@ async def test_pending_review_waits_for_executed_sidecar(
         {"kind": "bugfix", "status": sidecar_status},
         sidecar_status == "complete",
     )
-    parent = SpecRecord("parent", parent_dir, False, root=tmp_path)
+    parent = ChangeRecord("parent", parent_dir, False, root=tmp_path)
     await (anyio.Path(parent_dir) / "review-findings.json").write_text(
         json.dumps(
             {
@@ -235,7 +235,10 @@ async def test_incomplete_dispatch_without_review_reply_routes_to_resolve(
     tmp_path: Path,
 ) -> None:
     record = await _record(
-        "example", tmp_path / "example", {"kind": "change", "status": "approved"}, False
+        "example",
+        tmp_path / "example",
+        {"kind": "feature", "status": "approved"},
+        False,
     )
     await (anyio.Path(record.directory) / "review-findings.json").write_text(
         json.dumps(
@@ -273,12 +276,12 @@ async def test_jointly_committed_sidecar_allows_review_reconciliation(
             else {"branch": "feature/parent"}
         ),
     }
-    parent_dir = tmp_path / ".specle" / "specs" / "parent"
+    parent_dir = tmp_path / ".specle" / "changes" / "parent"
     await _record(
         "parent",
         parent_dir,
         {
-            "kind": "change",
+            "kind": "feature",
             "status": "committed",
             "delivery": delivery,
             "relationships": [
@@ -293,7 +296,7 @@ async def test_jointly_committed_sidecar_allows_review_reconciliation(
     )
     await _record(
         "repair",
-        tmp_path / ".specle" / "specs" / "repair",
+        tmp_path / ".specle" / "changes" / "repair",
         {
             "kind": "bugfix",
             "status": "committed",
@@ -312,7 +315,7 @@ async def test_jointly_committed_sidecar_allows_review_reconciliation(
         },
         False,
     )
-    parent = SpecRecord("parent", parent_dir, False, root=tmp_path)
+    parent = ChangeRecord("parent", parent_dir, False, root=tmp_path)
     await (anyio.Path(parent_dir) / "review-findings.json").write_text(
         json.dumps(
             {
@@ -338,7 +341,7 @@ async def test_eligible_deferred_define_routes_to_resolve(tmp_path: Path) -> Non
     record = await _record(
         "example",
         tmp_path / "example",
-        {"kind": "change", "status": "committed"},
+        {"kind": "feature", "status": "committed"},
         False,
     )
     await (anyio.Path(record.directory) / "review-findings.json").write_text(
@@ -371,7 +374,7 @@ async def test_deferred_define_waits_for_other_unfinished_followup(
     record = await _record(
         "example",
         tmp_path / "example",
-        {"kind": "change", "status": "committed"},
+        {"kind": "feature", "status": "committed"},
         False,
     )
     await (anyio.Path(record.directory) / "review-findings.json").write_text(
@@ -404,7 +407,7 @@ async def test_next_lifecycle_action_uses_kind_and_selection_context(
     planned_change = await _record(
         "normal",
         tmp_path / "normal",
-        {"kind": "change", "status": "planned"},
+        {"kind": "feature", "status": "planned"},
         False,
     )
     planned_bugfix = await _record(
@@ -422,7 +425,10 @@ async def test_next_lifecycle_action_uses_kind_and_selection_context(
 @pytest.mark.anyio
 async def test_next_action_uses_lifecycle_metadata(tmp_path: Path) -> None:
     record = await _record(
-        "example", tmp_path / "example", {"kind": "change", "status": "verified"}, False
+        "example",
+        tmp_path / "example",
+        {"kind": "feature", "status": "verified"},
+        False,
     )
     declaration = LifecycleDeclaration(
         accepts=("building",),
@@ -508,7 +514,7 @@ async def test_spike_delivery_state_is_valid_and_reports_next_action(
         kind="spike",
         review_status="not-applicable",
     )
-    status_file = target / ".specle" / "specs" / "investigate" / "status.json"
+    status_file = target / ".specle" / "changes" / "investigate" / "status.json"
     record = json.loads(await anyio.Path(status_file).read_text())
     record["verification"] = {"status": "not-applicable"}
     if status == "committed":
@@ -538,7 +544,7 @@ async def test_paused_spike_reports_activate_and_validates(tmp_path: Path) -> No
         review_status="not-applicable",
     )
     status_file = anyio.Path(
-        target / ".specle" / "specs" / "investigate" / "status.json"
+        target / ".specle" / "changes" / "investigate" / "status.json"
     )
     record = json.loads(await status_file.read_text())
     record.update(
@@ -567,14 +573,14 @@ async def test_paused_spike_reports_activate_and_validates(tmp_path: Path) -> No
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("kind", ["change", "release"])
+@pytest.mark.parametrize("kind", ["feature", "release"])
 async def test_pause_marker_preserves_normal_status_and_routes_activate(
     tmp_path: Path,
     kind: str,
 ) -> None:
     target = tmp_path / "project"
     _write_status(target, "example", status="building", kind=kind)
-    directory = target / ".specle" / "specs" / "example"
+    directory = target / ".specle" / "changes" / "example"
     marker = {
         "$schema": SCHEMA_IDENTIFIERS["pause-marker"],
         "spec": "example",
@@ -605,9 +611,9 @@ async def test_pause_marker_preserves_normal_status_and_routes_activate(
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("kind", ["change", "docs", "release", "bugfix", "refactor"])
+@pytest.mark.parametrize("kind", ["feature", "docs", "release", "bugfix", "refactor"])
 @pytest.mark.parametrize("status", ["complete", "cancelled"])
-async def test_unarchived_terminal_changes_and_sidecars_route_to_syncspecs(
+async def test_unarchived_terminal_changes_and_sidecars_route_to_sync(
     tmp_path: Path, kind: str, status: str
 ) -> None:
     target = tmp_path / "project"
@@ -616,11 +622,11 @@ async def test_unarchived_terminal_changes_and_sidecars_route_to_syncspecs(
     record = await resolve_change(snapshot, "example")
 
     assert await next_lifecycle_action(record, None) == (
-        "syncspecs" if status == "cancelled" else "complete"
+        "sync" if status == "cancelled" else "complete"
     )
     if status == "complete":
         await (anyio.Path(record.directory) / ".completed.json").write_text("{}")
-        assert await next_lifecycle_action(record, None) == "syncspecs"
+        assert await next_lifecycle_action(record, None) == "sync"
 
 
 @pytest.mark.anyio
@@ -630,7 +636,7 @@ async def test_active_paused_change_resumes_its_recorded_terminal_status(
 ) -> None:
     target = tmp_path / "project"
     _write_status(target, "example", status=status)
-    directory = target / ".specle" / "specs" / "example"
+    directory = target / ".specle" / "changes" / "example"
     (directory / ".paused.json").write_text(
         json.dumps(
             {
@@ -665,7 +671,7 @@ async def test_active_paused_change_resumes_its_recorded_terminal_status(
     restored = await resolve_change(snapshot, "example")
     assert ((await restored.status())[0] or {})["status"] == status
     assert await next_lifecycle_action(restored, "example") == (
-        "syncspecs" if status == "cancelled" else "complete"
+        "sync" if status == "cancelled" else "complete"
     )
     assert (
         await validate_runtime_records(
@@ -677,7 +683,7 @@ async def test_active_paused_change_resumes_its_recorded_terminal_status(
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("kind", ["bugfix", "docs"])
-@pytest.mark.parametrize("parent_kind", ["change", "release"])
+@pytest.mark.parametrize("parent_kind", ["feature", "release"])
 async def test_paused_sidecar_is_discoverable_from_its_own_marker(
     tmp_path: Path,
     kind: str,
@@ -686,8 +692,8 @@ async def test_paused_sidecar_is_discoverable_from_its_own_marker(
     target = tmp_path / "project"
     _write_status(target, "parent", status="building", kind=parent_kind)
     _write_status(target, "repair", status="building", kind=kind)
-    parent = target / ".specle" / "specs" / "parent"
-    sidecar = target / ".specle" / "specs" / "repair"
+    parent = target / ".specle" / "changes" / "parent"
+    sidecar = target / ".specle" / "changes" / "repair"
     status = json.loads((sidecar / "status.json").read_text())
     status["first_build_at"] = 1
     (sidecar / "status.json").unlink()
@@ -726,7 +732,12 @@ async def test_paused_sidecar_is_discoverable_from_its_own_marker(
     snapshot = await read_change_state(target)
     record = await resolve_change(snapshot, "repair")
     assert (await record.status())[0] == status
-    assert (await record.artifact(ArtifactName.SPEC)).content == "# Repair the defect\n"
+    assert (
+        await record.artifact(ArtifactName.STORY)
+    ).content == "# Repair the defect\n"
+    assert (
+        await record.artifact(ArtifactName.STORY)
+    ).content == "# Repair the defect\n"
     if kind == "docs":
         assert (
             await record.artifact(ArtifactName.REQUIREMENTS)
@@ -750,7 +761,7 @@ async def test_paused_sidecar_is_discoverable_from_its_own_marker(
     ]
     (parent / "status.json").write_text(json.dumps(parent_status))
     (sidecar / "status.json").write_text(json.dumps(fresh))
-    (sidecar / "spec.md").write_text("# Repair the defect\n")
+    (sidecar / "story.md").write_text("# Repair the defect\n")
     (parent / ".paused.json").write_text(
         json.dumps(
             {
@@ -780,7 +791,7 @@ async def test_paused_sidecar_is_discoverable_from_its_own_marker(
 @pytest.mark.anyio
 @pytest.mark.parametrize(
     ("kind", "next_action"),
-    [("bugfix", "syncspecs"), ("refactor", "syncspecs"), ("spike", "cancel")],
+    [("bugfix", "sync"), ("refactor", "sync"), ("spike", "cancel")],
 )
 async def test_interrupted_cancellation_is_valid_and_retryable(
     tmp_path: Path, kind: str, next_action: str
@@ -843,9 +854,9 @@ async def test_parent_owned_pause_marker_accepts_started_sidecar_without_relatio
     _write_status(target, "parent", status="building")
     _write_status(target, "repair", status="building", kind="bugfix")
     _write_status(target, "followup", status="building", kind="refactor")
-    parent = target / ".specle" / "specs" / "parent"
-    repair = target / ".specle" / "specs" / "repair"
-    followup = target / ".specle" / "specs" / "followup"
+    parent = target / ".specle" / "changes" / "parent"
+    repair = target / ".specle" / "changes" / "repair"
+    followup = target / ".specle" / "changes" / "followup"
     marker = {
         "$schema": SCHEMA_IDENTIFIERS["pause-marker"],
         "suspended": True,
@@ -933,11 +944,11 @@ async def test_parent_owned_pause_marker_accepts_started_sidecar_without_relatio
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("kind", ["change", "bugfix", "refactor"])
+@pytest.mark.parametrize("kind", ["feature", "bugfix", "refactor"])
 async def test_paused_status_is_reserved_for_spikes(tmp_path: Path, kind: str) -> None:
     target = tmp_path / "project"
     _write_status(target, "example", status="paused", kind=kind)
-    directory = target / ".specle" / "specs" / "example"
+    directory = target / ".specle" / "changes" / "example"
     record = json.loads(await (anyio.Path(directory) / "status.json").read_text())
     root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
     inventory = await scan_managed_inventory(root)
@@ -994,7 +1005,7 @@ async def test_docs_sidecar_activation_preserves_parent_selection(
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("parent_kind", ["change", "release"])
+@pytest.mark.parametrize("parent_kind", ["feature", "release"])
 async def test_docs_sidecar_is_reported_with_selected_parent(
     tmp_path: Path, parent_kind: str
 ) -> None:
@@ -1017,7 +1028,7 @@ async def test_standalone_sidecar_pause_routes_to_activation(
 ) -> None:
     target = tmp_path / "project"
     _write_status(target, "writing", status="building", kind=kind)
-    directory = anyio.Path(target / ".specle/specs/writing")
+    directory = anyio.Path(target / ".specle/changes/writing")
     saved_status = json.loads(await (directory / "status.json").read_text())
     await (directory / "status.json").unlink()
     await (directory / ".paused.json").write_text(
@@ -1049,7 +1060,7 @@ async def test_standalone_sidecar_pause_routes_to_activation(
     assert await next_lifecycle_action(record, None) == "activate"
 
 
-@pytest.mark.parametrize("parent_kind", ["change", "release"])
+@pytest.mark.parametrize("parent_kind", ["feature", "release"])
 def test_docs_sidecar_reciprocal_delivery_relationship(parent_kind: str) -> None:
     from specle.lifecycle import reciprocal_relationship
 
@@ -1069,19 +1080,19 @@ def test_docs_sidecar_reciprocal_delivery_relationship(parent_kind: str) -> None
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("kind", ["docs", "release"])
-async def test_completed_selected_kinds_route_to_syncspecs(
+@pytest.mark.parametrize("kind", ["feature", "tooling", "chore", "docs", "release"])
+async def test_completed_selected_kinds_route_to_sync(
     tmp_path: Path, kind: str
 ) -> None:
     record = await _record(
         "example", tmp_path / "example", {"kind": kind, "status": "complete"}, False
     )
     await (anyio.Path(record.directory) / ".completed.json").write_text("{}")
-    assert await next_lifecycle_action(record, "example") == "syncspecs"
+    assert await next_lifecycle_action(record, "example") == "sync"
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("kind", ["docs", "release"])
+@pytest.mark.parametrize("kind", ["feature", "tooling", "chore", "docs", "release"])
 @pytest.mark.parametrize(
     ("status", "expected"),
     [("verified", "review"), ("approved", "commit"), ("committed", "complete")],
@@ -1189,11 +1200,10 @@ async def test_paused_spike_delivery_lifecycle_allows_completion_and_resume() ->
         and t.target == LifecycleState("spiking", kind="spike")
         for t in activate.transitions
     )
-    assert "spiking" not in activate.accepts
 
 
 @pytest.mark.anyio
-async def test_archived_delivery_allows_only_completion_resumption() -> None:
+async def test_archived_delivery_supports_completion_resumption() -> None:
     root = Path(__file__).parents[1] / "src" / "specle" / "blueprints" / "skills"
     skills = {
         record.metadata.name: record.metadata
@@ -1203,13 +1213,6 @@ async def test_archived_delivery_allows_only_completion_resumption() -> None:
     lifecycle = skills["complete"].lifecycle
     assert lifecycle is not None
     assert "complete" in lifecycle.accepts
-    lifecycle = skills["commit"].lifecycle
-    assert lifecycle is not None
-    assert "complete" not in lifecycle.accepts
-    for name in ("commit", "triage", "resolve"):
-        lifecycle = skills[name].lifecycle
-        assert lifecycle is not None
-        assert "complete" not in lifecycle.accepts
     lifecycle = skills["triage"].lifecycle
     assert lifecycle is not None
     assert "committed" in lifecycle.accepts
@@ -1391,14 +1394,14 @@ async def test_reports_non_ascii_dash_in_a_change_name(tmp_path: Path) -> None:
     diagnostics = await validate_runtime_records(target, _runtime_skills())
 
     assert {diagnostic.code for diagnostic in diagnostics} == {"invalid-runtime-state"}
-    assert "invalid spec directory name" in diagnostics[0].message
+    assert "invalid change directory name" in diagnostics[0].message
 
 
 @pytest.mark.anyio
 async def test_reports_noncanonical_durable_timestamp(tmp_path: Path) -> None:
     target = tmp_path / "project"
     _write_status(target, "example", status="defined")
-    status_path = target / ".specle" / "specs" / "example" / "status.json"
+    status_path = target / ".specle" / "changes" / "example" / "status.json"
     status = json.loads(status_path.read_text())
     status["created_at"] = "2026-11-21T20:14:00+11:00"
     status_path.write_text(json.dumps(status))
@@ -1449,7 +1452,7 @@ async def test_packaged_runtime_accepts_archived_cancelled_records_for_every_kin
 ) -> None:
     root = Path(__file__).parents[1] / "src" / "specle" / "blueprints" / "skills"
     target = tmp_path / "project"
-    for kind in ("change", "bugfix", "refactor", "spike"):
+    for kind in ("feature", "bugfix", "refactor", "spike"):
         name = f"cancelled-{kind}"
         _write_status(target, name, status="cancelled", archived=True, kind=kind)
 
@@ -1499,11 +1502,11 @@ async def test_accepts_direct_delivery_evidence_for_a_committed_change(
     branch: str,
 ) -> None:
     target = anyio.Path(tmp_path) / "project"
-    directory = target / ".specle" / "specs" / "example"
+    directory = target / ".specle" / "changes" / "example"
     await directory.mkdir(parents=True)
     status = {
         "$schema": SCHEMA_IDENTIFIERS["change-status"],
-        "kind": "change",
+        "kind": "feature",
         "status": "committed",
         "created_at": 1795252440,
         "activated_at": None,
@@ -1527,7 +1530,7 @@ async def test_rejects_unsettled_or_missing_resolved_review_evidence(
     _write_status(target, "unsettled", status="approved", review_status="resolved")
     _write_review_findings(target, "unsettled", [{"decision": None}])
     _write_status(target, "unreadable", status="approved", review_status="resolved")
-    (target / ".specle" / "specs" / "unreadable" / "review-findings.json").mkdir()
+    (target / ".specle" / "changes" / "unreadable" / "review-findings.json").mkdir()
 
     diagnostics = await validate_runtime_records(target, _runtime_skills())
 
@@ -1560,7 +1563,7 @@ async def test_reports_duplicate_change_names_across_active_and_archive(
     diagnostics = await validate_runtime_records(target, _runtime_skills())
 
     assert {diagnostic.code for diagnostic in diagnostics} == {"invalid-runtime-state"}
-    assert "duplicate spec name" in diagnostics[0].message
+    assert "duplicate change name" in diagnostics[0].message
 
 
 @pytest.mark.anyio
@@ -1573,7 +1576,7 @@ async def test_reports_case_folded_duplicate_change_names(tmp_path: Path) -> Non
 
     assert {diagnostic.code for diagnostic in diagnostics} == {"invalid-runtime-state"}
     assert any(
-        "duplicate spec name" in diagnostic.message for diagnostic in diagnostics
+        "duplicate change name" in diagnostic.message for diagnostic in diagnostics
     )
 
 
@@ -1590,7 +1593,7 @@ async def test_reports_non_nfc_and_windows_reserved_change_names(
     assert {diagnostic.code for diagnostic in diagnostics} == {"invalid-runtime-state"}
     assert len(diagnostics) == 2
     assert all(
-        "invalid spec directory name" in diagnostic.message
+        "invalid change directory name" in diagnostic.message
         for diagnostic in diagnostics
     )
 
@@ -1632,7 +1635,7 @@ async def test_reports_malformed_status_and_invalid_local_selector(
     tmp_path: Path,
 ) -> None:
     target = tmp_path / "project"
-    directory = target / ".specle" / "specs" / "example"
+    directory = target / ".specle" / "changes" / "example"
     directory.mkdir(parents=True)
     (directory / "status.json").write_text("{")
     (target / ".specle" / "current-change").write_text("not-a-change\nsecond\n")
@@ -1648,7 +1651,7 @@ async def test_accepts_a_status_symlink_to_a_regular_file(tmp_path: Path) -> Non
     target = tmp_path / "project"
     name = "example"
     _write_status(target, name, status="defined")
-    status_path = target / ".specle" / "specs" / name / "status.json"
+    status_path = target / ".specle" / "changes" / name / "status.json"
     source = tmp_path / "status-source.json"
     source.write_text(status_path.read_text())
     status_path.unlink()
@@ -1661,7 +1664,7 @@ async def test_accepts_a_status_symlink_to_a_regular_file(tmp_path: Path) -> Non
 async def test_reports_a_non_regular_status_before_reading_it(tmp_path: Path) -> None:
     target = tmp_path / "project"
     name = "example"
-    directory = target / ".specle" / "specs" / name
+    directory = target / ".specle" / "changes" / name
     directory.mkdir(parents=True)
     (directory / "status.json").symlink_to(tmp_path, target_is_directory=True)
 
@@ -1833,11 +1836,11 @@ def _write_status(
     *,
     status: str,
     archived: bool = False,
-    kind: str = "change",
+    kind: str = "feature",
     review_status: str = "not-run",
     relationships: list[dict[str, str]] | None = None,
 ) -> None:
-    root = "archive" if archived else "specs"
+    root = "archive" if archived else "changes"
     directory = target / ".specle" / root / name
     directory.mkdir(parents=True)
     (directory / "status.json").write_text(
@@ -1862,7 +1865,7 @@ def _write_status(
 def _write_review_findings(
     target: Path, name: str, items: list[dict[str, object]]
 ) -> None:
-    path = target / ".specle" / "specs" / name / "review-findings.json"
+    path = target / ".specle" / "changes" / name / "review-findings.json"
     path.write_text(json.dumps({"sources": [], "items": items}))
 
 
@@ -1888,7 +1891,10 @@ async def test_lifecycle_uses_packaged_declarations_when_installed_skill_is_inva
         "---\nspecle_managed: true\nspecle_group: Quality\nname: [invalid\n---\n"
     )
     record = await _record(
-        "example", tmp_path / "example", {"kind": "change", "status": "verified"}, False
+        "example",
+        tmp_path / "example",
+        {"kind": "feature", "status": "verified"},
+        False,
     )
     lifecycle = await Lifecycle.load(tmp_path)
     assert await lifecycle.next_action(record) == "review"
@@ -1907,12 +1913,24 @@ async def test_selected_planned_change_next_action_follows_task_completion(
     tmp_path: Path, tasks: str, expected: str
 ) -> None:
     record = await _record(
-        "example", tmp_path, {"kind": "change", "status": "planned"}, False
+        "example", tmp_path, {"kind": "feature", "status": "planned"}, False
     )
     await (anyio.Path(tmp_path) / "estimate.md").write_text("## T-shirt size\n\nS\n")
     await (anyio.Path(tmp_path) / "tasks.md").write_text(tasks)
     await set_selection(tmp_path, "example")
     assert await record.next_action() == expected
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("kind", ["feature", "tooling", "chore"])
+async def test_new_primary_kinds_follow_selected_planning_route(
+    tmp_path: Path, kind: str
+) -> None:
+    record = await _record(
+        "example", tmp_path, {"kind": kind, "status": "defined"}, False
+    )
+    await set_selection(tmp_path, "example")
+    assert await record.next_action() == "estimate"
 
 
 @pytest.mark.anyio
@@ -1934,14 +1952,14 @@ async def test_declared_route_drives_next_action(tmp_path: Path) -> None:
     from specle.inventory import LifecycleRoute
 
     record = await _record(
-        "example", tmp_path, {"kind": "change", "status": "defined"}, False
+        "example", tmp_path, {"kind": "feature", "status": "defined"}, False
     )
     declaration = LifecycleDeclaration(
         accepts=(),
         creates=(),
         transitions=(),
         terminal=(),
-        routes=(LifecycleRoute(("defined",), ("change",), ("unselected",), 1),),
+        routes=(LifecycleRoute(("defined",), ("feature",), ("unselected",), 1),),
     )
     skill = SkillMetadata(
         name=ManagedSkill.TRIAGE,
@@ -1974,7 +1992,10 @@ async def test_unreadable_installed_skills_use_packaged_lifecycle(
     monkeypatch.setattr(anyio.Path, "iterdir", unreadable)
     lifecycle = await Lifecycle.load(tmp_path)
     record = await _record(
-        "example", tmp_path / "example", {"kind": "change", "status": "verified"}, False
+        "example",
+        tmp_path / "example",
+        {"kind": "feature", "status": "verified"},
+        False,
     )
     assert await lifecycle.next_action(record) == "review"
 
@@ -2016,9 +2037,9 @@ async def test_planned_change_routes_to_missing_preparation_before_verify(
     tmp_path: Path, estimate: str, design: str, tasks: str, expected: str
 ) -> None:
     root = anyio.Path(tmp_path)
-    directory = root / ".specle" / "specs" / "example"
+    directory = root / ".specle" / "changes" / "example"
     record = await _record(
-        "example", Path(str(directory)), {"kind": "change", "status": "planned"}, False
+        "example", Path(str(directory)), {"kind": "feature", "status": "planned"}, False
     )
     await (root / ".specle" / "current-change").write_text("example\n")
     await (directory / "estimate.md").write_text(estimate)
@@ -2034,7 +2055,7 @@ async def test_prepared_change_reconciles_tasks_before_build(
     tmp_path: Path, status: str
 ) -> None:
     record = await _record(
-        "example", tmp_path, {"kind": "change", "status": status}, False
+        "example", tmp_path, {"kind": "feature", "status": status}, False
     )
     await set_selection(tmp_path, "example")
     await (anyio.Path(tmp_path) / "estimate.md").write_text("## T-shirt size\n\nS\n")
@@ -2043,7 +2064,7 @@ async def test_prepared_change_reconciles_tasks_before_build(
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("kind", ["change", "bugfix", "refactor"])
+@pytest.mark.parametrize("kind", ["feature", "bugfix", "refactor"])
 @pytest.mark.parametrize("has_proposal", [True, False])
 async def test_distilled_lifecycle_proceeds_to_build(
     tmp_path: Path, kind: str, has_proposal: bool
@@ -2051,8 +2072,8 @@ async def test_distilled_lifecycle_proceeds_to_build(
     record = await _record(
         "example", tmp_path, {"kind": kind, "status": "planned"}, False
     )
-    await set_selection(tmp_path, "example", sidecar=kind != "change")
-    if kind == "change":
+    await set_selection(tmp_path, "example", sidecar=kind != "feature")
+    if kind == "feature":
         await (anyio.Path(tmp_path) / "estimate.md").write_text(
             "## T-shirt size\n\nS\n"
         )

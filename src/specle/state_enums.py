@@ -36,12 +36,12 @@ class ReviewReadiness(SpecleValue):
     BLOCKED = auto()
 
 
-class SpecReportStatus(SpecleValue):
+class ChangeReportStatus(SpecleValue):
     INVALID = auto()
     DUPLICATE = auto()
 
 
-class SpecReportAction(SpecleValue):
+class ChangeReportAction(SpecleValue):
     RECONCILE = auto()
 
 
@@ -82,7 +82,9 @@ PREPARATION_STATUSES = frozenset(
 
 
 class ChangeKind(SpecleValue):
-    CHANGE = auto()
+    FEATURE = auto()
+    TOOLING = auto()
+    CHORE = auto()
     BUGFIX = auto()
     REFACTOR = auto()
     SPIKE = auto()
@@ -97,7 +99,14 @@ class ChangeKind(SpecleValue):
 
 
 SIDECAR_KINDS = frozenset((ChangeKind.BUGFIX, ChangeKind.REFACTOR, ChangeKind.DOCS))
-SELECTED_CHANGE_KINDS = frozenset((ChangeKind.CHANGE, ChangeKind.RELEASE))
+SELECTED_CHANGE_KINDS = frozenset(
+    (
+        ChangeKind.FEATURE,
+        ChangeKind.TOOLING,
+        ChangeKind.CHORE,
+        ChangeKind.RELEASE,
+    )
+)
 WORKFLOW_KINDS = frozenset((*SELECTED_CHANGE_KINDS, ChangeKind.SPIKE, *SIDECAR_KINDS))
 
 
@@ -106,17 +115,17 @@ class ManagedSkill(SpecleValue):
     ANALYSE = auto()
     BUILD = auto()
     CANCEL = auto()
-    SPECS = auto()
+    LIST = auto()
     COMMIT = auto()
     COMPLETE = auto()
-    CONVERT_SDD = "convert-sdd"
+    CONVERT = auto()
     DEFINE = auto()
     DESIGN = auto()
     DISTIL = auto()
     ESTIMATE = auto()
     EXPLAIN = auto()
     ONBOARD = auto()
-    PAUSE_SPEC = "pause-spec"
+    PAUSE = auto()
     RESOLVE = auto()
     REVIEW = auto()
     REVISE = auto()
@@ -124,7 +133,7 @@ class ManagedSkill(SpecleValue):
     SPECLE = auto()
     STATUS = auto()
     SUMMARY = auto()
-    SYNCSPECS = auto()
+    SYNC = auto()
     TASKS = auto()
     TRACK = auto()
     TRIAGE = auto()

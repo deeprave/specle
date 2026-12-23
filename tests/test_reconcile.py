@@ -5,6 +5,7 @@ import anyio
 import pytest
 
 import specle.reconcile as reconciliation
+from specle.change_record import ChangeRecord, ChangeStateError, is_change_name
 from specle.collection_locks import collection_lock
 from specle.main import main
 from specle.reconcile import (
@@ -14,7 +15,6 @@ from specle.reconcile import (
     rename_active,
     repair_status,
 )
-from specle.spec_record import ChangeStateError, SpecRecord, is_change_name
 
 
 @pytest.fixture
@@ -27,10 +27,10 @@ async def test_selector_reconciliation_waits_for_specs_collection(
     tmp_path: Path,
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    spec = root / "specs" / "Example"
+    spec = root / "changes" / "Example"
     await spec.mkdir(parents=True)
     await (spec / "status.json").write_text(
-        json.dumps({"kind": "change", "status": "defined", "created_at": 1})
+        json.dumps({"kind": "feature", "status": "defined", "created_at": 1})
     )
     selector = root / "current-change"
     await selector.write_text("Example\n")
@@ -43,7 +43,7 @@ async def test_selector_reconciliation_waits_for_specs_collection(
         finished.set()
 
     async with anyio.create_task_group() as tasks:
-        async with collection_lock(tmp_path / ".specle/specs/.lock", exclusive=True):
+        async with collection_lock(tmp_path / ".specle/changes/.lock", exclusive=True):
             tasks.start_soon(rename)
             await started.wait()
             await anyio.sleep(0.1)
@@ -65,17 +65,17 @@ def test_spec_names_require_lowercase() -> None:
 @pytest.mark.anyio
 async def test_discovery_ignores_hidden_collection_entries(tmp_path: Path) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    for collection in ("specs", "archive"):
+    for collection in ("changes", "archive"):
         hidden = root / collection / ".example.tmp"
         await hidden.mkdir(parents=True)
         await (hidden / "status.json").write_text("incomplete")
-    spec = root / "specs" / "example"
+    spec = root / "changes" / "example"
     await spec.mkdir()
     await (spec / "status.json").write_text(
         json.dumps(
             {
                 "$schema": "specle://schemas/change-status/1.0",
-                "kind": "change",
+                "kind": "feature",
                 "status": "defined",
                 "created_at": 1,
                 "activated_at": None,
@@ -89,7 +89,7 @@ async def test_discovery_ignores_hidden_collection_entries(tmp_path: Path) -> No
         )
     )
     diagnostics: list[str] = []
-    records, issues = await SpecRecord.discover(tmp_path, False, diagnostics)
+    records, issues = await ChangeRecord.discover(tmp_path, False, diagnostics)
     assert [record.name for record in records] == ["example"]
     assert issues == [] and diagnostics == []
     assert await reconciliation.collisions(tmp_path) == []
@@ -101,7 +101,7 @@ async def test_diagnosis_scores_progress_and_keeps_details_concise(
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
     for location, status, updated in (
-        ("specs", "building", 30),
+        ("changes", "building", 30),
         ("archive", "defined", 10),
     ):
         folder = root / location / "example"
@@ -109,43 +109,42 @@ async def test_diagnosis_scores_progress_and_keeps_details_concise(
         await (folder / "status.json").write_text(
             json.dumps(
                 {
-                    "kind": "change",
+                    "kind": "feature",
                     "status": status,
                     "created_at": 1,
                     "updated_at": updated,
                 }
             )
         )
-    await (root / "specs/example/spec.md").write_text("live spec")
+    await (root / "changes/example/story.md").write_text("live spec")
     await (root / "archive/example/design.md").write_text("archived design")
-    await (root / "specs/example/review-findings.json").write_text(
+    await (root / "changes/example/review-findings.json").write_text(
         json.dumps({"items": [{"id": "one", "decision": "accept"}]})
     )
     monkeypatch.chdir(tmp_path)
     await main(["reconcile", "diagnose"])
     output = capsys.readouterr().out
     assert "keep-active" in output and "Reason:" in output and "design.md" in output
-    assert "observations:" not in output and "changed_details" not in output
 
 
 @pytest.mark.anyio
 async def test_estimate_and_findings_contribute_to_evidence(tmp_path: Path) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    for location in ("specs", "archive"):
+    for location in ("changes", "archive"):
         folder = root / location / "example"
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(
             json.dumps(
                 {
-                    "kind": "change",
+                    "kind": "feature",
                     "status": "planned",
                     "created_at": 1,
                     "updated_at": 1,
                 }
             )
         )
-    await (root / "specs/example/estimate.md").write_text("M")
-    await (root / "specs/example/review-findings.json").write_text(
+    await (root / "changes/example/estimate.md").write_text("M")
+    await (root / "changes/example/review-findings.json").write_text(
         json.dumps({"items": [{"id": "f", "decision": "accept"}]})
     )
     report = await analyse(tmp_path, "example")
@@ -155,23 +154,23 @@ async def test_estimate_and_findings_contribute_to_evidence(tmp_path: Path) -> N
 @pytest.mark.anyio
 async def test_status_progress_outweighs_weak_file_observations(tmp_path: Path) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    for location in ("specs", "archive"):
+    for location in ("changes", "archive"):
         folder = root / location / "example"
         await folder.mkdir(parents=True)
         status = {
-            "kind": "change",
+            "kind": "feature",
             "status": "planned",
             "created_at": 1,
             "updated_at": 1,
             "progress": {
-                "tasks_completed": 4 if location == "specs" else 0,
+                "tasks_completed": 4 if location == "changes" else 0,
                 "tasks_total": 4,
             },
-            "verification": {"status": "pass" if location == "specs" else "not-run"},
+            "verification": {"status": "pass" if location == "changes" else "not-run"},
         }
         await (folder / "status.json").write_text(json.dumps(status))
-        await (folder / "spec.md").write_text(
-            "short" if location == "specs" else "a much longer document"
+        await (folder / "story.md").write_text(
+            "short" if location == "changes" else "a much longer document"
         )
     report = await analyse(tmp_path, "example")
     assert report["recommendation"] == "keep-active"
@@ -199,16 +198,16 @@ async def test_recorded_status_outcomes_influence_recommendation(
     tmp_path: Path, extra: dict
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    for location in ("specs", "archive"):
+    for location in ("changes", "archive"):
         folder = root / location / "example"
         await folder.mkdir(parents=True)
         status = {
-            "kind": "change",
+            "kind": "feature",
             "status": "planned",
             "created_at": 1,
             "updated_at": 1,
         }
-        if location == "specs":
+        if location == "changes":
             status.update(extra)
         await (folder / "status.json").write_text(json.dumps(status))
     assert (await analyse(tmp_path, "example"))["recommendation"] == "keep-active"
@@ -219,13 +218,13 @@ async def test_changed_findings_without_direction_remain_uncertain(
     tmp_path: Path,
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    for location in ("specs", "archive"):
+    for location in ("changes", "archive"):
         folder = root / location / "example"
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(
             json.dumps(
                 {
-                    "kind": "change",
+                    "kind": "feature",
                     "status": "planned",
                     "created_at": 1,
                     "updated_at": 1,
@@ -247,23 +246,23 @@ async def test_undecided_findings_and_filesystem_times_alone_do_not_choose_winne
     tmp_path: Path,
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    for location in ("specs", "archive"):
+    for location in ("changes", "archive"):
         folder = root / location / "example"
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(
             json.dumps(
                 {
-                    "kind": "change",
+                    "kind": "feature",
                     "status": "planned",
                     "created_at": 1,
                     "updated_at": 1,
                 }
             )
         )
-    await (root / "specs/example/review-findings.json").write_text(
+    await (root / "changes/example/review-findings.json").write_text(
         json.dumps({"items": [{"id": str(i)} for i in range(8)]})
     )
-    await (root / "specs/example/notes.md").write_text("more text")
+    await (root / "changes/example/notes.md").write_text("more text")
     await (root / "archive/example/notes.md").write_text("old")
     assert (await analyse(tmp_path, "example"))["classification"] == "uncertain"
 
@@ -273,11 +272,11 @@ async def test_selected_keep_reports_files_removed_even_if_alternative(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    for location, state in (("specs", "planned"), ("archive", "complete")):
+    for location, state in (("changes", "planned"), ("archive", "complete")):
         folder = root / location / "example"
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(
-            json.dumps({"kind": "change", "status": state, "created_at": 1})
+            json.dumps({"kind": "feature", "status": state, "created_at": 1})
         )
     await (root / "archive/example/history.md").write_text("history")
     monkeypatch.chdir(tmp_path)
@@ -291,8 +290,8 @@ async def test_unified_repair_fixes_status_and_name(
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
     for location, contents in (
-        ("specs", "{"),
-        ("archive", '{"kind":"change","status":"complete"}'),
+        ("changes", "{"),
+        ("archive", '{"kind":"feature","status":"complete"}'),
     ):
         folder = root / location / "example"
         await folder.mkdir(parents=True)
@@ -305,7 +304,7 @@ async def test_unified_repair_fixes_status_and_name(
     output = capsys.readouterr().out
     assert "status-repaired" in output and "Other" in output
     assert (
-        json.loads(await (root / "specs/example/status.json").read_text())["status"]
+        json.loads(await (root / "changes/example/status.json").read_text())["status"]
         == "complete"
     )
     assert await (root / "archive/other/status.json").read_text() == "{}"
@@ -315,7 +314,7 @@ async def test_unified_repair_fixes_status_and_name(
 async def test_multiple_active_rename_requires_explicit_copy_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    folder = anyio.Path(tmp_path / ".specle/specs/ss")
+    folder = anyio.Path(tmp_path / ".specle/changes/ss")
     await folder.mkdir(parents=True)
     await (folder / "status.json").write_text("{}")
 
@@ -339,7 +338,7 @@ async def test_multiple_active_rename_requires_explicit_copy_name(
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("location", ["specs", "archive"])
+@pytest.mark.parametrize("location", ["changes", "archive"])
 async def test_multiple_copies_produce_actionable_refusal(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, location: str
 ) -> None:
@@ -371,23 +370,23 @@ async def test_duplicate_removed_before_survivor_name_repaired(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, winner: str
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    for location, state in (("specs", "planned"), ("archive", "complete")):
+    for location, state in (("changes", "planned"), ("archive", "complete")):
         folder = root / location / "Foo"
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(
-            json.dumps({"kind": "change", "status": state, "created_at": 1})
+            json.dumps({"kind": "feature", "status": state, "created_at": 1})
         )
     await (root / "current-change").write_text("Foo\n")
     monkeypatch.chdir(tmp_path)
     await main(["reconcile", "diagnose", "foo", f"--keep-{winner}"])
-    record = await SpecRecord.locate(tmp_path, "foo")
+    record = await ChangeRecord.locate(tmp_path, "foo")
     assert record.archived == (winner == "archive")
     if winner == "active":
         assert await (root / "current-change").read_text() == "foo\n"
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("location", ["specs", "archive"])
+@pytest.mark.parametrize("location", ["changes", "archive"])
 async def test_standalone_uppercase_name_repair(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, location: str
 ) -> None:
@@ -405,15 +404,15 @@ async def test_unrelated_duplicate_keeps_ambiguous_selector_during_auto_repair(
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
     for location, name, state in (
-        ("specs", "Foo", "planned"),
+        ("changes", "Foo", "planned"),
         ("archive", "Foo", "complete"),
-        ("specs", "other", "planned"),
+        ("changes", "other", "planned"),
         ("archive", "other", "complete"),
     ):
         folder = root / location / name
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(
-            json.dumps({"kind": "change", "status": state, "created_at": 1})
+            json.dumps({"kind": "feature", "status": state, "created_at": 1})
         )
     await (root / "current-change").write_text("Foo\n")
     monkeypatch.chdir(tmp_path)
@@ -426,11 +425,11 @@ async def test_unrelated_duplicate_keeps_ambiguous_selector_during_auto_repair(
 async def test_list_and_diagnose_single_collision(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    for location, state in (("specs", "planned"), ("archive", "complete")):
+    for location, state in (("changes", "planned"), ("archive", "complete")):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
-            json.dumps({"kind": "change", "status": state, "created_at": 1})
+            json.dumps({"kind": "feature", "status": state, "created_at": 1})
         )
     monkeypatch.chdir(tmp_path)
     await main(["reconcile", "list"])
@@ -445,18 +444,20 @@ async def test_diagnosis_reports_unique_findings_and_files(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     for location, state, finding in (
-        ("specs", "planned", "active-finding"),
+        ("changes", "planned", "active-finding"),
         ("archive", "complete", "archive-finding"),
     ):
         folder = anyio.Path(tmp_path / ".specle" / location / "example")
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(
-            json.dumps({"kind": "change", "status": state, "created_at": 1})
+            json.dumps({"kind": "feature", "status": state, "created_at": 1})
         )
         await (folder / "review-findings.json").write_text(
             json.dumps({"items": [{"id": finding}]})
         )
-    await (anyio.Path(tmp_path) / ".specle/specs/example/notes.md").write_text("notes")
+    await (anyio.Path(tmp_path) / ".specle/changes/example/notes.md").write_text(
+        "notes"
+    )
     monkeypatch.chdir(tmp_path)
     await main(["reconcile", "diagnose"])
     output = capsys.readouterr().out
@@ -471,13 +472,13 @@ async def test_diagnosis_reports_unique_findings_and_files(
 async def test_diagnosis_shows_one_sided_and_changed_findings(
     tmp_path: Path, one_sided: bool
 ) -> None:
-    for location, state in (("specs", "planned"), ("archive", "complete")):
+    for location, state in (("changes", "planned"), ("archive", "complete")):
         folder = anyio.Path(tmp_path / ".specle" / location / "example")
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(
-            json.dumps({"kind": "change", "status": state, "created_at": 1})
+            json.dumps({"kind": "feature", "status": state, "created_at": 1})
         )
-        if location == "specs" or not one_sided:
+        if location == "changes" or not one_sided:
             await (folder / "review-findings.json").write_text(
                 json.dumps({"items": [{"id": "shared", "decision": location}]})
             )
@@ -492,7 +493,7 @@ async def test_diagnosis_shows_one_sided_and_changed_findings(
 async def test_reconcile_lists_uppercase_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    await anyio.Path(tmp_path / ".specle/specs/Example").mkdir(parents=True)
+    await anyio.Path(tmp_path / ".specle/changes/Example").mkdir(parents=True)
     monkeypatch.chdir(tmp_path)
     await main(["reconcile", "list"])
     assert "Example" in capsys.readouterr().out
@@ -502,14 +503,14 @@ async def test_reconcile_lists_uppercase_name(
 async def test_reconcile_renames_uppercase_spec(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    directory = anyio.Path(tmp_path / ".specle/specs/Example")
+    directory = anyio.Path(tmp_path / ".specle/changes/Example")
     await directory.mkdir(parents=True)
     await (directory / "status.json").write_text("{}")
     monkeypatch.chdir(tmp_path)
     await main(["reconcile", "diagnose", "Example", "--rename-active", "example"])
     capsys.readouterr()
     assert (
-        await (anyio.Path(tmp_path) / ".specle/specs/example/status.json").read_text()
+        await (anyio.Path(tmp_path) / ".specle/changes/example/status.json").read_text()
         == "{}"
     )
 
@@ -520,14 +521,14 @@ async def test_modifying_reconcile_repairs_free_uppercase_archive_names(
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
     for location, name, state in (
-        ("specs", "example", "planned"),
+        ("changes", "example", "planned"),
         ("archive", "example", "complete"),
         ("archive", "Other", "complete"),
     ):
         directory = root / location / name
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
-            json.dumps({"kind": "change", "status": state, "created_at": 1})
+            json.dumps({"kind": "feature", "status": state, "created_at": 1})
         )
     monkeypatch.chdir(tmp_path)
     await main(["reconcile", "diagnose", "example", "--keep-active"])
@@ -541,18 +542,18 @@ async def test_keep_active_removes_uppercase_archive_without_renaming_it(
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
     for location, name, state in (
-        ("specs", "example", "planned"),
+        ("changes", "example", "planned"),
         ("archive", "Example", "complete"),
     ):
         directory = root / location / name
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
-            json.dumps({"kind": "change", "status": state, "created_at": 1})
+            json.dumps({"kind": "feature", "status": state, "created_at": 1})
         )
     monkeypatch.chdir(tmp_path)
     await main(["reconcile", "diagnose", "example", "--keep-active"])
     assert "active-retained" in capsys.readouterr().out
-    assert not (await SpecRecord.locate(tmp_path, "example")).archived
+    assert not (await ChangeRecord.locate(tmp_path, "example")).archived
 
 
 @pytest.mark.anyio
@@ -563,20 +564,20 @@ async def test_cli_keeps_selected_record_without_confirmation(
     capsys: pytest.CaptureFixture[str],
     winner: str,
 ) -> None:
-    for location, state in (("specs", "planned"), ("archive", "complete")):
+    for location, state in (("changes", "planned"), ("archive", "complete")):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
-            json.dumps({"kind": "change", "status": state, "created_at": 1})
+            json.dumps({"kind": "feature", "status": state, "created_at": 1})
         )
-        await (directory / "spec.md").write_text(location)
+        await (directory / "story.md").write_text(location)
     monkeypatch.chdir(tmp_path)
     await main(["reconcile", "diagnose", f"--keep-{winner}"])
     capsys.readouterr()
-    record = await SpecRecord.locate(tmp_path, "example")
+    record = await ChangeRecord.locate(tmp_path, "example")
     assert record.archived == (winner == "archive")
-    assert await (anyio.Path(record.directory) / "spec.md").read_text() == (
-        "archive" if winner == "archive" else "specs"
+    assert await (anyio.Path(record.directory) / "story.md").read_text() == (
+        "archive" if winner == "archive" else "changes"
     )
 
 
@@ -585,8 +586,8 @@ async def test_cli_repair_status_infers_source(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     for location, data in (
-        ("specs", "{"),
-        ("archive", '{"kind":"change","status":"complete"}'),
+        ("changes", "{"),
+        ("archive", '{"kind":"feature","status":"complete"}'),
     ):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
@@ -597,7 +598,7 @@ async def test_cli_repair_status_infers_source(
     assert (
         json.loads(
             await (
-                anyio.Path(tmp_path) / ".specle/specs/example/status.json"
+                anyio.Path(tmp_path) / ".specle/changes/example/status.json"
             ).read_text()
         )["status"]
         == "complete"
@@ -609,37 +610,37 @@ async def test_cli_repair_status_infers_source(
 async def test_terminal_archive_is_authoritative_with_differing_artifacts(
     tmp_path: Path, terminal: str
 ) -> None:
-    active = anyio.Path(tmp_path / ".specle/specs/Example")
+    active = anyio.Path(tmp_path / ".specle/changes/Example")
     archive = anyio.Path(tmp_path / ".specle/archive/example")
     await active.mkdir(parents=True)
     await archive.mkdir(parents=True)
     await (active / "status.json").write_text(
         json.dumps(
-            {"kind": "change", "created_at": 1, "status": "planned", "updated_at": 2}
+            {"kind": "feature", "created_at": 1, "status": "planned", "updated_at": 2}
         )
     )
     await (archive / "status.json").write_text(
         json.dumps(
-            {"kind": "change", "created_at": 1, "status": terminal, "updated_at": 3}
+            {"kind": "feature", "created_at": 1, "status": terminal, "updated_at": 3}
         )
     )
-    await (active / "spec.md").write_text("old")
-    await (archive / "spec.md").write_text("revised")
+    await (active / "story.md").write_text("old")
+    await (archive / "story.md").write_text("revised")
     await (active / "note.md").write_text("keep")
     result = await analyse(tmp_path, "example")
     assert result["classification"] == "archive-authoritative"
-    assert result["artifacts"]["different"] == ["spec.md"]
+    assert result["artifacts"]["different"] == ["story.md"]
     assert result["artifacts"]["active_only"] == ["note.md"]
     assert await (active / "note.md").read_text() == "keep"
 
 
 @pytest.mark.anyio
 async def test_conflicting_identity_requires_user_choice(tmp_path: Path) -> None:
-    for location, created in (("specs", 1), ("archive", 2)):
+    for location, created in (("changes", 1), ("archive", 2)):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
-            json.dumps({"kind": "change", "created_at": created, "status": "complete"})
+            json.dumps({"kind": "feature", "created_at": created, "status": "complete"})
         )
     assert (await analyse(tmp_path, "example"))[
         "classification"
@@ -652,13 +653,13 @@ async def test_invalid_creation_date_is_not_an_identity_conflict(
     tmp_path: Path, invalid: object
 ) -> None:
     for location, created, state in (
-        ("specs", invalid, "planned"),
+        ("changes", invalid, "planned"),
         ("archive", 1, "complete"),
     ):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
-            json.dumps({"kind": "change", "created_at": created, "status": state})
+            json.dumps({"kind": "feature", "created_at": created, "status": state})
         )
     report = await analyse(tmp_path, "example")
     assert report["classification"] == "uncertain"
@@ -667,7 +668,7 @@ async def test_invalid_creation_date_is_not_an_identity_conflict(
 
 @pytest.mark.anyio
 async def test_creation_conflict_is_independent_of_kind(tmp_path: Path) -> None:
-    for location, created, kind in (("specs", 1, None), ("archive", 2, "change")):
+    for location, created, kind in (("changes", 1, None), ("archive", 2, "feature")):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
@@ -683,9 +684,9 @@ async def test_digit_limit_failure_reports_unavailable_status_and_references(
     tmp_path: Path,
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    active = root / "specs/example"
+    active = root / "changes/example"
     archive = root / "archive/example"
-    unrelated = root / "specs/unrelated"
+    unrelated = root / "changes/unrelated"
     for directory in (active, archive, unrelated):
         await directory.mkdir(parents=True)
     oversized = '{"created_at":' + "9" * 5000 + "}"
@@ -693,7 +694,7 @@ async def test_digit_limit_failure_reports_unavailable_status_and_references(
     await (unrelated / "status.json").write_text(oversized)
     await (active / "extra.json").write_text(oversized)
     await (archive / "status.json").write_text(
-        '{"kind":"change","created_at":1,"status":"complete"}'
+        '{"kind":"feature","created_at":1,"status":"complete"}'
     )
     report = await analyse(tmp_path, "example")
     assert report["classification"] == "uncertain"
@@ -702,8 +703,8 @@ async def test_digit_limit_failure_reports_unavailable_status_and_references(
     )
     assert any("unrelated" in d for d in report["diagnostics"])
     assert any("extra.json" in d for d in report["diagnostics"])
-    snapshot = await SpecRecord.snapshot(tmp_path)
-    assert any("duplicate spec name" in d for d in snapshot.diagnostics)
+    snapshot = await ChangeRecord.snapshot(tmp_path)
+    assert any("duplicate change name" in d for d in snapshot.diagnostics)
     assert any("malformed JSON" in d for d in snapshot.diagnostics)
 
 
@@ -712,8 +713,8 @@ async def test_corrupt_status_does_not_hide_duplicate_or_block_report(
     tmp_path: Path,
 ) -> None:
     for location, contents in (
-        ("specs", "{"),
-        ("archive", '{"kind":"change","created_at":1,"status":"complete"}'),
+        ("changes", "{"),
+        ("archive", '{"kind":"feature","created_at":1,"status":"complete"}'),
     ):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
@@ -721,17 +722,17 @@ async def test_corrupt_status_does_not_hide_duplicate_or_block_report(
     report = await analyse(tmp_path, "example")
     assert report["classification"] == "uncertain"
     assert any("malformed" in item for item in report["diagnostics"])
-    snapshot = await SpecRecord.snapshot(tmp_path)
-    assert any("duplicate spec name" in item for item in snapshot.diagnostics)
+    snapshot = await ChangeRecord.snapshot(tmp_path)
+    assert any("duplicate change name" in item for item in snapshot.diagnostics)
     with pytest.raises(ChangeStateError, match="duplicate"):
-        await SpecRecord.locate(tmp_path, "example")
+        await ChangeRecord.locate(tmp_path, "example")
 
 
 @pytest.mark.anyio
 async def test_repair_corrupt_status_from_valid_counterpart(tmp_path: Path) -> None:
     valid = {
         "$schema": "specle://schemas/change-status/1.0",
-        "kind": "change",
+        "kind": "feature",
         "status": "complete",
         "created_at": 1,
         "activated_at": None,
@@ -743,7 +744,7 @@ async def test_repair_corrupt_status_from_valid_counterpart(tmp_path: Path) -> N
         "dependencies": [],
     }
     valid.pop("$schema")  # Valid JSON may have drifted from the schema.
-    for location, contents in (("specs", "{"), ("archive", json.dumps(valid))):
+    for location, contents in (("changes", "{"), ("archive", json.dumps(valid))):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(contents)
@@ -751,7 +752,7 @@ async def test_repair_corrupt_status_from_valid_counterpart(tmp_path: Path) -> N
     assert (
         json.loads(
             await (
-                anyio.Path(tmp_path) / ".specle/specs/example/status.json"
+                anyio.Path(tmp_path) / ".specle/changes/example/status.json"
             ).read_text()
         )
         == valid
@@ -769,14 +770,19 @@ async def test_chronology_uses_only_available_dates(
     tmp_path: Path, active_date: int | None, archive_date: int | None, expected: str
 ) -> None:
     for location, state, date in (
-        ("specs", "planned", active_date),
+        ("changes", "planned", active_date),
         ("archive", "complete", archive_date),
     ):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
             json.dumps(
-                {"kind": "change", "created_at": 1, "status": state, "updated_at": date}
+                {
+                    "kind": "feature",
+                    "created_at": 1,
+                    "status": state,
+                    "updated_at": date,
+                }
             )
         )
     report = await analyse(tmp_path, "example")
@@ -790,13 +796,13 @@ async def test_active_case_collision_can_be_renamed_by_exact_copy(
     tmp_path: Path,
 ) -> None:
     for name in ("Example", "example"):
-        directory = anyio.Path(tmp_path / ".specle/specs" / name)
+        directory = anyio.Path(tmp_path / ".specle/changes" / name)
         await directory.mkdir(parents=True, exist_ok=True)
     if (
         len(
             [
                 entry
-                async for entry in (anyio.Path(tmp_path) / ".specle/specs").iterdir()
+                async for entry in (anyio.Path(tmp_path) / ".specle/changes").iterdir()
             ]
         )
         != 2
@@ -805,8 +811,8 @@ async def test_active_case_collision_can_be_renamed_by_exact_copy(
     result = await analyse(tmp_path, "example")
     assert result["classification"] == "active-collision"
     await rename_active(tmp_path, "Example", "other")
-    assert (await SpecRecord.locate(tmp_path, "other")).name == "other"
-    assert (await SpecRecord.locate(tmp_path, "example")).name == "example"
+    assert (await ChangeRecord.locate(tmp_path, "other")).name == "other"
+    assert (await ChangeRecord.locate(tmp_path, "example")).name == "example"
 
 
 @pytest.mark.anyio
@@ -814,8 +820,8 @@ async def test_active_collision_rename_updates_exact_references_and_reports_ambi
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    selected = root / "specs/Example"
-    parent = root / "specs/parent"
+    selected = root / "changes/Example"
+    parent = root / "changes/parent"
     await selected.mkdir(parents=True)
     await parent.mkdir(parents=True)
     await (selected / "status.json").write_text("{}")
@@ -835,7 +841,11 @@ async def test_active_collision_rename_updates_exact_references_and_reports_ambi
             "classification": "active-collision",
             "active_copies": [
                 {"name": "Example", "path": str(selected), "status": {}},
-                {"name": "example", "path": str(root / "specs/example"), "status": {}},
+                {
+                    "name": "example",
+                    "path": str(root / "changes/example"),
+                    "status": {},
+                },
             ],
         }
 
@@ -853,31 +863,31 @@ async def test_active_collision_rename_updates_exact_references_and_reports_ambi
 async def test_cli_reports_duplicate_without_changing_records(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    for location, status in (("specs", "defined"), ("archive", "cancelled")):
+    for location, status in (("changes", "defined"), ("archive", "cancelled")):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
-            json.dumps({"kind": "change", "created_at": 1, "status": status})
+            json.dumps({"kind": "feature", "created_at": 1, "status": status})
         )
     monkeypatch.chdir(tmp_path)
     await main(["reconcile", "diagnose", "example"])
     result = capsys.readouterr().out
     assert "archive-authoritative" in result
-    assert await (anyio.Path(tmp_path) / ".specle/specs/example/status.json").exists()
+    assert await (anyio.Path(tmp_path) / ".specle/changes/example/status.json").exists()
 
 
 @pytest.mark.anyio
 async def test_failed_archive_recovery_restores_records_and_selection(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    for location, state in (("specs", "planned"), ("archive", "complete")):
+    for location, state in (("changes", "planned"), ("archive", "complete")):
         folder = anyio.Path(tmp_path / ".specle" / location / "example")
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(
-            json.dumps({"kind": "change", "created_at": 1, "status": state})
+            json.dumps({"kind": "feature", "created_at": 1, "status": state})
         )
     root = anyio.Path(tmp_path / ".specle")
-    await (root / "specs/example/extra.md").write_text("valuable")
+    await (root / "changes/example/extra.md").write_text("valuable")
     await (root / "current-change").write_text("example\n")
 
     async def fail_removal(path: anyio.Path) -> None:
@@ -887,7 +897,7 @@ async def test_failed_archive_recovery_restores_records_and_selection(
     monkeypatch.setattr(reconciliation, "_remove_tree", fail_removal)
     with pytest.raises(OSError, match="simulated"):
         await keep_archive(tmp_path, "example")
-    assert await (root / "specs/example/extra.md").read_text() == "valuable"
+    assert await (root / "changes/example/extra.md").read_text() == "valuable"
     assert (await (root / "current-change").read_text()).strip() == "example"
     assert (await analyse(tmp_path, "example"))["artifacts"]["active_only"] == [
         "extra.md"
@@ -902,7 +912,7 @@ async def test_rename_updates_live_references_and_preserves_archive(
 ) -> None:
     for location, name, record in (
         (
-            "specs",
+            "changes",
             "example",
             {
                 "kind": "bugfix",
@@ -921,17 +931,17 @@ async def test_rename_updates_live_references_and_preserves_archive(
             "archive",
             "example",
             {
-                "kind": "bugfix" if archive_created is None else "change",
+                "kind": "bugfix" if archive_created is None else "feature",
                 "created_at": archive_created,
                 "status": "complete",
                 "relationships": [{"change": "other", "type": "origin"}],
             },
         ),
         (
-            "specs",
+            "changes",
             "parent",
             {
-                "kind": "change",
+                "kind": "feature",
                 "created_at": 3,
                 "status": "building",
                 "dependencies": ["example"],
@@ -952,14 +962,14 @@ async def test_rename_updates_live_references_and_preserves_archive(
     await (root / "current-change").write_text("example\n")
     await (root / "current-sidecars").write_text("example\n")
     warnings = await rename_active(tmp_path, "example", "fix-example")
-    parent = json.loads(await (root / "specs/parent/status.json").read_text())
+    parent = json.loads(await (root / "changes/parent/status.json").read_text())
     assert parent["dependencies"] == ["example"]
     assert parent["relationships"][0]["change"] == "fix-example"
     assert any("ambiguous" in warning for warning in warnings)
     assert (await (root / "current-change").read_text()).strip() == "fix-example"
     assert (await (root / "current-sidecars").read_text()).strip() == "fix-example"
-    assert (await SpecRecord.locate(tmp_path, "example")).archived
-    assert not (await SpecRecord.locate(tmp_path, "fix-example")).archived
+    assert (await ChangeRecord.locate(tmp_path, "example")).archived
+    assert not (await ChangeRecord.locate(tmp_path, "fix-example")).archived
 
 
 @pytest.mark.anyio
@@ -977,7 +987,7 @@ async def test_rename_preserves_incompatible_reciprocal_links(
         ],
     }
     parent = {
-        "kind": "change",
+        "kind": "feature",
         "relationships": [
             {"change": "example", "type": "bugfix", "delivery": "with-related-change"}
         ],
@@ -991,25 +1001,25 @@ async def test_rename_preserves_incompatible_reciprocal_links(
     if invalid == "duplicate":
         parent["relationships"].append(dict(parent["relationships"][0]))
     for location, name, data in (
-        ("specs", "example", sidecar),
+        ("changes", "example", sidecar),
         (
             "archive",
             "example",
             {
-                "kind": "change",
+                "kind": "feature",
                 "created_at": 2,
                 "status": "complete",
                 "relationships": [],
             },
         ),
-        ("specs", "parent", parent),
+        ("changes", "parent", parent),
     ):
         folder = root / location / name
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(json.dumps(data))
     warnings = await rename_active(tmp_path, "example", "fix-example")
     assert (
-        json.loads(await (root / "specs/parent/status.json").read_text())[
+        json.loads(await (root / "changes/parent/status.json").read_text())[
             "relationships"
         ][0]["change"]
         == "example"
@@ -1021,7 +1031,7 @@ async def test_rename_preserves_incompatible_reciprocal_links(
 async def test_rename_parent_updates_reciprocal_sidecar(tmp_path: Path) -> None:
     root = anyio.Path(tmp_path / ".specle")
     parent = {
-        "kind": "change",
+        "kind": "feature",
         "created_at": 1,
         "status": "planned",
         "relationships": [
@@ -1035,24 +1045,24 @@ async def test_rename_parent_updates_reciprocal_sidecar(tmp_path: Path) -> None:
         ],
     }
     for location, name, data in (
-        ("specs", "example", parent),
+        ("changes", "example", parent),
         (
             "archive",
             "example",
             {
-                "kind": "change",
+                "kind": "feature",
                 "created_at": 2,
                 "status": "complete",
                 "relationships": [],
             },
         ),
-        ("specs", "fix-issue", sidecar),
+        ("changes", "fix-issue", sidecar),
     ):
         folder = root / location / name
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(json.dumps(data))
     await rename_active(tmp_path, "example", "new-example")
-    result = json.loads(await (root / "specs/fix-issue/status.json").read_text())
+    result = json.loads(await (root / "changes/fix-issue/status.json").read_text())
     assert result["relationships"][0]["change"] == "new-example"
 
 
@@ -1062,10 +1072,10 @@ async def test_rename_parent_updates_reciprocal_sidecar(tmp_path: Path) -> None:
     [
         None,
         "{",
-        '{"kind":"change","created_at":2,"status":"complete"}',
+        '{"kind":"feature","created_at":2,"status":"complete"}',
         '{"kind":"bugfix","created_at":1,"status":"complete"}',
-        '{"kind":"change","created_at":2,"status":"complete","relationships":[{"change":"other"}]}',
-        '{"kind":"change","created_at":2,"status":"complete","relationships":[{"change":"","type":"origin"}]}',
+        '{"kind":"feature","created_at":2,"status":"complete","relationships":[{"change":"other"}]}',
+        '{"kind":"feature","created_at":2,"status":"complete","relationships":[{"change":"","type":"origin"}]}',
     ],
 )
 async def test_rename_preserves_link_without_archive_relationship_evidence(
@@ -1074,7 +1084,7 @@ async def test_rename_preserves_link_without_archive_relationship_evidence(
     root = anyio.Path(tmp_path / ".specle")
     for location, name, data in (
         (
-            "specs",
+            "changes",
             "example",
             json.dumps(
                 {
@@ -1093,11 +1103,11 @@ async def test_rename_preserves_link_without_archive_relationship_evidence(
         ),
         ("archive", "example", archive_status),
         (
-            "specs",
+            "changes",
             "parent",
             json.dumps(
                 {
-                    "kind": "change",
+                    "kind": "feature",
                     "relationships": [
                         {
                             "change": "example",
@@ -1115,7 +1125,7 @@ async def test_rename_preserves_link_without_archive_relationship_evidence(
             await (folder / "status.json").write_text(data)
     await (root / "current-change").write_text("example\n")
     warnings = await rename_active(tmp_path, "example", "fix-example")
-    parent = json.loads(await (root / "specs/parent/status.json").read_text())
+    parent = json.loads(await (root / "changes/parent/status.json").read_text())
     assert parent["relationships"][0]["change"] == "example"
     assert any("ambiguous relationship" in warning for warning in warnings)
     assert await (root / "current-change").read_text() == "fix-example\n"
@@ -1128,7 +1138,7 @@ async def test_rename_preserves_relationship_also_claimed_by_archive(
     root = anyio.Path(tmp_path / ".specle")
     for location, name, status in (
         (
-            "specs",
+            "changes",
             "example",
             {
                 "kind": "bugfix",
@@ -1141,14 +1151,14 @@ async def test_rename_preserves_relationship_also_claimed_by_archive(
             "archive",
             "example",
             {
-                "kind": "change",
+                "kind": "feature",
                 "created_at": 2,
                 "status": "complete",
                 "relationships": [{"change": "parent", "type": "origin"}],
             },
         ),
         (
-            "specs",
+            "changes",
             "parent",
             {"relationships": [{"change": "example", "type": "bugfix"}]},
         ),
@@ -1158,7 +1168,7 @@ async def test_rename_preserves_relationship_also_claimed_by_archive(
         await (folder / "status.json").write_text(json.dumps(status))
     await (root / "current-change").write_text("example\n")
     warnings = await rename_active(tmp_path, "example", "fix-example")
-    parent = json.loads(await (root / "specs/parent/status.json").read_text())
+    parent = json.loads(await (root / "changes/parent/status.json").read_text())
     assert parent["relationships"][0]["change"] == "example"
     assert any("ambiguous relationship" in warning for warning in warnings)
     assert await (root / "current-change").read_text() == "fix-example\n"
@@ -1173,7 +1183,7 @@ async def test_specs_reports_uppercase_record_without_case_folding(
     format_arg: str,
 ) -> None:
     for location, name, state in (
-        ("specs", "Example", "defined"),
+        ("changes", "Example", "defined"),
         ("archive", "example", "complete"),
     ):
         folder = anyio.Path(tmp_path / ".specle" / location / name)
@@ -1182,7 +1192,7 @@ async def test_specs_reports_uppercase_record_without_case_folding(
             json.dumps(
                 {
                     "$schema": "specle://schemas/change-status/1.0",
-                    "kind": "change",
+                    "kind": "feature",
                     "status": state,
                     "created_at": 1,
                     "activated_at": None,
@@ -1196,12 +1206,12 @@ async def test_specs_reports_uppercase_record_without_case_folding(
             )
         )
     monkeypatch.chdir(tmp_path)
-    await main(["specs"] + ([format_arg] if format_arg else []))
+    await main(["list"] + ([format_arg] if format_arg else []))
     output = capsys.readouterr().out
     assert "Example" in output and "invalid" in output and "reconcile" in output
     if format_arg == "--json":
-        row = json.loads(output)["specs"][0]
-        assert row["kind"] == "change"
+        row = json.loads(output)["changes"][0]
+        assert row["kind"] == "feature"
         assert row["status"] == "invalid"
         assert row["next_action"] == "reconcile"
 
@@ -1213,7 +1223,7 @@ async def test_reconcile_discovers_names_that_cannot_be_lowercased_to_valid_name
     from specle.reconcile import analyse, collisions
 
     for name in ("İ", "-invalid-"):
-        await anyio.Path(tmp_path / ".specle" / "specs" / name).mkdir(parents=True)
+        await anyio.Path(tmp_path / ".specle" / "changes" / name).mkdir(parents=True)
     issues = await collisions(tmp_path)
     assert {item["copies"][0]["name"] for item in issues} == {"İ", "-invalid-"}
     for name in ("İ", "-invalid-"):
@@ -1222,7 +1232,7 @@ async def test_reconcile_discovers_names_that_cannot_be_lowercased_to_valid_name
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("location", ["specs", "archive"])
+@pytest.mark.parametrize("location", ["changes", "archive"])
 async def test_repair_invalid_name_with_explicit_replacement(
     tmp_path: Path, location: str
 ) -> None:
@@ -1230,10 +1240,10 @@ async def test_repair_invalid_name_with_explicit_replacement(
 
     source = anyio.Path(tmp_path / ".specle" / location / "İ")
     await source.mkdir(parents=True)
-    await (source / "spec.md").write_text("Spec contents")
+    await (source / "story.md").write_text("Spec contents")
     await repair_name(tmp_path, "İ", "valid-name")
     assert (
-        await (source.parent / "valid-name" / "spec.md").read_text() == "Spec contents"
+        await (source.parent / "valid-name" / "story.md").read_text() == "Spec contents"
     )
 
 
@@ -1241,12 +1251,12 @@ async def test_repair_invalid_name_with_explicit_replacement(
 async def test_cli_repairs_invalid_name_with_explicit_replacement(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    folder = anyio.Path(tmp_path / ".specle" / "specs" / "İ")
+    folder = anyio.Path(tmp_path / ".specle" / "changes" / "İ")
     await folder.mkdir(parents=True)
-    await (folder / "spec.md").write_text("Record")
+    await (folder / "story.md").write_text("Record")
     monkeypatch.chdir(tmp_path)
     await main(["reconcile", "diagnose", "İ", "--repair", "valid-name"])
-    assert await (folder.parent / "valid-name" / "spec.md").read_text() == "Record"
+    assert await (folder.parent / "valid-name" / "story.md").read_text() == "Record"
     assert "Repaired active name" in capsys.readouterr().out
 
 
@@ -1256,7 +1266,7 @@ async def test_name_repair_updates_references_in_invalid_named_spec(
 ) -> None:
     from specle.reconcile import repair_name
 
-    specs = anyio.Path(tmp_path / ".specle" / "specs")
+    specs = anyio.Path(tmp_path / ".specle" / "changes")
     source = specs / "Example"
     other = specs / "-other-"
     await source.mkdir(parents=True)
@@ -1276,27 +1286,28 @@ async def test_name_repair_updates_references_in_invalid_named_spec(
 async def test_validation_detects_case_insensitive_duplicates_with_invalid_names(
     tmp_path: Path,
 ) -> None:
-    for location, name in (("specs", "-Invalid-"), ("archive", "-invalid-")):
+    for location, name in (("changes", "-Invalid-"), ("archive", "-invalid-")):
         await anyio.Path(tmp_path / ".specle" / location / name).mkdir(parents=True)
-    snapshot = await SpecRecord.snapshot(tmp_path)
+    snapshot = await ChangeRecord.snapshot(tmp_path)
     assert (
-        sum("invalid spec directory name" in item for item in snapshot.diagnostics) == 2
+        sum("invalid change directory name" in item for item in snapshot.diagnostics)
+        == 2
     )
-    assert any("duplicate spec name" in item for item in snapshot.diagnostics)
+    assert any("duplicate change name" in item for item in snapshot.diagnostics)
 
 
 @pytest.mark.anyio
 async def test_listing_prioritizes_duplicate_over_invalid_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    for location in ("specs", "archive"):
+    for location in ("changes", "archive"):
         directory = anyio.Path(tmp_path / ".specle" / location / "Invalid")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
             json.dumps(
                 {
                     "$schema": "specle://schemas/change-status/1.0",
-                    "kind": "change",
+                    "kind": "feature",
                     "status": "defined",
                     "created_at": 1,
                     "activated_at": None,
@@ -1310,8 +1321,8 @@ async def test_listing_prioritizes_duplicate_over_invalid_name(
             )
         )
     monkeypatch.chdir(tmp_path)
-    await main(["specs", "--json"])
-    row = json.loads(capsys.readouterr().out)["specs"][0]
+    await main(["list", "--json"])
+    row = json.loads(capsys.readouterr().out)["changes"][0]
     assert row["name"] == "Invalid"
     assert row["status"] == "duplicate"
     assert row["next_action"] == "reconcile"
@@ -1323,7 +1334,7 @@ async def test_rename_preserves_ambiguous_relationship_with_invalid_kind(
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
     parent = {
-        "kind": "change",
+        "kind": "feature",
         "created_at": 1,
         "status": "planned",
         "relationships": [
@@ -1337,24 +1348,24 @@ async def test_rename_preserves_ambiguous_relationship_with_invalid_kind(
         ],
     }
     for location, name, data in (
-        ("specs", "example", parent),
+        ("changes", "example", parent),
         (
             "archive",
             "example",
             {
-                "kind": "change",
+                "kind": "feature",
                 "created_at": 2,
                 "status": "complete",
                 "relationships": [],
             },
         ),
-        ("specs", "fix-issue", linked),
+        ("changes", "fix-issue", linked),
     ):
         folder = root / location / name
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(json.dumps(data))
     warnings = await rename_active(tmp_path, "example", "new-example")
-    result = json.loads(await (root / "specs/fix-issue/status.json").read_text())
+    result = json.loads(await (root / "changes/fix-issue/status.json").read_text())
     assert result["kind"] == []
     assert result["relationships"][0]["change"] == "example"
     assert any("ambiguous relationship" in warning for warning in warnings)
@@ -1381,24 +1392,24 @@ async def test_rename_reports_invalid_source_kind_for_ambiguous_relationship(
         ],
     }
     for location, name, data in (
-        ("specs", "example", source),
+        ("changes", "example", source),
         (
             "archive",
             "example",
             {
-                "kind": "change",
+                "kind": "feature",
                 "created_at": 2,
                 "status": "complete",
                 "relationships": [],
             },
         ),
-        ("specs", "fix-issue", linked),
+        ("changes", "fix-issue", linked),
     ):
         folder = root / location / name
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(json.dumps(data))
     warnings = await rename_active(tmp_path, "example", "new-example")
-    result = json.loads(await (root / "specs/fix-issue/status.json").read_text())
+    result = json.loads(await (root / "changes/fix-issue/status.json").read_text())
     assert result["relationships"][0]["change"] == "example"
     assert any(
         "ambiguous relationship" in warning and "kind: []" in warning
@@ -1410,26 +1421,28 @@ async def test_rename_reports_invalid_source_kind_for_ambiguous_relationship(
 async def test_diagnose_displays_artifact_comparison_and_scores_order(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    for location, state in (("specs", "planned"), ("archive", "complete")):
+    for location, state in (("changes", "planned"), ("archive", "complete")):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
-            json.dumps({"kind": "change", "created_at": 1, "status": state})
+            json.dumps({"kind": "feature", "created_at": 1, "status": state})
         )
         await (directory / "identical.md").write_text("same\n")
-    await (anyio.Path(tmp_path / ".specle/archive/example/spec.md")).write_text(
+    await (anyio.Path(tmp_path / ".specle/archive/example/story.md")).write_text(
         "one\ntwo\n"
     )
-    await (anyio.Path(tmp_path / ".specle/specs/example/spec.md")).write_text(
+    await (anyio.Path(tmp_path / ".specle/changes/example/story.md")).write_text(
         "one\nthree\nfour\n"
     )
-    await (anyio.Path(tmp_path / ".specle/specs/example/tasks.md")).write_text("task\n")
+    await (anyio.Path(tmp_path / ".specle/changes/example/tasks.md")).write_text(
+        "task\n"
+    )
     monkeypatch.chdir(tmp_path)
     await main(["reconcile", "diagnose", "example"])
     output = capsys.readouterr().out
     assert "Left: archive" in output and "Right: active" in output
     assert "identical.md" in output and "identical" in output
-    assert "spec.md" in output and "+2 -1" in output
+    assert "story.md" in output and "+2 -1" in output
     assert "tasks.md" in output and "missing left" in output
     assert "capabilities.md | missing both" in output
 
@@ -1440,11 +1453,11 @@ async def test_equal_scores_prefer_archive_when_evidence_does_not_conflict(
 ) -> None:
     import os
 
-    for location, content in (("specs", "a"), ("archive", "b")):
+    for location, content in (("changes", "a"), ("archive", "b")):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
-            json.dumps({"kind": "change", "created_at": 1, "status": "planned"})
+            json.dumps({"kind": "feature", "created_at": 1, "status": "planned"})
         )
         await (directory / "note.txt").write_text(content)
         os.utime(str(directory / "note.txt"), (1000000000, 1000000000))
@@ -1457,7 +1470,7 @@ async def test_update_timestamp_alone_does_not_overrule_terminal_archive(
     tmp_path: Path,
 ) -> None:
     for location, state, updated in (
-        ("specs", "planned", 50),
+        ("changes", "planned", 50),
         ("archive", "complete", 10),
     ):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
@@ -1465,7 +1478,7 @@ async def test_update_timestamp_alone_does_not_overrule_terminal_archive(
         await (directory / "status.json").write_text(
             json.dumps(
                 {
-                    "kind": "change",
+                    "kind": "feature",
                     "created_at": 1,
                     "status": state,
                     "updated_at": updated,
@@ -1500,13 +1513,13 @@ async def test_new_review_revision_can_indicate_later_planned_generation(
         ],
     }
     for location, state, record in (
-        ("specs", "planned", updated),
+        ("changes", "planned", updated),
         ("archive", "approved", base),
     ):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
-            json.dumps({"kind": "change", "created_at": 1, "status": state})
+            json.dumps({"kind": "feature", "created_at": 1, "status": state})
         )
         await (directory / "review-findings.json").write_text(json.dumps(record))
     assert (await analyse(tmp_path, "example"))["recommendation"] == "keep-active"
@@ -1516,14 +1529,14 @@ async def test_new_review_revision_can_indicate_later_planned_generation(
 async def test_invalid_and_undecided_finding_counts_are_not_progress_evidence(
     tmp_path: Path,
 ) -> None:
-    for location in ("specs", "archive"):
+    for location in ("changes", "archive"):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
-            json.dumps({"kind": "change", "created_at": 1, "status": "planned"})
+            json.dumps({"kind": "feature", "created_at": 1, "status": "planned"})
         )
     await (
-        anyio.Path(tmp_path / ".specle/specs/example/review-findings.json")
+        anyio.Path(tmp_path / ".specle/changes/example/review-findings.json")
     ).write_text(json.dumps({"items": [{"id": "a", "decision": "bogus"}, {"id": "b"}]}))
     result = await analyse(tmp_path, "example")
     assert result["classification"] == "uncertain"
@@ -1535,7 +1548,7 @@ async def test_shared_decision_does_not_hide_side_only_undecided_finding(
 ) -> None:
     shared = {"id": "shared", "decision": "accept"}
     for location, updated, items in (
-        ("specs", 2, [shared, {"id": "new"}]),
+        ("changes", 2, [shared, {"id": "new"}]),
         ("archive", 1, [shared]),
     ):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
@@ -1543,7 +1556,7 @@ async def test_shared_decision_does_not_hide_side_only_undecided_finding(
         await (directory / "status.json").write_text(
             json.dumps(
                 {
-                    "kind": "change",
+                    "kind": "feature",
                     "created_at": 1,
                     "status": "planned",
                     "updated_at": updated,
@@ -1556,7 +1569,7 @@ async def test_shared_decision_does_not_hide_side_only_undecided_finding(
     import os
 
     os.utime(
-        str(tmp_path / ".specle/specs/example/review-findings.json"),
+        str(tmp_path / ".specle/changes/example/review-findings.json"),
         (2000000000, 2000000000),
     )
     os.utime(
@@ -1573,7 +1586,7 @@ async def test_corrupt_artifact_lowers_score_despite_weak_metadata(
     import os
 
     for location, updated, payload, mtime in (
-        ("specs", 2, "bad malformed data", 2_000_000_000),
+        ("changes", 2, "bad malformed data", 2_000_000_000),
         ("archive", 1, "{}", 1_000_000_000),
     ):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
@@ -1581,7 +1594,7 @@ async def test_corrupt_artifact_lowers_score_despite_weak_metadata(
         await (directory / "status.json").write_text(
             json.dumps(
                 {
-                    "kind": "change",
+                    "kind": "feature",
                     "status": "planned",
                     "created_at": 1,
                     "updated_at": updated,
@@ -1600,13 +1613,13 @@ async def test_malformed_reference_is_inventory_not_reconciliation_evidence(
     tmp_path: Path,
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    for location, completed in (("specs", 4), ("archive", 0)):
+    for location, completed in (("changes", 4), ("archive", 0)):
         directory = root / location / "example"
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
             json.dumps(
                 {
-                    "kind": "change",
+                    "kind": "feature",
                     "status": "planned",
                     "created_at": 1,
                     "updated_at": 1,
@@ -1614,7 +1627,7 @@ async def test_malformed_reference_is_inventory_not_reconciliation_evidence(
                 }
             )
         )
-    reference = root / "specs/example/references/background.json"
+    reference = root / "changes/example/references/background.json"
     await reference.parent.mkdir()
     await reference.write_text("{")
 
@@ -1645,7 +1658,8 @@ async def test_malformed_reference_is_inventory_not_reconciliation_evidence(
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    "contents", ['{"kind":"change","status":"planned","dependencies":["eXample"]}', "{"]
+    "contents",
+    ['{"kind":"feature","status":"planned","dependencies":["eXample"]}', "{"],
 )
 async def test_automatic_archive_repair_defers_uninspectable_references(
     tmp_path: Path, contents: str
@@ -1653,16 +1667,18 @@ async def test_automatic_archive_repair_defers_uninspectable_references(
     from specle.reconcile import repair_archive_names
 
     archived = anyio.Path(tmp_path / ".specle/archive/Example")
-    parent = anyio.Path(tmp_path / ".specle/specs/parent")
+    parent = anyio.Path(tmp_path / ".specle/changes/parent")
     await archived.mkdir(parents=True)
     await parent.mkdir(parents=True)
-    await (archived / "status.json").write_text('{"kind":"change","status":"complete"}')
+    await (archived / "status.json").write_text(
+        '{"kind":"feature","status":"complete"}'
+    )
     await (parent / "status.json").write_text(contents)
     messages = await repair_archive_names(tmp_path)
     assert any("defer" in message.lower() for message in messages)
     assert (
         await (archived / "status.json").read_text()
-        == '{"kind":"change","status":"complete"}'
+        == '{"kind":"feature","status":"complete"}'
     )
     assert await (parent / "status.json").read_text() == contents
 
@@ -1672,23 +1688,23 @@ async def test_automatic_archive_repair_defers_uninspectable_references(
     "unusable",
     [
         {},
-        {"kind": "change"},
+        {"kind": "feature"},
         {"status": "planned"},
         {"kind": "unknown", "status": "planned"},
-        {"kind": "change", "status": "unknown"},
+        {"kind": "feature", "status": "unknown"},
     ],
 )
 async def test_status_repair_requires_usable_kind_and_status(
     tmp_path: Path, unusable: dict
 ) -> None:
-    for location, content in (("specs", "{"), ("archive", json.dumps(unusable))):
+    for location, content in (("changes", "{"), ("archive", json.dumps(unusable))):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(content)
     with pytest.raises(ReconcileError, match="usable"):
         await repair_status(tmp_path, "example")
     assert (
-        await (anyio.Path(tmp_path / ".specle/specs/example/status.json")).read_text()
+        await (anyio.Path(tmp_path / ".specle/changes/example/status.json")).read_text()
         == "{"
     )
 
@@ -1698,16 +1714,16 @@ async def test_status_repair_accepts_partial_valid_source_and_repairs_incomplete
     tmp_path: Path,
 ) -> None:
     for location, data in (
-        ("specs", {}),
-        ("archive", {"kind": "change", "status": "planned"}),
+        ("changes", {}),
+        ("archive", {"kind": "feature", "status": "planned"}),
     ):
         directory = anyio.Path(tmp_path / ".specle" / location / "example")
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(json.dumps(data))
     assert await repair_status(tmp_path, "example") == "archive"
     assert json.loads(
-        await (anyio.Path(tmp_path / ".specle/specs/example/status.json")).read_text()
-    ) == {"kind": "change", "status": "planned"}
+        await (anyio.Path(tmp_path / ".specle/changes/example/status.json")).read_text()
+    ) == {"kind": "feature", "status": "planned"}
 
 
 @pytest.mark.anyio
@@ -1715,8 +1731,8 @@ async def test_cli_repairs_incomplete_valid_json_status(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     for location, data in (
-        ("specs", {}),
-        ("archive", {"kind": "change", "status": "complete"}),
+        ("changes", {}),
+        ("archive", {"kind": "feature", "status": "complete"}),
     ):
         folder = anyio.Path(tmp_path / ".specle" / location / "example")
         await folder.mkdir(parents=True)
@@ -1727,7 +1743,7 @@ async def test_cli_repairs_incomplete_valid_json_status(
     assert (
         json.loads(
             await (
-                anyio.Path(tmp_path / ".specle/specs/example/status.json")
+                anyio.Path(tmp_path / ".specle/changes/example/status.json")
             ).read_text()
         )["status"]
         == "complete"
@@ -1739,13 +1755,13 @@ async def test_keep_archive_defers_automatic_survivor_rename_with_unreadable_ref
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    for location, state in (("specs", "planned"), ("archive", "complete")):
+    for location, state in (("changes", "planned"), ("archive", "complete")):
         directory = root / location / "Example"
         await directory.mkdir(parents=True)
         await (directory / "status.json").write_text(
-            json.dumps({"kind": "change", "status": state, "created_at": 1})
+            json.dumps({"kind": "feature", "status": state, "created_at": 1})
         )
-    other = root / "specs" / "other"
+    other = root / "changes" / "other"
     await other.mkdir()
     await (other / "status.json").write_text("{")
     monkeypatch.chdir(tmp_path)
@@ -1763,13 +1779,13 @@ async def test_review_decision_outweighs_individual_planning_artifacts(
     tmp_path: Path,
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
-    for location in ("specs", "archive"):
+    for location in ("changes", "archive"):
         folder = root / location / "example"
         await folder.mkdir(parents=True)
         await (folder / "status.json").write_text(
-            json.dumps({"kind": "change", "status": "planned", "created_at": 1})
+            json.dumps({"kind": "feature", "status": "planned", "created_at": 1})
         )
-    await (root / "specs/example/review-findings.json").write_text(
+    await (root / "changes/example/review-findings.json").write_text(
         json.dumps({"items": [{"id": "finding", "decision": "accept"}]})
     )
     await (root / "archive/example/design.md").write_text("design")

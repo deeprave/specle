@@ -18,7 +18,7 @@ Produce a read-only presentation of the installed Specle skill index and workflo
 1. Read the installed Specle skill-index resource. For a filesystem installation it is `<skills-location>/specle/index.json`; another provider, such as MCP, may expose the same logical resource by URI.
 2. If the index is unavailable, explain that the installed Specle distribution must be initialised, updated, or indexed; do not scan arbitrary skill directories as a fallback.
 3. Read each group's `name`, then each indexed skill's `name`, `description`, and `usage`.
-4. For a named skill request such as `specle syncspecs`, locate that exact name in the index and read its installed `SKILL.md` through the same provider. Describe its purpose, invocation, supported modes and options from that guidance, including `preview` for `syncspecs`. Do not invoke the named skill or change state. If the name or guidance is unavailable, report that instead of guessing.
+4. For a named skill request such as `specle sync`, locate that exact name in the index and read its installed `SKILL.md` through the same provider. Describe its purpose, invocation, supported modes and options from that guidance, including `preview` for `sync`. Do not invoke the named skill or change state. If the name or guidance is unavailable, report that instead of guessing.
 5. For the workflow overview, present the following Mermaid diagram alongside concise, grouped skill descriptions in index order. Use the host's scrolling or zoom controls when available; Mermaid source alone cannot guarantee those controls. Check the installed lifecycle guidance and declarations when explaining kind-specific paths; the diagram shows the normal change path and the review loop, not a universal route for every kind.
 
 ```mermaid

@@ -23,13 +23,13 @@ async def git(root: Path, *args: str) -> str:
 async def test_pause_status_uses_external_control_repository(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from specle.spec_record import SpecRecord
+    from specle.change_record import ChangeRecord
 
     for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
         monkeypatch.delenv(name, raising=False)
     workspace = anyio.Path(tmp_path / "workspace")
     control = anyio.Path(tmp_path / "control")
-    directory = control / "specs" / "example"
+    directory = control / "changes" / "example"
     await workspace.mkdir()
     await directory.mkdir(parents=True)
     await git(Path(control), "init", "-q")
@@ -38,7 +38,7 @@ async def test_pause_status_uses_external_control_repository(
     await git(Path(control), "config", "commit.gpgsign", "false")
     status = {
         "$schema": "specle://schemas/change-status/1.0",
-        "kind": "change",
+        "kind": "feature",
         "status": "building",
         "created_at": 1,
         "activated_at": 1,
@@ -50,7 +50,7 @@ async def test_pause_status_uses_external_control_repository(
         "dependencies": [],
     }
     await (directory / "status.json").write_text(json.dumps(status))
-    await git(Path(control), "add", "specs")
+    await git(Path(control), "add", "changes")
     await git(Path(control), "commit", "-qm", "saved status")
     await git(Path(workspace), "init", "-q")
     await git(Path(workspace), "config", "user.name", "Specle Test")
@@ -78,7 +78,7 @@ async def test_pause_status_uses_external_control_repository(
         json.dumps({**status, "status": "defined"})
     )
 
-    saved, error = await SpecRecord(
+    saved, error = await ChangeRecord(
         "example", Path(directory), False, root=Path(workspace)
     ).status()
     assert error is None
@@ -103,11 +103,11 @@ async def test_clean_feature_branch_pause_uses_recorded_head_for_status(
     await specle.mkdir()
     source_ignore = anyio.Path(__file__).parents[1] / ".specle" / ".gitignore"
     await (specle / ".gitignore").write_text(await source_ignore.read_text())
-    directory = specle / "specs" / "example"
+    directory = specle / "changes" / "example"
     await directory.mkdir(parents=True)
     status = {
         "$schema": "specle://schemas/change-status/1.0",
-        "kind": "change",
+        "kind": "feature",
         "status": "building",
         "created_at": 1,
         "activated_at": 1,
@@ -126,7 +126,7 @@ async def test_clean_feature_branch_pause_uses_recorded_head_for_status(
     await git(tmp_path, "commit", "-qm", "baseline")
     await git(tmp_path, "switch", "-qc", "feature/example")
     await (directory / "status.json").write_text(json.dumps(status))
-    await git(tmp_path, "add", ".specle/specs/example/status.json")
+    await git(tmp_path, "add", ".specle/changes/example/status.json")
     await git(tmp_path, "commit", "-qm", "start change")
     head = await git(tmp_path, "rev-parse", "HEAD")
     marker = {
@@ -145,10 +145,10 @@ async def test_clean_feature_branch_pause_uses_recorded_head_for_status(
     await (directory / ".paused.json").write_text(json.dumps(marker))
     await git(tmp_path, "switch", "-q", "main")
     monkeypatch.chdir(tmp_path)
-    await main(["specs", "--json"])
-    row = json.loads(capsys.readouterr().out)["specs"][0]
+    await main(["list", "--json"])
+    row = json.loads(capsys.readouterr().out)["changes"][0]
     assert (row["status"], row["next_action"]) == ("suspended", "activate")
-    await main(["spec", "--status", "example"])
+    await main(["change", "--status", "example"])
     assert "suspension: suspended" in capsys.readouterr().out
     if default_has_status:
         assert (
@@ -174,13 +174,13 @@ async def test_pause_marker_survives_protected_work_and_git_recovery(
     await git(tmp_path, "config", "commit.gpgsign", "false")
     await git(tmp_path, "config", "core.hooksPath", "/dev/null")
     specle = root / ".specle"
-    directory = specle / "specs" / "example"
+    directory = specle / "changes" / "example"
     await directory.mkdir(parents=True)
     source_ignore = anyio.Path(__file__).parents[1] / ".specle" / ".gitignore"
     await (specle / ".gitignore").write_text(await source_ignore.read_text())
     status = {
         "$schema": "specle://schemas/change-status/1.0",
-        "kind": "change",
+        "kind": "feature",
         "status": "building",
         "created_at": 1,
         "activated_at": 1,
@@ -204,12 +204,12 @@ async def test_pause_marker_survives_protected_work_and_git_recovery(
     await git(tmp_path, "commit", "-qm", "feature work")
     head = await git(tmp_path, "rev-parse", "HEAD")
     await (directory / "status.json").write_text(json.dumps(status))
-    sidecar = specle / "specs" / "repair"
+    sidecar = specle / "changes" / "repair"
     await sidecar.mkdir()
     sidecar_status = {**status, "kind": "bugfix", "first_build_at": 1}
     restart_spec = "# Repair the defect\n"
     await (sidecar / "status.json").write_text(json.dumps(sidecar_status))
-    await (sidecar / "spec.md").write_text(restart_spec)
+    await (sidecar / "story.md").write_text(restart_spec)
     await (specle / "current-change").write_text("example\n")
     await (specle / "current-sidecars").write_text("repair\n")
     await (root / "work.txt").write_text("changed\n")
@@ -244,6 +244,7 @@ async def test_pause_marker_survives_protected_work_and_git_recovery(
         "stash_ref": None,
         "saved_status": sidecar_status,
         "restart_spec": restart_spec,
+        "restart_acceptance": "- [ ] **Scenario**: Repair works\n",
     }
     await (sidecar / ".paused.json").write_text(json.dumps(sidecar_marker))
     await (specle / "current-change").unlink()
@@ -251,25 +252,27 @@ async def test_pause_marker_survives_protected_work_and_git_recovery(
     await git(tmp_path, "switch", "-q", "main")
     monkeypatch.chdir(tmp_path)
 
-    await main(["specs", "--json"])
-    rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["specs"]}
+    await main(["list", "--json"])
+    rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["changes"]}
     row = rows["example"]
     assert (row["status"], row["next_action"]) == ("suspended", "activate")
     assert (rows["repair"]["status"], rows["repair"]["next_action"]) == (
         "suspended",
         "activate",
     )
-    await main(["spec", "repair"])
+    await main(["change", "repair"])
     assert capsys.readouterr().out == restart_spec
+    await main(["change", "--acceptance", "repair"])
+    assert capsys.readouterr().out == "- [ ] **Scenario**: Repair works\n"
     await main(["status"])
     rendered_status = capsys.readouterr().out
-    assert "No spec in progress" in rendered_status
+    assert "No change in progress" in rendered_status
     assert rendered_status.count("status: suspended | next: activate") == 2
-    await main(["spec", "--status", "example"])
+    await main(["change", "--status", "example"])
     rendered = capsys.readouterr().out
     assert "suspension: suspended" in rendered
     assert "next_action: activate" in rendered
-    await main(["spec", "--list", "example"])
+    await main(["change", "--list", "example"])
     assert "status.json" in capsys.readouterr().out
     if tracked_status:
         assert (
@@ -299,5 +302,5 @@ async def test_pause_marker_survives_protected_work_and_git_recovery(
     await (specle / "current-change").write_text("example\n")
     await (specle / "current-sidecars").write_text("repair\n")
     await git(tmp_path, "update-ref", "-d", ref)
-    await main(["spec"])
+    await main(["change"])
     assert capsys.readouterr().out == "example\n  └ repair\n"

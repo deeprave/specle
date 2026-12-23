@@ -5,11 +5,11 @@ BLUEPRINTS = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
 
 def test_completion_and_synchronisation_share_archive_responsibility() -> None:
     complete = (BLUEPRINTS / "skills" / "complete" / "SKILL.md").read_text()
-    sync = (BLUEPRINTS / "skills" / "syncspecs" / "SKILL.md").read_text()
+    sync = (BLUEPRINTS / "skills" / "sync" / "SKILL.md").read_text()
 
-    assert "syncspecs" in complete and "archiv" in complete.lower()
-    assert "do not create or push a separate spec archival commit" in complete.lower()
-    assert "## Archive completed specs" in sync
+    assert "sync" in complete and "archiv" in complete.lower()
+    assert "do not create or push a separate change archival commit" in complete.lower()
+    assert "## Archive completed changes" in sync
     assert "control directory" in sync.lower()
     assert "git repository containing it" in sync.lower()
 
@@ -32,14 +32,14 @@ def test_shared_context_policy_requires_a_short_lock() -> None:
 
 def test_session_registration_covers_activation_and_pause() -> None:
     activate = (BLUEPRINTS / "skills" / "activate" / "SKILL.md").read_text().lower()
-    pause = (BLUEPRINTS / "skills" / "pause-spec" / "SKILL.md").read_text().lower()
+    pause = (BLUEPRINTS / "skills" / "pause" / "SKILL.md").read_text().lower()
 
     assert "session register" in activate and "sidecar" in activate
     assert "session association" in pause and "reservation" in pause
 
 
 def test_session_association_survives_lifecycle_until_cleanup() -> None:
-    for name in ("activate", "pause-spec", "complete", "cancel"):
+    for name in ("activate", "pause", "complete", "cancel"):
         guidance = (BLUEPRINTS / "skills" / name / "SKILL.md").read_text().lower()
         assert "retain" in guidance and "session association" in guidance
         assert "session clean" in guidance
@@ -51,16 +51,14 @@ def test_session_clean_can_remove_unneeded_main_worktree_association() -> None:
     assert all(word in cleanup for word in ("main", "association", "revision"))
 
 
-def test_inventory_guidance_includes_terminal_sidecars_and_syncspecs() -> None:
-    specs = (BLUEPRINTS / "skills" / "specs" / "SKILL.md").read_text().lower()
+def test_inventory_guidance_includes_terminal_sidecars_and_sync() -> None:
+    specs = (BLUEPRINTS / "skills" / "list" / "SKILL.md").read_text().lower()
 
-    assert all(
-        word in specs for word in ("complete", "cancelled", "sidecar", "syncspecs")
-    )
+    assert all(word in specs for word in ("complete", "cancelled", "sidecar", "sync"))
 
 
 def test_sync_guidance_covers_separate_control_checkout_delivery() -> None:
-    sync = (BLUEPRINTS / "skills" / "syncspecs" / "SKILL.md").read_text().lower()
+    sync = (BLUEPRINTS / "skills" / "sync" / "SKILL.md").read_text().lower()
 
     assert "separate control checkout" in sync
     assert "configured delivery model" in sync

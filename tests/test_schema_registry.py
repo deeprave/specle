@@ -91,7 +91,7 @@ async def test_spike_activity_preserves_periods_and_extension_context() -> None:
                 "started_at": 1,
                 "stopped_at": 3,
                 "branch": "spike/example/wip",
-                "specs": ["add-example"],
+                "changes": ["add-example"],
             }
         ],
     )
@@ -125,6 +125,7 @@ async def test_normal_build_evidence_and_pause_marker_contracts() -> None:
         "head": "abc123",
         "phase": "stashed",
         "stash_ref": None,
+        "restart_acceptance": "- [ ] **Scenario**: Documentation is correct\n",
     }
     assert await validate_instance(marker) == SCHEMA_IDENTIFIERS["pause-marker"]
 
@@ -150,7 +151,7 @@ async def test_loads_packaged_change_status_schema() -> None:
         await validate_instance(
             {
                 "$schema": SCHEMA_IDENTIFIERS["change-status"],
-                "kind": "change",
+                "kind": "feature",
                 "status": "defined",
                 "created_at": 1_795_252_440,
                 "activated_at": None,
@@ -314,7 +315,7 @@ async def test_rejects_unknown_and_invalid_contract_instances() -> None:
         await validate_instance(
             {
                 "$schema": SCHEMA_IDENTIFIERS["change-status"],
-                "kind": "change",
+                "kind": "feature",
                 "status": "defined",
             }
         )
@@ -421,7 +422,7 @@ async def test_change_status_accepts_a_concurrent_delivery_relationship() -> Non
 def _change_status(*, created_at: str | float) -> dict[str, object]:
     return {
         "$schema": SCHEMA_IDENTIFIERS["change-status"],
-        "kind": "change",
+        "kind": "feature",
         "status": "defined",
         "created_at": created_at,
         "activated_at": None,
@@ -504,7 +505,7 @@ async def test_change_status_schema_rejects_unknown_status_and_kind(
 
     record = {
         "$schema": SCHEMA_IDENTIFIERS["change-status"],
-        "kind": "change",
+        "kind": "feature",
         "status": "defined",
         "created_at": 1,
         "activated_at": None,
@@ -562,7 +563,7 @@ async def test_change_schema_enum_drift_is_reported(
                 "$id": SCHEMA_IDENTIFIERS["change-status"],
                 "type": "object",
                 "properties": {
-                    "kind": {"enum": ["change"]},
+                    "kind": {"enum": ["feature"]},
                     "status": {"enum": ["defined"]},
                 },
             }

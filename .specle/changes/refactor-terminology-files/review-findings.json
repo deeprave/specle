@@ -1,0 +1,343 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-1797979083",
+      "system": "codex-subagent",
+      "kind": "independent-review",
+      "reviewed_at": 1797979083,
+      "review_phase": "worktree",
+      "implementation_revision": "91dc1d3faae63bf912583a69812e907a5b1a4ba5+worktree"
+    },
+    {
+      "id": "independent-acceptance-1797980043",
+      "system": "codex-subagent",
+      "kind": "independent-review",
+      "reviewed_at": 1797980043,
+      "review_phase": "worktree",
+      "implementation_revision": "91dc1d3faae63bf912583a69812e907a5b1a4ba5+worktree"
+    },
+    {
+      "id": "independent-skill-renames-1797980731",
+      "system": "codex-subagent",
+      "kind": "independent-review",
+      "reviewed_at": 1797980731,
+      "review_phase": "worktree",
+      "implementation_revision": "91dc1d3faae63bf912583a69812e907a5b1a4ba5+worktree"
+    },
+    {
+      "id": "independent-list-cli-1797982292",
+      "system": "codex-subagent",
+      "kind": "independent-review",
+      "reviewed_at": 1797982292,
+      "review_phase": "worktree",
+      "implementation_revision": "91dc1d3faae63bf912583a69812e907a5b1a4ba5+worktree"
+    },
+    {
+      "id": "independent-test-audit-1797982627",
+      "system": "codex-subagent",
+      "kind": "independent-review",
+      "reviewed_at": 1797982627,
+      "review_phase": "worktree",
+      "implementation_revision": "91dc1d3faae63bf912583a69812e907a5b1a4ba5+worktree"
+    },
+    {
+      "id": "independent-sync-cleanup-1797983499-initial",
+      "system": "codex-subagent",
+      "kind": "independent-review",
+      "reviewed_at": 1797983499,
+      "review_phase": "worktree",
+      "implementation_revision": "91dc1d3faae63bf912583a69812e907a5b1a4ba5+worktree"
+    },
+    {
+      "id": "independent-sync-cleanup-1797983499-recheck",
+      "system": "codex-subagent",
+      "kind": "independent-review",
+      "reviewed_at": 1797983499,
+      "review_phase": "worktree",
+      "implementation_revision": "91dc1d3faae63bf912583a69812e907a5b1a4ba5+worktree"
+    },
+    {
+      "id": "matilda-2c87f42c90f2",
+      "system": "matilda",
+      "kind": "external-review",
+      "reviewed_at": "2026-12-23",
+      "review_phase": "worktree",
+      "implementation_revision": "91dc1d3faae63bf912583a69812e907a5b1a4ba5+worktree",
+      "fingerprint": "sha256:2c87f42c90f27f59ec99c710ba7646d86f6ef9ae4866a886568a6e307080223b"
+    },
+    {
+      "id": "independent-resolution-1797987911",
+      "system": "codex-subagent",
+      "kind": "independent-review",
+      "reviewed_at": 1797987911,
+      "review_phase": "worktree",
+      "implementation_revision": "worktree",
+      "outcome": "approve"
+    },
+    {
+      "id": "independent-holder-recheck-1797988617",
+      "system": "codex-subagent",
+      "kind": "independent-review",
+      "reviewed_at": 1797988617,
+      "review_phase": "worktree",
+      "implementation_revision": "worktree",
+      "outcome": "approve",
+      "note": "Rechecked holder subprocess lifetime and expiry after commit-hook warnings-as-errors failure."
+    }
+  ],
+  "items": [
+    {
+      "id": "independent-sync-cleanup-1797983499-preview",
+      "source_ids": [
+        "independent-sync-cleanup-1797983499-initial"
+      ],
+      "severity": "P2",
+      "description": "Non-Git preview wording could imply archival and lock cleanup during preview.",
+      "evidence": [
+        ".agents/skills/sync/SKILL.md",
+        "src/specle/blueprints/skills/sync/SKILL.md"
+      ],
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "build",
+        "state": "complete"
+      },
+      "dispatch": {
+        "state": "complete",
+        "workflow": "build",
+        "execution": "in-place"
+      },
+      "outcome": "Clarified preview as read-only and restricted archival and cleanup to Deliver mode; independent recheck approved."
+    },
+    {
+      "id": "matilda-2c87f42c90f2-MAT-1",
+      "source_ids": [
+        "matilda-2c87f42c90f2"
+      ],
+      "severity": "P2",
+      "description": "A released v1 installation may fail metadata scanning before migration guidance is installed.",
+      "evidence": [
+        "src/specle/main.py:746"
+      ],
+      "analysis": "Reproduced on an installation created from the v1.1.0 tag: update rejects installed activate metadata before migration because the new lifecycle schema excludes kind change.",
+      "recommendation": "Use a forward-compatible update reader for installed managed metadata while validating the new blueprints and resulting installation strictly; verify a successful upgrade from a released installation.",
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "User selected a general permissive update-reader approach rather than a v1-specific exception.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Update planning reads installed managed metadata permissively and validates current results strictly; a v1.1.0 upgrade succeeded."
+    },
+    {
+      "id": "matilda-2c87f42c90f2-MAT-2",
+      "source_ids": [
+        "matilda-2c87f42c90f2"
+      ],
+      "severity": "P2",
+      "description": "A managed skill update can follow a symlinked destination directory.",
+      "evidence": [
+        "src/specle/inventory.py:1310"
+      ],
+      "analysis": "Confirmed directory symlinks are followed by skill staging. This matches the stated supported shared-guidance behaviour.",
+      "recommendation": "Decline; preserve updates through user-selected symlinks.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User confirmed symlinks to shared guidance should be supported."
+    },
+    {
+      "id": "matilda-2c87f42c90f2-MAT-3",
+      "source_ids": [
+        "matilda-2c87f42c90f2"
+      ],
+      "severity": "P2",
+      "description": "Current capability records may still describe the pre-refactor interfaces.",
+      "evidence": [
+        ".specle/capability/inventory.md:11"
+      ],
+      "analysis": "Current capability records contain prior names as expected before completion; the change proposal omits affected capability records including sdd-conversion and delivery.",
+      "recommendation": "Audit and complete the proposal so complete can update every affected capability at delivery.",
+      "state": "decided",
+      "decision": "vary",
+      "route": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "rationale": "User accepted completing the proposal now and applying current capability records during complete.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "in-place"
+      },
+      "outcome": "Expanded the capability proposal against all affected current records; the authoritative ledger remains unchanged."
+    },
+    {
+      "id": "matilda-2c87f42c90f2-MAT-4",
+      "source_ids": [
+        "matilda-2c87f42c90f2"
+      ],
+      "severity": "P3",
+      "description": "The local release skill still refers to the former collection option and overview artifact.",
+      "evidence": [
+        ".agents/skills/release/SKILL.md:17"
+      ],
+      "analysis": "The tracked project-owned release skill still instructs --specs and spec.md, while the current CLI and artifacts use --changes and story.md.",
+      "recommendation": "Update this repository\u2019s release skill and its terminology.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "build",
+        "state": "complete"
+      },
+      "rationale": "User accepted updating the repository\u2019s own release skill.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "build",
+        "execution": "in-place"
+      },
+      "outcome": "Updated the repository release skill to the current changes and story interfaces."
+    },
+    {
+      "id": "matilda-2c87f42c90f2-MAT-5",
+      "source_ids": [
+        "matilda-2c87f42c90f2"
+      ],
+      "severity": "P4",
+      "description": "Renamed managed skills may leave older Claude links in an installation.",
+      "evidence": [
+        "src/specle/bootstrap.py:174"
+      ],
+      "analysis": "Update creates links for current managed skills but does not retire old Claude links, which may become dangling or lead to directories without a skill.",
+      "recommendation": "Clean up the retired skill link only when it matches the expected generated relative target; preserve other destinations.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "build",
+        "state": "complete"
+      },
+      "rationale": "User accepted the narrow cleanup of matching links.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "build",
+        "execution": "in-place"
+      },
+      "outcome": "Retired matching generated Claude links while preserving custom destinations and recovery ownership."
+    },
+    {
+      "id": "matilda-2c87f42c90f2-MAT-6",
+      "source_ids": [
+        "matilda-2c87f42c90f2"
+      ],
+      "severity": "P4",
+      "description": "The documented standard artifact list omits acceptance.md.",
+      "evidence": [
+        "SPECLE-CLI.md:50"
+      ],
+      "analysis": "The CLI lists acceptance.md after requirements.md, but the documented list omits it.",
+      "recommendation": "Include acceptance.md in the documented artifact sequence.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "build",
+        "state": "complete"
+      },
+      "rationale": "User accepted the documentation correction.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "build",
+        "execution": "in-place"
+      },
+      "outcome": "Documented acceptance.md in the standard artifact order."
+    },
+    {
+      "id": "matilda-2c87f42c90f2-MAT-7",
+      "source_ids": [
+        "matilda-2c87f42c90f2"
+      ],
+      "severity": "P5",
+      "description": "Entrypoint and onboarding wording may imply that only feature work uses the primary workflow.",
+      "evidence": [
+        ".agents/AGENTS.md:25"
+      ],
+      "analysis": "The entrypoint describes the full workflow as feature work although feature, tooling and chore share it; release is primary but abbreviated. Onboarding suggests only feature changes.",
+      "recommendation": "Name feature, tooling and chore for the full workflow and use change generally in onboarding; update both guidance copies.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "build",
+        "state": "complete"
+      },
+      "rationale": "User accepted the wording correction.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "build",
+        "execution": "in-place"
+      },
+      "outcome": "Updated installed and blueprint entrypoint and onboarding guidance for applicable change kinds."
+    },
+    {
+      "id": "matilda-2c87f42c90f2-MAT-8",
+      "source_ids": [
+        "matilda-2c87f42c90f2"
+      ],
+      "severity": "P5",
+      "description": "Current skills changelog descriptions retain the former umbrella term.",
+      "evidence": [
+        "CHANGELOG-SKILLS.md:31"
+      ],
+      "analysis": "The current-version table still calls the selected change and inventory specs; historical release entries are separate.",
+      "recommendation": "Use change terminology in the two current descriptions while preserving versions and history.",
+      "state": "decided",
+      "decision": "accept",
+      "route": {
+        "workflow": "build",
+        "state": "complete"
+      },
+      "rationale": "User accepted updating current descriptions.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "build",
+        "execution": "in-place"
+      },
+      "outcome": "Updated current changelog descriptions without changing release versions or history."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "All accepted or varied findings implemented and independently reviewed; one finding declined.",
+      "resolved_at": 1797987911,
+      "source_ids": [
+        "matilda-2c87f42c90f2"
+      ],
+      "item_ids": [
+        "matilda-2c87f42c90f2-MAT-1",
+        "matilda-2c87f42c90f2-MAT-2",
+        "matilda-2c87f42c90f2-MAT-3",
+        "matilda-2c87f42c90f2-MAT-4",
+        "matilda-2c87f42c90f2-MAT-5",
+        "matilda-2c87f42c90f2-MAT-6",
+        "matilda-2c87f42c90f2-MAT-7",
+        "matilda-2c87f42c90f2-MAT-8"
+      ],
+      "counts": {
+        "total": 8,
+        "accepted": 5,
+        "varied": 2,
+        "no_action": 1,
+        "dispatched": 7,
+        "completed": 7,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

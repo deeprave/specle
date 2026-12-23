@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import argparse
 import csv
+import errno
 import json
 import math
 import sys
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from importlib.resources import as_file
 from io import StringIO
@@ -17,10 +21,21 @@ import anyio
 from strictyaml.ruamel import YAML
 
 from specle import __version__
+from specle.change_locks import (
+    ChangeLockError,
+    parse_duration,
+    start_holder,
+    unlock_holder,
+)
+from specle.change_record import (
+    MISSING_PAUSE_REF,
+    ArtifactState,
+    is_change_name,
+)
 from specle.change_state import (
     ChangeIssue,
+    ChangeRecord,
     ChangeStateError,
-    SpecRecord,
     read_active_sidecars,
     read_active_sidecars_in_order,
     read_change_state,
@@ -32,6 +47,8 @@ from specle.inventory import (
     DistributionInventory,
     SkillInstallationError,
     SkillMetadataError,
+    _apply_staged_changes,
+    _temporary_sibling,
     build_skill_index,
     compare_managed_inventories,
     initialise_distribution,
@@ -48,7 +65,19 @@ from specle.lifecycle import (
     validate_runtime_records,
 )
 from specle.markdown import table
-from specle.paths import ArtifactName, ControlDirectoryError, SpeclePaths
+from specle.migration_v1 import (
+    guidance_plan,
+    guidance_to_retire,
+    install_claude_link,
+    install_guidance,
+    pending_records,
+)
+from specle.paths import (
+    ArtifactName,
+    CollectionName,
+    ControlDirectoryError,
+    SpeclePaths,
+)
 from specle.reconcile import (
     ReconcileError,
     analyse,
@@ -73,24 +102,13 @@ from specle.session_registry import (
     register_session,
     remove_session,
 )
-from specle.spec_locks import (
-    SpecLockError,
-    parse_duration,
-    start_holder,
-    unlock_holder,
-)
-from specle.spec_record import (
-    MISSING_PAUSE_REF,
-    ArtifactState,
-    is_change_name,
-)
 from specle.state_enums import (
     SELECTED_CHANGE_KINDS,
-    ChangeKind,
+    SIDECAR_KINDS,
+    ChangeReportAction,
+    ChangeReportStatus,
     ChangeStatus,
     ManagedSkill,
-    SpecReportAction,
-    SpecReportStatus,
 )
 from specle.status_report import read_context, report_status
 from specle.update_models import UpdatePlan
@@ -108,18 +126,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("paths", help="Show shared and worktree-local record paths.")
-    lock = commands.add_parser("lock", help="Acquire short-term spec operation locks.")
+    lock = commands.add_parser(
+        "lock", help="Acquire short-term change operation locks."
+    )
     lock.add_argument(
         "--timeout", default="30s", help="Acquisition and hold duration in seconds."
     )
-    for collection in ("specs", "archive", "capability", "context"):
+    for collection in ("changes", "archive", "capability", "context"):
         lock.add_argument(
             f"--{collection}",
             action="store_true",
             help=f"Lock the {collection} collection exclusively.",
         )
-    lock.add_argument("names", nargs="*", help="Specs to lock.")
-    unlock = commands.add_parser("unlock", help="Release a spec operation lock holder.")
+    lock.add_argument("names", nargs="*", help="Changes to lock.")
+    unlock = commands.add_parser(
+        "unlock", help="Release a change operation lock holder."
+    )
     unlock.add_argument("pid", type=int, help="Lock holder PID.")
     initialise = commands.add_parser(
         "init", help="Initialise the shared Specle distribution at a target directory."
@@ -141,7 +163,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     status = commands.add_parser(
         "status",
-        help="Report current spec and worktree status.",
+        help="Report current change and worktree status.",
         allow_abbrev=False,
         epilog="Select context sections directly using --<key>, for example --todos.",
     )
@@ -154,13 +176,15 @@ def build_parser() -> argparse.ArgumentParser:
     status.add_argument(
         "--verbose", action="store_true", help="Include context entry details."
     )
-    spec = commands.add_parser(
-        "spec", help="Display current spec context or an artifact."
+    change_parser = commands.add_parser(
+        "change",
+        help="Display current change context or an artifact.",
     )
-    artifacts = spec.add_mutually_exclusive_group()
+    artifacts = change_parser.add_mutually_exclusive_group()
     for option in (
-        "spec",
+        "story",
         "requirements",
+        "acceptance",
         "design",
         "capabilities",
         "tasks",
@@ -172,16 +196,18 @@ def build_parser() -> argparse.ArgumentParser:
     artifacts.add_argument(
         "--list", dest="artifact", action="store_const", const="list"
     )
-    spec.add_argument("name", nargs="?", help="Spec name when selecting an artifact.")
+    change_parser.add_argument(
+        "name", nargs="?", help="Change name when selecting an artifact."
+    )
     capability = commands.add_parser(
         "capability", help="List capability records or display one record."
     )
     capability.add_argument("name", nargs="?", help="Capability name to display.")
-    specs = commands.add_parser("specs", help="List active or archived Specle specs.")
-    specs.add_argument(
-        "--archive", action="store_true", help="List archived specs instead."
+    list_parser = commands.add_parser("list", help="List active or archived changes.")
+    list_parser.add_argument(
+        "--archive", action="store_true", help="List archived changes instead."
     )
-    formats = specs.add_mutually_exclusive_group()
+    formats = list_parser.add_mutually_exclusive_group()
     formats.add_argument(
         "--json", action="store_true", help="Render machine-readable JSON."
     )
@@ -189,14 +215,14 @@ def build_parser() -> argparse.ArgumentParser:
     formats.add_argument(
         "--markdown", action="store_true", help="Render Markdown source."
     )
-    specs.add_argument(
+    list_parser.add_argument(
         "--pretty", action="store_true", help="Indent JSON output with two spaces."
     )
     reconcile = commands.add_parser(
-        "reconcile", help="Analyse duplicate spec identities."
+        "reconcile", help="Analyse duplicate change identities."
     )
     reconcile.add_argument("operation", choices=("list", "diagnose"))
-    reconcile.add_argument("name", nargs="?", help="Spec name to reconcile.")
+    reconcile.add_argument("name", nargs="?", help="Change name to reconcile.")
     remedy = reconcile.add_mutually_exclusive_group()
     remedy.add_argument(
         "--keep-archive",
@@ -211,7 +237,7 @@ def build_parser() -> argparse.ArgumentParser:
     remedy.add_argument(
         "--rename-active",
         metavar="NAME",
-        help="Rename the active spec and its references.",
+        help="Rename the active change and its references.",
     )
     remedy.add_argument(
         "--repair",
@@ -226,7 +252,8 @@ def build_parser() -> argparse.ArgumentParser:
     register = registry_commands.add_parser(
         "register", help="Record a session association."
     )
-    for field in ("spec", "branch", "worktree", "client", "state"):
+    register.add_argument("--change", dest="spec", required=True)
+    for field in ("branch", "worktree", "client", "state"):
         register.add_argument(f"--{field}", required=True)
     register.add_argument("--session-id")
     register.add_argument("--host-id")
@@ -250,7 +277,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     validate = commands.add_parser(
         "validate",
-        help="Validate a Specle target or packaged blueprints without changing it.",
+        help="Validate a Specle target or packaged blueprints.",
     )
     validate.add_argument(
         "target_directory",
@@ -315,7 +342,7 @@ async def main(args: list[str] | None = None) -> None:
             json.dumps(
                 {
                     "control": str(paths.root),
-                    "specs": str(paths.specs),
+                    "changes": str(paths.changes),
                     "archive": str(paths.archive),
                     "capability": str(paths.capability),
                     "sessions": str(paths.root / "sessions"),
@@ -337,14 +364,19 @@ async def main(args: list[str] | None = None) -> None:
                         parse_duration(parsed.timeout),
                         [
                             name
-                            for name in ("specs", "archive", "capability", "context")
+                            for name in (
+                                "changes",
+                                "archive",
+                                "capability",
+                                "context",
+                            )
                             if getattr(parsed, name)
                         ],
                     )
                 )
             else:
                 unlock_holder(parsed.pid)
-        except (SpecLockError, OSError) as error:
+        except (ChangeLockError, OSError) as error:
             raise SystemExit(str(error)) from error
         return
 
@@ -379,14 +411,21 @@ async def main(args: list[str] | None = None) -> None:
             raise SystemExit(str(error)) from error
         return
 
-    if parsed.command in {"spec", "specs", "reconcile", "init", "update", "index"} or (
+    if parsed.command in {
+        "change",
+        "list",
+        "reconcile",
+        "init",
+        "update",
+        "index",
+    } or (
         parsed.command == "validate"
         and not parsed.blueprint
         and parsed.target_directory
     ):
         target = (
             Path.cwd()
-            if parsed.command in {"spec", "specs", "reconcile"}
+            if parsed.command in {"change", "list", "reconcile"}
             else Path(parsed.target_directory)
         )
         await _preflight_project(target)
@@ -403,7 +442,7 @@ async def main(args: list[str] | None = None) -> None:
                     or parsed.repair
                 ):
                     raise ReconcileError(
-                        "list does not accept a spec name or repair action"
+                        "list does not accept a change name or repair action"
                     )
                 for issue in issues:
                     print(
@@ -421,7 +460,7 @@ async def main(args: list[str] | None = None) -> None:
             if not parsed.name:
                 if len(issues) != 1:
                     raise ReconcileError(
-                        "spec name required unless exactly one issue exists"
+                        "change name required unless exactly one issue exists"
                     )
                 if (
                     parsed.rename_active
@@ -431,7 +470,7 @@ async def main(args: list[str] | None = None) -> None:
                     > 1
                 ):
                     raise ReconcileError(
-                        "explicit exact active spec name required for multiple active copies"
+                        "explicit exact active change name required for multiple active copies"
                     )
                 parsed.name = issues[0]["name"]
             issue = next(
@@ -555,7 +594,7 @@ async def main(args: list[str] | None = None) -> None:
                         if len(issue["copies"]) == 1:
                             report["recommendation"] = "repair"
                         report.setdefault("diagnostics", []).append(
-                            "invalid active spec names require repair"
+                            "invalid active change names require repair"
                         )
                     if any(
                         copy["location"] == "archive"
@@ -600,12 +639,16 @@ async def main(args: list[str] | None = None) -> None:
             raise SystemExit(str(error)) from error
         return
 
-    if parsed.command == "spec":
+    if parsed.command == "change":
         if parsed.artifact is None:
             if parsed.name is None:
                 await _show_current_context(Path.cwd())
             else:
-                await _show_artifact(Path.cwd(), parsed.name, "spec")
+                await _show_artifact(
+                    Path.cwd(),
+                    parsed.name,
+                    "story",
+                )
         elif parsed.artifact == "list":
             await _show_artifact_list(Path.cwd(), parsed.name)
         else:
@@ -616,10 +659,10 @@ async def main(args: list[str] | None = None) -> None:
         await _show_capability(Path.cwd(), parsed.name)
         return
 
-    if parsed.command == "specs":
+    if parsed.command == "list":
         if parsed.pretty and not parsed.json:
-            parser.error("specs --pretty requires --json")
-        await _report_specs(
+            parser.error("list --pretty requires --json")
+        await _report_changes(
             Path.cwd(),
             archived=parsed.archive,
             as_json=parsed.json,
@@ -687,6 +730,14 @@ async def main(args: list[str] | None = None) -> None:
         target = Path(
             await (await anyio.Path(parsed.target_directory).expanduser()).resolve()
         )
+        if parsed.dry_run:
+            paths = await SpeclePaths.resolve(target)
+            await _check_update_selectors(paths)
+            migration_pending = bool(await pending_records(paths.root))
+        else:
+            async with _update_guard(target):
+                paths = await SpeclePaths.resolve(target)
+                migration_pending = bool(await pending_records(paths.root))
         try:
             with as_file(await packaged_distribution_root()) as source_root:
                 blueprint = await scan_managed_inventory(source_root, packaged=True)
@@ -698,7 +749,9 @@ async def main(args: list[str] | None = None) -> None:
                     target / ".agents",
                     validate_dependencies=False,
                     repair_workflows=parsed.force,
+                    update_read=True,
                 )
+                guidance_installed = _has_migration_guidance(installed)
                 plan = await update_distribution(
                     source_root,
                     target,
@@ -707,20 +760,60 @@ async def main(args: list[str] | None = None) -> None:
                     force=parsed.force,
                     dry_run=True,
                 )
+                if migration_pending or guidance_installed:
+                    plan = _preserve_migration_guidance(plan)
+                if migration_pending:
+                    await guidance_plan(source_root / "migration", target)
+                    if parsed.dry_run:
+                        print("version 1 records require migration guidance")
                 _report_update_plan(plan, force=parsed.force, dry_run=parsed.dry_run)
                 if parsed.dry_run:
                     print("dry run: no changes made")
                     return
-                result = await update_distribution(
-                    source_root,
-                    target,
-                    blueprint,
-                    installed,
-                    plan=plan,
-                    force=parsed.force,
-                    approve_conflicts=parsed.yes,
-                )
-        except (SkillInstallationError, SkillMetadataError) as error:
+                async with _update_guard(target):
+                    paths = await SpeclePaths.resolve(target)
+                    migration_pending = bool(await pending_records(paths.root))
+                    installed = await scan_managed_inventory(
+                        target / ".agents",
+                        validate_dependencies=False,
+                        repair_workflows=parsed.force,
+                        update_read=True,
+                    )
+                    guidance_installed = _has_migration_guidance(installed)
+                    updated_plan = await update_distribution(
+                        source_root,
+                        target,
+                        blueprint,
+                        installed,
+                        force=parsed.force,
+                        dry_run=True,
+                    )
+                    if migration_pending or guidance_installed:
+                        updated_plan = _preserve_migration_guidance(updated_plan)
+                    if migration_pending:
+                        await guidance_plan(source_root / "migration", target)
+                    if updated_plan != plan:
+                        print("deployment changed; using the reread update plan")
+                        _report_update_plan(updated_plan, force=parsed.force)
+                    plan = updated_plan
+                    result = await update_distribution(
+                        source_root,
+                        target,
+                        blueprint,
+                        installed,
+                        plan=plan,
+                        force=parsed.force,
+                        approve_conflicts=parsed.yes,
+                        preserve_migration=migration_pending or guidance_installed,
+                    )
+                    if result.converged:
+                        paths = await SpeclePaths.resolve(target)
+                        migration_pending = bool(await pending_records(paths.root))
+                        if migration_pending:
+                            await install_guidance(source_root / "migration", target)
+                            await install_claude_link(target)
+                            await _regenerate_index(target, force=False)
+        except (SkillInstallationError, SkillMetadataError, ValueError) as error:
             raise SystemExit(str(error)) from error
         if not result.converged:
             if any(action.force_only for action in result.declined):
@@ -733,8 +826,10 @@ async def main(args: list[str] | None = None) -> None:
                 )
             raise SystemExit(1)
         applied_actions = parsed.force or bool(result.actions)
-        if applied_actions:
-            await _validate_installed_target(target)
+        if applied_actions or migration_pending or guidance_installed:
+            await _validate_installed_target(target, allow_pending=migration_pending)
+        if migration_pending:
+            print("version 1 records require migration; use migrate-from-v1")
         if parsed.force or any(
             action.action in {"add", "upgrade", "remove", "replace-skill"}
             for action in plan.actions
@@ -772,7 +867,7 @@ def _diagnostic(message: str) -> LifecycleDiagnostic:
 
 
 async def _show_current_context(target: Path, name: str | None = None) -> None:
-    """Display the selected spec and registered sidecars without mutation."""
+    """Display the selected change and registered sidecars without mutation."""
     snapshot = await read_change_state(target, tolerant_archive_dates=True)
     _, sidecars, issues = await read_active_sidecars_in_order(target, snapshot)
     if name is None:
@@ -822,7 +917,7 @@ async def _show_capability(target: Path, name: str | None) -> None:
 
 
 async def _show_artifact(target: Path, name: str | None, artifact: str) -> None:
-    """Display an explicit spec artifact without modifying it."""
+    """Display an explicit change artifact without modifying it."""
     try:
         record = await resolve_optional_spec(target, name)
     except ChangeStateError as error:
@@ -865,8 +960,9 @@ async def _show_artifact(target: Path, name: str | None, artifact: str) -> None:
         print(output.getvalue(), end="")
         return
     artifact_name = {
-        "spec": ArtifactName.SPEC,
+        "story": ArtifactName.STORY,
         "requirements": ArtifactName.REQUIREMENTS,
+        "acceptance": ArtifactName.ACCEPTANCE,
         "design": ArtifactName.DESIGN,
         "capabilities": ArtifactName.CAPABILITIES,
         "tasks": ArtifactName.TASKS,
@@ -880,15 +976,16 @@ async def _show_artifact(target: Path, name: str | None, artifact: str) -> None:
 
 
 async def _show_artifact_list(target: Path, name: str | None) -> None:
-    """List the readable standard artifacts available for one spec."""
+    """List the readable standard artifacts available for one change."""
     try:
         record = await resolve_optional_spec(target, name)
     except ChangeStateError as error:
         raise SystemExit(str(error)) from error
     filenames: list[str] = []
     for artifact in (
-        ArtifactName.SPEC,
+        ArtifactName.STORY,
         ArtifactName.REQUIREMENTS,
+        ArtifactName.ACCEPTANCE,
         ArtifactName.ESTIMATE,
         ArtifactName.DESIGN,
         ArtifactName.CAPABILITIES,
@@ -907,7 +1004,7 @@ async def _show_artifact_list(target: Path, name: str | None) -> None:
         print(f"  {filename}")
 
 
-async def _report_specs(
+async def _report_changes(
     target: Path,
     *,
     archived: bool,
@@ -920,7 +1017,7 @@ async def _report_specs(
     runtime_diagnostics = await validate_runtime_records(
         target, await load_lifecycle_skills(target)
     )
-    snapshot = await SpecRecord.snapshot(
+    snapshot = await ChangeRecord.snapshot(
         target, tolerant_archive_dates=True, listing=True
     )
     lifecycle = await Lifecycle.load(target)
@@ -930,17 +1027,16 @@ async def _report_specs(
     for diagnostic in snapshot.diagnostics:
         if "current-change" in diagnostic and (
             "unreadable selector" in diagnostic
-            or "expected one stable spec name" in diagnostic
+            or "expected one stable change name" in diagnostic
         ):
             raise SystemExit("invalid or unreadable selector")
     records = snapshot.archived if archived else snapshot.active
     issues = snapshot.archived_issues if archived else snapshot.active_issues
-    sidecar_kinds = {ChangeKind.BUGFIX, ChangeKind.REFACTOR}
     known_sidecars: dict[str, object] = {}
     sidecars_by_parent: dict[str, list[str]] = {}
     for sidecar in (*snapshot.active, *snapshot.archived):
         sidecar_status = (await sidecar.status())[0] or {}
-        if sidecar_status.get("kind") not in sidecar_kinds:
+        if sidecar_status.get("kind") not in SIDECAR_KINDS:
             continue
         known_sidecars[sidecar.name] = sidecar_status["kind"]
         sidecar_relationships = sidecar_status.get("relationships", [])
@@ -994,7 +1090,7 @@ async def _report_specs(
             {
                 "name": _safe_report_name(record.name),
                 "kind": status.get("kind"),
-                "status": SpecReportStatus.INVALID
+                "status": ChangeReportStatus.INVALID
                 if uppercase
                 else "suspended"
                 if marker_state.suspended
@@ -1002,7 +1098,7 @@ async def _report_specs(
                 "dependencies": dependencies,
                 "timestamp": timestamp,
                 "date": date,
-                "next_action": SpecReportAction.RECONCILE
+                "next_action": ChangeReportAction.RECONCILE
                 if uppercase
                 else (
                     ManagedSkill.ACTIVATE.value
@@ -1011,7 +1107,7 @@ async def _report_specs(
                     if marker_state.present
                     else await record.next_action(lifecycle)
                 ),
-                "diagnostic": "uppercase spec name requires reconciliation"
+                "diagnostic": "uppercase change name requires reconciliation"
                 if uppercase
                 else (
                     _static_diagnostic(diagnostic)
@@ -1030,7 +1126,9 @@ async def _report_specs(
         groups.setdefault(item.name, []).append((item.name, item.directory))
     rows.extend(_issue_row(issue) for issue in issues)
     for group in groups.values():
-        if len(group) < 2 or not any(path.parent.name == "specs" for _, path in group):
+        if len(group) < 2 or not any(
+            path.parent.name == CollectionName.CHANGES for _, path in group
+        ):
             continue
         names = {name for name, _ in group}
         matched = [row for row in rows if row["name"] in names]
@@ -1038,8 +1136,8 @@ async def _report_specs(
             continue
         representative = matched[0].copy()
         representative.update(
-            status=SpecReportStatus.DUPLICATE,
-            next_action=SpecReportAction.RECONCILE,
+            status=ChangeReportStatus.DUPLICATE,
+            next_action=ChangeReportAction.RECONCILE,
             diagnostic="duplicate locations: "
             + ", ".join(str(path) for _, path in group),
         )
@@ -1058,7 +1156,7 @@ async def _report_specs(
         ]
         result: dict[str, object] = {
             "collection": "archive" if archived else "active",
-            "specs": json_rows,
+            "changes": json_rows,
         }
         if has_registry:
             result["active_sidecars"] = active_sidecars
@@ -1097,7 +1195,7 @@ async def _report_specs(
             writer.writerow(values)
         return
     if not rows and not as_markdown:
-        print("no archived specs" if archived else "no active specs")
+        print("no archived changes" if archived else "no active changes")
         return
     headers = ["name", "date", "kind", "status", "dependencies", "next_action"]
     if has_registry:
@@ -1122,7 +1220,7 @@ async def _report_specs(
             diagnostic = row["diagnostic"]
             values.append(
                 diagnostic
-                if row["status"] == SpecReportStatus.DUPLICATE
+                if row["status"] == ChangeReportStatus.DUPLICATE
                 else _static_diagnostic(diagnostic)
                 if diagnostic
                 else ""
@@ -1136,11 +1234,79 @@ async def _report_specs(
             print("\t".join(str(value) for value in values))
 
 
+def _has_migration_guidance(inventory: DistributionInventory) -> bool:
+    return any(
+        item.metadata.name == "migrate-from-v1" for item in inventory.skills
+    ) or any(
+        item.path == Path("policies/migration-from-v1.md")
+        for item in inventory.resources
+    )
+
+
+def _preserve_migration_guidance(plan: UpdatePlan) -> UpdatePlan:
+    """Keep temporary guidance in place while records still need conversion."""
+    paths = {
+        Path("skills/migrate-from-v1"),
+        Path("policies/migration-from-v1.md"),
+    }
+    return replace(plan, actions=tuple(a for a in plan.actions if a.path not in paths))
+
+
+@asynccontextmanager
+async def _update_guard(target: Path) -> AsyncGenerator[None]:
+    """Protect the target worktree's selectors while checking or updating."""
+    if not await anyio.Path(target).is_dir():
+        raise SystemExit(f"target directory must be an existing directory: {target}")
+    paths = await SpeclePaths.resolve(target)
+    await _check_update_selectors(paths)
+    collection = anyio.Path(paths.changes)
+    await collection.mkdir(parents=True, exist_ok=True)
+    async with _operation_holder(target, ["changes"]):
+        await _check_update_selectors(paths)
+        yield
+
+
+@asynccontextmanager
+async def _operation_holder(
+    target: Path, collections: list[str]
+) -> AsyncGenerator[None]:
+    """Hold bounded operation locks without changing runtime ignore rules."""
+    try:
+        pid = await start_holder(target, [], 300, collections, skip_ignores=True)
+    except (ChangeLockError, OSError) as error:
+        raise SystemExit(str(error)) from error
+    try:
+        yield
+    finally:
+        active_error = sys.exc_info()[0] is not None
+        try:
+            unlock_holder(pid)
+        except ChangeLockError as error:
+            if not active_error:
+                raise SystemExit(str(error)) from error
+            print(str(error), file=sys.stderr)
+
+
+async def _check_update_selectors(paths: SpeclePaths) -> None:
+    for selector in (paths.current_change, paths.current_sidecars):
+        try:
+            contents = await read_regular_text(anyio.Path(selector))
+        except FileNotFoundError:
+            continue
+        except (OSError, UnicodeDecodeError) as error:
+            raise SystemExit(f"cannot read {selector}: {error}") from error
+        if contents.strip():
+            raise SystemExit(
+                f"cannot update while work is active ({selector}); "
+                "complete or pause the selected work first"
+            )
+
+
 async def _preflight_project(target: Path) -> None:
     root = await anyio.Path(target).expanduser()
     paths = await SpeclePaths.resolve(Path(root))
     for candidate in (
-        anyio.Path(paths.specs),
+        anyio.Path(paths.changes),
         anyio.Path(paths.archive),
         root / ".agents",
         root / ".agents" / "skills",
@@ -1155,7 +1321,7 @@ def _static_diagnostic(value: object) -> str:
     """Return a stable text-report cause without embedded source data."""
     message = str(value)
     for reason in (
-        "uppercase spec name requires reconciliation",
+        "uppercase change name requires reconciliation",
         "unsupported kind",
         "unsupported status",
         "invalid dependencies",
@@ -1168,11 +1334,11 @@ def _static_diagnostic(value: object) -> str:
     ):
         if reason in message:
             return reason
-    return "invalid spec record"
+    return "invalid change record"
 
 
 async def _report_timestamp(
-    record: SpecRecord, *, archived: bool
+    record: ChangeRecord, *, archived: bool
 ) -> tuple[int | float | None, str | None, str | None]:
     """Validate one report timestamp before emitting output in any format."""
     field = "created_at"
@@ -1211,7 +1377,7 @@ async def _report_timestamp(
         return None, None, None if optional else _timestamp_diagnostic(record, field)
 
 
-def _timestamp_diagnostic(record: SpecRecord, field: str) -> str:
+def _timestamp_diagnostic(record: ChangeRecord, field: str) -> str:
     return f"{record.directory / 'status.json'}: invalid {field}"
 
 
@@ -1283,10 +1449,15 @@ async def _regenerate_index(target: Path, *, force: bool = False) -> None:
     )
 
 
-async def _validate_installed_target(target: Path, *, verbose: bool = False) -> None:
+async def _validate_installed_target(
+    target: Path, *, verbose: bool = False, allow_pending: bool = False
+) -> None:
     """Validate one installed target without re-entering the CLI dispatcher."""
     resolved_target = Path(await (await anyio.Path(target).expanduser()).resolve())
     diagnostics: list[LifecycleDiagnostic] = []
+    paths = await SpeclePaths.resolve(resolved_target)
+    pending = await pending_records(paths.root)
+    runtime = None
     with as_file(await packaged_distribution_root()) as source_root:
         try:
             blueprint = await scan_managed_inventory(source_root, packaged=True)
@@ -1300,14 +1471,28 @@ async def _validate_installed_target(target: Path, *, verbose: bool = False) -> 
             diagnostics.extend(
                 _diagnostic(message) for message in blueprint.package_diagnostics
             )
+            comparable = replace(
+                installed,
+                skills=tuple(
+                    item
+                    for item in installed.skills
+                    if item.metadata.name != "migrate-from-v1"
+                ),
+                resources=tuple(
+                    item
+                    for item in installed.resources
+                    if item.path != Path("policies/migration-from-v1.md")
+                ),
+            )
             diagnostics.extend(
                 _diagnostic(message)
-                for message in compare_managed_inventories(blueprint, installed)
+                for message in compare_managed_inventories(blueprint, comparable)
             )
-            runtime = await read_runtime_snapshot(resolved_target)
-            diagnostics.extend(
-                await validate_runtime_records(resolved_target, skills, runtime)
-            )
+            if not pending:
+                runtime = await read_runtime_snapshot(resolved_target)
+                diagnostics.extend(
+                    await validate_runtime_records(resolved_target, skills, runtime)
+                )
     index_path = (
         resolved_target / ".agents" / "skills" / ManagedSkill.SPECLE / "index.json"
     )
@@ -1334,11 +1519,75 @@ async def _validate_installed_target(target: Path, *, verbose: bool = False) -> 
         for diagnostic in diagnostics:
             print(diagnostic.message)
         raise SystemExit(1)
+    if pending:
+        for record in pending:
+            print(f"migration required: {record}")
+        if not allow_pending:
+            raise SystemExit(1)
+        return
+    try:
+        guide = anyio.Path(resolved_target / ".agents/skills/migrate-from-v1/SKILL.md")
+        policy = anyio.Path(resolved_target / ".agents/policies/migration-from-v1.md")
+        marker = guide.parent / ".claude-link-created"
+        if await guide.exists() or await policy.exists() or await marker.exists():
+            async with _operation_holder(resolved_target, ["archive", "changes"]):
+                remaining = await pending_records(paths.root)
+                if remaining:
+                    for record in remaining:
+                        print(f"migration required: {record}")
+                    raise SystemExit(1)
+                reread_installed = await scan_managed_inventory(
+                    resolved_target / ".agents"
+                )
+                if reread_installed != installed:
+                    raise SystemExit("guidance changed during validation; run it again")
+                runtime = await read_runtime_snapshot(resolved_target)
+                runtime_diagnostics = await validate_runtime_records(
+                    resolved_target, skills, runtime
+                )
+                if runtime_diagnostics:
+                    for diagnostic in runtime_diagnostics:
+                        print(diagnostic.message)
+                    raise SystemExit(1)
+                with as_file(await packaged_distribution_root()) as source_root:
+                    removals = await guidance_to_retire(
+                        source_root / "migration", resolved_target
+                    )
+                if removals:
+                    remaining_skills = tuple(
+                        item for item in skills if item.name != "migrate-from-v1"
+                    )
+                    index_file = anyio.Path(index_path)
+                    staged_index = _temporary_sibling(index_file)
+                    try:
+                        await staged_index.write_text(
+                            json.dumps(build_skill_index(remaining_skills), indent=2)
+                            + "\n"
+                        )
+                        await staged_index.chmod(0o644)
+                        with anyio.CancelScope(shield=True):
+                            await _apply_staged_changes(
+                                [(staged_index, index_file)], list(removals)
+                            )
+                    finally:
+                        with anyio.CancelScope(shield=True):
+                            await staged_index.unlink(missing_ok=True)
+                    try:
+                        await guide.parent.rmdir()
+                    except FileNotFoundError:
+                        pass
+                    except OSError as error:
+                        if error.errno not in {errno.ENOTEMPTY, errno.EEXIST}:
+                            raise
+                    print("retired migration guidance")
+    except (OSError, ValueError, SkillMetadataError) as error:
+        raise SystemExit(str(error)) from error
     if verbose:
         _report_validation_summary(installed, index_path=index_path)
+        assert runtime is not None
         selected = runtime.state.selected_name or "none"
-        print(f"validated active specs: {len(runtime.state.active)}")
-        print(f"validated archived specs: {len(runtime.state.archived)}")
+        print(f"validated active changes: {len(runtime.state.active)}")
+        print(f"validated archived changes: {len(runtime.state.archived)}")
         print(f"validated local selection: {selected}")
     print(f"validated {resolved_target}")
 

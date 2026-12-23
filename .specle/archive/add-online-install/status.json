@@ -1,6 +1,6 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
-  "kind": "change",
+  "kind": "tooling",
   "status": "complete",
   "progress": {
     "tasks_completed": 6,

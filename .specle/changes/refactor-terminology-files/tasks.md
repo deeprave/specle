@@ -1,0 +1,29 @@
+# Tasks: terminology and file model
+
+- [x] 1. Audit managed terminology, paths, commands, artifacts, schema identifiers and existing constants; record a decision table by semantic role and preserve established decisions.
+- [x] 2. Test supported feature, tooling and chore primary routes and preserved sidecar behaviour; implement kind declarations, schemas and lifecycle routing.
+- [x] 3. Test change-relative artifact and collection resolution; implement or reuse shared constants and enumerations for names and paths.
+- [x] 4. Test the supported `change --story` and inventory interfaces and outputs; implement CLI and reporting changes.
+- [x] 5. Test update gating for a selected change and active sidecars; implement checks using target-resolved selectors and operation locks.
+- [x] 6. Test managed distribution of renamed skills and temporary migration guidance; implement update detection and managed installation sequencing.
+- [x] 7. Document the agent-led migration skill and policy, including classification and ambiguous-feature fallback, preservation of names and user-owned content, and operation locking.
+- [x] 8. Test conversion of active changes, including a change already moved but still containing `spec.md`; implement the normal idempotent migration sequence with `story.md` renamed last.
+- [x] 9. Test conversion and retry of archived changes; implement the equivalent final-rename progress indication.
+- [x] 10. Test continued migration when a required record cannot be converted and report its repair need; implement the specified per-change handling.
+- [x] 11. Test validation with remaining and completed migration work, including validation invoked during update; implement safe migration guidance retention and successful retirement.
+- [x] 12. Refactor affected skills, policies, blueprints, schemas, documentation and generated inventories to use the accepted terminology and shared names.
+- [x] 13. Verify representative active and archived lifecycle, selection, sidecar, delivery and migration scenarios; run required project and documentation quality gates.
+- [x] 14. Add acceptance scenario creation and requirements-alignment guidance for new changes, including release and docs work; document the artifact and its checklist format.
+- [x] 15. Update verification to assess and check off each acceptance scenario against evidence when present, retaining existing verification for records without the artifact; preserve it through applicable pause and restart workflows.
+- [x] 16. Validate the acceptance workflow and run the applicable quality gates before independent review.
+- [x] 17. Rename the four managed skills and update lifecycle routing, managed installation, references, indexes, documentation and supported tests.
+- [x] 18. Restructure the skills changelog with a previous-name column and preserve historical release entries; verify upgrades and run the project quality gates.
+- [x] 19. Rename the inventory CLI to `list`, update its documentation and callers, and verify its formats and routing.
+- [x] 20. Audit the test suite for assertions about absent, renamed or removed commands, skills, class names and structures; remove them while retaining behavioural coverage.
+- [x] 21. Run the project quality gates and verify the completed test audit.
+- [x] 22. Ensure `sync` cleans archived change locks after releasing individual locks, including local-only archival, using exclusive collection locks and a state recheck.
+- [x] 23. Implement a generally permissive update reader for installed managed metadata, preserve strict current validation, and verify successful upgrade from representative released metadata.
+- [x] 24. Reconcile the capability proposal against every affected current record without changing the current capability ledger.
+- [x] 25. Clean up matching generated Claude links for removed managed skills while preserving other destinations; verify supported update behaviour.
+- [x] 26. Update this repository's release skill, the CLI reference, workflow entrypoints and current skills changelog descriptions.
+- [x] 27. Run project quality gates and verify all accepted review decisions before independent review.

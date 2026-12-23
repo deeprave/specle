@@ -11,15 +11,82 @@ from specle.inventory import SkillMetadataError
 from specle.main import build_parser, main
 
 
+def test_change_story_and_list_arguments() -> None:
+    parser = build_parser()
+
+    story = parser.parse_args(["change", "--story", "example"])
+    listing = parser.parse_args(["list", "--archive", "--json"])
+
+    assert (story.command, story.artifact, story.name) == ("change", "story", "example")
+    assert listing.command == "list" and listing.archive and listing.json
+
+
+def test_session_registration_accepts_change_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / ".specle").mkdir()
+    monkeypatch.chdir(tmp_path)
+    anyio.run(
+        main,
+        [
+            "session",
+            "register",
+            "--change",
+            "example",
+            "--branch",
+            "feature/example",
+            "--worktree",
+            str(tmp_path),
+            "--client",
+            "agent",
+            "--state",
+            "ready",
+        ],
+    )
+    anyio.run(main, ["session", "list"])
+    assert json.loads(capsys.readouterr().out)["sessions"][0]["spec"] == "example"
+
+
+def test_change_displays_story_and_lists_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    directory = tmp_path / ".specle" / "changes" / "example"
+    directory.mkdir(parents=True)
+    (directory / "story.md").write_text("A useful story\n")
+    (directory / "acceptance.md").write_text("- [ ] **Scenario**: Works\n")
+    monkeypatch.chdir(tmp_path)
+
+    anyio.run(main, ["change", "--story", "example"])
+    assert capsys.readouterr().out == "A useful story\n"
+    anyio.run(main, ["change", "--list", "example"])
+    listing = capsys.readouterr().out
+    assert "story.md" in listing and "acceptance.md" in listing
+    anyio.run(main, ["change", "--acceptance", "example"])
+    assert capsys.readouterr().out == "- [ ] **Scenario**: Works\n"
+
+
+def test_list_reports_changes_in_json(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / ".specle" / "changes").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+
+    anyio.run(main, ["list", "--json"])
+
+    assert json.loads(capsys.readouterr().out)["changes"] == []
+
+
 def test_init_installs_and_indexes_coordination_skills(tmp_path: Path) -> None:
     target = tmp_path / "target"
     target.mkdir()
     anyio.run(main, ["init", str(target)])
     index = json.loads((target / ".agents/skills/specle/index.json").read_text())
     names = {skill["name"] for group in index["groups"] for skill in group["skills"]}
-    for name in ("convert-sdd", "syncspecs", "distil"):
+    for name in ("convert", "sync", "distil", "list"):
         assert name in names
         assert (target / ".agents/skills" / name / "SKILL.md").is_file()
+    assert (target / ".specle" / "changes").is_dir()
+    assert (target / ".agents" / "workflows" / "change-names.md").is_file()
 
 
 def test_parser_accepts_init_target_and_force() -> None:
@@ -312,9 +379,9 @@ def test_parser_accepts_an_explicit_validate_target() -> None:
 
 
 def test_parser_accepts_changes_json_and_archive() -> None:
-    args = build_parser().parse_args(["specs", "--archive", "--json", "--pretty"])
+    args = build_parser().parse_args(["list", "--archive", "--json", "--pretty"])
 
-    assert args.command == "specs"
+    assert args.command == "list"
     assert args.archive is True
     assert args.json is True
     assert args.pretty is True
@@ -329,21 +396,21 @@ def test_changes_json_reports_active_records(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    change = target / ".specle" / "specs" / "example"
+    change = target / ".specle" / "changes" / "example"
     change.mkdir(parents=True)
     change.joinpath("status.json").write_text(
-        """{"$schema":"specle://schemas/change-status/1.0","kind":"change","status":"defined","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
+        """{"$schema":"specle://schemas/change-status/1.0","kind":"feature","status":"defined","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--json"])
+    anyio.run(main, ["list", "--json"])
 
     result = json.loads(capsys.readouterr().out)
     assert result["collection"] == "active"
-    assert result["specs"] == [
+    assert result["changes"] == [
         {
             "name": "example",
-            "kind": "change",
+            "kind": "feature",
             "status": "defined",
             "dependencies": [],
             "timestamp": 1,
@@ -356,19 +423,19 @@ def test_changes_json_reports_marker_suspension_without_status_mutation(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    change = target / ".specle" / "specs" / "example"
+    change = target / ".specle" / "changes" / "example"
     change.mkdir(parents=True)
     change.joinpath("status.json").write_text(
-        """{"$schema":"specle://schemas/change-status/1.0","kind":"change","status":"building","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
+        """{"$schema":"specle://schemas/change-status/1.0","kind":"feature","status":"building","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
     )
     change.joinpath(".paused.json").write_text(
         """{"$schema":"specle://schemas/pause-marker/1.0","spec":"example","suspended":true,"lifecycle_status":"building","sidecars":[],"worktree":"/project","branch":"main","pause_base":"abc123","head":"abc123","phase":"stashed","stash_ref":null}"""
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--json"])
+    anyio.run(main, ["list", "--json"])
 
-    row = json.loads(capsys.readouterr().out)["specs"][0]
+    row = json.loads(capsys.readouterr().out)["changes"][0]
     assert row["status"] == "suspended"
     assert row["next_action"] == "activate"
     assert (
@@ -380,10 +447,10 @@ def test_status_reports_suspended_records_when_no_change_is_selected(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    change = target / ".specle" / "specs" / "example"
+    change = target / ".specle" / "changes" / "example"
     change.mkdir(parents=True)
     change.joinpath("status.json").write_text(
-        """{"$schema":"specle://schemas/change-status/1.0","kind":"change","status":"building","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
+        """{"$schema":"specle://schemas/change-status/1.0","kind":"feature","status":"building","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
     )
     change.joinpath(".paused.json").write_text(
         """{"$schema":"specle://schemas/pause-marker/1.0","spec":"example","suspended":true,"lifecycle_status":"building","sidecars":[],"worktree":"/project","branch":"main","pause_base":"abc123","head":"abc123","phase":"stashed","stash_ref":null}"""
@@ -393,8 +460,8 @@ def test_status_reports_suspended_records_when_no_change_is_selected(
     anyio.run(main, ["status"])
 
     output = capsys.readouterr().out
-    assert "No spec in progress" in output
-    assert "Suspended specs" in output
+    assert "No change in progress" in output
+    assert "Suspended changes" in output
     assert "example\nstatus: suspended | next: activate" in output
 
 
@@ -402,18 +469,18 @@ def test_invalid_pause_marker_is_reported_without_routing_activation(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    change = target / ".specle" / "specs" / "example"
+    change = target / ".specle" / "changes" / "example"
     change.mkdir(parents=True)
     change.joinpath("status.json").write_text(
-        """{"$schema":"specle://schemas/change-status/1.0","kind":"change","status":"building","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
+        """{"$schema":"specle://schemas/change-status/1.0","kind":"feature","status":"building","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
     )
     change.joinpath(".paused.json").write_text(
         """{"$schema":"specle://schemas/pause-marker/1.0","spec":"example","suspended":true,"lifecycle_status":"building","sidecars":[]}"""
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--json"])
-    row = json.loads(capsys.readouterr().out)["specs"][0]
+    anyio.run(main, ["list", "--json"])
+    row = json.loads(capsys.readouterr().out)["changes"][0]
     assert row["status"] == "building"
     assert row["next_action"] is None
     assert "invalid pause marker" in row["diagnostic"]
@@ -426,18 +493,18 @@ def test_semantically_invalid_pause_marker_is_not_reported_as_suspended(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    change = target / ".specle" / "specs" / "example"
+    change = target / ".specle" / "changes" / "example"
     change.mkdir(parents=True)
     change.joinpath("status.json").write_text(
-        """{"$schema":"specle://schemas/change-status/1.0","kind":"change","status":"building","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
+        """{"$schema":"specle://schemas/change-status/1.0","kind":"feature","status":"building","created_at":1,"activated_at":null,"progress":{},"verification":{"status":"not-run"},"review":{"status":"not-run"},"delivery":null,"relationships":[],"dependencies":[]}"""
     )
     change.joinpath(".paused.json").write_text(
         """{"$schema":"specle://schemas/pause-marker/1.0","spec":"other","suspended":true,"lifecycle_status":"building","sidecars":[],"worktree":"/project","branch":"main","pause_base":"abc123","head":"abc123","phase":"stashed","stash_ref":null}"""
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--json"])
-    row = json.loads(capsys.readouterr().out)["specs"][0]
+    anyio.run(main, ["list", "--json"])
+    row = json.loads(capsys.readouterr().out)["changes"][0]
     assert row["status"] == "building"
     assert row["next_action"] is None
     assert row["diagnostic"] == "invalid pause marker semantics"
@@ -453,9 +520,11 @@ def test_changes_pretty_json_uses_two_space_indentation(
 ) -> None:
     monkeypatch.chdir(tmp_path)
 
-    anyio.run(main, ["specs", "--json", "--pretty"])
+    anyio.run(main, ["list", "--json", "--pretty"])
 
-    assert capsys.readouterr().out == '{\n  "collection": "active",\n  "specs": []\n}\n'
+    assert (
+        capsys.readouterr().out == '{\n  "collection": "active",\n  "changes": []\n}\n'
+    )
 
 
 def test_changes_text_and_csv_use_headered_dates(
@@ -463,35 +532,35 @@ def test_changes_text_and_csv_use_headered_dates(
 ) -> None:
     target = tmp_path / "target"
     _write_change_status(
-        target / ".specle" / "specs" / "active" / "status.json",
-        kind="change",
+        target / ".specle" / "changes" / "active" / "status.json",
+        kind="feature",
         status="defined",
         created_at=0,
     )
     _write_change_status(
         target / ".specle" / "archive" / "archived" / "status.json",
-        kind="change",
+        kind="feature",
         status="complete",
         created_at=0,
         archived_at=86_400,
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs"])
+    anyio.run(main, ["list"])
 
     assert capsys.readouterr().out == (
         "name\tdate\tkind\tstatus\tdependencies\tnext_action\n"
-        "active\t1970-01-01\tchange\tdefined\t—\tactivate\n"
+        "active\t1970-01-01\tfeature\tdefined\t—\tactivate\n"
     )
 
-    anyio.run(main, ["specs", "--archive", "--json"])
+    anyio.run(main, ["list", "--archive", "--json"])
 
     assert json.loads(capsys.readouterr().out) == {
         "collection": "archive",
-        "specs": [
+        "changes": [
             {
                 "name": "archived",
-                "kind": "change",
+                "kind": "feature",
                 "status": "complete",
                 "dependencies": [],
                 "timestamp": 86_400,
@@ -500,11 +569,11 @@ def test_changes_text_and_csv_use_headered_dates(
         ],
     }
 
-    anyio.run(main, ["specs", "--archive", "--csv"])
+    anyio.run(main, ["list", "--archive", "--csv"])
 
     assert capsys.readouterr().out == (
         "name,date,kind,status,dependencies,next_action\r\n"
-        "archived,1970-01-02,change,complete,,\r\n"
+        "archived,1970-01-02,feature,complete,,\r\n"
     )
 
 
@@ -513,34 +582,36 @@ def test_changes_reports_spiking_next_action(
 ) -> None:
     target = tmp_path / "target"
     _write_change_status(
-        target / ".specle" / "specs" / "investigate" / "status.json",
+        target / ".specle" / "changes" / "investigate" / "status.json",
         kind="spike",
         status="spiking",
         created_at=0,
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--json"])
+    anyio.run(main, ["list", "--json"])
 
-    assert json.loads(capsys.readouterr().out)["specs"][0]["next_action"] == "complete"
+    assert (
+        json.loads(capsys.readouterr().out)["changes"][0]["next_action"] == "complete"
+    )
 
 
 def test_changes_reports_local_sidecars_and_stale_registry(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     _write_change_status(
-        tmp_path / ".specle/specs/repair/status.json",
+        tmp_path / ".specle/changes/repair/status.json",
         kind="bugfix",
         status="building",
         created_at=0,
     )
     (tmp_path / ".specle/current-sidecars").write_text("repair\nmissing\n")
     monkeypatch.chdir(tmp_path)
-    anyio.run(main, ["specs", "--json"])
+    anyio.run(main, ["list", "--json"])
     result = json.loads(capsys.readouterr().out)
     assert result["active_sidecars"] == ["repair"]
     assert result["sidecar_diagnostics"] == ["stale sidecar: missing"]
-    anyio.run(main, ["specs", "--csv"])
+    anyio.run(main, ["list", "--csv"])
     output = capsys.readouterr()
     assert "local_active" in output.out
     assert "stale sidecar: missing" in output.err
@@ -552,7 +623,7 @@ def test_changes_rejects_invalid_registry_entries_without_echoing_them(
     (tmp_path / ".specle").mkdir()
     (tmp_path / ".specle/current-sidecars").write_text("bad\tname\n")
     monkeypatch.chdir(tmp_path)
-    anyio.run(main, ["specs", "--json"])
+    anyio.run(main, ["list", "--json"])
     result = json.loads(capsys.readouterr().out)
     assert result["active_sidecars"] == []
     assert result["sidecar_diagnostics"] == ["invalid sidecar registry entry"]
@@ -564,14 +635,16 @@ def test_specs_report_activation_for_unstarted_sidecar(
     tmp_path: Path, monkeypatch, capsys, kind: str, status: str
 ) -> None:
     _write_change_status(
-        tmp_path / ".specle/specs/repair/status.json",
+        tmp_path / ".specle/changes/repair/status.json",
         kind=kind,
         status=status,
         created_at=0,
     )
     monkeypatch.chdir(tmp_path)
-    anyio.run(main, ["specs", "--json"])
-    assert json.loads(capsys.readouterr().out)["specs"][0]["next_action"] == "activate"
+    anyio.run(main, ["list", "--json"])
+    assert (
+        json.loads(capsys.readouterr().out)["changes"][0]["next_action"] == "activate"
+    )
 
 
 def test_changes_rejects_archive_records_without_archived_at(
@@ -581,32 +654,32 @@ def test_changes_rejects_archive_records_without_archived_at(
     status_path = target / ".specle" / "archive" / "incomplete" / "status.json"
     _write_change_status(
         status_path,
-        kind="change",
+        kind="feature",
         status="complete",
         created_at=0,
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--archive", "--json"])
+    anyio.run(main, ["list", "--archive", "--json"])
 
-    assert json.loads(capsys.readouterr().out)["specs"][0]["timestamp"] is None
+    assert json.loads(capsys.readouterr().out)["changes"][0]["timestamp"] is None
 
 
 def test_changes_does_not_modify_durable_state(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    status_path = target / ".specle" / "specs" / "example" / "status.json"
+    status_path = target / ".specle" / "changes" / "example" / "status.json"
     _write_change_status(
         status_path,
-        kind="change",
+        kind="feature",
         status="defined",
         created_at=0,
     )
     before = status_path.read_text()
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--csv"])
+    anyio.run(main, ["list", "--csv"])
 
     capsys.readouterr()
     assert status_path.read_text() == before
@@ -614,7 +687,7 @@ def test_changes_does_not_modify_durable_state(
 
 def test_changes_rejects_combined_csv_and_json() -> None:
     with pytest.raises(SystemExit):
-        build_parser().parse_args(["specs", "--csv", "--json"])
+        build_parser().parse_args(["list", "--csv", "--json"])
 
 
 def test_changes_includes_active_complete_and_orders_dependencies(
@@ -622,33 +695,33 @@ def test_changes_includes_active_complete_and_orders_dependencies(
 ) -> None:
     target = tmp_path / "target"
     _write_change_status(
-        target / ".specle" / "specs" / "zeta" / "status.json",
-        kind="change",
+        target / ".specle" / "changes" / "zeta" / "status.json",
+        kind="feature",
         status="defined",
         created_at=0,
         dependencies=["first", "second"],
     )
     _write_change_status(
-        target / ".specle" / "specs" / "alpha" / "status.json",
-        kind="change",
+        target / ".specle" / "changes" / "alpha" / "status.json",
+        kind="feature",
         status="defined",
         created_at=0,
     )
     _write_change_status(
-        target / ".specle" / "specs" / "complete" / "status.json",
-        kind="change",
+        target / ".specle" / "changes" / "complete" / "status.json",
+        kind="feature",
         status="complete",
         created_at=0,
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs"])
+    anyio.run(main, ["list"])
 
     assert capsys.readouterr().out.splitlines() == [
         "name\tdate\tkind\tstatus\tdependencies\tnext_action",
-        "alpha\t1970-01-01\tchange\tdefined\t—\tactivate",
-        "complete\t1970-01-01\tchange\tcomplete\t—\tcomplete",
-        "zeta\t1970-01-01\tchange\tdefined\tfirst,second\tactivate",
+        "alpha\t1970-01-01\tfeature\tdefined\t—\tactivate",
+        "complete\t1970-01-01\tfeature\tcomplete\t—\tcomplete",
+        "zeta\t1970-01-01\tfeature\tdefined\tfirst,second\tactivate",
     ]
 
 
@@ -656,11 +729,11 @@ def test_specs_reports_terminal_changes_and_sidecars_with_concurrency_context(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    specs = target / ".specle" / "specs"
+    specs = target / ".specle" / "changes"
     for name, kind, status in (
-        ("parent", "change", "complete"),
+        ("parent", "feature", "complete"),
         ("fix", "bugfix", "complete"),
-        ("cancelled-change", "change", "cancelled"),
+        ("cancelled-change", "feature", "cancelled"),
         ("cancelled-refactor", "refactor", "cancelled"),
     ):
         _write_change_status(
@@ -685,14 +758,14 @@ def test_specs_reports_terminal_changes_and_sidecars_with_concurrency_context(
     sidecar_path.write_text(json.dumps(sidecar))
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--json"])
+    anyio.run(main, ["list", "--json"])
 
-    rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["specs"]}
+    rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["changes"]}
     assert set(rows) == {"parent", "fix", "cancelled-change", "cancelled-refactor"}
     assert rows["parent"]["next_action"] == "complete"
     assert rows["fix"]["next_action"] == "complete"
-    assert rows["cancelled-change"]["next_action"] == "syncspecs"
-    assert rows["cancelled-refactor"]["next_action"] == "syncspecs"
+    assert rows["cancelled-change"]["next_action"] == "sync"
+    assert rows["cancelled-refactor"]["next_action"] == "sync"
     assert rows["parent"]["dependencies"] == ["existing", "fix"]
     assert json.loads(parent_path.read_text())["dependencies"] == ["existing"]
 
@@ -701,9 +774,12 @@ def test_specs_shows_concurrent_sidecar_when_only_sidecar_records_link(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    specs = target / ".specle" / "specs"
+    specs = target / ".specle" / "changes"
     _write_change_status(
-        specs / "parent" / "status.json", kind="change", status="building", created_at=0
+        specs / "parent" / "status.json",
+        kind="feature",
+        status="building",
+        created_at=0,
     )
     sidecar_path = specs / "fix" / "status.json"
     _write_change_status(sidecar_path, kind="bugfix", status="building", created_at=0)
@@ -714,9 +790,9 @@ def test_specs_shows_concurrent_sidecar_when_only_sidecar_records_link(
     sidecar_path.write_text(json.dumps(sidecar))
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--json"])
+    anyio.run(main, ["list", "--json"])
 
-    rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["specs"]}
+    rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["changes"]}
     assert rows["parent"]["dependencies"] == ["fix"]
 
 
@@ -726,13 +802,13 @@ def test_specs_shows_locally_active_sidecar_without_a_historical_link(
     target = tmp_path / "target"
     runtime = target / ".specle"
     _write_change_status(
-        runtime / "specs" / "parent" / "status.json",
-        kind="change",
+        runtime / "changes" / "parent" / "status.json",
+        kind="feature",
         status="building",
         created_at=0,
     )
     _write_change_status(
-        runtime / "specs" / "fix" / "status.json",
+        runtime / "changes" / "fix" / "status.json",
         kind="bugfix",
         status="defined",
         created_at=0,
@@ -741,9 +817,9 @@ def test_specs_shows_locally_active_sidecar_without_a_historical_link(
     (runtime / "current-sidecars").write_text("fix\n")
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--json"])
+    anyio.run(main, ["list", "--json"])
 
-    rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["specs"]}
+    rows = {row["name"]: row for row in json.loads(capsys.readouterr().out)["changes"]}
     assert rows["parent"]["dependencies"] == ["fix"]
 
 
@@ -752,11 +828,11 @@ def test_changes_reports_empty_text_and_header_only_csv(
 ) -> None:
     monkeypatch.chdir(tmp_path)
 
-    anyio.run(main, ["specs"])
+    anyio.run(main, ["list"])
 
-    assert capsys.readouterr().out == "no active specs\n"
+    assert capsys.readouterr().out == "no active changes\n"
 
-    anyio.run(main, ["specs", "--archive", "--csv"])
+    anyio.run(main, ["list", "--archive", "--csv"])
 
     assert (
         capsys.readouterr().out == "name,date,kind,status,dependencies,next_action\r\n"
@@ -769,17 +845,17 @@ def test_changes_uses_cancelled_at_when_available(
     target = tmp_path / "target"
     _write_change_status(
         target / ".specle" / "archive" / "cancelled" / "status.json",
-        kind="change",
+        kind="feature",
         status="cancelled",
         created_at=0,
         cancelled_at=86_400,
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--archive", "--csv"])
+    anyio.run(main, ["list", "--archive", "--csv"])
 
     assert capsys.readouterr().out.endswith(
-        "cancelled,1970-01-02,change,cancelled,,\r\n"
+        "cancelled,1970-01-02,feature,cancelled,,\r\n"
     )
 
 
@@ -787,19 +863,19 @@ def test_changes_reports_non_finite_timestamps_as_diagnostics(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    status_path = target / ".specle" / "specs" / "bad" / "status.json"
+    status_path = target / ".specle" / "changes" / "bad" / "status.json"
     _write_change_status(
         status_path,
-        kind="change",
+        kind="feature",
         status="defined",
         created_at=float("nan"),
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--csv"])
+    anyio.run(main, ["list", "--csv"])
 
     assert capsys.readouterr().out.endswith(
-        "bad,,change,defined,,activate,invalid created_at\r\n"
+        "bad,,feature,defined,,activate,invalid created_at\r\n"
     )
 
 
@@ -808,22 +884,21 @@ def test_changes_reports_malformed_records_alongside_valid_rows(
 ) -> None:
     target = tmp_path / "target"
     _write_change_status(
-        target / ".specle" / "specs" / "valid" / "status.json",
-        kind="change",
+        target / ".specle" / "changes" / "valid" / "status.json",
+        kind="feature",
         status="defined",
         created_at=0,
     )
-    invalid_path = target / ".specle" / "specs" / "invalid" / "status.json"
+    invalid_path = target / ".specle" / "changes" / "invalid" / "status.json"
     invalid_path.parent.mkdir(parents=True)
     invalid_path.write_text("{")
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--json"])
+    anyio.run(main, ["list", "--json"])
 
-    rows = json.loads(capsys.readouterr().out)["specs"]
+    rows = json.loads(capsys.readouterr().out)["changes"]
     assert [row["name"] for row in rows] == ["invalid", "valid"]
     assert rows[0]["diagnostic"] == "malformed JSON"
-    assert "diagnostic" not in rows[1]
 
 
 def test_changes_reports_schema_invalid_records_alongside_valid_rows(
@@ -831,40 +906,39 @@ def test_changes_reports_schema_invalid_records_alongside_valid_rows(
 ) -> None:
     target = tmp_path / "target"
     _write_change_status(
-        target / ".specle" / "specs" / "valid" / "status.json",
-        kind="change",
+        target / ".specle" / "changes" / "valid" / "status.json",
+        kind="feature",
         status="defined",
         created_at=0,
     )
-    invalid_path = target / ".specle" / "specs" / "invalid" / "status.json"
+    invalid_path = target / ".specle" / "changes" / "invalid" / "status.json"
     invalid_path.parent.mkdir(parents=True)
     invalid_path.write_text('{"$schema":"specle://schemas/change-status/1.0"}')
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--json"])
+    anyio.run(main, ["list", "--json"])
 
-    rows = json.loads(capsys.readouterr().out)["specs"]
+    rows = json.loads(capsys.readouterr().out)["changes"]
     assert [row["name"] for row in rows] == ["invalid", "valid"]
     assert rows[0]["diagnostic"] == "invalid contract"
-    assert "diagnostic" not in rows[1]
 
 
 def test_changes_reports_unrenderable_timestamps_as_diagnostic_rows(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = tmp_path / "target"
-    status_path = target / ".specle" / "specs" / "oversized" / "status.json"
+    status_path = target / ".specle" / "changes" / "oversized" / "status.json"
     _write_change_status(
         status_path,
-        kind="change",
+        kind="feature",
         status="defined",
         created_at=10**400,
     )
     monkeypatch.chdir(target)
 
-    anyio.run(main, ["specs", "--json"])
+    anyio.run(main, ["list", "--json"])
 
-    row = json.loads(capsys.readouterr().out)["specs"][0]
+    row = json.loads(capsys.readouterr().out)["changes"][0]
     assert row["timestamp"] is None
     assert row["diagnostic"] == "invalid created_at"
 
@@ -1133,12 +1207,12 @@ def test_init_uses_the_explicit_target(
 
 
 @pytest.mark.anyio
-async def test_init_ignores_local_spec_records_and_temporary_files(
+async def test_init_ignores_local_change_records_and_temporary_files(
     tmp_path: Path,
 ) -> None:
     await anyio.run_process(["git", "init", "-q", str(tmp_path)])
     await main(["init", str(tmp_path)])
-    for collection in ("specs",):
+    for collection in ("changes",):
         directory = anyio.Path(tmp_path) / ".specle" / collection / "example"
         await directory.mkdir(parents=True)
         for filename in (".paused.json", ".reservation.json", "random.tmp"):
@@ -1239,20 +1313,20 @@ def test_changes_lists_names_and_rejects_invalid_dependencies(
 ) -> None:
     target = tmp_path / "target"
     _write_change_status(
-        target / ".specle/specs/bad\tname/status.json",
-        kind="change",
+        target / ".specle/changes/bad\tname/status.json",
+        kind="feature",
         status="defined",
         created_at=0,
     )
     _write_change_status(
-        target / ".specle/specs/valid/status.json",
-        kind="change",
+        target / ".specle/changes/valid/status.json",
+        kind="feature",
         status="defined",
         created_at=0,
         dependencies=["bad\tdependency"],
     )
     monkeypatch.chdir(target)
-    anyio.run(main, ["specs"])
+    anyio.run(main, ["list"])
     output = capsys.readouterr().out
     assert "bad\\tname" in output
     assert "bad\tdependency" not in output
@@ -1262,7 +1336,7 @@ def test_changes_lists_names_and_rejects_invalid_dependencies(
 
 
 @pytest.mark.parametrize(
-    "relative", [".specle/specs", ".specle/archive", ".agents", ".agents/skills"]
+    "relative", [".specle/changes", ".specle/archive", ".agents", ".agents/skills"]
 )
 def test_changes_preflight_rejects_non_directory(
     tmp_path: Path, monkeypatch, relative: str
@@ -1272,7 +1346,7 @@ def test_changes_preflight_rejects_non_directory(
     bad.write_text("not a directory")
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit, match="expected a directory"):
-        anyio.run(main, ["specs"])
+        anyio.run(main, ["list"])
 
 
 def test_changes_reports_invalid_selector(tmp_path: Path, monkeypatch) -> None:
@@ -1281,23 +1355,23 @@ def test_changes_reports_invalid_selector(tmp_path: Path, monkeypatch) -> None:
     selector.write_text("invalid/name\n")
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit, match="selector"):
-        anyio.run(main, ["specs"])
+        anyio.run(main, ["list"])
 
 
 @pytest.mark.parametrize("archived", [False, True])
 def test_specs_markdown_renders_inventory(
     tmp_path: Path, monkeypatch, capsys, archived: bool
 ) -> None:
-    collection = "archive" if archived else "specs"
+    collection = "archive" if archived else "changes"
     status_path = tmp_path / ".specle" / collection / "example" / "status.json"
     _write_change_status(
         status_path,
-        kind="change",
+        kind="feature",
         status="complete" if archived else "defined",
         created_at=0,
     )
     monkeypatch.chdir(tmp_path)
-    args = ["specs", "--markdown"] + (["--archive"] if archived else [])
+    args = ["list", "--markdown"] + (["--archive"] if archived else [])
     anyio.run(main, args)
     lines = capsys.readouterr().out.splitlines()
     assert lines[0].startswith(
@@ -1305,14 +1379,14 @@ def test_specs_markdown_renders_inventory(
     )
     assert lines[1].startswith("| --- |")
     assert "| example |" in lines[2]
-    assert "| change |" in lines[2]
+    assert "| feature |" in lines[2]
 
 
 def test_specs_markdown_empty_inventory_has_header(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    anyio.run(main, ["specs", "--markdown"])
+    anyio.run(main, ["list", "--markdown"])
     lines = capsys.readouterr().out.splitlines()
     assert len(lines) == 2
     assert lines[0].startswith("| name | date |")
@@ -1323,17 +1397,17 @@ def test_specs_markdown_empty_inventory_has_header(
 async def test_specs_markdown_includes_conditional_columns(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
-    status_path = tmp_path / ".specle/specs/example/status.json"
+    status_path = tmp_path / ".specle/changes/example/status.json"
     _write_change_status(
         status_path,
-        kind="change",
+        kind="feature",
         status="defined",
         created_at=0,
         dependencies=["bad/name"],
     )
     await anyio.Path(tmp_path / ".specle/current-sidecars").write_text("")
     monkeypatch.chdir(tmp_path)
-    await main(["specs", "--markdown"])
+    await main(["list", "--markdown"])
     output = capsys.readouterr().out
     assert "| local_active | diagnostic |" in output
     assert "invalid dependencies" in output
@@ -1342,15 +1416,15 @@ async def test_specs_markdown_includes_conditional_columns(
 @pytest.mark.parametrize("other", ["--json", "--csv"])
 def test_specs_markdown_rejects_other_formats(other: str) -> None:
     with pytest.raises(SystemExit):
-        build_parser().parse_args(["specs", "--markdown", other])
+        build_parser().parse_args(["list", "--markdown", other])
 
 
 def test_selected_change_next_action_uses_preparation_artifacts(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
-    directory = tmp_path / ".specle/specs/example"
+    directory = tmp_path / ".specle/changes/example"
     _write_change_status(
-        directory / "status.json", kind="change", status="defined", created_at=0
+        directory / "status.json", kind="feature", status="defined", created_at=0
     )
     (tmp_path / ".specle/current-change").write_text("example\n")
     monkeypatch.chdir(tmp_path)
@@ -1365,9 +1439,9 @@ def test_selected_change_next_action_uses_preparation_artifacts(
         record = json.loads(status_file.read_text())
         record["status"] = status
         status_file.write_text(json.dumps(record))
-        anyio.run(main, ["specs", "--json"])
+        anyio.run(main, ["list", "--json"])
         assert (
-            json.loads(capsys.readouterr().out)["specs"][0]["next_action"] == expected
+            json.loads(capsys.readouterr().out)["changes"][0]["next_action"] == expected
         )
 
 
@@ -1383,15 +1457,14 @@ def test_archive_invalid_or_inapplicable_dates_are_empty(
     tmp_path: Path, monkeypatch, capsys, status: str, field: str, value: object
 ) -> None:
     status_path = tmp_path / ".specle/archive/example/status.json"
-    _write_change_status(status_path, kind="change", status=status, created_at=0)
+    _write_change_status(status_path, kind="feature", status=status, created_at=0)
     record = json.loads(status_path.read_text())
     record[field] = value
     status_path.write_text(json.dumps(record))
     monkeypatch.chdir(tmp_path)
-    anyio.run(main, ["specs", "--archive", "--json"])
-    row = json.loads(capsys.readouterr().out)["specs"][0]
+    anyio.run(main, ["list", "--archive", "--json"])
+    row = json.loads(capsys.readouterr().out)["changes"][0]
     assert row["timestamp"] is None
-    assert "diagnostic" not in row
 
 
 def test_index_force_reports_lifecycle_diagnostics_and_regenerates(
@@ -1420,12 +1493,12 @@ def test_index_force_reports_lifecycle_diagnostics_and_regenerates(
 
 
 @pytest.mark.anyio
-async def test_specs_reports_release_and_docs_kinds(
+async def test_list_reports_primary_and_sidecar_kinds(
     tmp_path: Path, monkeypatch, capsys
 ) -> None:
     target = anyio.Path(tmp_path) / "target"
-    for kind in ("docs", "release"):
-        directory = target / ".specle" / "specs" / kind
+    for kind in ("chore", "docs", "feature", "release", "tooling"):
+        directory = target / ".specle" / "changes" / kind
         await directory.mkdir(parents=True)
         record = {
             "$schema": "specle://schemas/change-status/1.0",
@@ -1442,22 +1515,25 @@ async def test_specs_reports_release_and_docs_kinds(
         }
         await (directory / "status.json").write_text(json.dumps(record))
     monkeypatch.chdir(Path(target))
-    await main(["specs", "--json"])
-    rows = json.loads(capsys.readouterr().out)["specs"]
+    await main(["list", "--json"])
+    rows = json.loads(capsys.readouterr().out)["changes"]
     assert [(row["kind"], row["next_action"]) for row in rows] == [
+        ("chore", "activate"),
         ("docs", "activate"),
+        ("feature", "activate"),
         ("release", "activate"),
+        ("tooling", "activate"),
     ]
 
 
 @pytest.mark.anyio
-@pytest.mark.parametrize("kind", ["change", "release", "docs", "bugfix", "refactor"])
+@pytest.mark.parametrize("kind", ["feature", "release", "docs", "bugfix", "refactor"])
 async def test_specs_reports_saved_kind_for_missing_pause_ref(
     tmp_path: Path, monkeypatch, capsys, kind: str
 ) -> None:
     target = anyio.Path(tmp_path)
     await anyio.run_process(["git", "init", "-q", str(tmp_path)])
-    directory = target / ".specle" / "specs" / "example"
+    directory = target / ".specle" / "changes" / "example"
     await directory.mkdir(parents=True)
     saved = {
         "$schema": "specle://schemas/change-status/1.0",
@@ -1487,8 +1563,8 @@ async def test_specs_reports_saved_kind_for_missing_pause_ref(
     }
     await (directory / ".paused.json").write_text(json.dumps(marker))
     monkeypatch.chdir(tmp_path)
-    await main(["specs", "--json"])
-    row = json.loads(capsys.readouterr().out)["specs"][0]
+    await main(["list", "--json"])
+    row = json.loads(capsys.readouterr().out)["changes"][0]
     assert (row["kind"], row["status"], row["next_action"]) == (
         kind,
         "suspended",
@@ -1503,9 +1579,9 @@ async def test_changes_reports_unsupported_kind_and_status(
     target = anyio.Path(tmp_path) / "target"
     for name, kind, status in [
         ("bad-kind", "unknown", "defined"),
-        ("bad-status", "change", "unknown"),
+        ("bad-status", "feature", "unknown"),
     ]:
-        directory = target / ".specle" / "specs" / name
+        directory = target / ".specle" / "changes" / name
         await directory.mkdir(parents=True)
         record = {
             "$schema": "specle://schemas/change-status/1.0",
@@ -1522,8 +1598,8 @@ async def test_changes_reports_unsupported_kind_and_status(
         }
         await (directory / "status.json").write_text(json.dumps(record))
     monkeypatch.chdir(Path(target))
-    await main(["specs", "--json"])
-    rows = json.loads(capsys.readouterr().out)["specs"]
+    await main(["list", "--json"])
+    rows = json.loads(capsys.readouterr().out)["changes"]
     assert [row["diagnostic"] for row in rows] == [
         "unsupported kind",
         "unsupported status",

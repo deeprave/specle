@@ -22,7 +22,9 @@
     "kind": {
       "type": "string",
       "enum": [
-        "change",
+        "feature",
+        "tooling",
+        "chore",
         "bugfix",
         "refactor",
         "spike",

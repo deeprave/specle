@@ -1,4 +1,4 @@
-"""Analyse and recover duplicate active and archived spec identities."""
+"""Analyse and recover duplicate active and archived change identities."""
 
 import json
 import math
@@ -12,11 +12,16 @@ from uuid import uuid4
 
 import anyio
 
+from specle.change_record import (
+    ArtifactState,
+    ChangeRecord,
+    is_change_name,
+    record_cache,
+)
 from specle.collection_locks import collection_lock
 from specle.file_writing import replace_text
 from specle.lifecycle import reciprocal_relationship
-from specle.paths import ArtifactName, SpeclePaths
-from specle.spec_record import ArtifactState, SpecRecord, is_change_name, record_cache
+from specle.paths import ArtifactName, CollectionName, SpeclePaths
 from specle.state_enums import ChangeKind, ChangeStatus, ReviewDecision
 
 
@@ -25,7 +30,7 @@ class ReconcileError(ValueError):
 
 
 async def _selector_lock_path(root: Path) -> Path:
-    directory = anyio.Path((await SpeclePaths.resolve(root)).specs)
+    directory = anyio.Path((await SpeclePaths.resolve(root)).changes)
     await directory.mkdir(parents=True, exist_ok=True)
     return Path(directory / ".lock")
 
@@ -39,7 +44,9 @@ async def _selector_guard(root: Path) -> AsyncGenerator[None]:
                     collection_lock(await _selector_lock_path(root), exclusive=True)
                 )
         except TimeoutError as error:
-            raise ReconcileError("timed out acquiring specs collection lock") from error
+            raise ReconcileError(
+                "timed out acquiring changes collection lock"
+            ) from error
         yield
 
 
@@ -59,16 +66,16 @@ def usable_status(value: object) -> bool:
 async def repair_status(root: Path, name: str) -> str:
     """Replace an invalid status with the valid status from its counterpart."""
     paths = await SpeclePaths.resolve(root)
-    active = await _matches(paths.specs, name)
+    active = await _matches(paths.changes, name)
     archived = await _matches(paths.archive, name)
     if len(active) != 1 or len(archived) != 1:
         raise ReconcileError("status repair requires one active and one archived copy")
     statuses = []
     for directory in (active[0], archived[0]):
-        record = await SpecRecord.for_directory(root, Path(directory))
+        record = await ChangeRecord.for_directory(root, Path(directory))
         artifact = await record.artifact(ArtifactName.STATUS)
         contents = artifact.content or ""
-        statuses.append(await SpecRecord.parse_status_evidence(contents.encode()))
+        statuses.append(await ChangeRecord.parse_status_evidence(contents.encode()))
     if usable_status(statuses[0]) == usable_status(statuses[1]):
         raise ReconcileError("status repair requires exactly one usable status")
     source_location = "active" if usable_status(statuses[0]) else "archive"
@@ -77,18 +84,18 @@ async def repair_status(root: Path, name: str) -> str:
         if source_location == "active"
         else (archived[0], active[0])
     )
-    source_record = await SpecRecord.for_directory(root, Path(source))
+    source_record = await ChangeRecord.for_directory(root, Path(source))
     artifact = await source_record.artifact(ArtifactName.STATUS)
     contents = artifact.content or ""
-    if not usable_status(await SpecRecord.parse_status_evidence(contents.encode())):
+    if not usable_status(await ChangeRecord.parse_status_evidence(contents.encode())):
         raise ReconcileError(
             "source status is invalid; use other evidence to repair it"
         )
     target_file = target / ArtifactName.STATUS
-    target_record = await SpecRecord.for_directory(root, Path(target))
+    target_record = await ChangeRecord.for_directory(root, Path(target))
     target_artifact = await target_record.artifact(ArtifactName.STATUS)
     current = target_artifact.content or ""
-    if usable_status(await SpecRecord.parse_status_evidence(current.encode())):
+    if usable_status(await ChangeRecord.parse_status_evidence(current.encode())):
         raise ReconcileError("target status is valid; refusing to replace it")
     await replace_text(target_file, contents)
     await record_cache.invalidate(root, target.name)
@@ -103,7 +110,7 @@ async def collisions(root: Path) -> list[dict[str, Any]]:
     """List colliding identities and existing uppercase names."""
     paths = await SpeclePaths.resolve(root)
     groups: dict[str, list[dict[str, str]]] = {}
-    for location, directory in (("active", paths.specs), ("archive", paths.archive)):
+    for location, directory in (("active", paths.changes), ("archive", paths.archive)):
         folder = anyio.Path(directory)
         if not await folder.is_dir():
             continue
@@ -168,8 +175,8 @@ async def _repair_archive_names_locked(
         ):
             messages.append(f"Archive name collision prevents repair: {source.name}")
             continue
-        if await _matches(paths.specs, source.name) or await _matches(
-            paths.specs, new_name
+        if await _matches(paths.changes, source.name) or await _matches(
+            paths.changes, new_name
         ):
             messages.append(f"Duplicate prevents archive name repair: {source.name}")
             continue
@@ -220,17 +227,17 @@ async def repair_name(
 ) -> list[str]:
     """Repair one standalone uppercase name without choosing a duplicate."""
     paths = await SpeclePaths.resolve(root)
-    active = await _matches(paths.specs, name)
+    active = await _matches(paths.changes, name)
     archived = await _matches(paths.archive, name)
     if len(active) + len(archived) != 1:
         raise ReconcileError(
-            "name repair requires one standalone spec; resolve duplicates first"
+            "name repair requires one standalone change; resolve duplicates first"
         )
     source = (active + archived)[0]
     target = replacement or source.name.lower()
     if source.name == target or not is_change_name(target):
         raise ReconcileError(
-            "spec name needs an explicit valid replacement via --repair NAME"
+            "change name needs an explicit valid replacement via --repair NAME"
         )
     if archived:
         return await repair_archive_names(root, source.name, target, automatic=False)
@@ -309,7 +316,7 @@ def _evidence_scores(
     observations: dict[str, Any],
     findings: dict[str, Any],
 ) -> tuple[dict[str, int], dict[str, list[str]]]:
-    """Rank same-spec copies with explicit, bounded evidence weights."""
+    """Rank same-change copies with explicit, bounded evidence weights."""
     ranks = {
         ChangeStatus.DEFINED: 0,
         ChangeStatus.ESTIMATED: 1,
@@ -339,7 +346,7 @@ def _evidence_scores(
             scores[label] += detail_score
             reasons[label].insert(0, "recorded progress and outcomes")
         weights = {
-            "spec.md": 1,
+            ArtifactName.STORY: 1,
             "requirements.md": 1,
             "design.md": 2,
             "estimate.md": 2,
@@ -408,7 +415,7 @@ async def analyse(
 ) -> dict[str, Any]:
     """Report evidence for one duplicate without modifying either copy."""
     paths = await SpeclePaths.resolve(root)
-    active = await _matches(paths.specs, name)
+    active = await _matches(paths.changes, name)
     archived = await _matches(paths.archive, name)
     if len(active) + len(archived) == 1:
         entry = (active + archived)[0]
@@ -418,19 +425,19 @@ async def analyse(
                 "classification": "invalid-uppercase",
                 "recommendation": "repair",
                 "copies": [str(entry)],
-                "diagnostics": ["spec name is invalid"],
+                "diagnostics": ["change name is invalid"],
             }
     if len(active) > 1:
         copies = []
         for entry in active:
             files = await (
-                await SpecRecord.for_directory(root, Path(entry))
+                await ChangeRecord.for_directory(root, Path(entry))
             ).artifacts()
             copies.append(
                 {
                     "path": str(entry),
                     "name": entry.name,
-                    "status": await SpecRecord.parse_status_evidence(
+                    "status": await ChangeRecord.parse_status_evidence(
                         files.get(str(ArtifactName.STATUS), b"")
                     ),
                     "artifacts": sorted(files),
@@ -467,19 +474,19 @@ async def analyse(
         }
     if len(active) != 1 or len(archived) != 1:
         raise ReconcileError(
-            "expected one active and one archived spec with this identity"
+            "expected one active and one archived change with this identity"
         )
     try:
-        active_record = await SpecRecord.for_directory(root, Path(active[0]))
-        archive_record = await SpecRecord.for_directory(root, Path(archived[0]))
+        active_record = await ChangeRecord.for_directory(root, Path(active[0]))
+        archive_record = await ChangeRecord.for_directory(root, Path(archived[0]))
         left = await active_record.artifacts()
         right = await archive_record.artifacts()
     except OSError as error:
-        raise ReconcileError(f"unable to compare spec artifacts: {error}") from error
-    active_status = await SpecRecord.parse_status_evidence(
+        raise ReconcileError(f"unable to compare change artifacts: {error}") from error
+    active_status = await ChangeRecord.parse_status_evidence(
         left.get(str(ArtifactName.STATUS), b"")
     )
-    archive_status = await SpecRecord.parse_status_evidence(
+    archive_status = await ChangeRecord.parse_status_evidence(
         right.get(str(ArtifactName.STATUS), b"")
     )
     classification = "uncertain"
@@ -727,7 +734,7 @@ async def analyse(
             structural_change = bool(findings_difference.get("changed")) or any(
                 file in left and file in right and left[file] != right[file]
                 for file in (
-                    "spec.md",
+                    ArtifactName.STORY,
                     "requirements.md",
                     "estimate.md",
                     "design.md",
@@ -831,7 +838,7 @@ async def _keep_archive_locked(root: Path, name: str) -> list[str]:
         )
     active = anyio.Path(report["active"]["path"])
     archive = anyio.Path(report["archive"]["path"])
-    record = await SpecRecord.for_directory(root, Path(active))
+    record = await ChangeRecord.for_directory(root, Path(active))
     snapshot = await record.artifacts()
     staged = active.parent / f".reconcile-{uuid4().hex}"
     selectors: dict[anyio.Path, str] = {}
@@ -884,7 +891,7 @@ async def keep_active(root: Path, name: str) -> list[str]:
             "multiple copies require manual inspection before choosing which to keep"
         )
     archive = anyio.Path(report["archive"]["path"])
-    record = await SpecRecord.for_directory(root, Path(archive))
+    record = await ChangeRecord.for_directory(root, Path(archive))
     snapshot = await record.artifacts()
     staged = archive.parent / f".reconcile-{uuid4().hex}"
     await archive.rename(staged)
@@ -925,13 +932,13 @@ async def _reference_updates(
             return False
         return identity(value) == identity(name)
 
-    folder = anyio.Path(paths.specs)
+    folder = anyio.Path(paths.changes)
     if await folder.is_dir():
         async for directory in folder.iterdir():
             if directory.name.startswith(".") or not await directory.is_dir():
                 continue
             file = directory / ArtifactName.STATUS
-            record = await SpecRecord.for_directory(root, Path(directory))
+            record = await ChangeRecord.for_directory(root, Path(directory))
             artifact = await record.artifact(ArtifactName.STATUS)
             if artifact.state == ArtifactState.MISSING:
                 if tolerate_corruption:
@@ -940,7 +947,7 @@ async def _reference_updates(
                     )
                 continue
             contents = artifact.content or ""
-            status = await SpecRecord.parse_status_evidence(contents.encode())
+            status = await ChangeRecord.parse_status_evidence(contents.encode())
             if artifact.state == ArtifactState.UNREADABLE or status is None:
                 if tolerate_corruption:
                     errors.append(
@@ -1031,12 +1038,12 @@ async def rename_active(root: Path, name: str, new_name: str) -> list[str]:
 
 async def _rename_active_locked(root: Path, name: str, new_name: str) -> list[str]:
     if not is_change_name(new_name):
-        raise ReconcileError("invalid new spec name")
+        raise ReconcileError("invalid new change name")
     report = await analyse(root, name)
     paths = await SpeclePaths.resolve(root)
     if report["classification"] == "invalid-uppercase":
         source = anyio.Path(report["copies"][0])
-        if source.parent.name != "specs":
+        if source.parent.name != CollectionName.CHANGES:
             raise ReconcileError(
                 "the invalid name is archived; an archive rename action is required"
             )
@@ -1051,11 +1058,11 @@ async def _rename_active_locked(root: Path, name: str, new_name: str) -> list[st
         )
     else:
         source = anyio.Path(report["active"]["path"])
-    existing = await _matches(paths.specs, new_name) + await _matches(
+    existing = await _matches(paths.changes, new_name) + await _matches(
         paths.archive, new_name
     )
     if any(str(entry) != str(source) for entry in existing):
-        raise ReconcileError("new spec name already exists")
+        raise ReconcileError("new change name already exists")
     target = source.parent / new_name
     collision = report["classification"] == "active-collision"
     names = (
@@ -1089,11 +1096,11 @@ async def _rename_active_locked(root: Path, name: str, new_name: str) -> list[st
         if "archive" in report:
             archive_status = report["archive"]["status"]
         elif len(archive_copies) == 1:
-            archive_record = await SpecRecord.for_directory(
+            archive_record = await ChangeRecord.for_directory(
                 root, Path(archive_copies[0])
             )
             status_artifact = await archive_record.artifact(ArtifactName.STATUS)
-            archive_status = await SpecRecord.parse_status_evidence(
+            archive_status = await ChangeRecord.parse_status_evidence(
                 (status_artifact.content or "").encode()
             )
         archive_relationships = (

@@ -20,7 +20,7 @@ Specle is a set of AI-agent skills for lightweight, change-driven development. I
 
 ## Approach
 
-Specle keeps specs small and purposeful. A spec gives people and agents enough shared context to carry out a change, bugfix, refactor or spike while remaining easy to read, discuss, and maintain.
+Specle keeps changes focused. A change records enough shared context for people and agents to carry out a feature, bugfix, refactor or spike while remaining easy to read, discuss, and maintain.
 
 The project is intended to support development workflows where documentation and agent instructions are first-class, rather than an afterthought.
 
@@ -78,8 +78,8 @@ In this repository, `src/specle/blueprints/` is the canonical source inventory o
 
 ## Command-line interface
 
-The `specle` CLI installs and updates managed guidance, inspects specs and worktree status, and provides tools for validation, troubleshooting and integrations. See [the CLI reference](https://github.com/deeprave/specle/blob/main/SPECLE-CLI.md) for commands, options and examples. Agent skills such as `session` and `syncspecs` provide additional workflow coordination.
+The `specle` CLI installs and updates managed guidance, inspects changes and worktree status, and provides tools for validation, troubleshooting and integrations. See [the CLI reference](https://github.com/deeprave/specle/blob/main/SPECLE-CLI.md) for commands, options and examples. Agent skills such as `session` and `sync` provide additional workflow coordination.
 
 ## Capability records
 
-Current capabilities and significant decisions live in `.specle/capability/`. Design consults these records; `distil` then creates a per-spec `capabilities.md` proposal when capabilities are affected. Completion applies the final proposal before archiving the spec; cancellation leaves the current roster unchanged.
+Current capabilities and significant decisions live in `.specle/capability/`. Design consults these records; `distil` then creates a per-change `capabilities.md` proposal when capabilities are affected. Completion applies the final proposal before `sync` archives the change; cancellation leaves the current roster unchanged.

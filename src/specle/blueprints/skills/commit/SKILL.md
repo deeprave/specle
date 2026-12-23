@@ -8,7 +8,7 @@ requires:
 description: >-
   Deliver approved Specle work according to project policy.
 usage: >-
-  Use after local review approves a change, release, bugfix, refactor, or docs spec to perform its configured commit, push, and pull-request delivery actions.
+  Use after local review approves a change, release, bugfix, refactor, or docs change to perform its configured commit, push, and pull-request delivery actions.
 lifecycle:
   accepts:
     - approved
@@ -26,7 +26,7 @@ Prepare or perform delivery for an approved target. This skill distinguishes loc
 
 ## Short operation locks
 
-Lock the target and all delivered related specs for bounded delivery-evidence and lifecycle updates. Release locks before confirmation, Git delivery, external calls or waiting. Use the `operation-locks` workflow.
+Lock the target and all delivered related changes for bounded delivery-evidence and lifecycle updates. Release locks before confirmation, Git delivery, external calls or waiting. Use the `operation-locks` workflow.
 
 ## Workflow
 
@@ -46,13 +46,13 @@ Apply the lifecycle policy when recording a transition.
    - **Local branch / local branch with upstream:** require the configured delivery branch and verify the checkout matches it. Create the authorised implementation commit on that branch and record its branch and commit in each delivered record with current Unix-second `updated_at`, moving them to `committed`. Preserve existing correction loops on the same branch. Do not create, query or require a PR or push as part of this commit.
    - **Direct shared upstream:** create the authorised delivery-branch implementation commit and push it. Record its commit and applicable branch evidence with current Unix-second `updated_at` on every delivered member, then move them to `committed` for joint archive finalisation. Do not create `delivery.completion`; that object is branch-PR identity only.
    - **Branch and pull request:** create or update the approved branch delivery, push it, and create or update the reviewable change request. Record its delivery reference, head branch, target branch, current delivery event, and Unix-second `updated_at` in each delivered member's `status.json`, then move every delivered member to `committed`.
-7. Preserve `.specle/current-change` whenever the selected target is non-selected. Report the delivery members, evidence recorded, and next delivery action. For branch-and-pull-request delivery, state: `Next: complete` to finalise on the existing PR, or `triage <spec-name>` to address external reviews.
+7. Preserve `.specle/current-change` whenever the selected target is non-selected. Report the delivery members, evidence recorded, and next delivery action. For branch-and-pull-request delivery, state: `Next: complete` to finalise on the existing PR, or `triage <change-name>` to address external reviews.
 
 When a local-only, local-branch or direct-delivery operation completes an included abbreviated sidecar, retain its relationship and delivery evidence in its own status before completion finalisation archives it.
 
 ## Spike records
 
-A spike does not create a project commit. Record its findings and outcome; use `complete` to finalise the spike and `syncspecs` for spec record delivery. Preserve experimental work according to the user’s direction.
+A spike does not create a project commit. Record its findings and outcome; use `complete` to finalise the spike and `sync` for change record delivery. Preserve experimental work according to the user’s direction.
 
 ## Boundaries
 
@@ -65,4 +65,4 @@ A spike does not create a project commit. Record its findings and outcome; use `
 
 - `complete` — to archive a committed branch-and-pull-request delivery on its original PR and request auto-merge.
 - `complete` — archive and finalise local-only, local-branch or direct-delivery work according to the configured model.
-- `triage <spec-name>` — when external review feedback arrives for a committed target.
+- `triage <change-name>` — when external review feedback arrives for a committed target.

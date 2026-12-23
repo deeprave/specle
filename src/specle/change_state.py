@@ -6,17 +6,17 @@ from pathlib import Path
 
 import anyio
 
-from specle.file_reading import read_regular_text
-from specle.paths import SpeclePaths
-from specle.spec_record import (
+from specle.change_record import (
     ChangeIssue,
+    ChangeRecord,
     ChangeStateError,
     ChangeStateSnapshot,
-    SpecRecord,
     is_change_name,
     read_change_state,
     resolve_change,
 )
+from specle.file_reading import read_regular_text
+from specle.paths import SpeclePaths
 from specle.state_enums import (
     SELECTED_CHANGE_KINDS,
     SIDECAR_KINDS,
@@ -26,9 +26,9 @@ from specle.state_enums import (
 
 __all__ = [
     "ChangeIssue",
+    "ChangeRecord",
     "ChangeStateError",
     "ChangeStateSnapshot",
-    "SpecRecord",
     "is_change_name",
     "read_active_sidecars",
     "read_active_sidecars_in_order",
@@ -92,7 +92,7 @@ async def _read_active_sidecars(
             names.append(name)
     if names:
         try:
-            selected = await SpecRecord.selected(target_directory)
+            selected = await ChangeRecord.selected(target_directory)
         except ChangeStateError:
             selected = None
         selected_record = records.get(selected) if selected else None
@@ -113,12 +113,14 @@ async def _read_active_sidecars(
     return True, tuple(names if ordered else sorted(names)), tuple(issues)
 
 
-async def resolve_optional_spec(target_directory: Path, name: str | None) -> SpecRecord:
-    """Locate an explicit spec or require the worktree's selected spec."""
-    resolved_name = name or await SpecRecord.selected(target_directory)
+async def resolve_optional_spec(
+    target_directory: Path, name: str | None
+) -> ChangeRecord:
+    """Locate an explicit change or require the worktree's selected change."""
+    resolved_name = name or await ChangeRecord.selected(target_directory)
     if resolved_name is None:
-        raise ChangeStateError("no spec selected; provide a spec name")
-    return await SpecRecord.locate(
+        raise ChangeStateError("no change selected; provide a change name")
+    return await ChangeRecord.locate(
         target_directory, resolved_name, tolerant_archive_dates=True
     )
 
@@ -130,10 +132,10 @@ async def read_sidecar_registry(target_directory: Path) -> str:
     )
 
 
-async def refresh_record(record: SpecRecord) -> SpecRecord:
+async def refresh_record(record: ChangeRecord) -> ChangeRecord:
     """Reacquire a snapshot record and load its status after cache eviction."""
     refreshed = await record.reacquire()
     status, diagnostic = await refreshed.status()
     if status is None:
-        raise ChangeStateError(diagnostic or "Unable to read spec status")
+        raise ChangeStateError(diagnostic or "Unable to read change status")
     return refreshed
