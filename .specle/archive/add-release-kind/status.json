@@ -4,7 +4,7 @@
   "status": "complete",
   "created_at": 1796908020,
   "activated_at": 1797767772,
-  "updated_at": 1797915495,
+  "updated_at": 1798003896,
   "progress": {
     "tasks_completed": 24,
     "tasks_total": 24
@@ -26,5 +26,6 @@
   "relationships": [],
   "dependencies": [],
   "revision_note": "Preserve docs handoff, enforce spike exclusivity and reuse release context.",
-  "first_build_at": 1797803810
+  "first_build_at": 1797803810,
+  "archived_at": 1798003896
 }

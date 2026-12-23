@@ -29,11 +29,11 @@ Explain the Specle workflow and its installed skills.
 
 ## Requirement: Explain proposed capability deltas
 
-Repository guidance SHALL distinguish a spec's proposed `capabilities.md` delta from the current `.specle/capability/` ledger, and SHALL explain that Complete applies the proposal after delivery.
+Repository guidance SHALL distinguish a change's proposed `capabilities.md` delta from the current `.specle/capability/` ledger, and SHALL explain that Complete applies the proposal after delivery.
 
 ### Scenario: Explain a proposal in review
 
-- **WHEN** a pull request includes `.specle/specs/<name>/capabilities.md`
+- **WHEN** a pull request includes `.specle/changes/<name>/capabilities.md`
   **THEN** its review guidance identifies the file as a proposal and does not require a premature current-ledger edit.
 
 ## Requirement: Plan supported behaviour tests
@@ -44,3 +44,13 @@ The Design workflow SHALL direct test strategies to supported observable behavio
 
 - **WHEN** a design changes, renames, or removes an interface
   **THEN** its test strategy covers the supported replacement behaviour without asserting the old interface's absence.
+
+## Requirement: Explain unified sidecar definition
+
+- **WHEN** workflow help describes sidecar creation
+- **THEN** it directs users to `define bugfix <slug>` or `define refactor <slug>` and the generic named lifecycle.
+
+## Requirement: Explain release and documentation work
+
+- **WHEN** workflow guidance describes release or documentation changes
+- **THEN** it explains the selected release and requirements-led documentation sidecar paths, prioritises readability and identifies applicable validation and optional Markdown-to-PDF review

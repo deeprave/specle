@@ -1,22 +1,22 @@
-# Capability: Spec operation locking
+# Capability: Change operation locking
 
 ## Purpose
 
 Coordinate bounded updates to Specle records across participants sharing a control directory.
 
-## Requirement: Coordinate short-term spec mutations
+## Requirement: Coordinate short-term change mutations
 
-### Scenario: Acquire and release spec locks
+### Scenario: Acquire and release change locks
 
-- **WHEN** a participant requests one or more spec locks
+- **WHEN** a participant requests one or more change locks
 - **THEN** Specle waits up to the requested acquisition timeout, obtains the locks in order, and returns the holder PID after acquisition
 - **AND** the holder releases the locks on explicit unlock or after the requested hard lifetime, which defaults to 30 seconds
 
 ### Scenario: Coordinate collections
 
-- **WHEN** a participant requests an exclusive specs, archive, or capability collection lock
-- **THEN** Specle acquires collection locks in a fixed order before individual spec locks
-- **AND** an individual spec lock holds its collection lock shared for the duration of acquisition and ownership
+- **WHEN** a participant requests an exclusive changes, archive, or capability collection lock
+- **THEN** Specle acquires collection locks in a fixed order before individual change locks
+- **AND** an individual change lock holds its collection lock shared for the duration of acquisition and ownership
 
 ### Scenario: Expand an operation
 
@@ -25,9 +25,9 @@ Coordinate bounded updates to Specle records across participants sharing a contr
 
 ### Scenario: Coordinate skills and selection
 
-- **WHEN** a skill performs a bounded spec, archive, or capability operation
+- **WHEN** a skill performs a bounded change, archive, or capability operation
 - **THEN** it uses the relevant short locks and releases them before user interaction, external operations, long-running work, or another skill
-- **AND** a workflow that checks and updates the current-change selector holds the exclusive specs collection lock and rereads affected records
+- **AND** a workflow that checks and updates the current-change selector holds the exclusive changes collection lock and rereads affected records
 
 ### Scenario: Maintain collection directories
 
@@ -37,10 +37,10 @@ Coordinate bounded updates to Specle records across participants sharing a contr
 
 ### Scenario: Remove obsolete lock files
 
-- **WHEN** syncspecs commits inventory changes
+- **WHEN** sync commits inventory changes
 - **THEN** it holds the relevant collections exclusively and removes obsolete individual lock files while protected
 
-The lock files are ignored stable siblings of spec directories. Their presence does not indicate lock ownership. A hard lifetime does not provide rollback or a durable reservation.
+The lock files are ignored stable siblings of change directories. Their presence does not indicate lock ownership. A hard lifetime does not provide rollback or a durable reservation.
 
 Source: `add-spec-locking` in `.specle/archive/`.
 
@@ -50,3 +50,10 @@ Source: `add-spec-locking` in `.specle/archive/`.
 - **THEN** it holds the context lock, rereads and applies its update
 - **WHEN** Specle updates a control or worktree-local `.gitignore`
 - **THEN** it locks that file, rereads and updates it in place while preserving user rules
+
+### Scenario: Protect migration and cleanup
+
+- **WHEN** update checks selectors or migration changes a record
+- **THEN** the operation acquires the applicable short locks and rereads protected state before mutation
+- **WHEN** sync archives a change
+- **THEN** it releases individual change locks before checking and removing the obsolete change lock under exclusive collection locks

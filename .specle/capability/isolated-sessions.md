@@ -1,12 +1,12 @@
 # Isolated sessions
 
-### Requirement: Start independently accessible spec work
+### Requirement: Start independently accessible change work
 
-Specle can guide creation of a separate agent session and Git worktree for a named spec when the host supports it.
+Specle can guide creation of a separate agent session and Git worktree for a named change when the host supports it.
 
 #### Scenario: Start supported session
 
-- **WHEN** a user requests a session for a spec accessible in the shared control directory and a suitable host operation is available
+- **WHEN** a user requests a session for a change accessible in the shared control directory and a suitable host operation is available
 - **THEN** Specle starts a separate user-accessible session on the intended branch and worktree while preserving the original session and checkout
 
 #### Scenario: Keep ownership separate
@@ -19,9 +19,9 @@ Specle can guide creation of a separate agent session and Git worktree for a nam
 - **WHEN** the active host does not expose the necessary operation to the agent
 - **THEN** Specle reports the limitation and provides appropriate manual steps without claiming a session was created
 
-#### Scenario: Spec is unavailable in the shared control directory
+#### Scenario: Change is unavailable in the shared control directory
 
-- **WHEN** the named spec is absent from the shared control directory
+- **WHEN** the named change is absent from the shared control directory
 - **THEN** Specle reports that it is unavailable without silently copying or committing local work
 
 #### Scenario: List available sessions
@@ -62,9 +62,9 @@ Specle can guide creation of a separate agent session and Git worktree for a nam
 #### Scenario: Share session records
 
 - **WHEN** worktrees share a control directory
-- **THEN** per-spec session records and the registry lock are shared; a spec and worktree have at most one association each
+- **THEN** per-change session records and the registry lock are shared; a change and worktree have at most one association each
 
 #### Scenario: Retain a paused session
 
-- **WHEN** the main-worktree spec is paused
+- **WHEN** the main-worktree change is paused
 - **THEN** session cleanup retains its association until it is no longer needed

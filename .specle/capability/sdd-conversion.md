@@ -2,17 +2,17 @@
 
 ## Requirement: Convert an SDD system safely
 
-Specle provides a managed `convert-sdd <sdd>` skill that guides a user-approved conversion from a supported or unknown specification-driven development system into ordinary flat Specle artifacts. It preserves source ownership, treats source progress as source-reported, and does not establish a competing active specification system.
+Specle provides a managed `convert <sdd>` skill that guides a user-approved conversion from a supported or unknown specification-driven development system into ordinary flat Specle artifacts. It preserves source ownership, treats source progress as source-reported, and does not establish a competing active specification system.
 
 ### Scenario: Convert a supported system
 
-- **WHEN** a user invokes `convert-sdd` with a bundled SDD identifier
+- **WHEN** a user invokes `convert` with a bundled SDD identifier
 - **THEN** the skill uses its offline mapping as a starting point, inspects the actual project, and presents the evidence-backed artifact mapping and required user decisions before writing Specle records
 
 ### Scenario: Allocate unfinished source work
 
 - **WHEN** conversion finds source work with unchecked tasks
-- **THEN** it maps that work's capability claims into active Specle specs and requirements, rather than treating them as current project capabilities
+- **THEN** it maps that work's capability claims into active Specle changes and requirements, rather than treating them as current project capabilities
 
 ### Scenario: Import completed source capabilities
 

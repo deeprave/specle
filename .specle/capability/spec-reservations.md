@@ -1,8 +1,8 @@
-# Capability: Spec reservations
+# Capability: Change reservations
 
-A spec reservation records its owning session and participating agents in an ignored record within the spec. The owner can authorise its delegated agents; a separate session has separate ownership. Reservations do not expire.
+A change reservation records its owning session and participating agents in an ignored record within the change. The owner can authorise its delegated agents; a separate session has separate ownership. Reservations do not expire.
 
-## Requirement: Reserve ongoing spec work
+## Requirement: Reserve ongoing change work
 
 ### Scenario: Acquire and delegate
 
@@ -23,11 +23,11 @@ A spec reservation records its owning session and participating agents in an ign
 
 ### Scenario: Read and finish
 
-- **WHEN** another actor inspects a reserved spec
+- **WHEN** another actor inspects a reserved change
 - **THEN** read-only inspection remains available
 - **WHEN** work is completed or cancelled
 - **THEN** the associated reservation is released only after successful archival
-- **AND** if archival fails, the active spec retains or regains its exact reservation before the operation locks are released
+- **AND** if archival fails, the active change retains or regains its exact reservation before the operation locks are released
 
 Source: `add-spec-reservation` in `.specle/archive/`.
 

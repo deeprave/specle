@@ -14,7 +14,7 @@ Keep optional local hand-off information in the shared control directory, separa
 ### Scenario: Determine lifecycle state
 
 - **WHEN** an agent needs authoritative status or delivery evidence
-- **THEN** it reads the durable spec record rather than treating hand-off context as authoritative
+- **THEN** it reads the durable change record rather than treating hand-off context as authoritative
 
 Milestones are retained as a concise recent history, not an unbounded log. Context is not a delivery artifact.
 

@@ -23,7 +23,8 @@
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797660233,
+  "updated_at": 1798003896,
   "revision_note": "Preserve archived targets and repair or safely report invalid installed workflows.",
-  "first_build_at": 1797639154
+  "first_build_at": 1797639154,
+  "archived_at": 1798003896
 }

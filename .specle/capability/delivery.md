@@ -16,12 +16,12 @@ Local approval, implementation commitment and final delivery are distinct events
 ### Scenario: Complete a branch request
 
 - **WHEN** committed work is delivered through an open pull request
-- **THEN** completion records the complete state and requests auto-merge when permitted; after final delivery succeeds it writes ignored `.completed.json` and `syncspecs` archives the record
+- **THEN** completion records the complete state and requests auto-merge when permitted; after final delivery succeeds it writes ignored `.completed.json` and `sync` archives the record
 
 ### Scenario: Finish a local branch
 
 - **WHEN** the project uses local branch delivery
-- **THEN** completion merges the delivery branch into its configured target and pushes only when configured; after success it records local archival readiness for `syncspecs`
+- **THEN** completion merges the delivery branch into its configured target and pushes only when configured; after success it records local archival readiness for `sync`
 
 ### Scenario: Recover after an early merge
 
@@ -30,7 +30,7 @@ Local approval, implementation commitment and final delivery are distinct events
 
 ### Scenario: Apply capability changes
 
-- **WHEN** completion handles a spec with a final capability proposal
+- **WHEN** completion handles a change with a final capability proposal
 - **THEN** it applies the agreed proposal to current capability records before archival
 
 ### Scenario: Preserve an existing edit
@@ -46,20 +46,20 @@ Local approval, implementation commitment and final delivery are distinct events
 ### Scenario: Recover a failed archive mutation
 
 - **WHEN** an archive mutation fails before archival succeeds
-- **THEN** `syncspecs` reports the failed archival and retains affected records for retry
+- **THEN** `sync` reports the failed archival and retains affected records for retry
 
 An addition of an existing capability or deletion of a missing capability is a conflict; an update requires an existing capability that differs from the intended outcome.
 
 ## Requirement: Cancel without claiming delivery
 
-### Scenario: Cancel a named active spec
+### Scenario: Cancel a named active change
 
-- **WHEN** the user cancels an explicitly named active spec
-- **THEN** Specle records it as cancelled, cleans up affected dependencies and in-flight work, and leaves archival to `syncspecs`
+- **WHEN** the user cancels an explicitly named active change
+- **THEN** Specle records it as cancelled, cleans up affected dependencies and in-flight work, and leaves archival to `sync`
 
 Sources: `add-delivery-policy`, `add-wrapup-skill`, `cleanup-complete`, `add-change-cancel`, `add-local-branch-model`, and `address-pr60-review` in `.specle/archive/`.
 
 ### Scenario: Final delivery remains pending
 
 - **WHEN** a complete record has no `.completed.json`
-- **THEN** its next action is `complete`; after final delivery succeeds the ignored file makes it eligible for `syncspecs`
+- **THEN** its next action is `complete`; after final delivery succeeds the ignored file makes it eligible for `sync`
