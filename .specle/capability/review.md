@@ -9,7 +9,7 @@ Check completed implementation work and capture decisions on review feedback.
 ### Scenario: Verify implementation
 
 - **WHEN** implementation tasks are complete
-- **THEN** verification checks the work against its spec and required project quality gates
+- **THEN** verification checks the work against its change and required project quality gates
 
 ### Scenario: Review verified work
 
@@ -41,3 +41,9 @@ Check completed implementation work and capture decisions on review feedback.
 The review-findings JSON contract can retain sources, decisions, dispatch outcomes and resolution summaries. Structured elicitation may be used where supported, with conversational fallback.
 
 Sources: `add-specle-validate`, `fix-approved-review-validation`, `enhance-triage-findings`, and `add-triage-elicitation` in `.specle/archive/`.
+
+### Scenario: Verify acceptance scenarios
+
+- **WHEN** a change includes `acceptance.md`
+- **THEN** verification assesses every Given, When and Then scenario against evidence and checks it only when satisfied
+- **AND** verification passes only when every scenario is checked; existing changes without the artifact retain their established verification contract

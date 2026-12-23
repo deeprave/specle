@@ -22,7 +22,8 @@
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1797766308,
+  "updated_at": 1798003896,
   "first_build_at": 1797661281,
-  "revision_note": "Finish asynchronous source fixture setup."
+  "revision_note": "Finish asynchronous source fixture setup.",
+  "archived_at": 1798003896
 }

@@ -10,22 +10,22 @@ The project maintains one Markdown document per capability under `.specle/capabi
 
 ### Scenario: Derive a proposal
 
-- **WHEN** an active spec reaches planned after its applicable planning stages
-- **THEN** `distil` derives a per-spec `capabilities.md` proposal before build, omits it when there is no capability impact, and records the distilled lifecycle status
+- **WHEN** an active change reaches planned after its applicable planning stages
+- **THEN** `distil` derives a per-change `capabilities.md` proposal before build, omits it when there is no capability impact, and records the distilled lifecycle status
 
 ### Scenario: Refresh a proposal
 
-- **WHEN** a spec's source planning documents are revised
+- **WHEN** a change's source planning documents are revised
 - **THEN** `distil` refreshes its capability proposal before implementation continues
 
-### Scenario: Complete a spec
+### Scenario: Complete a change
 
-- **WHEN** a spec with a capability proposal is completed
+- **WHEN** a change with a capability proposal is completed
 - **THEN** completion compares the proposal with current capability records and applies agreed changes before archival
 
-### Scenario: Cancel a spec
+### Scenario: Cancel a change
 
-- **WHEN** a spec with a capability proposal is cancelled
+- **WHEN** a change with a capability proposal is cancelled
 - **THEN** its proposal is archived without applying it to the current capability records
 
 Source: `add-capabilities-record` in `.specle/archive/`.

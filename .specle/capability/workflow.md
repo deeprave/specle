@@ -1,8 +1,8 @@
-# Capability: Spec lifecycle and planning
+# Capability: Change lifecycle and planning
 
 ## Purpose
 
-Manage focused work through durable spec records and an explicit lifecycle.
+Manage focused work through durable change records and an explicit lifecycle.
 
 ## Requirement: Prepare a normal change
 
@@ -42,7 +42,7 @@ A normal change follows the defined planning and implementation workflow. After 
 ### Scenario: Prepare capability impact
 
 - **WHEN** normal or sidecar work reaches planned after applicable preparation
-- **THEN** `distil` prepares the capability proposal before build, omits it when no capability is affected, and marks the spec distilled
+- **THEN** `distil` prepares the capability proposal before build, omits it when no capability is affected, and marks the change distilled
 
 ### Scenario: Revise planning
 
@@ -51,13 +51,18 @@ A normal change follows the defined planning and implementation workflow. After 
 
 ### Scenario: Reuse preparation
 
-- **WHEN** a spec's preparation is complete and its spec and design have not changed
+- **WHEN** a change's preparation is complete and its story and design have not changed
 - **THEN** the workflow reuses that preparation, including when activating an already distilled sidecar
 
 ### Scenario: Distil a sidecar without capability impact
 
 - **WHEN** distillation prepares a sidecar and finds no capability changes
 - **THEN** preparation returns to distil without starting build and the sidecar advances to distilled
+
+### Scenario: Follow shared procedures
+
+- **WHEN** a skill carries out a shared procedure
+- **THEN** it follows the managed workflow while retaining its own lifecycle, selection, locking, reservation and authority boundaries
 
 ## Requirement: Investigate a spike
 
@@ -71,18 +76,18 @@ Spikes separate investigation inputs, findings and experimental work from normal
 ### Scenario: Pause investigation
 
 - **WHEN** a spike is paused for hand-off
-- **THEN** the spike remains resumable and its progress records are handled by `syncspecs` without an experimental project commit
+- **THEN** the spike remains resumable and its progress records are handled by `sync` without an experimental project commit
 
 ## Requirement: Suspend and resume normal work
 
-Selected normal work may be suspended at any recorded status while its spec remains active and unarchived, without changing its lifecycle status.
+Selected normal work may be suspended at any recorded status while its change remains active and unarchived, without changing its lifecycle status.
 
 - **WHEN** an active, unarchived change is paused at any recorded status, including `complete`
 - **THEN** activation restores that status and continues its existing workflow; an active `complete` change continues unfinished finalisation
 
 ### Scenario: Suspend a selected parent and its sidecars
 
-- **WHEN** `pause-spec` runs in the primary worktree for selected normal work
+- **WHEN** `pause` runs in the primary worktree for selected normal work
 - **THEN** Specle publishes per-member `.paused.json` markers with complete recovery evidence and `stash_ref` as either the exact protected ref or `null` for a clean pause, clears local activity and returns to the configured default branch
 
 - Pause and recovery are supported only in the primary worktree; alternate-worktree support is not provided.
@@ -96,7 +101,7 @@ Selected normal work may be suspended at any recorded status while its spec rema
 - **THEN** the marker and recorded branch remain authoritative, the branch is restored and rebased, and the unchanged lifecycle route continues without a status allowlist
 
 - **WHEN** a recorded protected ref is missing
-- **THEN** resume fails unrecoverably, prominently reports that the saved work is lost, and the change restarts as a brand new spec rather than silently resuming
+- **THEN** resume fails unrecoverably, prominently reports that the saved work is lost, and the change restarts as a brand new change rather than silently resuming
 
 - **WHEN** `activate <sidecar>` names a sidecar of a paused parent
 - **THEN** Specle detaches that sidecar, removes its marker and entry from the parent sidecar list, records it as detached for the parent's later recovery, and recreates the sidecar fresh using its own marker without reading or applying the parent-owned ref. Its historical delivery link is removed from the parent status after recovery
@@ -105,18 +110,48 @@ Selected normal work may be suspended at any recorded status while its spec rema
 - **THEN** Specle preserves the sidecar's separate work and current marker, resolves conflicts in its favour, and checks overlapping changes even without a textual conflict
 
 - **WHEN** an active change is explicitly cancelled, including while paused
-- **THEN** cancellation inspects and removes related work, stash, branch, links and pause data, preserves unrelated work and resets sidecars to defined while retaining their specs and plans; `syncspecs` archives the cancelled change after cleanup
+- **THEN** cancellation inspects and removes related work, stash, branch, links and pause data, preserves unrelated work and resets sidecars to defined while retaining their changes and plans; `sync` archives the cancelled change after cleanup
 
-## Requirement: Respect spec reservations
+## Requirement: Respect change reservations
 
-- **WHEN** a session activates, resumes or mutates a reserved spec
+- **WHEN** a session activates, resumes or mutates a reserved change
 - **THEN** it checks reservation ownership and obtains user-directed takeover if another session owns it
 - **AND** pausing retains the reservation while successful completion or cancellation releases it
-- **AND** failed archival retains or restores the active spec's reservation
+- **AND** failed archival retains or restores the active change's reservation
 
 Sources: `add-decision-gated-progression`, `restructure-spec-state`, `enhance-define-skill`, `prevent-assumed-dependencies`, `rename-changes-to-specs`, and `allow-define-spike` in `.specle/archive/`.
 
 ### Scenario: Recover shared paused work
 
 - **WHEN** the control directory is separate from the worktree repository
-- **THEN** pause refs are checked in the recorded worktree repository and the pause record preserves the saved spec status
+- **THEN** pause refs are checked in the recorded worktree repository and the pause record preserves the saved change status
+
+## Requirement: Publish complete definitions
+
+- **WHEN** a change is defined
+- **THEN** Specle prepares its required artifacts and initial status in the hidden sibling directory `.<change-name>.tmp` and publishes the completed directory under its final name.
+
+- **WHEN** change collections are enumerated
+- **THEN** entries beginning with a period are skipped, while the existing name rules apply to change identities.
+
+- **WHEN** a spike is created or refined
+- **THEN** its definition is available and the relevant locks are released before Estimate is invoked.
+
+## Requirement: Prepare a release change
+
+- **WHEN** a release change is activated
+- **THEN** it is selected primary work with a story, minimal requirements and release tasks, without requiring a capability proposal or normal-change estimate and design
+- **AND** release configuration describes project-specific version, changelog and delivery practices; an available project-local release skill is referenced and may handle applicable activities after activation
+
+- **WHEN** a primary change is selected
+- **THEN** shared selection and delivery safeguards preserve its actual kind rather than assuming it is a normal change
+
+## Requirement: Classify primary changes and verify acceptance
+
+- **WHEN** an agent defines primary work
+- **THEN** it determines `feature`, `tooling` or `chore` from the primary intent; all three use the same primary lifecycle, selection, planning and delivery safeguards
+- **AND** existing release, sidecar and spike behavior remains applicable
+
+- **WHEN** a new change has requirements
+- **THEN** it also has an acceptance scenario checklist distilled from those requirements; verification assesses and checks every scenario against evidence
+- **AND** existing changes without an acceptance checklist retain their existing verification contract

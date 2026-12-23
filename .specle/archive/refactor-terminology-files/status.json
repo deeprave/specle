@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1797133512,
   "activated_at": 1797919518,
-  "updated_at": 1797994578,
+  "updated_at": 1798003896,
   "progress": {
     "tasks_completed": 27,
     "tasks_total": 27
@@ -25,5 +25,6 @@
   "relationships": [],
   "dependencies": [],
   "revision_note": "Reconcile accepted Matilda review decisions.",
-  "first_build_at": 1797943859
+  "first_build_at": 1797943859,
+  "archived_at": 1798003896
 }

@@ -9,7 +9,7 @@ Install, update and validate Specle's managed agent guidance in an explicit targ
 ### Scenario: Set up a project
 
 - **WHEN** `specle init` is run for an existing target directory
-- **THEN** it installs managed skills and policies, generates their index and establishes root and shared instruction entrypoints while preserving existing content
+- **THEN** it installs managed skills, policies and workflows, generates the skill index and establishes root and shared instruction entrypoints while preserving existing content
 
 ### Scenario: Ignore local runtime files
 
@@ -33,6 +33,12 @@ Install, update and validate Specle's managed agent guidance in an explicit targ
 
 - **WHEN** an unmanaged destination conflicts with an update
 - **THEN** the update requires confirmation and does not partially apply an unresolved plan
+
+### Scenario: Validate managed workflows
+
+- **WHEN** managed inventory validation checks a declared workflow reference in a skill or workflow
+- **THEN** it resolves the logical name against the policy-relative workflow directory and reports applicable diagnostics
+- **AND** updates preserve project-owned files and support force repair of malformed installed managed workflow metadata
 
 ## Requirement: Produce formatter-compatible managed output
 
@@ -74,3 +80,21 @@ Sources: `add-skill-blueprints`, `specle-cli-init`, `add-specle-update`, `versio
 - **WHEN** a worktree configures `.specle/specle.dir`
 - **THEN** its path identifies the control directory itself, while `current-change` and `current-sidecars` remain local to that worktree
 - **AND** an empty binding uses the same fallback as an absent binding
+
+## Requirement: Update retired managed skills
+
+- **WHEN** managed sidecar skill entry points are retired from the distribution
+- **THEN** updates reconcile their managed installations while preserving unrelated project-owned guidance and the supported sidecar kinds.
+
+## Requirement: Migrate version 1 change records
+
+- **WHEN** `specle update` finds a selected change or active sidecar
+- **THEN** it refuses to update before modifying the installation
+
+- **WHEN** version 1 records need migration
+- **THEN** update installs temporary migration guidance and an agent converts active and archived records under operation locks, preserving identities, retrying incomplete records and leaving unrelated user-owned content untouched
+- **AND** successful validation retires the temporary guidance only after all required records are migrated
+
+- **WHEN** update plans changes to installed managed guidance
+- **THEN** it reads installed metadata permissively across releases, while current blueprints and the resulting installation retain strict validation
+- **AND** it removes a retired Claude skill link only when the link matches the expected managed target
