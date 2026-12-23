@@ -410,6 +410,62 @@ async def test_update_preserves_project_files_inside_existing_managed_skill(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("mode", ["unchanged", "upgrade", "force"])
+async def test_update_restores_missing_user_owned_review_resources(
+    tmp_path: Path, mode: str
+) -> None:
+    source = _write_distribution(tmp_path / "source")
+    _write_skill(source / "skills", "indie-review", "Quality")
+    skill_source = anyio.Path(source / "skills" / "indie-review")
+    config_source = skill_source / "agents" / "review-agents.yaml"
+    prompt_source = skill_source / "resources" / "reviewer-prompt.md"
+    client_prompt_source = skill_source / "resources" / "reviewer-matilda.md"
+    schema_source = skill_source / "resources" / "review-schema.json"
+    await config_source.parent.mkdir(parents=True)
+    await prompt_source.parent.mkdir(parents=True)
+    await config_source.write_text("clients: []\n")
+    await prompt_source.write_text("# Review prompt\n")
+    await client_prompt_source.write_text("# Client prompt\n")
+    await schema_source.write_text('{"type": "object"}\n')
+    target = anyio.Path(tmp_path / "project")
+    await target.mkdir()
+    await initialise_distribution(source, Path(target))
+    skill_target = target / ".agents" / "skills" / "indie-review"
+    config = skill_target / "agents" / "review-agents.yaml"
+    prompt = skill_target / "resources" / "reviewer-prompt.md"
+    client_prompt = skill_target / "resources" / "reviewer-matilda.md"
+    schema = skill_target / "resources" / "review-schema.json"
+    assert await config.read_text() == "clients: []\n"
+    assert await prompt.read_text() == "# Review prompt\n"
+    await config.write_text("clients: [custom]\n")
+    await client_prompt.write_text("# User client prompt\n")
+    await prompt.unlink()
+    await schema.unlink()
+    if mode == "upgrade":
+        skill = skill_source / "SKILL.md"
+        await skill.write_text((await skill.read_text()).replace('"1.0"', '"1.1"'))
+
+    blueprint = await scan_managed_inventory(source)
+    installed = await scan_managed_inventory(Path(target / ".agents"))
+    preview = await update_distribution(
+        source, Path(target), blueprint, installed, dry_run=True
+    )
+    assert any(
+        "reviewer-prompt.md" in str(action.path)
+        or action.path == Path("skills/indie-review")
+        for action in preview.actions
+    )
+    await update_distribution(
+        source, Path(target), blueprint, installed, force=mode == "force"
+    )
+
+    assert await config.read_text() == "clients: [custom]\n"
+    assert await client_prompt.read_text() == "# User client prompt\n"
+    assert await prompt.read_text() == "# Review prompt\n"
+    assert await schema.read_text() == '{"type": "object"}\n'
+
+
+@pytest.mark.anyio
 async def test_update_preserves_project_owned_resources(
     tmp_path: Path,
 ) -> None:

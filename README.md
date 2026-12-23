@@ -24,6 +24,8 @@ Specle keeps changes focused. A change records enough shared context for people 
 
 The project is intended to support development workflows where documentation and agent instructions are first-class, rather than an afterthought.
 
+Evidence can be reviewed and triaged throughout the workflow, including while discussing a plan or confirming Build alignment. Accepted decisions can lead to revision or other follow-up; when no action remains, work returns to the decision point it left.
+
 See [the lifecycle reference](https://github.com/deeprave/specle/blob/main/docs/LIFECYCLE.md) for the lifecycle implemented today, including its workflow transitions and audit.
 
 ## Install as a user tool
@@ -69,6 +71,8 @@ specle update /path/to/project --dry-run
 ```
 
 Managed skills and policies are updated when their installed `specle_version` is missing or older than the blueprint version; retired managed entries are removed. Matching versions are left in place. A newer installed version blocks the whole update unless `--force` explicitly authorizes its replacement with the older blueprint. An unmanaged skill or policy collision requires confirmation. If any confirmation is required, the update reports all conflicts and makes no changes. Rerun with `--yes` to approve the conflicts, or use `--force` for the broader init-equivalent managed replacement. Version equality does not establish that installed content is unmodified.
+
+The `indie-review` skill's reviewer configuration and prompts are user-owned resources. Initialisation supplies them, and update restores missing resources without replacing user edits. See [independent reviews](docs/indie-review.md).
 
 Standalone launcher, client-integration, and project-bootstrap commands are deliberately deferred to later changes.
 

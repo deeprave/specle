@@ -41,7 +41,9 @@ For new changes with requirements, definition also creates `acceptance.md` as a 
 
 ## Review and delivery
 
-Review findings are triaged and accepted changes are routed through `resolve`. When every finding is declined and no follow-up or review response remains, triage proceeds directly to verification. Other dispositions follow the recorded resolution route.
+Evidence can be reviewed and triaged at planning, investigation, Build and other active decision points. For example, an adversarial review of a design or the first-Build alignment discussion can expose gaps before implementation. `triage` records the decisions; `resolve` routes accepted or varied findings to revision or other follow-up. The change retains its current stage until a follow-up changes it. If every finding is declined and no follow-up remains, work resumes at the interrupted decision point.
+
+Implementation-review and committed-delivery findings follow the review lifecycle. When every finding in that scope is declined, the task plan is complete and no follow-up or review response remains, triage proceeds directly to verification. Other dispositions follow the recorded resolution route.
 
 `commit` records the implementation delivery and evidence according to project policy. `complete` applies the accepted capability proposal when applicable, records completion and performs or resumes the configured final delivery. It does not archive the change or create a separate archival commit. A complete change remains in the active collection until final delivery succeeds; the ignored `.completed.json` records that success. `sync` then archives terminal records and synchronises the change and capability collections. An archived change is immutable.
 

@@ -1,0 +1,56 @@
+# User-owned configuration. Adjust command paths, flags and instances locally.
+# Arguments are passed as separate values; {prompt}, {prompt_file} and
+# {findings_file} are substituted by the skill.
+# For multiple instances, replace a flattened client's args with an agents list:
+# agents:
+#   - name: light
+#     args: ["--model", "your-model-id", "{prompt}"]
+clients:
+  - name: junie
+    description: JetBrains Junie CLI
+    command: junie
+    args:
+      - "--task={prompt}"
+  - name: claude
+    description: Claude Code
+    command: claude
+    args:
+      - "--print"
+      - "{prompt}"
+  - name: matilda
+    description: Matilda Code
+    command: matilda
+    args:
+      - "{prompt}"
+  - name: codex
+    description: OpenAI Codex CLI
+    command: codex
+    args:
+      - exec
+      - "-"
+    stdin: "{prompt}"
+  - name: kiro
+    description: Kiro CLI
+    command: kiro-cli
+    args:
+      - chat
+      - "--no-interactive"
+      - "{prompt}"
+  - name: cursor
+    description: Cursor agent CLI
+    command: agent
+    disabled: true
+    args:
+      - "{prompt}"
+  - name: grok
+    description: Grok Build
+    command: grok
+    args:
+      - "--single"
+      - "{prompt}"
+  - name: copilot
+    description: GitHub Copilot CLI
+    command: copilot
+    args:
+      - "--prompt"
+      - "{prompt}"

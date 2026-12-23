@@ -1,0 +1,14 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-worktree-review",
+      "system": "independent-agent",
+      "kind": "review",
+      "reviewed_at": 1798065228,
+      "review_phase": "worktree",
+      "revision": "sha256:58c8bfa1dd7ca5a652127221ec9deca1e7930de96cbd0ce27469790581420053"
+    }
+  ],
+  "items": []
+}

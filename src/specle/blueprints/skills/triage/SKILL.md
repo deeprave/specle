@@ -9,6 +9,15 @@ usage: >-
   Use after local review or with supplied external feedback to deduplicate findings and record decisions without implementing fixes.
 lifecycle:
   accepts:
+    - defined
+    - estimated
+    - designed
+    - planned
+    - distilled
+    - spiking
+    - building
+    - verified
+    - approved
     - review-findings
     - committed
   transitions:
@@ -45,7 +54,7 @@ For docs work without a task plan, the all-declined shortcut uses the existing c
 Apply the lifecycle policy when recording a transition.
 
 1. Read `.specle/current-change` when present, the target `status.json`, `.agents/policies/{review,lifecycle}.md`, applicable `.agents/steering/` overrides, and `.agents/project/review.md`.
-2. Select the target. Default to the locally selected normal change. A non-selected target must be explicitly named. A `committed` normal change may be selected for external feedback without replacing `.specle/current-change`; bugfixes and refactors also remain explicit. Archived records do not enter triage. A spike does not enter triage.
+2. Select the target. Default to the locally selected normal change. A non-selected target must be explicitly named. A named active normal change may be selected for feedback without replacing `.specle/current-change`; sidecars and spikes also remain explicit. Archived records do not enter triage. A spike retains its investigation status and resumes its investigation after the decisions are resolved.
 3. Read the active target's `review-findings.json` when it exists. Collect the internal review result and any explicitly named external review sources. If an external source cannot be connected to a target change, ask the user rather than guessing.
 4. Record each source with a stable `id`, `system`, `kind`, canonical `url` when available, and `revision` or content fingerprint. Do not create a new finding for an unchanged source item already recorded.
 5. Consolidate source items into findings. Merge only clear duplicates, retain every source ID, and mark uncertain matches as possible duplicates for user judgement. Each finding records its P1–P6 severity, description, evidence, analysis, recommendation, state, decision, and route.
@@ -54,8 +63,9 @@ Apply the lifecycle policy when recording a transition.
    - **Batch:** present all findings in severity order and record the user's decisions.
    - **Automatic:** record automatic decisions only where project policy permits; present any decision or open question using the one-at-a-time format.
 7. Record decisions in `review-findings.json`. Accepted and varied findings must have a proposed route; their decisions remain distinct even when they share a downstream workflow. Declined, skipped, deferred, and duplicate findings retain their rationale and source history. Do not implement anything.
-8. When every current finding has a decision, present a complete decision-and-route summary including every severity, decision, rationale and proposed route. If the current scope has at least one finding, every current finding is declined, there is no follow-up or review-response action remaining, and the task plan is complete, record a resolution-history entry using the `resolve` schema with all scoped items counted as no-action. Preserve source history, delivery identity and prior decisions. Set review status to `resolved` with zero findings, set the target status to `building` with current Unix-second `updated_at`, and invoke `verify <change-name>` directly without `resolve`. This is an immediate verification hand-off, not a new Build entry or implementation step. Preserve the selected target for named sidecars and previously delivered normal changes.
-9. For every other scope, set the active target to `triaged` with current Unix-second `updated_at`, then stop and wait for explicit `resolve` or a user-requested decision revision, including in decision-gated progression mode. Do not apply the shortcut to skipped, deferred, duplicate, accepted, varied or undecided findings, incomplete tasks, or pending review responses or other follow-up actions.
+   When `indie-review` explicitly supplies its collated review, update the matching collated item's decision after each user decision so an interrupted triage can resume. Record the decision value and any duplicate reference there, but keep rationale and follow-up details in the authoritative change-local record. Preserve the rest of the collation and the original source reviews.
+8. When every current finding has a decision, present a complete decision-and-route summary including every severity, decision, rationale and proposed route. For findings raised at a planning, investigation, build, verification or approval decision point, retain the original lifecycle status and record the current scope, its item IDs, originating status and the interrupted decision point in `review-findings.json`. This scope remains available to resume an interrupted hand-off. If all findings are declined and there is no follow-up, record the resolution and return to that same decision point; otherwise hand the recorded decisions to `resolve`. Do not verify or commit merely because an early review was triaged. For findings from implementation review or committed delivery, if the current scope has at least one finding, every current finding is declined, there is no follow-up or review-response action remaining, and the task plan is complete, record a resolution-history entry using the `resolve` schema with all scoped items counted as no-action. Preserve source history, delivery identity and prior decisions. Set review status to `resolved` with zero findings, set the target status to `building` with current Unix-second `updated_at`, and invoke `verify <change-name>` directly without `resolve`. This is an immediate verification hand-off, not a new Build entry or implementation step. Preserve the selected target for named sidecars and previously delivered normal changes.
+9. For every other implementation-review or committed-delivery scope, set the active target to `triaged` with current Unix-second `updated_at`, then stop and wait for explicit `resolve` or a user-requested decision revision, including in decision-gated progression mode. Do not apply the shortcut to skipped, deferred, duplicate, accepted, varied or undecided findings, incomplete tasks, or pending review responses or other follow-up actions.
 
 ## Decision elicitation
 

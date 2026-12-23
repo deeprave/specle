@@ -7,7 +7,7 @@ from pathlib import Path
 import anyio
 from packaging.version import Version
 
-from specle.inventory import DistributionInventory
+from specle.inventory import DistributionInventory, indie_review_resources
 from specle.update_models import (
     UpdateAction,
     UpdatePlan,
@@ -63,6 +63,18 @@ async def build_update_plan(
                     path,
                 )
             )
+
+    skill_actions = {action.path for action in actions}
+    for path in await indie_review_resources(blueprint.root):
+        skill_path = Path(*path.parts[:2])
+        target = anyio.Path(target_directory) / ".agents" / path
+        if (
+            path.parts[1] in installed_skills
+            and skill_path not in skill_actions
+            and not await target.exists()
+            and not await target.is_symlink()
+        ):
+            actions.append(UpdateAction("add", path))
 
     blueprint_resources = {
         resource.path: resource.version for resource in blueprint.resources
