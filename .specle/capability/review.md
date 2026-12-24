@@ -20,7 +20,7 @@ Check completed implementation work and capture decisions on review feedback.
 
 ### Scenario: Continue after all findings are declined
 
-- **WHEN** every current finding is declined, tasks are complete, and no follow-up or review-response action remains
+- **WHEN** every finding from implementation review or committed delivery is declined, tasks are complete, and no follow-up or review-response action remains
 - **THEN** triage records decisions and their summary and proceeds directly to verification without a separate resolve step
 
 ### Scenario: Resolve review decisions
@@ -47,3 +47,17 @@ Sources: `add-specle-validate`, `fix-approved-review-validation`, `enhance-triag
 - **WHEN** a change includes `acceptance.md`
 - **THEN** verification assesses every Given, When and Then scenario against evidence and checks it only when satisfied
 - **AND** verification passes only when every scenario is checked; existing changes without the artifact retain their established verification contract
+
+## Requirement: Conduct independent agent reviews
+
+### Scenario: Review with configured agents
+
+- **WHEN** a user requests independent review of a supported target
+- **THEN** configured available clients review independently, provide versioned evidence-backed findings and hand a same-target collation to user-led triage
+- **AND** uncommitted and worktree reviews identify the reviewed snapshot with a fingerprint, and failed or invalid reviews are reported separately
+
+### Scenario: Triage at an earlier decision point
+
+- **WHEN** findings arise during planning, investigation or Build
+- **THEN** triage preserves the applicable lifecycle stage and resumes the interrupted decision point when no action remains
+- **AND** collation preserves canonical triage decisions without recording their rationale

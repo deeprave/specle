@@ -98,3 +98,10 @@ Sources: `add-skill-blueprints`, `specle-cli-init`, `add-specle-update`, `versio
 - **WHEN** update plans changes to installed managed guidance
 - **THEN** it reads installed metadata permissively across releases, while current blueprints and the resulting installation retain strict validation
 - **AND** it removes a retired Claude skill link only when the link matches the expected managed target
+
+## Requirement: Preserve user-owned review resources
+
+### Scenario: Install or update independent review resources
+
+- **WHEN** Specle installs or updates the independent review skill
+- **THEN** it supplies missing reviewer configuration and prompt resources without replacing existing user-owned copies

@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1797914856,
   "activated_at": 1798004963,
-  "updated_at": 1798071938,
+  "updated_at": 1798077606,
   "progress": {
     "tasks_completed": 18,
     "tasks_total": 18
@@ -25,5 +25,6 @@
   "relationships": [],
   "dependencies": [],
   "revision_note": "Reconcile automation hand-offs, worktree fingerprints and canonical review decisions.",
-  "first_build_at": 1798028530
+  "first_build_at": 1798028530,
+  "archived_at": 1798077606
 }
