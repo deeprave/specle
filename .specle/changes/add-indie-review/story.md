@@ -10,7 +10,7 @@ Provide an `indie-review` skill that discovers configured agents, dispatches the
 
 The skill's executing agent manages client processes directly through the host's available process tools. Launch independent clients concurrently where the host supports it; do not add a separate orchestration script. Report host limitations when the requested execution cannot be supported.
 
-The default target is uncommitted work against `HEAD`. Also support the worktree against the configured upstream and default branch, the committed branch against that upstream and branch, and a PR against its actual merge target. Capture target identity and revision evidence; staged, unstaged and relevant untracked files belong to worktree targets, not committed branch or PR targets.
+The default target is uncommitted work against `HEAD`. Also support the worktree against the configured upstream and default branch, the committed branch against that upstream and branch, and a PR against its actual merge target. Capture target identity and revision evidence; staged, unstaged and relevant untracked files belong to worktree targets, not committed branch or PR targets. Uncommitted and worktree source reviews include a fingerprint identifying the reviewed snapshot.
 
 ## User-owned skill resources
 
@@ -28,7 +28,7 @@ Each agent writes directly to its designated stable JSON file, normally `.specle
 
 Each review records its version, local ISO date and time with timezone, target and resolved revision evidence, related change and/or branch, client and outcome. Record model, effort, context window or other tuning details only when useful information is available from the agent's output; do not guess from arguments. Each finding has a short mnemonic ID, a self-contained description, an evidence statement and source references such as file locations or PR thread IDs.
 
-Collate only reviews of the same target. Use context, revision evidence and prior triage decisions to select relevant unexamined reviews; check older findings against the current work instead of silently discarding them. Deduplicate the same underlying defect across reviewers while retaining all their references; triage can mark a less-obvious duplicate later. Preserve triaged findings and their decisions for interrupted triage, but keep no extra decision rationale in the collated record; obsolete findings need not be retained. A policy-conflicting recommendation does not eliminate a real bug: present a compliant alternative for user-led vary triage. Distinguish failed or invalid runs from a successful review with no findings.
+Collate only reviews of the same target. Use context, revision evidence and prior triage decisions to select relevant unexamined reviews; check older findings against the current work instead of silently discarding them. Deduplicate the same underlying defect across reviewers while retaining all their references; triage can mark a less-obvious duplicate later. Preserve triaged findings and their canonical `accept`, `decline`, `defer`, `vary`, `skip`, and `duplicate` decisions for interrupted triage, but keep no extra decision rationale in the collated record; obsolete findings need not be retained. A policy-conflicting recommendation does not eliminate a real bug: present a compliant alternative for user-led vary triage. Distinguish failed or invalid runs from a successful review with no findings.
 
 ## Boundaries and verification direction
 

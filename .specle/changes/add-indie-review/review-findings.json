@@ -8,7 +8,129 @@
       "reviewed_at": 1798065228,
       "review_phase": "worktree",
       "revision": "sha256:58c8bfa1dd7ca5a652127221ec9deca1e7930de96cbd0ce27469790581420053"
+    },
+    {
+      "id": "matilda-user-review-2026-12-24",
+      "system": "matilda",
+      "kind": "user-supplied-review",
+      "reviewed_at": 1798068656,
+      "revision": "PR #125, supplied review"
+    },
+    {
+      "id": "independent-matilda-followup-review",
+      "system": "independent-agent",
+      "kind": "review",
+      "reviewed_at": 1798071844,
+      "review_phase": "worktree",
+      "revision": "sha256:5132b5e17fd38333d1808ff678095d25eb2521f3335f3a0ea053bd97a4ea02b8"
     }
   ],
-  "items": []
+  "items": [
+    {
+      "id": "MAT-1",
+      "source_ids": [
+        "matilda-user-review-2026-12-24"
+      ],
+      "severity": "P2",
+      "description": "Concurrent reviews can overwrite source results or collide while updating collation.",
+      "evidence": ".agents/skills/indie-review/SKILL.md:39",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User declines further coordination changes; users should not run the same reviewer on the same change concurrently."
+    },
+    {
+      "id": "MAT-2",
+      "source_ids": [
+        "matilda-user-review-2026-12-24"
+      ],
+      "severity": "P3",
+      "description": "The automation policy sends all-declined early triage to verification, contradicting early-stage hand-off guidance.",
+      "evidence": ".agents/policies/automation.md:31",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Have automation defer to the triage workflow: resume an early decision point, verify directly where permitted, or stop for resolve.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "pending",
+        "target": "add-indie-review"
+      }
+    },
+    {
+      "id": "MAT-3",
+      "source_ids": [
+        "matilda-user-review-2026-12-24"
+      ],
+      "severity": "P3",
+      "description": "The source-review schema does not require a worktree fingerprint for worktree-based targets.",
+      "evidence": ".agents/skills/indie-review/resources/review-schema.json:12",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Require worktree fingerprints for uncommitted and worktree targets; follow the policy against negative regression tests.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "pending",
+        "target": "add-indie-review"
+      }
+    },
+    {
+      "id": "MAT-4",
+      "source_ids": [
+        "matilda-user-review-2026-12-24"
+      ],
+      "severity": "P3",
+      "description": "Collated triage decisions use skipped and omit the canonical defer value.",
+      "evidence": ".agents/skills/indie-review/SKILL.md:85",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Use canonical decision values and preserve existing decisions in collation.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "pending",
+        "target": "add-indie-review"
+      }
+    },
+    {
+      "id": "MAT-5",
+      "source_ids": [
+        "matilda-user-review-2026-12-24"
+      ],
+      "severity": "P3",
+      "description": "Restoring a missing user-owned resource can overwrite a file created after the update plan.",
+      "evidence": "src/specle/update.py:67",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The user declines handling a concurrent creation during the short update window."
+    },
+    {
+      "id": "MAT-6",
+      "source_ids": [
+        "matilda-user-review-2026-12-24"
+      ],
+      "severity": "P3",
+      "description": "Non-file resource paths can be treated as preserved resources instead of reported as obstructions.",
+      "evidence": "src/specle/inventory.py:1429",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The user declined additional update handling for unusable user-owned resource paths."
+    },
+    {
+      "id": "MAT-7",
+      "source_ids": [
+        "matilda-user-review-2026-12-24"
+      ],
+      "severity": "P4",
+      "description": "The source-review schema requires a change or branch even when target evidence is available without either.",
+      "evidence": ".agents/skills/indie-review/resources/review-schema.json:6",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Retain the agreed requirement that a review identifies its related change and/or branch."
+    }
+  ]
 }

@@ -44,3 +44,8 @@
   - **Given**: Findings concern an active change's plan or build alignment
   - **When**: The findings are triaged and any accepted decisions are resolved
   - **Then**: The appropriate revision or deferral occurs and the change resumes at the applicable stage without being promoted to delivery
+
+- [x] **Scenario**: Identify a reviewed worktree snapshot
+  - **Given**: A review targets uncommitted or worktree changes
+  - **When**: Its source review is validated
+  - **Then**: The review includes the fingerprint identifying the worktree snapshot

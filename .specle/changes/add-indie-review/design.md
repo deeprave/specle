@@ -15,6 +15,8 @@ indie-review request
 
 Triage and resolution also support evidence gathered during planning, build and other active decision points. Early scopes retain the original lifecycle status and return to that point after no-action decisions; accepted revisions follow the appropriate existing planning or build route. The existing `review` skill remains the local independent review gate. `triage` owns user decisions and the authoritative change-local review record. `indie-review` produces source reviews and a transient collation, not fixes or external review comments.
 
+The automation policy defers to the triage workflow for the applicable hand-off. The source-review schema requires a worktree fingerprint for `uncommitted` and `worktree` targets, and collation retains the canonical triage decision values without renaming them.
+
 ## Skill resources and distribution
 
 Package a managed `SKILL.md` and user-owned resources inside the skill:

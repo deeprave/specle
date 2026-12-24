@@ -1,13 +1,13 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "committed",
+  "status": "approved",
   "created_at": 1797914856,
   "activated_at": 1798004963,
-  "updated_at": 1798067051,
+  "updated_at": 1798071844,
   "progress": {
-    "tasks_completed": 15,
-    "tasks_total": 15
+    "tasks_completed": 18,
+    "tasks_total": 18
   },
   "verification": {
     "status": "pass"
@@ -24,6 +24,6 @@
   },
   "relationships": [],
   "dependencies": [],
-  "revision_note": "Capture accepted independent-review workflow and acceptance scenarios.",
+  "revision_note": "Reconcile automation hand-offs, worktree fingerprints and canonical review decisions.",
   "first_build_at": 1798028530
 }

@@ -28,4 +28,4 @@ The pre-commit choice governs the review-to-commit hand-off and local commit con
 
 ## Mandatory stops
 
-Every mode stops for a material requirement or design decision, verification failure and missing delivery authorisation. Review findings enter triage, which stops after its final summary until explicit `resolve`, except when every current finding is declined and no follow-up or review-response action remains: triage records the decisions and proceeds directly to verification. Progression never skips lifecycle skills or authorises an external write.
+Every mode stops for a material requirement or design decision, verification failure and missing delivery authorisation. Triage follows its recorded hand-off: resume the interrupted decision point, proceed directly to verification where the triage workflow permits, or stop for explicit `resolve`. Progression never skips lifecycle skills or authorises an external write.

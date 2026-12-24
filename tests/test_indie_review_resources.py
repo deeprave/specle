@@ -9,6 +9,32 @@ from strictyaml.ruamel import YAML
 from specle.inventory import initialise_distribution
 
 
+@pytest.mark.parametrize("kind", ["uncommitted", "worktree"])
+def test_worktree_review_records_snapshot_fingerprint(kind: str) -> None:
+    source = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
+    schema_path = (
+        source / "skills" / "indie-review" / "resources" / "review-schema.json"
+    )
+    schema = json.loads(schema_path.read_text())
+    review = {
+        "version": 1,
+        "reviewed_at": "2026-12-23T23:26:24+11:00",
+        "target": {
+            "kind": kind,
+            "identity": "example",
+            "base": "abc123",
+            "head": "def456",
+            "worktree_fingerprint": "sha256:example",
+        },
+        "branch": "feature/example",
+        "client": "junie",
+        "agent": "junie",
+        "outcome": "complete",
+        "items": [],
+    }
+    Draft202012Validator(schema, format_checker=FormatChecker()).validate(review)
+
+
 @pytest.mark.anyio
 async def test_installed_review_resources_support_config_and_findings(
     tmp_path: Path,

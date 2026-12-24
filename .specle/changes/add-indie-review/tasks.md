@@ -15,3 +15,6 @@
 - [x] 13. Exercise representative supported client interfaces where practical and record exactly what was verified; run meaningful behavior checks, project quality gates, documentation checks and Specle validation before independent review.
 - [x] 14. Enable evidence-led triage and resolution at planning, investigation and build decision points, preserving the interrupted stage and routing accepted revisions through the applicable workflow.
 - [x] 15. Audit and update the README and relevant documentation for all workflow changes in this change, including early triage, resolution and returning to the interrupted decision point; repeat the audit after any further workflow revisions.
+- [x] 16. Align both automation policy copies with the triage workflow's early-decision and post-review hand-offs.
+- [x] 17. Require worktree fingerprints for uncommitted and worktree source reviews and verify valid supported targets against the schema.
+- [x] 18. Preserve all canonical triage decision values in both independent-review skill copies and verify the relevant documentation and guidance.

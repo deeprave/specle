@@ -31,9 +31,9 @@ The common prompt is combined with a generated pre-prompt and an optional `resou
 
 ## Findings and triage
 
-The default source-review path is `.specle/reviews/<change-or-branch-slug>/<qualified-agent>.json` in the resolved control directory. Each reviewer writes directly to its own designated JSON file. The file records the review version, local date and time with time zone, target and revision evidence, client, outcome and evidence-backed findings. Model and tuning details are included only when the agent reports them.
+The default source-review path is `.specle/reviews/<change-or-branch-slug>/<qualified-agent>.json` in the resolved control directory. Each reviewer writes directly to its own designated JSON file. The file records the review version, local date and time with time zone, target and revision evidence, client, outcome and evidence-backed findings. Uncommitted and worktree reviews also record a fingerprint identifying the reviewed worktree snapshot. Model and tuning details are included only when the agent reports them.
 
-Reviewers may consider their own earlier review, but not other agents' reviews. After all requested agents finish, the skill collates relevant reviews of the same target, preserving reviewer references and applicable prior decisions, and hands the results to `triage`. It reports failed or incomplete runs separately from a successful review with no findings. A policy-conflicting recommendation does not remove a real defect from triage.
+Reviewers may consider their own earlier review, but not other agents' reviews. After all requested agents finish, the skill collates relevant reviews of the same target, preserving reviewer references and applicable prior decisions using their canonical values: `accept`, `decline`, `defer`, `vary`, `skip`, and `duplicate`. It then hands the results to `triage`. It reports failed or incomplete runs separately from a successful review with no findings. A policy-conflicting recommendation does not remove a real defect from triage.
 
 Triage is also available during planning and Build. Findings about a design or plan can be resolved before implementation, and a no-action triage returns to the interrupted decision point rather than advancing to verification or delivery.
 
