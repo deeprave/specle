@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1797914856,
   "activated_at": 1798004963,
-  "updated_at": 1798071844,
+  "updated_at": 1798071938,
   "progress": {
     "tasks_completed": 18,
     "tasks_total": 18
@@ -13,14 +13,14 @@
     "status": "pass"
   },
   "review": {
-    "status": "pass",
+    "status": "resolved",
     "findings": 0
   },
   "delivery": {
     "reference": "https://github.com/deeprave/specle/pull/125",
     "head_branch": "feature/add-indie-review",
     "target_branch": "main",
-    "event": "pull-request-created"
+    "event": "pull-request-update"
   },
   "relationships": [],
   "dependencies": [],

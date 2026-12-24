@@ -37,7 +37,8 @@
       "state": "decided",
       "decision": "decline",
       "route": null,
-      "rationale": "User declines further coordination changes; users should not run the same reviewer on the same change concurrently."
+      "rationale": "User declines further coordination changes; users should not run the same reviewer on the same change concurrently.",
+      "outcome": "Declined; no follow-up."
     },
     {
       "id": "MAT-2",
@@ -53,9 +54,10 @@
       "rationale": "Have automation defer to the triage workflow: resume an early decision point, verify directly where permitted, or stop for resolve.",
       "dispatch": {
         "workflow": "revise",
-        "state": "pending",
+        "state": "complete",
         "target": "add-indie-review"
-      }
+      },
+      "outcome": "Revision delivered in commit e85b65a on PR #125."
     },
     {
       "id": "MAT-3",
@@ -71,9 +73,10 @@
       "rationale": "Require worktree fingerprints for uncommitted and worktree targets; follow the policy against negative regression tests.",
       "dispatch": {
         "workflow": "revise",
-        "state": "pending",
+        "state": "complete",
         "target": "add-indie-review"
-      }
+      },
+      "outcome": "Revision delivered in commit e85b65a on PR #125."
     },
     {
       "id": "MAT-4",
@@ -89,9 +92,10 @@
       "rationale": "Use canonical decision values and preserve existing decisions in collation.",
       "dispatch": {
         "workflow": "revise",
-        "state": "pending",
+        "state": "complete",
         "target": "add-indie-review"
-      }
+      },
+      "outcome": "Revision delivered in commit e85b65a on PR #125."
     },
     {
       "id": "MAT-5",
@@ -104,7 +108,8 @@
       "state": "decided",
       "decision": "decline",
       "route": null,
-      "rationale": "The user declines handling a concurrent creation during the short update window."
+      "rationale": "The user declines handling a concurrent creation during the short update window.",
+      "outcome": "Declined; no follow-up."
     },
     {
       "id": "MAT-6",
@@ -117,7 +122,8 @@
       "state": "decided",
       "decision": "decline",
       "route": null,
-      "rationale": "The user declined additional update handling for unusable user-owned resource paths."
+      "rationale": "The user declined additional update handling for unusable user-owned resource paths.",
+      "outcome": "Declined; no follow-up."
     },
     {
       "id": "MAT-7",
@@ -130,7 +136,36 @@
       "state": "decided",
       "decision": "decline",
       "route": null,
-      "rationale": "Retain the agreed requirement that a review identifies its related change and/or branch."
+      "rationale": "Retain the agreed requirement that a review identifies its related change and/or branch.",
+      "outcome": "Declined; no follow-up."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "follow-up-delivered",
+      "resolved_at": 1798071938,
+      "source_ids": [
+        "matilda-user-review-2026-12-24"
+      ],
+      "item_ids": [
+        "MAT-1",
+        "MAT-2",
+        "MAT-3",
+        "MAT-4",
+        "MAT-5",
+        "MAT-6",
+        "MAT-7"
+      ],
+      "counts": {
+        "total": 7,
+        "accepted": 3,
+        "varied": 0,
+        "no_action": 4,
+        "dispatched": 3,
+        "completed": 3,
+        "pending": 0,
+        "failed": 0
+      }
     }
   ]
 }
