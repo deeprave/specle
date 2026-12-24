@@ -124,6 +124,7 @@ class ManagedSkill(SpecleValue):
     DISTIL = auto()
     ESTIMATE = auto()
     EXPLAIN = auto()
+    INDIE_REVIEW = "indie-review"
     ONBOARD = auto()
     PAUSE = auto()
     RESOLVE = auto()

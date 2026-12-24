@@ -1,18 +1,29 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "defined",
+  "status": "committed",
   "created_at": 1797914856,
-  "activated_at": null,
-  "updated_at": 1797914856,
-  "progress": {},
+  "activated_at": 1798004963,
+  "updated_at": 1798071938,
+  "progress": {
+    "tasks_completed": 18,
+    "tasks_total": 18
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass"
   },
   "review": {
-    "status": "not-run"
+    "status": "resolved",
+    "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/125",
+    "head_branch": "feature/add-indie-review",
+    "target_branch": "main",
+    "event": "pull-request-update"
+  },
   "relationships": [],
-  "dependencies": []
+  "dependencies": [],
+  "revision_note": "Reconcile automation hand-offs, worktree fingerprints and canonical review decisions.",
+  "first_build_at": 1798028530
 }

@@ -19,6 +19,7 @@ Managed skill and policy versions identify the release in which each document la
 | `distil` | — | 1.0.0 | Propose capability changes from planning documents. |
 | `estimate` | — | 1.0.0 | Assess complexity and planning depth. |
 | `explain` | — | 1.0.0 | Explain a change's intent and lifecycle state. |
+| `indie-review` | — | 1.0.0 | Coordinate independent CLI reviews and collate their findings. |
 | `list` | `changelist` (previously `specs`) | 1.0.0 | List active and pending changes with next stages. |
 | `onboard` | — | 1.0.0 | Establish or refresh project guidance. |
 | `pause` | `pause-spec` | 1.1.0 | Suspend active work for later recovery. |

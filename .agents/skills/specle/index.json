@@ -120,6 +120,11 @@
       "name": "Quality",
       "skills": [
         {
+          "name": "indie-review",
+          "description": "Run independent reviews with configured external agents and collate their findings.",
+          "usage": "Use to list reviewers or review a target with one or more configured CLI agents, then triage their findings."
+        },
+        {
           "name": "resolve",
           "description": "Dispatch accepted review decisions to follow-up workflows.",
           "usage": "Use only after triage has recorded decisions for all current findings; route accepted work without implementing it directly."

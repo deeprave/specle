@@ -39,6 +39,38 @@ from specle.update_models import (
 )
 
 _SKILL_NAME = re.compile(r"[a-z][a-z0-9-]*")
+
+
+def _user_owned_skill_resource(skill: str, path: Path) -> bool:
+    """Identify packaged review configuration and prompts owned by their user."""
+    if skill != ManagedSkill.INDIE_REVIEW:
+        return False
+    return path == Path("agents/review-agents.yaml") or (
+        path.parent == Path("resources")
+        and path.name.startswith("reviewer-")
+        and path.suffix == ".md"
+    )
+
+
+async def indie_review_resources(root: Path) -> tuple[Path, ...]:
+    """Find supplied review resources relative to a distribution."""
+    skill = anyio.Path(root) / "skills" / ManagedSkill.INDIE_REVIEW
+    if not await skill.is_dir():
+        return ()
+    paths = [
+        Path("skills") / ManagedSkill.INDIE_REVIEW / path.relative_to(skill)
+        async for path in skill.rglob("*")
+        if await path.is_file()
+        and (
+            _user_owned_skill_resource(
+                ManagedSkill.INDIE_REVIEW, Path(path.relative_to(skill))
+            )
+            or path.relative_to(skill) == Path("resources/review-schema.json")
+        )
+    ]
+    return tuple(sorted(paths))
+
+
 _UPDATE_SKILL_FRONTMATTER_SCHEMA = MapCombined(
     {
         "name": Str(),
@@ -838,7 +870,11 @@ async def update_distribution(
     try:
         for action in approved:
             destination = agents_root / action.path
-            if action.path.parts[0] == "skills" and action.action != "remove":
+            if (
+                action.path.parts[0] == "skills"
+                and len(action.path.parts) == 2
+                and action.action != "remove"
+            ):
                 await _stage_skill_tree(
                     source / action.path,
                     destination,
@@ -931,7 +967,7 @@ def _projected_skill_metadata(
     }
     for action in approved:
         parts = action.path.parts
-        if len(parts) < 2 or parts[0] != "skills":
+        if len(parts) != 2 or parts[0] != "skills":
             continue
         name = parts[1]
         if action.action == "remove":
@@ -1389,7 +1425,12 @@ async def _stage_skill_tree(
         return
     files = [path async for path in source.rglob("*") if await path.is_file()]
     for path in sorted(files, key=str):
-        target = destination / path.relative_to(source)
+        relative = path.relative_to(source)
+        target = destination / relative
+        if _user_owned_skill_resource(source.name, Path(relative)) and (
+            await target.exists() or await target.is_symlink()
+        ):
+            continue
         temporary = _temporary_sibling(target)
         temporary_paths.append(temporary)
         staging_directories.extend(

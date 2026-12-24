@@ -14,9 +14,64 @@ lifecycle:
     - designed
     - planned
     - distilled
+    - spiking
+    - building
+    - verified
+    - approved
     - triaged
     - committed
   transitions:
+    - from:
+        status: building
+        kind: release
+      to:
+        status: planned
+        kind: release
+      next: build
+    - from:
+        status: building
+        kind: docs
+      to:
+        status: planned
+        kind: docs
+      next: build
+    - from:
+        status: verified
+        kind: release
+      to:
+        status: planned
+        kind: release
+      next: build
+    - from:
+        status: verified
+        kind: docs
+      to:
+        status: planned
+        kind: docs
+      next: build
+    - from:
+        status: approved
+        kind: release
+      to:
+        status: planned
+        kind: release
+      next: build
+    - from:
+        status: approved
+        kind: docs
+      to:
+        status: planned
+        kind: docs
+      next: build
+    - from: building
+      to: planned
+      next: distil
+    - from: verified
+      to: planned
+      next: distil
+    - from: approved
+      to: planned
+      next: distil
     - from:
         status: defined
         kind: docs
@@ -101,9 +156,11 @@ Treat `release` as selected change-like work and `docs` as a named sidecar, pres
 
 For a revised release or docs change, reconcile the applicable artifacts without creating a detailed docs task plan and preserve any prior delivery evidence. Continue active work to its kind-specific Build route; an unregistered docs sidecar awaits named activation. Do not require normal-change estimation or distillation on corrective re-entry.
 
+For accepted feedback on an active spike, revise its applicable investigation artifacts, retain `spiking`, and resume the investigation at the interrupted decision point. Do not send the spike through normal implementation, distillation or delivery.
+
 Use the `target` workflow with the eligibility and selection rules below.
 
-1. Identify the target from `.specle/current-change` and per-change `status.json`. Default to the selected normal change. A `bugfix`, `refactor`, or `docs` sidecar, or a committed normal change, is valid only when the user explicitly names it; preserve the local selection throughout that non-selected revision. Reject archived targets: they are immutable, and a later defect requires independent work. Do not create a new change, switch to an unrelated one, or split accepted review feedback into a separate change.
+1. Identify the target from `.specle/current-change` and per-change `status.json`. Default to the selected normal change. A `bugfix`, `refactor`, or `docs` sidecar, a spike, or a committed normal change is valid only when the user explicitly names it; preserve the local selection throughout that non-selected revision. Reject archived targets: they are immutable, and a later defect requires independent work. Do not create a new change, switch to an unrelated one, or split accepted review feedback into a separate change.
 2. Read the feedback and its accepted disposition. For a normal target, read `requirements.md`, `story.md`, `design.md`, and `tasks.md` when present. For an abbreviated target, read its `story.md` and `tasks.md`.
    Read the applicable lifecycle and authoritative `.agents/project/` documents before revising architecture or contracts.
 3. Classify each accepted finding:
@@ -127,8 +184,8 @@ Use the `target` workflow with the eligibility and selection rules below.
      tasks whose claimed outcome is invalidated, and add precise unchecked tasks for new work.
      Remove only tasks made genuinely obsolete, noting why when that would otherwise be unclear.
    - For an abbreviated target, revise only its `story.md` and `tasks.md`. Preserve valid completed tasks, reopen invalidated tasks, and add precise unchecked tasks for accepted changes.
-5. Regenerate a normal target's `story.md` if the requirements changed. Update only its `status.json` with a concise revision note and current Unix-second `updated_at`. For a selected normal target in any pre-build state (`defined`, `estimated`, `designed`, `planned`, or `distilled`), invalidate prior verification and review and reset the lifecycle status to `defined`. Preserve existing planning artifacts for reconciliation, then revisit the pre-build chain from estimate. For a named committed normal target, update only its matching status to `planned`, retain its delivery reference, and preserve the local selection. For an abbreviated target, update only its `story.md`, `tasks.md`, and status to `planned`; do not alter `.specle/current-change`.
-6. For a pre-build normal revision, preserve selection and invoke `estimate <change-name>` directly; do not re-run activation or explanation. For an abbreviated target, revise its artifacts, set it to `planned`, then invoke `distil <change-name>`. For a triaged or committed normal target, invoke `distil <change-name>` after the revised artifacts reach `planned`. Preserve the existing selection.
+5. Regenerate a normal target's `story.md` if the requirements changed. Update only its `status.json` with a concise revision note and current Unix-second `updated_at`. For a selected normal target in any pre-build state (`defined`, `estimated`, `designed`, `planned`, or `distilled`), invalidate prior verification and review and reset the lifecycle status to `defined`. Preserve existing planning artifacts for reconciliation, then revisit the pre-build chain from estimate. For a normal target in `building`, `verified`, or `approved`, invalidate affected verification and review evidence and set its status to `planned`. For a named committed normal target, update only its matching status to `planned`, retain its delivery reference, and preserve the local selection. For an abbreviated target, update only its `story.md`, `tasks.md`, and status to `planned`; do not alter `.specle/current-change`.
+6. For a pre-build normal revision, preserve selection and invoke `estimate <change-name>` directly; do not re-run activation or explanation. For an abbreviated target, revise its artifacts, set it to `planned`, then invoke `distil <change-name>`. For a building, verified, approved, triaged or committed normal target, invoke `distil <change-name>` after the revised artifacts reach `planned`. Preserve the existing selection.
 7. Report the accepted feedback, which artifacts changed, any reopened or added tasks, and the
    resulting next step.
 8. After a successful revision, read `.agents/project/automation.md`. In `decision-gated` mode, invoke the recorded next local skill with the selected target name; otherwise report it and wait.

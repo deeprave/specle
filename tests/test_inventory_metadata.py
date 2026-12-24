@@ -9,6 +9,27 @@ from specle.inventory import SkillMetadataError
 
 
 @pytest.mark.anyio
+async def test_triage_and_resolve_accept_early_decision_points() -> None:
+    skills = Path(__file__).parents[1] / "src" / "specle" / "blueprints" / "skills"
+    decision_points = {
+        "defined",
+        "estimated",
+        "designed",
+        "planned",
+        "distilled",
+        "spiking",
+        "building",
+        "verified",
+        "approved",
+    }
+
+    for name in ("triage", "resolve"):
+        lifecycle = _metadata(skills / name / "SKILL.md").lifecycle
+        assert lifecycle is not None
+        assert decision_points <= set(lifecycle.accepts)
+
+
+@pytest.mark.anyio
 async def test_reads_managed_skill_metadata(tmp_path: Path) -> None:
     skill = tmp_path / "sample" / "SKILL.md"
     skill.parent.mkdir(parents=True)
