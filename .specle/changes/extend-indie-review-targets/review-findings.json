@@ -1,0 +1,225 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-local-01",
+      "system": "independent-agent",
+      "kind": "implementation-review",
+      "reviewed_at": 1798103698,
+      "review_phase": "post-verification",
+      "implementation_revision": "tracked diff sha256:2d6d67ee8c580ca59e79acd49123b9a5bdd7de0920c94718fe73cbeee9728848"
+    },
+    {
+      "id": "independent-local-02",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798104196,
+      "review_phase": "post-verification",
+      "implementation_revision": "tracked diff sha256:48e5a26ea1c46264d1e5942b1845ba223cd6880a6ce98192cd46e69caadad6d0",
+      "outcome": "approved"
+    },
+    {
+      "id": "indie-junie-1",
+      "system": "junie",
+      "kind": "independent-review",
+      "reviewed_at": 1798108646,
+      "review_phase": "implementation-review",
+      "implementation_revision": "sha256:7a0a55a467df87065889f126386e15b50bd7ef7c7d0c11868a3c81b0c16d738a"
+    },
+    {
+      "id": "indie-claude-1",
+      "system": "claude",
+      "kind": "independent-review",
+      "reviewed_at": 1798108646,
+      "review_phase": "implementation-review",
+      "implementation_revision": "sha256:7a0a55a467df87065889f126386e15b50bd7ef7c7d0c11868a3c81b0c16d738a"
+    },
+    {
+      "id": "independent-local-03",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798115666,
+      "review_phase": "post-verification",
+      "implementation_revision": "tracked diff sha256:1448af6a55c381053c39d8a90b8f684c08636d70050c5d426b1a9131b0f59603",
+      "outcome": "approved"
+    }
+  ],
+  "items": [
+    {
+      "id": "IR-001",
+      "source_ids": [
+        "independent-local-01"
+      ],
+      "severity": "P2",
+      "description": "New Git review results can omit their requested scope, leaving scope compatibility uncertain during collation.",
+      "evidence": [
+        "src/specle/blueprints/skills/indie-review/resources/review-schema.json:11",
+        "src/specle/blueprints/skills/indie-review/SKILL.md:90"
+      ],
+      "analysis": "The schema requires scope only for subject targets and the collation instructions check it only when present. The scope field identifies the requested comparison, so missing scope can prevent a reliable compatibility check.",
+      "recommendation": "Require and validate the requested scope in newly produced Git reviews while retaining explicit handling of older records.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Require the requested scope for new Git review results so compatibility can be checked, while retaining handling for older records.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed"
+      },
+      "outcome": "Required and validated scope for new reviews; retained metadata-based compatibility handling for earlier Git records. Verified and independently reviewed."
+    },
+    {
+      "id": "UPDATE-VERSION",
+      "source_ids": [
+        "indie-junie-1"
+      ],
+      "severity": "P2",
+      "description": "Existing installations do not receive the new review and triage behaviour through a normal update.",
+      "evidence": "Both changed managed skills retain specle_version 1.0.0, the same version as HEAD. The update planner upgrades an installed skill only when its version is older or needs repair, and only adds missing indie-review resources otherwise. Consequently an existing installation retains the old skills and old review schema after specle update.",
+      "references": [
+        "src/specle/blueprints/skills/indie-review/SKILL.md:4",
+        "src/specle/blueprints/skills/triage/SKILL.md:3",
+        "src/specle/update.py:50-77"
+      ],
+      "analysis": "Independent reviewer finding; assess against project guidance and actual implementation during triage.",
+      "recommendation": "Bump both managed skill versions and test upgrading an existing installation while preserving user-owned prompts and configuration.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "decision_rationale": "Managed skill versions are automatically bumped once between releases when a skill has a recorded change."
+    },
+    {
+      "id": "LEGACY-SCOPE",
+      "source_ids": [
+        "indie-junie-1"
+      ],
+      "severity": "P3",
+      "description": "Previously valid Git reviews without scope cannot pass the validation required before collation.",
+      "evidence": "The new schema requires target.scope for every review, while the collation instructions validate usable source reviews against that schema and also say to use older Git reviews without scope when comparison metadata establishes compatibility. Such older records fail validation before that compatibility rule can apply, potentially excluding still-relevant findings and decisions.",
+      "references": [
+        "src/specle/blueprints/skills/indie-review/resources/review-schema.json:11",
+        "src/specle/blueprints/skills/indie-review/SKILL.md:90",
+        ".specle/changes/extend-indie-review-targets/design.md:19"
+      ],
+      "analysis": "Independent reviewer finding; assess against project guidance and actual implementation during triage.",
+      "recommendation": "Define and exercise a separate legacy validation path or a non-destructive normalization step, while still requiring scope for newly produced reviews.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "decision_rationale": "This is the first use of indie-review; no existing collection of earlier review files requires compatibility."
+    },
+    {
+      "id": "EXERCISE-GAPS",
+      "source_ids": [
+        "indie-junie-1"
+      ],
+      "severity": "P3",
+      "description": "The completed verification claims exceed the exercised scenarios for this change.",
+      "evidence": "The requirements call for exercising complete plan and repository-wide reviews, existing Git modes, prompt adaptation, collation, and unavailable or excessive scope. The audit states that the plan and other-repository branch checks only prepared prompts without launching a reviewer, and that repository-wide and unavailable or oversized cases were not executed end to end; the added tests validate schema examples rather than those workflows. Nevertheless the associated tasks and acceptance scenarios are all marked complete and verification is recorded as pass.",
+      "references": [
+        ".specle/changes/extend-indie-review-targets/requirements.md:21",
+        ".specle/changes/extend-indie-review-targets/client-audit.md:7-11",
+        ".specle/changes/extend-indie-review-targets/tasks.md:4-12",
+        "tests/test_indie_review_resources.py:12-74"
+      ],
+      "analysis": "Independent reviewer finding; assess against project guidance and actual implementation during triage.",
+      "recommendation": "Exercise the missing required scenarios with representative clients or suitable fixtures, or explicitly leave the unmet verification and acceptance work incomplete.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "decision_rationale": "Some end-to-end scenarios are beyond available means, and further practical exercises are not worthwhile here; the audit records their limits."
+    },
+    {
+      "id": "SCOPE-LITERAL",
+      "source_ids": [
+        "indie-claude-1"
+      ],
+      "severity": "P4",
+      "description": "`.agents/skills/indie-review/SKILL.md` and its blueprint twin `src/specle/blueprints/skills/indie-review/SKILL.md` (identical line 58 in both) instruct: \"For a complete subject use the scope `complete`\". This contradicts the change's own worked examples: `tests/test_indie_review_resources.py` parametrizes `test_subject_review_without_git_evidence` with scope values `\"complete document\"`, `\"story, requirements, design, acceptance and tasks\"` and `\"complete codebase\"` \u2014 none of which is the literal string `complete`. `design.md` and `acceptance.md` for this change never mention a literal `complete` scope value either; they only describe reviewing \"complete artifacts\"/\"complete codebase\" in prose.",
+      "evidence": "SKILL.md:58 (both copies): \"For a complete subject use the scope `complete`; ... For a requested subset, use a concise scope identifying that subset.\" vs. tests/test_indie_review_resources.py:12-18, which uses `(\"document:architecture.md\", \"complete document\")`, `(\"change:example\", \"story, requirements, design, acceptance and tasks\")`, `(\"repository:example\", \"complete codebase\")` as the scope for exactly the \"complete subject\" acceptance scenarios (review a complete document, a complete change plan, a complete codebase).",
+      "references": [
+        ".agents/skills/indie-review/SKILL.md:58",
+        "src/specle/blueprints/skills/indie-review/SKILL.md:58",
+        "tests/test_indie_review_resources.py:12-18",
+        ".specle/changes/extend-indie-review-targets/requirements.md:17"
+      ],
+      "analysis": "Independent reviewer finding; assess against project guidance and actual implementation during triage.",
+      "recommendation": "Either change the test fixtures to use the literal scope `complete` for whole-subject reviews (and keep descriptive text only for genuine subsets), or drop the literal-`complete` convention from SKILL.md in favor of a descriptive scope string consistent with the examples. As written, two agents independently following the documented rule and the test precedent will produce different scope strings for the same complete-subject review, which breaks the 'same identified subject and compatible scope' collation/directory-reuse matching that the hashing algorithm in SKILL.md:70 and requirements.md item 4 depend on.",
+      "state": "decided",
+      "decision": "decline",
+      "route": null,
+      "decision_rationale": "The schema tests exercise valid strings; the skill provides the operational naming convention."
+    },
+    {
+      "id": "REMOVE-LEGACY",
+      "source_ids": [
+        "indie-junie-1"
+      ],
+      "severity": "P3",
+      "description": "Remove the unnecessary special handling for older Git review files without scope.",
+      "evidence": [
+        "src/specle/blueprints/skills/indie-review/SKILL.md:70",
+        "src/specle/blueprints/skills/indie-review/SKILL.md:90",
+        ".specle/changes/extend-indie-review-targets/design.md"
+      ],
+      "analysis": "The user confirmed that there is no established collection of earlier independent-review files requiring legacy handling.",
+      "recommendation": "Remove the legacy handling from the skill and design, retaining the scope requirement for review records.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Remove unnecessary compatibility guidance as explicitly requested.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "completed"
+      },
+      "outcome": "Removed special handling for review records without scope from the design and both skill copies; verified and independently reviewed."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1798104196,
+      "source_ids": [
+        "independent-local-01"
+      ],
+      "item_ids": [
+        "IR-001"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1798115666,
+      "source_ids": [
+        "indie-junie-1",
+        "indie-claude-1"
+      ],
+      "item_ids": [
+        "UPDATE-VERSION",
+        "LEGACY-SCOPE",
+        "EXERCISE-GAPS",
+        "SCOPE-LITERAL",
+        "REMOVE-LEGACY"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 4,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

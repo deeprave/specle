@@ -41,6 +41,10 @@ Use the `control-directory` workflow before accessing Specle records.
 
 Consolidate review feedback for one work item, decide what should happen to each finding, and leave implementation to `resolve` or the selected downstream workflow.
 
+## Standalone independent reviews
+
+When `indie-review` explicitly supplies a standalone `.collated.json` for a subject unrelated to a change in the current codebase, use this section instead of the change-linked workflow below. Do not select, create, attach or modify a Specle change merely to record these decisions, even when another change is selected. Read the supplied collation and applicable review guidance; retain its target, scope, evidence, source references and recommendations. Present each finding under the normal decision-elicitation policy. After each explicit user decision, reread the collation and persist the canonical disposition in its `decision` field (`accept`, `decline`, `defer`, `vary`, `skip`, or `duplicate`) and any duplicate reference, preserving the other findings and reviewer references. Leave undecided findings available for resumption. Keep each recommendation and disposition in the self-contained record so it can be presented to an external entity; do not add decision rationale to the collation or send it externally without user direction. When all findings are decided, present the decision summary and the record's path. Do not invoke change-specific `resolve`, `verify`, or lifecycle transitions; accepted follow-up requires user direction.
+
 ## Short operation locks
 
 Lock the target change for bounded review-findings and status reads or writes; release before each user decision and reread after reacquisition. Use the `operation-locks` workflow.

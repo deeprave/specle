@@ -72,7 +72,7 @@ specle update /path/to/project --dry-run
 
 Managed skills and policies are updated when their installed `specle_version` is missing or older than the blueprint version; retired managed entries are removed. Matching versions are left in place. A newer installed version blocks the whole update unless `--force` explicitly authorizes its replacement with the older blueprint. An unmanaged skill or policy collision requires confirmation. If any confirmation is required, the update reports all conflicts and makes no changes. Rerun with `--yes` to approve the conflicts, or use `--force` for the broader init-equivalent managed replacement. Version equality does not establish that installed content is unmodified.
 
-The `indie-review` skill's reviewer configuration and prompts are user-owned resources. Initialisation supplies them, and update restores missing resources without replacing user edits. See [independent reviews](docs/indie-review.md).
+The `indie-review` skill can review Git changes or a requested subject such as a document, plan or codebase. Its reviewer configuration and prompts are user-owned resources: initialisation supplies them, and update restores missing resources without replacing user edits. See [independent reviews](docs/indie-review.md).
 
 Standalone launcher, client-integration, and project-bootstrap commands are deliberately deferred to later changes.
 
