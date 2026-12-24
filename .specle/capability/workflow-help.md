@@ -54,3 +54,8 @@ The Design workflow SHALL direct test strategies to supported observable behavio
 
 - **WHEN** workflow guidance describes release or documentation changes
 - **THEN** it explains the selected release and requirements-led documentation sidecar paths, prioritises readability and identifies applicable validation and optional Markdown-to-PDF review
+
+## Requirement: Explain independent reviews
+
+- **WHEN** a user requests independent review guidance
+- **THEN** it describes configurable reviewers, supported targets, user-owned prompts and the hand-off to triage
