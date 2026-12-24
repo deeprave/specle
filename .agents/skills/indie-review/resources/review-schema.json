@@ -3,22 +3,24 @@
   "title": "Independent source review",
   "type": "object",
   "required": ["version", "reviewed_at", "target", "client", "agent", "outcome", "items"],
-  "anyOf": [{"required": ["change"]}, {"required": ["branch"]}],
   "properties": {
     "version": {"type": "integer", "minimum": 1},
     "reviewed_at": {"type": "string", "format": "date-time", "pattern": "(?:Z|[+-][0-9]{2}:[0-9]{2})$"},
     "target": {
       "type": "object",
-      "required": ["kind", "identity", "base", "head"],
+      "required": ["kind", "identity", "scope"],
       "properties": {
-        "kind": {"enum": ["uncommitted", "worktree", "branch", "pr"]},
+        "kind": {"enum": ["uncommitted", "worktree", "branch", "pr", "subject"]},
         "identity": {"type": "string", "minLength": 1},
+        "scope": {"type": "string", "minLength": 1},
         "base": {"type": "string", "minLength": 1},
         "head": {"type": "string", "minLength": 1},
         "worktree_fingerprint": {"type": "string", "minLength": 1}
       },
-      "if": {"properties": {"kind": {"enum": ["uncommitted", "worktree"]}}, "required": ["kind"]},
-      "then": {"required": ["worktree_fingerprint"]}
+      "allOf": [
+        {"if": {"properties": {"kind": {"enum": ["uncommitted", "worktree", "branch", "pr"]}}, "required": ["kind"]}, "then": {"required": ["base", "head"]}},
+        {"if": {"properties": {"kind": {"enum": ["uncommitted", "worktree"]}}, "required": ["kind"]}, "then": {"required": ["worktree_fingerprint"]}}
+      ]
     },
     "change": {"type": "string", "minLength": 1},
     "branch": {"type": "string", "minLength": 1},
@@ -37,6 +39,7 @@
           "id": {"type": "string", "minLength": 1},
           "description": {"type": "string", "minLength": 1},
           "evidence": {"type": "string", "minLength": 1},
+          "recommendation": {"type": "string", "minLength": 1},
           "references": {"type": "array", "minItems": 1, "items": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "object", "minProperties": 1}]}},
           "severity": {"enum": ["P1", "P2", "P3", "P4", "P5", "P6"]}
         }

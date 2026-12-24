@@ -9,6 +9,44 @@ from strictyaml.ruamel import YAML
 from specle.inventory import initialise_distribution
 
 
+@pytest.mark.parametrize(
+    ("identity", "scope"),
+    [
+        ("document:architecture.md", "complete document"),
+        ("change:example", "story, requirements, design, acceptance and tasks"),
+        ("repository:example", "complete codebase"),
+    ],
+)
+def test_subject_review_without_git_evidence(identity: str, scope: str) -> None:
+    source = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
+    schema_path = (
+        source / "skills" / "indie-review" / "resources" / "review-schema.json"
+    )
+    schema = json.loads(schema_path.read_text())
+    review = {
+        "version": 1,
+        "reviewed_at": "2026-12-23T23:26:24+11:00",
+        "target": {
+            "kind": "subject",
+            "identity": identity,
+            "scope": scope,
+        },
+        "client": "junie",
+        "agent": "junie",
+        "outcome": "complete",
+        "items": [
+            {
+                "id": "PLAN-1",
+                "description": "The plan omits the recovery procedure.",
+                "evidence": "The failure-handling section has no recovery step.",
+                "recommendation": "Describe how the operation can resume.",
+                "references": ["architecture.md:12"],
+            }
+        ],
+    }
+    Draft202012Validator(schema, format_checker=FormatChecker()).validate(review)
+
+
 @pytest.mark.parametrize("kind", ["uncommitted", "worktree"])
 def test_worktree_review_records_snapshot_fingerprint(kind: str) -> None:
     source = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
@@ -22,6 +60,7 @@ def test_worktree_review_records_snapshot_fingerprint(kind: str) -> None:
         "target": {
             "kind": kind,
             "identity": "example",
+            "scope": kind,
             "base": "abc123",
             "head": "def456",
             "worktree_fingerprint": "sha256:example",
@@ -57,6 +96,7 @@ async def test_installed_review_resources_support_config_and_findings(
         "target": {
             "kind": "pr",
             "identity": "example/project#42",
+            "scope": "pr:42",
             "base": "abc123",
             "head": "def456",
         },
