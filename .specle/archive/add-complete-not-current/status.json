@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1798003366,
   "activated_at": 1798152115,
   "progress": {
@@ -22,7 +22,8 @@
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1798171366,
+  "updated_at": 1798172043,
   "first_build_at": 1798153386,
-  "revision_note": "Align completed-origin restoration for separately defined work."
+  "revision_note": "Align completed-origin restoration for separately defined work.",
+  "archived_at": 1798172161
 }

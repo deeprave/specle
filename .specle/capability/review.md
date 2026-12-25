@@ -61,3 +61,15 @@ Sources: `add-specle-validate`, `fix-approved-review-validation`, `enhance-triag
 - **WHEN** findings arise during planning, investigation or Build
 - **THEN** triage preserves the applicable lifecycle stage and resumes the interrupted decision point when no action remains
 - **AND** collation preserves canonical triage decisions without recording their rationale
+
+### Scenario: Review an arbitrary subject
+
+- **WHEN** a user requests independent review of a document, plan, repository or other identifiable subject
+- **THEN** reviewers assess the requested scope with available evidence, and standalone findings retain recommendations and decisions without an unrelated change association
+- **AND** Git comparisons, including those in another repository, retain their relevant revision and snapshot evidence
+
+### Scenario: Follow up before final closure
+
+- **WHEN** triage is invoked on an active completed branch-and-PR change without `.completed.json`
+- **THEN** follow-up may proceed on a separate delivery and PR regardless of the original PR state
+- **AND** when `.completed.json` exists, activation stops because the change is finally closed

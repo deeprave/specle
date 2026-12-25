@@ -83,7 +83,7 @@ Spikes separate investigation inputs, findings and experimental work from normal
 Selected normal work may be suspended at any recorded status while its change remains active and unarchived, without changing its lifecycle status.
 
 - **WHEN** an active, unarchived change is paused at any recorded status, including `complete`
-- **THEN** activation restores that status and continues its existing workflow; an active `complete` change continues unfinished finalisation
+- **THEN** activation restores that status and continues its existing workflow; an active `complete` change may continue finalisation or enter follow-up before final closure
 
 ### Scenario: Suspend a selected parent and its sidecars
 
@@ -155,3 +155,13 @@ Sources: `add-decision-gated-progression`, `restructure-spec-state`, `enhance-de
 - **WHEN** a new change has requirements
 - **THEN** it also has an acceptance scenario checklist distilled from those requirements; verification assesses and checks every scenario against evidence
 - **AND** existing changes without an acceptance checklist retain their existing verification contract
+
+## Requirement: Reuse or close session worktrees
+
+- **WHEN** `session clean` finishes an open-PR hand-off
+- **THEN** the worktree is available for reuse and the PR branch remains intact
+- **WHEN** `session close` disposes of a safely removable linked worktree
+- **THEN** it performs any needed hand-off and preserves work and the primary worktree
+- **WHEN** `session new` reuses a prepared worktree
+- **THEN** it checks out the new change branch and registers the updated association
+- **AND** cleanup preserves a checkout and association when unrelated active work is present

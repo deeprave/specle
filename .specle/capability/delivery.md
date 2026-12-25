@@ -16,7 +16,7 @@ Local approval, implementation commitment and final delivery are distinct events
 ### Scenario: Complete a branch request
 
 - **WHEN** committed work is delivered through an open pull request
-- **THEN** completion records the complete state and requests auto-merge when permitted; after final delivery succeeds it writes ignored `.completed.json` and `sync` archives the record
+- **THEN** completion records the complete state, requests auto-merge when permitted and can release the local selection; after final delivery succeeds it writes ignored `.completed.json` and `sync` archives the record
 
 ### Scenario: Finish a local branch
 
@@ -63,3 +63,13 @@ Sources: `add-delivery-policy`, `add-wrapup-skill`, `cleanup-complete`, `add-cha
 
 - **WHEN** a complete record has no `.completed.json`
 - **THEN** its next action is `complete`; after final delivery succeeds the ignored file makes it eligible for `sync`
+
+### Scenario: Follow up a completed change
+
+- **WHEN** an active completed change needs follow-up before `.completed.json` exists
+- **THEN** the follow-up uses a separate PR with a case-specific target and retains prior delivery evidence; a merge into an intermediate branch alone is not final delivery
+
+### Scenario: Finalise a named change
+
+- **WHEN** a named completed change reaches final delivery
+- **THEN** completion safely synchronises the current checkout without displacing another active selection

@@ -1,0 +1,29 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "kind": "feature",
+  "status": "complete",
+  "created_at": 1798086679,
+  "activated_at": 1798090873,
+  "progress": {
+    "tasks_completed": 11,
+    "tasks_total": 11
+  },
+  "verification": {
+    "status": "pass"
+  },
+  "review": {
+    "status": "pass"
+  },
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/127",
+    "head_branch": "feature/extend-indie-review-targets",
+    "target_branch": "main",
+    "commit": "2d97297934edcef846709b9d26bd02545397d43f",
+    "event": "pull-request-created"
+  },
+  "relationships": [],
+  "dependencies": [],
+  "updated_at": 1798124063,
+  "first_build_at": 1798102876,
+  "archived_at": 1798172161
+}
