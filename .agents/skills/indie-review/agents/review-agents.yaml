@@ -21,6 +21,8 @@ clients:
     description: Matilda Code
     command: matilda
     args:
+      - "--approval-mode"
+      - "auto-edit"
       - "{prompt}"
   - name: codex
     description: OpenAI Codex CLI
