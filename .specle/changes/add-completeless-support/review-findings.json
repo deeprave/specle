@@ -7,6 +7,87 @@
       "kind": "plan-review",
       "reviewed_at": 1797043669,
       "review_phase": "pre-build"
+    },
+    {
+      "id": "scope-audit-2026-12-25",
+      "system": "local",
+      "kind": "scope-audit",
+      "reviewed_at": 1798172589,
+      "review_phase": "post-activation"
+    },
+    {
+      "id": "independent-capability-review-01",
+      "system": "independent-agent",
+      "kind": "implementation-review",
+      "reviewed_at": 1798175757,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-capability-review-02",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798176338,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-capability-review-03",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798176493,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-capability-review-04",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798176631,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-capability-review-05",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798176786,
+      "review_phase": "post-verification",
+      "outcome": "approved"
+    },
+    {
+      "id": "copilot-5052915885",
+      "system": "copilot",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/130#discussion_r5052915885",
+      "reviewed_at": 1798178124,
+      "review_phase": "committed-delivery",
+      "implementation_revision": "f45f47b02af81879547462deb6745af3d5332212"
+    },
+    {
+      "id": "copilot-5052915914",
+      "system": "copilot",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/130#discussion_r5052915914",
+      "reviewed_at": 1798178124,
+      "review_phase": "committed-delivery",
+      "implementation_revision": "f45f47b02af81879547462deb6745af3d5332212"
+    },
+    {
+      "id": "independent-capability-review-06",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798178323,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-capability-review-07",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798178479,
+      "review_phase": "post-verification",
+      "outcome": "approved"
     }
   ],
   "items": [
@@ -27,7 +108,12 @@
         "lifecycle",
         "inventory",
         "status"
-      ]
+      ],
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Previously incorporated into the plan; later scope triage supersedes affected parts."
     },
     {
       "id": "AR-002",
@@ -46,7 +132,12 @@
         "complete",
         "archive",
         "tests"
-      ]
+      ],
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Previously incorporated into the plan; later scope triage supersedes affected parts."
     },
     {
       "id": "AR-003",
@@ -65,7 +156,12 @@
         "archive",
         "cancel",
         "tests"
-      ]
+      ],
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Previously incorporated into the plan; later scope triage supersedes affected parts."
     },
     {
       "id": "AR-004",
@@ -101,7 +197,12 @@
         "capability-merge",
         "status",
         "tests"
-      ]
+      ],
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Previously incorporated into the plan; later scope triage supersedes affected parts."
     },
     {
       "id": "AR-006",
@@ -119,7 +220,12 @@
         "archive",
         "delivery-policy",
         "tests"
-      ]
+      ],
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Previously incorporated into the plan; later scope triage supersedes affected parts."
     },
     {
       "id": "AR-007",
@@ -159,7 +265,451 @@
         "archive",
         "status",
         "tests"
-      ]
+      ],
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Previously incorporated into the plan; later scope triage supersedes affected parts."
+    },
+    {
+      "id": "SCOPE-TRIM",
+      "source_ids": [
+        "scope-audit-2026-12-25"
+      ],
+      "severity": "P3",
+      "description": "Trim delivered and superseded workflow requirements",
+      "analysis": "Remove work already covered by the current completion and sync workflow, and reconcile conflicts with the decisions already made.",
+      "evidence": [
+        ".specle/changes/add-completeless-support/requirements.md"
+      ],
+      "recommendation": "Remove work already covered by the current completion and sync workflow, and reconcile conflicts with the decisions already made.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Planning artifacts revised to reflect the recorded decision."
+    },
+    {
+      "id": "CAPABILITY-TIMING",
+      "source_ids": [
+        "scope-audit-2026-12-25"
+      ],
+      "severity": "P3",
+      "description": "Decide when capability proposals are applied",
+      "analysis": "The old plan applies capabilities only after final delivery; current completion applies them before requesting the final PR merge.",
+      "evidence": [
+        ".specle/changes/add-completeless-support/requirements.md"
+      ],
+      "recommendation": "Use a reusable capability merge workflow with delivery-model-aware finalisation and distinguish unmerged capability changes from merged capabilities.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "decision_rationale": "Use a reusable, delivery-model-aware capability merge workflow. Preserve confirmed capability text and add a pending section per affected change containing additions, updates, deletions or conflicts; pending sections are visible for subsequent work and may conflict with confirmed or other pending capabilities. Direct default-branch delivery finalises immediately; branch delivery finalises when its work reaches the default branch. Reconcile against current confirmed capabilities on final delivery and remove the pending section after success. Existing unannotated text remains confirmed. Handle closed unmerged work and follow-up revisions without representing unmerged changes as confirmed.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Planning artifacts revised to reflect the recorded decision."
+    },
+    {
+      "id": "CAPABILITY-INTEGRITY",
+      "source_ids": [
+        "scope-audit-2026-12-25"
+      ],
+      "severity": "P3",
+      "description": "Decide whether to retain digest-based capability integrity",
+      "analysis": "The old plan requires a digest of the proposal and planning inputs and an application record; this is not currently implemented.",
+      "evidence": [
+        ".specle/changes/add-completeless-support/requirements.md"
+      ],
+      "recommendation": "Use a staged addendum in place of the proposed digest and application record.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "decision_rationale": "Treat capability content before the addendum as applied. Reconcile staged additions both with one another and with current applied capabilities.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Planning artifacts revised to reflect the recorded decision."
+    },
+    {
+      "id": "DELIVERY-HISTORY",
+      "source_ids": [
+        "scope-audit-2026-12-25"
+      ],
+      "severity": "P3",
+      "description": "Decide whether repository-scoped delivery histories are needed",
+      "analysis": "Current delivery retains prior deliveries, but does not provide the proposed per-repository evidence stacks.",
+      "evidence": [
+        ".specle/changes/add-completeless-support/requirements.md"
+      ],
+      "recommendation": "Remove the multi-repository delivery evidence requirement rather than defer it.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "decision_rationale": "Each change belongs to exactly one project and repository, including in a future shared control plane. Cross-repository work would be coordinated as separate changes under a larger epic or initiative (name undecided). Remove the multi-repository delivery evidence requirement rather than deferring it; preserve current single-repository delivery history. This supersedes the multi-repository portion of AR-008.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Planning artifacts revised to reflect the recorded decision."
+    },
+    {
+      "id": "LEGACY-PREFERENCE",
+      "source_ids": [
+        "scope-audit-2026-12-25"
+      ],
+      "severity": "P3",
+      "description": "Decide whether a legacy archival preference is needed",
+      "analysis": "The old plan proposes an onboarding preference for legacy automatic archival; sync now owns archival.",
+      "evidence": [
+        ".specle/changes/add-completeless-support/requirements.md"
+      ],
+      "recommendation": "Remove the legacy archival preference and onboarding work; retain sync as the archival workflow.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Sync owning archival is a key workflow change made after this plan was drafted.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Planning artifacts revised to reflect the recorded decision."
+    },
+    {
+      "id": "CAPABILITY-CHECKOUT",
+      "source_ids": [
+        "independent-capability-review-01"
+      ],
+      "severity": "P2",
+      "description": "Capability files staged during completion can obstruct a checkout switch or rebase.",
+      "evidence": [
+        "src/specle/blueprints/skills/complete/SKILL.md:81",
+        "src/specle/blueprints/workflows/change-checkout.md"
+      ],
+      "analysis": "Completion stages capability files, but its checkout-preservation workflow covers change directories only. A changed or newly created capability can obstruct the checkout update.",
+      "recommendation": "Preserve affected capability files across checkout updates with collision and index safeguards, or define another safe route.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Extend checkout preservation to affected capability files with collision, index and recovery safeguards.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "RESET-SIDECAR-CAPABILITIES",
+      "source_ids": [
+        "independent-capability-review-01"
+      ],
+      "severity": "P3",
+      "description": "Cancelling a parent can leave pending capability sections for sidecars reset to defined.",
+      "evidence": [
+        "src/specle/blueprints/skills/cancel/SKILL.md:90"
+      ],
+      "analysis": "Cancellation resets affected sidecars and clears their implementation evidence but removes pending capability sections only for the parent.",
+      "recommendation": "Remove pending sections for each sidecar reset by cancellation, preserving separately developed sidecars and recovery state.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Remove pending capability sections for each sidecar reset by parent cancellation, preserving separately developed sidecars and recovery state.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "SIDECAR-CLEANUP-ORDER",
+      "source_ids": [
+        "independent-capability-review-02"
+      ],
+      "severity": "P2",
+      "description": "Cancellation removes the sources identifying reset sidecars before their pending capabilities are cleaned up.",
+      "evidence": [
+        "src/specle/blueprints/skills/cancel/SKILL.md:89",
+        "src/specle/blueprints/skills/cancel/SKILL.md:93"
+      ],
+      "analysis": "If cleanup fails after sidecar links, pause records and registry entries are removed, a retry may not know which sidecar sections remain.",
+      "recommendation": "Clean the identified sidecars\u2019 pending sections with recovery safeguards before removing the information that identifies them.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Clean the identified sidecars\u2019 pending sections before erasing their identifying records, preserving recovery information and unrelated work.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "CANCEL-CAPABILITY-CHECKOUT",
+      "source_ids": [
+        "independent-capability-review-03"
+      ],
+      "severity": "P2",
+      "description": "Cancellation does not preserve cleaned capability files across its branch switch.",
+      "evidence": [
+        "src/specle/blueprints/skills/cancel/SKILL.md:91",
+        "src/specle/blueprints/skills/cancel/SKILL.md:94"
+      ],
+      "analysis": "Capability cleanup can modify files before cancellation switches branches. Git may block the switch, or the destination may restore the sections that were removed.",
+      "recommendation": "Use the checkout-preservation workflow for the affected capability files and retain the cleaned state and retry evidence.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Preserve cleaned capability files and retry information across the cancellation branch switch.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "CANCEL-SWITCH-IDENTIFIERS",
+      "source_ids": [
+        "independent-capability-review-04"
+      ],
+      "severity": "P3",
+      "description": "The cancellation switch failure path says to retain sidecar identifiers that were already removed.",
+      "evidence": [
+        "src/specle/blueprints/skills/cancel/SKILL.md:93",
+        "src/specle/blueprints/skills/cancel/SKILL.md:94"
+      ],
+      "analysis": "Sidecar links, pause records and registry entries are removed before checkout preservation begins, so a failed switch cannot retain those identifiers for retry.",
+      "recommendation": "Retain the identifiers until the branch switch and restoration succeed, avoiding a new recovery record.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Keep identifying records until checkout switch and restoration succeed; do not add a separate recovery record.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "PR130-DETACH",
+      "source_ids": [
+        "copilot-5052915885"
+      ],
+      "severity": "P2",
+      "description": "A sidecar detached from a paused parent can retain pending capabilities describing discarded work.",
+      "analysis": "Activation restarts the detached sidecar as a fresh defined change but does not remove its old pending capability sections.",
+      "evidence": [
+        "src/specle/blueprints/skills/activate/SKILL.md:187"
+      ],
+      "recommendation": "Remove the detached sidecar\u2019s pending sections while its pause record and parent link still identify it, preserving recovery information on failure.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Clean detached sidecar pending capabilities before removing identifying recovery records.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; independent corrective review approved."
+    },
+    {
+      "id": "PR130-PARTIAL",
+      "source_ids": [
+        "copilot-5052915914"
+      ],
+      "severity": "P2",
+      "description": "Reconciling part of a change can remove its entire pending section, including effects not yet delivered.",
+      "analysis": "The current workflow removes a change\u2019s pending section after applying delivered effects. If that section also contains implemented follow-up not yet on the default branch, removing the entire section loses it.",
+      "evidence": [
+        "src/specle/blueprints/workflows/capability-merge.md:24"
+      ],
+      "recommendation": "Reconcile only effects evidenced as delivered and retain undelivered effects in the pending section.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Reconcile only delivered effects and retain remaining undelivered effects in the pending section.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; independent corrective review approved."
+    },
+    {
+      "id": "EARLIER-DELIVERY-FOLLOWUP",
+      "source_ids": [
+        "independent-capability-review-06"
+      ],
+      "severity": "P3",
+      "description": "Earlier delivered capability effects can remain pending while follow-up is active.",
+      "evidence": [
+        "src/specle/blueprints/skills/complete/SKILL.md:80",
+        "src/specle/blueprints/skills/sync/SKILL.md:45"
+      ],
+      "analysis": "Complete returns and sync skips the change while follow-up is active, so neither reconciles an earlier PR that reached the default branch until follow-up finishes.",
+      "recommendation": "Reconcile evidenced earlier deliveries while preserving active follow-up and its undelivered effects.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Reconcile evidenced earlier delivery while preserving active follow-up, its pending effects and selection.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; independent corrective review approved."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "completed",
+      "resolved_at": 1798174749,
+      "source_ids": [
+        "scope-audit-2026-12-25"
+      ],
+      "item_ids": [
+        "SCOPE-TRIM",
+        "CAPABILITY-TIMING",
+        "CAPABILITY-INTEGRITY",
+        "DELIVERY-HISTORY",
+        "LEGACY-PREFERENCE"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 2,
+        "varied": 3,
+        "no_action": 0,
+        "dispatched": 5,
+        "completed": 5,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798176786,
+      "source_ids": [
+        "independent-capability-review-01"
+      ],
+      "item_ids": [
+        "CAPABILITY-CHECKOUT",
+        "RESET-SIDECAR-CAPABILITIES"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798176786,
+      "source_ids": [
+        "independent-capability-review-02"
+      ],
+      "item_ids": [
+        "SIDECAR-CLEANUP-ORDER"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798176786,
+      "source_ids": [
+        "independent-capability-review-03"
+      ],
+      "item_ids": [
+        "CANCEL-CAPABILITY-CHECKOUT"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798176786,
+      "source_ids": [
+        "independent-capability-review-04"
+      ],
+      "item_ids": [
+        "CANCEL-SWITCH-IDENTIFIERS"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798178479,
+      "source_ids": [
+        "independent-capability-review-06"
+      ],
+      "item_ids": [
+        "EARLIER-DELIVERY-FOLLOWUP"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798181836,
+      "source_ids": [
+        "copilot-5052915885",
+        "copilot-5052915914"
+      ],
+      "item_ids": [
+        "PR130-DETACH",
+        "PR130-PARTIAL"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
     }
   ]
 }

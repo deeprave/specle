@@ -1,109 +1,47 @@
-# Design: Add completeless delivery support
+# Design: stage capability changes until delivery
 
 ## Overview
 
-Reuse `committed` as the durable active implementation-delivery state. Do not create a `delivered` state or migrate existing records. `commit` records implementation evidence but deliberately does not merge or request auto-merge, because external review and further commits can still occur.
-
-```text
-approved ── commit ──► committed (active, reviewable)
-                            │
-                            ├─ complete: determine final-delivery state by model;
-                            │            for a mergeable request, ask before merge;
-                            │            on confirmed final delivery, verify capability digest,
-                            │            reconcile capabilities and dependencies;
-                            │            release selection and synchronise the default branch
-                            │
-                            ├─ activate: reinstate only an open request's recorded branch
-                            │
-                            └─ archive (non-current only):
-                                 open request -> error
-                                 closed unmerged request -> confirmed, resumable cancel transfer
-                                 confirmed final delivery -> local terminal complete archive
-                                                              └─ syncspecs delivers inventory
-```
-
-`complete` is operational, not a default terminal lifecycle transition. Normal completion retains `committed`; archive is the only operation that makes an immutable terminal `complete` record. A legacy project preference optionally chains complete to archive and then syncspecs after the safe complete phase.
-
-## Delivery evidence
-
-Delivery evidence is a structured repository map, rather than one mutable branch or request field. Each repository identity is the binding key and contains newest-first histories for the branches, requests, and commits associated with that repository. A corrective commit records new evidence without erasing valid earlier entries. A spec can contain several repository entries.
-
-Every consumer selects a repository entry before selecting the relevant newest evidence item for the requested operation. It validates repository identity, branch names, provider request identities, and commit identifiers at its boundary; values pass to Git and provider clients as separate arguments or structured parameters, never embedded in shell commands. Missing, malformed, ambiguous, or unsupported evidence fails closed with an actionable diagnostic.
-
-The request-aware model evaluates the selected request's open, closed-unmerged, or merged state through the configured provider integration. The other supported delivery models evaluate their recorded evidence differently:
-
-- Local-only delivery treats the recorded implementation commit as its final delivery evidence.
-- Local branch delivery requires the recorded commit to be incorporated into the configured local target.
-- Local branch with upstream requires that target incorporation and its configured upstream delivery evidence.
-- Direct shared-upstream delivery requires the recorded commit to be confirmed on the configured delivery branch.
-
-Unavailable provider access, authentication, authority, or request identity is a distinct state, never a substitute for evidence. A manual continuation requires both project policy and explicit user direction.
+Keep each existing capability document as the home of confirmed content. Append a `## Pending changes` addendum at the end when needed, with a `### <change-name>` section for each contributing change. Content before the addendum is confirmed; a document without an addendum remains valid and confirmed. Each section describes implemented additions, modifications, removals and conflicts against the named capability using ordinary Markdown. Do not present planning-only proposals as implemented work. Preserve user-authored material and stop for user direction if an existing document cannot be distinguished safely from the managed addendum.
 
 ## Architecture
 
-1. Retain `ChangeStatus.COMMITTED`, existing schema values, committed correction routes, and sidecar matching rules. Update policies and skills to define committed as the normal post-push endpoint rather than a mandatory pre-archive phase.
-2. Replace singular delivery fields with a backward-compatible normalisation path to repository-scoped evidence stacks. All record writers append or promote evidence consistently; all readers render the relevant current item without discarding history.
-3. Refactor `complete` into a final-delivery inspection and worktree-release workflow. It uses the delivery model's recorded evidence, requests explicit authority only when an eligible request can be merged, and never enables auto-merge. It clears the matching selector only after safely reaching the configured default branch and performing the permitted upstream update. Dirty or otherwise obstructed worktree state stops the release without stashing or data loss.
-4. On confirmed final delivery, `complete` verifies the current distillation digest before applying `capabilities.md` to the capability ledger and only then removes matching explicit dependencies. `distil` is the sole writer of `capabilities.md` and writes the proposal/input digest. A mismatch stops without changing capabilities or dependencies and directs to revise and the normal planning replay. This change does not design capability action ordering or conflict recovery; that belongs to `refactor-specle-validate`.
-5. Add a per-spec `capability-merge.json` artifact with the latest successful proposal digest, timestamp, and affected capability identities. Add a compact `capability_merge` summary to `status.json` containing the current proposal digest, applied digest, state, and applied timestamp. A repeated complete with a matching applied digest is idempotent.
-6. Add managed installed and blueprint `archive` skills and index entries. Archive selects only non-current committed records and determines eligibility from model-specific evidence. An open request is an error; a closed-unmerged request asks confirmation then hands off resumably to `cancel`; confirmed final delivery moves to an immutable terminal archive locally. It neither switches branches nor commits or pushes inventory material.
-7. Retain `syncspecs` as the sole inventory delivery workflow. It delivers local archive moves and capability changes in batches through the configured project model; archive does not duplicate its branch or request logic.
-8. Update activation to recognise an explicitly named committed record with an open request. It safely reinstates the selected repository's recorded branch and selector to permit triage or corrective work. A merged request is not reopenable and directs the user to archive or a new spec.
-9. Update onboarding and project delivery configuration with the legacy automatic-archive preference. Missing configuration means opt-out and emits migration guidance. When enabled, complete calls archive and then syncspecs after its normal final-delivery and release phase.
-10. Update lifecycle next-action routing: selected committed maps to complete; non-current open-request committed work maps to activate or complete; non-current committed work with confirmed final delivery maps to archive. Keep historic complete and cancelled records terminal and active inventory filtering unchanged.
+A managed `capability-merge` workflow uses the existing `control-directory`, `operation-locks` and `capability-snapshot` workflows. Its caller supplies the change and operation: stage implemented work, reconcile delivered work, or remove cancelled work. It resolves affected capability documents from the change's proposal and actual implementation, rereads them under the capability and affected-change locks, and performs bounded updates. Installed and blueprint copies must match.
 
-Spec-operation coordination is intentionally deferred to `add-spec-lock-protocol`; this design neither specifies nor assumes its locking mechanism. Both `.agents/` installed material and `src/specle/blueprints/` change together. The Python CLI remains asynchronous and uses the existing AnyIO filesystem and process boundaries.
+- **Stage:** after implementation has produced observable behaviour, add or refresh only that change's pending sections. The workflow may be called by applicable build or delivery skills; refresh at completion before releasing the change. Preserve confirmed content and other pending sections. If the implementation or ownership is unclear, report it instead of guessing.
+- **Reconcile:** after work reaches the configured default branch, reread confirmed content and all pending sections. Reconcile the delivered change's section against both the current confirmed content and the other staged additions. Resolve conflicts before updating confirmed content; remove only the delivered section after the confirmed update succeeds. Remove the addendum heading if it has no remaining sections.
+- **Cancel:** remove only the cancelled change's pending sections and any now-empty addendum heading. Preserve confirmed content and the sections of other changes.
 
-## API / data
+A direct delivery to the default branch is eligible for reconciliation after its configured delivery succeeds. Branch work is eligible only after it reaches the default branch; merging to an intermediate branch is insufficient. A closed unmerged PR retains its section while the change is active. Follow-up work updates its section to reflect what is implemented; it does not automatically confirm the new work because an earlier PR merged. Preserve current delivery evidence and use the configured model rather than inferring final delivery.
 
-- `status.json.status` continues to use `committed`; no `delivered` enum or schema value is introduced.
-- Delivery evidence is repository-scoped. Every repository holds newest-first branch, request, and commit histories; legacy singular data normalises into one repository entry without losing meaning.
-- `status.json.capability_merge` is a compact summary of proposal digest, applied digest, merge state, and applied timestamp. It is a status summary, not a history log.
-- `capability-merge.json` is a per-spec latest-only ledger containing the successful proposal digest, application time, and affected capability identities/actions. It is overwritten only after a successful reconciliation.
-- The project delivery configuration gains an explicit legacy automatic-archive preference. Missing means opt-out with migration guidance.
-- `archive` is an agent workflow command and skill, not a new mutable `specle` CLI subcommand. Existing `specle specs` serialisation retains its shape and derives next actions from evidenced delivery state.
+Integrate the workflow at relevant build, commit, complete, cancel and sync boundaries without assigning archival to anything other than `sync`. `distil` continues to prepare a proposal; it does not claim planned work has been implemented. Include guidance for readers to distinguish staged sections from confirmed content. No new CLI command, separate archive skill, digest ledger, legacy archival mode or multi-repository change model is required.
 
-## Error handling
+## Data and error handling
 
-| Condition | Behaviour |
-| --- | --- |
-| Evidence is malformed, ambiguous, or unsupported | Stop without mutation and identify the repository and field requiring correction. |
-| Provider state or authority is unavailable | Report unavailable state; do not infer mergeability or proceed manually without policy and user authority. |
-| Complete cannot safely return to the default branch | Preserve selection and branch; report the obstruction without stashing, reset, or force operations. |
-| Request is open but not mergeable | Complete releases the spec when safe but does not merge, apply capabilities, or remove dependencies. |
-| Final delivery is confirmed | Complete verifies the digest, then reconciles capabilities and dependencies once before releasing the selector and worktree. |
-| Capability digest differs | Preserve capability files, ledger state, and dependencies; stop and require revise followed by normal planning replay. |
-| Reopen requested for a merged request | Reject reopening and direct to archive or a new spec. |
-| Archive targets current or open-request work | Stop without mutation. |
-| Archive sees closed unmerged work | Ask for cancellation confirmation; on confirmation transfer resumably to cancel and report its next required decision. |
-| Syncspecs cannot deliver local archive inventory | Preserve local archive state and use syncspecs' existing retry path. |
-
-## Report/output rendering
-
-```text
-name                       kind    status     next_action
-release-notes              change  committed  archive
-fix-published-request      change  committed  activate
-add-completeless-support   change  committed  complete
-```
-
-`status` reports the selected record's committed state and repository-scoped delivery evidence without claiming final delivery unless confirmed. Inventory reports `complete` for a selected committed record, `activate` or `complete` for an open non-current request, and `archive` only for non-current committed work with confirmed final delivery.
+The addendum and its change headings are Markdown in each capability file. Change names use the existing naming policy. Updates are idempotent by capability and change name, retain unrelated content, and use recoverable preimages across affected files. If ownership, delivery state, implementation evidence or conflict resolution is ambiguous, retain confirmed and pending content and report the specific issue. Release locks before user interaction; reacquire and reread before applying the decision. If an update fails, preserve recovery information and do not report finalisation.
 
 ## Capability impact
 
-- **MODIFIED `workflow`** — committed becomes a normal resumable endpoint; complete releases work without mandatory archival.
-- **MODIFIED `delivery`** — repository-scoped evidence stacks, model-specific final-delivery checking, user-authorised merge, digest-guarded capability reconciliation, explicit archive, cancellation routing, and syncspecs ownership are separated.
-- **MODIFIED `inventory`** — committed records remain visible with evidence-aware next actions.
-- **MODIFIED `sidecars`** — committed sidecars retain matching delivery evidence through completion and archive decisions.
-- **MODIFIED `project-quality`** — onboarding and migration guidance expose the breaking workflow default.
+- **Updated: capability records** — distinguish confirmed content from per-change pending additions, updates, removals and conflicts.
+- **Updated: delivery** — reconcile staged changes when delivery reaches the default branch.
+- **Updated: workflow** — stage implemented work, refresh follow-up and remove cancelled pending sections while retaining current sync archival.
 
-## Test strategy
+## Verification
 
-- Cover unchanged enums and schema, committed lifecycle correction routes, and legacy active and archived records.
-- Cover repository-scoped newest-first evidence normalisation, multiple repositories, multiple entries per repository, corrective delivery preservation, malformed evidence rejection, and argument-safe provider and Git calls.
-- Cover complete for local-only, local branch, upstream branch, direct upstream, mergeable-open, blocked-open, merged, unavailable-integration, and dirty-worktree states; assert no auto-merge, safe selector cleanup, branch synchronisation, and final-delivery-only dependency removal.
-- Cover distil's sole ownership of `capabilities.md`, proposal/input digest recording, matching idempotence, mismatch stop-and-revise behaviour, artifact and summary preservation, and no dependency removal on mismatch.
-- Cover open-request activation, merged-request rejection, corrective committed delivery, sidecars, and text, JSON, CSV, and Markdown status and inventory routing.
-- Cover selected and open-request archive rejection, confirmation-gated closed-unmerged resumable cancellation transfer, confirmed-final-delivery local archive, bulk eligibility selection, retries, immutable archives, and syncspecs hand-off.
-- Cover onboarding default and migration guidance and explicit legacy automatic archival through archive plus syncspecs.
-- Run `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, `uv run ty check`, and `uv run specle validate . --verbose`.
+Check unannotated documents; staging and updating a section; multiple changes, conflicts and incremental reconciliation; direct and branch delivery, including intermediate branches; closed unmerged PRs and cancellation; retries; and preservation of unrelated content. Verify installed and blueprint workflow guidance and documentation. Use supported behaviour checks and project quality gates; do not add tests for removed interfaces.
+
+## Checkout and sidecar recovery
+
+Extend the existing checkout-preservation workflow to snapshot affected capability files as well as change directories, with capability and change locks, index protection, collision checks and retained recovery copies on failure. Cancellation removes pending sections for the target and each sidecar actually reset before removing the pause records, links or registry entries that identify those sidecars. It preserves separately developed sidecars and recoverable preimages; cleanup failure leaves the identifying records available for retry.
+
+Cancellation applies checkout preservation to its cleaned capability files when switching branches, retaining the removal of cancelled sections and preserving independent destination content and retry evidence.
+
+During cancellation, retain the sidecar identification records until the checkout switch and restoration succeed, then reset and unlink the affected sidecars. No separate recovery record is introduced.
+
+## Partial delivery and detached sidecars
+
+On partial delivery, reconcile only effects established as delivered and retain the remaining effects in that change’s pending section; remove the section only when nothing remains pending. Before a paused sidecar is detached and restarted fresh, remove its pending sections while its pause record and parent link still identify it; preserve recovery data if cleanup fails.
+
+## Earlier delivery during follow-up
+
+Completion and sync can reconcile capability effects from an evidenced earlier delivery when that work has reached the default branch, even while later work remains active. Inspect recorded current or previous delivery evidence and reconcile only evidenced effects. Keep the follow-up status, reservation, selection, branch, pending intent and undelivered content unchanged; do not record final completion or archive the change. Respect reservation ownership and existing sync preflight.

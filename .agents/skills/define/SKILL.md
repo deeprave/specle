@@ -14,7 +14,7 @@ lifecycle:
 
 # Define a change
 
-Use the `control-directory` workflow before accessing Specle records.
+Use the `control-directory` workflow before accessing Specle records. Use the `capability-snapshot` workflow when reading capability records, distinguishing confirmed content from pending sections.
 
 Use `define [<type>] <slug>`, where `<type>` is `feature`, `tooling`, `chore`, `bugfix`, `refactor`, `spike`, `release`, or `docs`. When no type is supplied, classify the primary intent as `feature`, `tooling`, or `chore`; use `feature` if the classification is ambiguous. Create or refine an evidence-led definition without selecting or commencing it. Preserve an explicitly supplied slug and kind.
 

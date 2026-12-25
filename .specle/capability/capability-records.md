@@ -34,3 +34,9 @@ Source: `add-capabilities-record` in `.specle/archive/`.
 
 - **WHEN** completion applies a proposal in a shared control directory
 - **THEN** it uses the shared capability lock and preserves unrelated capability content
+
+## Pending changes
+
+### add-completeless-support
+
+Implemented workflow guidance stages each change’s additions, updates, removals and conflicts under a pending addendum, leaving confirmed capability text intact. Existing documents without an addendum remain confirmed. The workflow reconciles delivered effects with confirmed and other pending content, retains effects not yet delivered, and preserves unrelated sections.
