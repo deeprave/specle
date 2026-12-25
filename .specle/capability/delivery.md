@@ -31,7 +31,7 @@ Local approval, implementation commitment and final delivery are distinct events
 ### Scenario: Apply capability changes
 
 - **WHEN** completion handles a change with a final capability proposal
-- **THEN** it applies the agreed proposal to current capability records before archival
+- **THEN** it stages the implemented effects and reconciles them when the relevant work reaches the default branch
 
 ### Scenario: Preserve an existing edit
 
@@ -74,8 +74,12 @@ Sources: `add-delivery-policy`, `add-wrapup-skill`, `cleanup-complete`, `add-cha
 - **WHEN** a named completed change reaches final delivery
 - **THEN** completion safely synchronises the current checkout without displacing another active selection
 
-## Pending changes
+### Scenario: Reconcile while follow-up is active
 
-### add-completeless-support
+- **WHEN** an earlier delivery reaches the default branch while later follow-up remains active
+- **THEN** its evidenced effects can be reconciled without completing or disturbing the follow-up
 
-Implemented delivery guidance stages capability changes before final delivery and reconciles them when the relevant work reaches the configured default branch. Earlier evidenced deliveries can be reconciled while later follow-up remains active; undelivered effects remain pending. Intermediate branch merges do not qualify. A closed unmerged PR retains its pending sections while the change remains active.
+### Scenario: Retain unmerged capability changes
+
+- **WHEN** a PR closes without merging and its change remains active
+- **THEN** its pending capability sections remain visible and are not treated as confirmed

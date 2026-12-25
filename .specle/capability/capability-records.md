@@ -6,7 +6,7 @@ Maintain a current account of implemented capabilities.
 
 ## Requirement: Maintain current capability records
 
-The project maintains one Markdown document per capability under `.specle/capability/`, containing requirements and observable scenarios.
+The project maintains one Markdown document per capability under `.specle/capability/`, containing confirmed requirements and observable scenarios. Per-change pending sections describe implemented effects that have not yet reached the default branch; documents without an addendum remain entirely confirmed.
 
 ### Scenario: Derive a proposal
 
@@ -21,12 +21,12 @@ The project maintains one Markdown document per capability under `.specle/capabi
 ### Scenario: Complete a change
 
 - **WHEN** a change with a capability proposal is completed
-- **THEN** completion compares the proposal with current capability records and applies agreed changes before archival
+- **THEN** completion stages implemented effects and reconciles delivered effects with confirmed and other pending content after the work reaches the default branch, retaining undelivered effects
 
 ### Scenario: Cancel a change
 
 - **WHEN** a change with a capability proposal is cancelled
-- **THEN** its proposal is archived without applying it to the current capability records
+- **THEN** its pending capability sections are removed without changing confirmed content or other changes’ pending sections
 
 Source: `add-capabilities-record` in `.specle/archive/`.
 
@@ -35,8 +35,7 @@ Source: `add-capabilities-record` in `.specle/archive/`.
 - **WHEN** completion applies a proposal in a shared control directory
 - **THEN** it uses the shared capability lock and preserves unrelated capability content
 
-## Pending changes
+### Scenario: Reconcile incremental work
 
-### add-completeless-support
-
-Implemented workflow guidance stages each change’s additions, updates, removals and conflicts under a pending addendum, leaving confirmed capability text intact. Existing documents without an addendum remain confirmed. The workflow reconciles delivered effects with confirmed and other pending content, retains effects not yet delivered, and preserves unrelated sections.
+- **WHEN** only part of a change’s implemented capability effects reaches the default branch
+- **THEN** reconciliation applies evidenced delivered effects and retains undelivered effects in the pending section

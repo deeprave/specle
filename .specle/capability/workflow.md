@@ -166,8 +166,11 @@ Sources: `add-decision-gated-progression`, `restructure-spec-state`, `enhance-de
 - **THEN** it checks out the new change branch and registers the updated association
 - **AND** cleanup preserves a checkout and association when unrelated active work is present
 
-## Pending changes
+## Requirement: Stage capability changes
 
-### add-completeless-support
-
-Implemented workflow guidance stages capability changes as work is implemented, refreshes them for later work, and removes pending sections for a cancelled change, the sidecars it resets, and a paused sidecar detached for a fresh restart. Checkout preservation includes affected capability files. Sync remains responsible for archival.
+- **WHEN** implemented work changes capabilities before final delivery
+- **THEN** a shared workflow records the change’s pending effects without replacing confirmed content
+- **WHEN** a change is cancelled or a sidecar is reset or freshly detached
+- **THEN** its pending capability sections are removed while unrelated sections remain
+- **WHEN** checkout preservation handles affected work
+- **THEN** it preserves affected capability files alongside change records
