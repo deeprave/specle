@@ -1,0 +1,22 @@
+# Tasks: complete a change without keeping it current
+
+- [x] 1. Add supported lifecycle-routing checks for a complete change awaiting final PR delivery; update `src/specle/lifecycle.py` and relevant state metadata only where needed.
+- [x] 2. Exercise an isolated Git checkout and inspect guidance for the first open-PR completion; implement the managed `change-checkout` workflow and update installed and blueprint `complete` skills to release the matching selection and return safely to main while preserving delivery evidence.
+- [x] 3. Exercise checkout preservation with retained change records; update installed and blueprint `activate` guidance to preserve `complete`, recover pauses first and retain existing delivery identity.
+- [x] 4. Check lifecycle metadata and guidance for triage of completed changes regardless of their original PR state; update installed and blueprint `triage` guidance, applicable lifecycle metadata and corrective follow-up routing without assuming an unavailable PR state.
+- [x] 5. Exercise isolated Git scenarios for named completion with another selected change or sidecars, on main and on a feature branch; update `complete` guidance to synchronise the current checkout without changing unrelated selection or discarding work.
+- [x] 6. Exercise supported scenarios for conflicts, dirty worktrees and worktree-owned main branches during completion; update affected workflows to preserve and report recoverable state.
+- [x] 7. Check guidance for sync discovery of pending completed PRs, finalisation and an empty inventory; update installed and blueprint `sync` guidance, preserving configured delivery and avoiding empty record delivery.
+- [x] 8. Exercise existing local-only, local-branch and direct shared delivery paths and update related lifecycle and delivery policy copies only where required to retain single-completion behaviour.
+- [x] 9. Update `docs/` and README workflow guidance for early release, separate follow-up delivery, named finalisation and sync; reconcile relevant capability proposals without changing the current ledger.
+- [x] 10. Run focused behavioural checks, project quality gates, documentation checks and Specle validation; prepare evidence for verification and independent review.
+- [x] 11. Update the installed and blueprint `specle` skill Mermaid diagram to show the completed-change follow-up and finalisation paths; reconcile any related documentation.
+- [x] 12. Revise installed and blueprint `session` guidance for completion hand-off, `session clean`, safe `session close`, reusable worktrees and registry association updates; exercise the supported session flows.
+- [x] 13. Reconcile completion and session hand-off to avoid recursion and safely detach a reusable linked worktree without checking out another worktree’s main branch.
+- [x] 14. Restrict open-PR checkout and session hand-off to the selected change; verify named unmerged completion preserves another active checkout and association.
+- [x] 15. Implement finally closed activation checks, paused recovery precedence and completed sidecar follow-up; preserve the primary selection and prior delivery evidence.
+- [x] 16. Implement fresh branch-and-PR follow-up delivery for an active completed change, including prior delivery evidence and accurate reporting of a closed, unmerged original PR.
+- [x] 17. Guard session cleanup against unrelated active changes or sidecars and revise the Mermaid overview to use one activate node with labelled paths.
+- [x] 18. Make completed-origin triage transition and no-action routing explicit; put final-closure and pause-recovery checks ahead of kind-specific activation.
+- [x] 19. Preserve completed-origin triage scope across interruption and use it when resolving the findings.
+- [x] 20. Align the separate-change dispatch route with completed-origin restoration.

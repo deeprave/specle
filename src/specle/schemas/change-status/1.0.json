@@ -126,6 +126,13 @@
         "null"
       ],
       "properties": {
+        "previous": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "minProperties": 1
+          }
+        },
         "completion": {
           "type": "object",
           "required": [
@@ -148,6 +155,18 @@
             }
           },
           "additionalProperties": false
+        },
+        "follow_up": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "const": "pending"
+            }
+          },
+          "additionalProperties": true
         }
       },
       "additionalProperties": true

@@ -30,7 +30,8 @@ flowchart TD
     resolve -->|local review, no follow-up| approved[approved]
     resolve -->|committed, no follow-up| committed[committed]
     define[define] -->|create or refine| defined[defined]
-    defined --> activate[activate] --> estimate[estimate] --> estimated[estimated]
+    defined --> activate[activate]
+    activate -->|first activation| estimate[estimate] --> estimated[estimated]
     estimated -->|M/L/XL| design[design] --> designed[designed] --> tasks[tasks]
     estimated -->|S| tasks --> planned
     planned --> distil[distil] --> distilled[distilled]
@@ -42,10 +43,16 @@ flowchart TD
     approved --> commit[commit] --> committed
     committed --> complete[complete] --> completed[complete]
     committed -->|feedback| triage
+    completed -->|follow-up before final closure| activate
+    activate -->|follow-up feedback| triage
+    completed -->|finalised| sync[sync] --> archived[archived]
+    completed -->|release worktree| session_clean[session clean] --> reusable[worktree available]
+    reusable --> session_new[session new]
+    reusable --> session_close[session close]
     classDef skill fill:#ffd6e7,stroke:#a52658,color:#351020,font-weight:bold,font-size:16px
     classDef status fill:#dbeafe,stroke:#4b79a8,color:#102a43,font-size:11px
-    class define,activate,estimate,design,tasks,distil,build,verify,review,triage,resolve,revise,commit,complete skill
-    class defined,estimated,designed,planned,distilled,building,verified,approved,committed,completed,findings,triaged status
+    class define,activate,estimate,design,tasks,distil,build,verify,review,triage,resolve,revise,commit,complete,sync,session_clean,session_new,session_close skill
+    class defined,estimated,designed,planned,distilled,building,verified,approved,committed,completed,archived,reusable,findings,triaged status
 ```
 
 For other navigation requests, use concise descriptions, include usage when the user asks which skill to choose or how one applies, and include both when useful. Do not describe a skill as a slash command or list skills absent from the index.

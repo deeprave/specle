@@ -1,0 +1,508 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-local-01",
+      "system": "independent-agent",
+      "kind": "implementation-review",
+      "reviewed_at": 1798154222,
+      "review_phase": "post-verification",
+      "implementation_revision": "tracked diff sha256:9f62a1cec466b7caf578da01feda8b4ba1a5c908ce23a219d0fc72c085bde097"
+    },
+    {
+      "id": "independent-local-02",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798159186,
+      "review_phase": "post-verification",
+      "implementation_revision": "tracked diff sha256:0ad2d6dabf8e115e0b0698bad80d3f3eb96631ba0e4b8d7cec27df43a2ca26b6"
+    },
+    {
+      "id": "independent-local-03",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798161885,
+      "review_phase": "post-verification",
+      "implementation_revision": "tracked diff sha256:7ec266174d1640aab69d154fc22ab76855ef375c4ae2d30c2bbde8dcbff30fd1",
+      "outcome": "approved"
+    },
+    {
+      "id": "indie-junie-1",
+      "system": "junie",
+      "kind": "independent-review",
+      "reviewed_at": 1798162723,
+      "review_phase": "implementation-review",
+      "implementation_revision": "sha256:0e24c12eb9c19a1ee342d4eba19ebce3d5938258cb7569efe1cddfb23cb6856b"
+    },
+    {
+      "id": "indie-claude-1",
+      "system": "claude",
+      "kind": "independent-review",
+      "reviewed_at": 1798162723,
+      "review_phase": "implementation-review",
+      "implementation_revision": "sha256:0e24c12eb9c19a1ee342d4eba19ebce3d5938258cb7569efe1cddfb23cb6856b",
+      "note": "Read prior change review findings; independence from earlier reviews is limited."
+    },
+    {
+      "id": "indie-matilda-log",
+      "system": "matilda",
+      "kind": "review-log",
+      "reviewed_at": 1798165008,
+      "review_phase": "implementation-review",
+      "implementation_revision": "sha256:0e24c12eb9c19a1ee342d4eba19ebce3d5938258cb7569efe1cddfb23cb6856b",
+      "note": "Incomplete source: findings summarized in client log; JSON write denied.",
+      "content_fingerprint": "sha256:e11789977ba861d8183b730a0cddd3e2c8a70ebfc666173317c12a6faa715096"
+    },
+    {
+      "id": "independent-local-04",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798168790,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-local-05",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798169742,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-local-06",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798170309,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-local-07",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798170703,
+      "review_phase": "post-verification",
+      "outcome": "approved"
+    }
+  ],
+  "items": [
+    {
+      "id": "WORKTREE-HANDOFF",
+      "source_ids": [
+        "independent-local-01"
+      ],
+      "severity": "P2",
+      "description": "The open-PR hand-off cannot reliably release a session-created linked worktree.",
+      "evidence": [
+        "src/specle/blueprints/skills/complete/SKILL.md:83",
+        "src/specle/blueprints/skills/session/SKILL.md:48"
+      ],
+      "analysis": "A linked worktree cannot check out main while the primary worktree owns that branch. Session clean also cannot remove the current non-main worktree, and its branch and merge checks can block association cleanup. The proposed hand-off therefore stops before another change can use that worktree.",
+      "recommendation": "Define how an active linked worktree releases its change association and remains usable without checking out a branch owned by another worktree; preserve existing cleanup safeguards.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Revise session clean to complete and release an association, add session close for safe worktree disposal, and allow session new to reuse a prepared worktree and register its new branch.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Revised session hand-off, reuse and closure; independent follow-up confirmed this issue addressed."
+    },
+    {
+      "id": "NAMED-OPEN-HANDOFF",
+      "source_ids": [
+        "independent-local-02"
+      ],
+      "severity": "P2",
+      "description": "Completing an unmerged non-selected change can switch the invoking worktree and clean its association.",
+      "evidence": [
+        "src/specle/blueprints/skills/complete/SKILL.md:82"
+      ],
+      "analysis": "The open-PR hand-off is not restricted to the selected change, even though a named non-selected completion must preserve another active change and its checkout.",
+      "recommendation": "Apply the release and session cleanup only to the selected change and its associated worktree; leave an already-released unmerged named delivery pending without changing the invoking checkout.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "A non-selected pending delivery must not change another active checkout or its session.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Scoped checkout and session hand-off to selected work; non-selected unmerged delivery remains pending. Independently reviewed."
+    },
+    {
+      "id": "junie-1",
+      "source_ids": [
+        "indie-junie-1"
+      ],
+      "severity": "P2",
+      "description": "Completed standalone sidecars cannot reactivate their delivery branch for follow-up.",
+      "evidence": "The new completed-delivery reactivation procedure applies only to a primary change, while the ordinary activation preflight permits bugfix, refactor and docs sidecars only from defined, planned or distilled. Complete and triage explicitly support named sidecars, including independently delivered ones, so a completed standalone sidecar with an open PR has no corresponding supported activation and checkout route.",
+      "references": [
+        ".agents/skills/activate/SKILL.md:193",
+        ".agents/skills/activate/SKILL.md:199-200",
+        ".agents/skills/complete/SKILL.md:76-80",
+        ".agents/skills/triage/SKILL.md:61-63"
+      ],
+      "analysis": "Independent review finding to assess against the current workflow and user decisions.",
+      "recommendation": "Provide a completed-sidecar follow-up route that checks the recorded PR, safely restores its delivery branch and registers the sidecar without displacing a primary selection; cover independently delivered sidecars in the lifecycle and manual guidance checks.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Support follow-up on completed sidecars with unmerged PR delivery, preserving any primary selection.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "junie-3",
+      "source_ids": [
+        "indie-junie-1"
+      ],
+      "severity": "P2",
+      "description": "The unmerged-PR guard is not revalidated after review decisions or before delivery of follow-up.",
+      "evidence": "Triage checks the PR before collecting findings, then may wait for multiple user decisions before transitioning complete to triaged or building. Auto-merge may finish during that interval; resolve and commit then route the follow-up as previously committed delivery without a new PR-state check, even though the new policy requires post-merge work to use a separate change.",
+      "references": [
+        ".agents/skills/triage/SKILL.md:63-81",
+        ".agents/skills/resolve/SKILL.md:84-95",
+        ".agents/skills/commit/SKILL.md:44-48",
+        ".agents/policies/lifecycle.md:65"
+      ],
+      "analysis": "Independent review finding to assess against the current workflow and user decisions.",
+      "recommendation": "Recheck the recorded request after decision waits and immediately before acting on or pushing same-PR follow-up; if it has merged, preserve the work and route it to a separate change instead of updating the old delivery.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "decision_rationale": "A change with .completed.json is finally closed and cannot be activated. Before that file exists, triage can proceed regardless of the original PR state; follow-up starts a fresh delivery on a separate PR. This supersedes the earlier proposed auto-merge blocker and same-PR follow-up.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "junie-2",
+      "source_ids": [
+        "indie-junie-1"
+      ],
+      "severity": "P3",
+      "description": "Closed, unmerged pull requests are treated as eligible for same-PR follow-up.",
+      "evidence": "Activation and triage allow any unmerged PR, and named completion reports any unmerged PR as pending. A PR can be closed without merging; pushing follow-up commits does not itself reopen it, so the workflow can approve work for a request that cannot merge while sync leaves it pending indefinitely.",
+      "references": [
+        ".agents/skills/activate/SKILL.md:193",
+        ".agents/skills/triage/SKILL.md:63",
+        ".agents/skills/complete/SKILL.md:80",
+        ".agents/skills/sync/SKILL.md:45"
+      ],
+      "analysis": "Independent review finding to assess against the current workflow and user decisions.",
+      "recommendation": "Distinguish open, merged, closed-unmerged and indeterminate request states; stop and report closed-unmerged deliveries with an authorised recovery path rather than treating them as open.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "decision_rationale": "Allow fresh-PR follow-up regardless of the original PR state, but have complete and sync report a closed, unmerged original delivery accurately.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "MERMAID-DUPLICATE-ACTIVATE-NODE",
+      "source_ids": [
+        "indie-claude-1"
+      ],
+      "severity": "P5",
+      "description": "The updated workflow Mermaid diagram in the `specle` skill renders two separate boxes both labelled \"activate\" instead of one shared node.",
+      "evidence": "In .agents/skills/specle/SKILL.md (and its synced blueprint copy src/specle/blueprints/skills/specle/SKILL.md), the diagram already declares `activate[activate]` on the line `defined --> activate[activate] --> estimate[estimate] --> estimated[estimated]`. The new edge added for this change, `completed -->|unmerged PR follow-up| resume[activate]`, introduces a second Mermaid node id `resume` whose label is also the text \"activate\". Mermaid treats `activate` and `resume` as distinct nodes because they have different ids, even though both display the same label text, and both are added to `classDef skill` styling as separate entries (`class define,activate,resume,estimate,...`). Rendering the diagram therefore shows two disconnected \"activate\" boxes: one reached from `defined`, and one reached from `completed`, rather than a single `activate` skill that both the first-activation path and the reactivation-for-follow-up path lead into.",
+      "references": [
+        ".agents/skills/specle/SKILL.md",
+        "src/specle/blueprints/skills/specle/SKILL.md"
+      ],
+      "analysis": "Independent review finding to assess against the current workflow and user decisions.",
+      "recommendation": "Route the new edge into the existing `activate` node instead of declaring a second node with the same label, e.g. `completed -->|unmerged PR follow-up| activate` (and drop `resume` from the `classDef skill` class list), so the diagram shows reactivation looping back into the single existing `activate` skill rather than implying a distinct second activation step.",
+      "state": "decided",
+      "decision": "vary",
+      "route": "revise",
+      "decision_rationale": "Use one activate node and label first-activation and follow-up paths so the overview does not imply resumed work requires estimation.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "matilda-pause-recovery",
+      "severity": "P2",
+      "description": "Reactivating a paused completed change may take the PR follow-up path before restoring its paused work.",
+      "evidence": "Matilda reported that the new completed-change follow-up path can return before the established pause-recovery procedure.",
+      "references": [
+        ".agents/skills/activate/SKILL.md:189",
+        ".agents/skills/activate/SKILL.md:193",
+        ".agents/skills/activate/SKILL.md:195"
+      ],
+      "recommendation": "Ensure paused work completes its established recovery before any completed-change follow-up path returns.",
+      "source_ids": [
+        "indie-matilda-log"
+      ],
+      "analysis": "Log-derived observation; inspect the workflow and confirm the scenario during triage.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Pause recovery takes precedence before completed-change follow-up.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "matilda-session-selection",
+      "severity": "P3",
+      "description": "Final completion may clean a session while that worktree has an unrelated active selection.",
+      "evidence": "Matilda reported that session cleanup can detach the associated worktree and remove its association without rejecting an unrelated current selection.",
+      "references": [
+        ".agents/skills/complete/SKILL.md:89",
+        ".agents/skills/session/SKILL.md:48",
+        ".agents/skills/session/SKILL.md:50"
+      ],
+      "recommendation": "Preserve the worktree and association when a different change is active in that worktree.",
+      "source_ids": [
+        "indie-matilda-log"
+      ],
+      "analysis": "Log-derived observation; inspect the workflow and confirm the scenario during triage.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Check the associated worktree for unrelated active changes and sidecars before cleanup, preserving its checkout and association.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "COMPLETE-TRIAGE-TRANSITION",
+      "source_ids": [
+        "independent-local-04"
+      ],
+      "severity": "P2",
+      "description": "Completed-origin triage can record pending follow-up without explicitly transitioning the target to triaged.",
+      "evidence": [
+        "src/specle/blueprints/skills/triage/SKILL.md:78",
+        "src/specle/blueprints/skills/resolve/SKILL.md:85"
+      ],
+      "recommendation": "Explicitly transition completed-origin scopes requiring same-change follow-up to triaged and define routing for completed-origin scopes with no same-change work.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Explicitly transition completed-origin follow-up to triaged and clarify no-action and separately routed cases.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "DOCS-ACTIVATION-PRECEDENCE",
+      "source_ids": [
+        "independent-local-04"
+      ],
+      "severity": "P2",
+      "description": "Docs sidecar activation guidance can take precedence over the final-closure and completed-follow-up checks.",
+      "evidence": [
+        "src/specle/blueprints/skills/activate/SKILL.md:179",
+        "src/specle/blueprints/skills/activate/SKILL.md:189"
+      ],
+      "recommendation": "Apply final-closure and pause-recovery/completed-follow-up checks before docs and release kind-specific activation routes.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Apply final-closure and pause-recovery/completed-follow-up checks before docs and release kind-specific activation routes.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "COMPLETE-TRIAGE-ORIGIN",
+      "source_ids": [
+        "independent-local-05"
+      ],
+      "severity": "P2",
+      "description": "Completed-origin triage does not record its originating status and scope before transitioning to triaged.",
+      "evidence": [
+        "src/specle/blueprints/skills/triage/SKILL.md:77",
+        "src/specle/blueprints/skills/resolve/SKILL.md:95"
+      ],
+      "analysis": "After interruption a resolver cannot reliably distinguish a complete origin from a committed origin and may restore the wrong state.",
+      "recommendation": "Record the complete origin and scoped item IDs before transition, and use that evidence during resolution.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Record the complete origin and finding scope before transition, and use it during resolution.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "COMPLETE-DEFINE-RESTORATION",
+      "source_ids": [
+        "independent-local-06"
+      ],
+      "severity": "P3",
+      "description": "Resolve gives conflicting restoration instructions for completed-origin findings routed to a separate change.",
+      "evidence": [
+        "src/specle/blueprints/skills/resolve/SKILL.md:93",
+        "src/specle/blueprints/skills/resolve/SKILL.md:95"
+      ],
+      "analysis": "The define route directs committed-delivery origins to committed, while the completed-origin rule directs the same case to complete.",
+      "recommendation": "Explicitly apply the recorded complete-origin rule to the define route.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Use the recorded complete origin for the separate-change route.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "resolved",
+      "resolved_at": 1798159186,
+      "source_ids": [
+        "independent-local-01"
+      ],
+      "item_ids": [
+        "WORKTREE-HANDOFF"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "resolved",
+      "resolved_at": 1798161885,
+      "source_ids": [
+        "independent-local-02"
+      ],
+      "item_ids": [
+        "NAMED-OPEN-HANDOFF"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798170703,
+      "source_ids": [
+        "indie-junie-1",
+        "indie-claude-1",
+        "indie-matilda-log"
+      ],
+      "item_ids": [
+        "junie-1",
+        "junie-3",
+        "junie-2",
+        "MERMAID-DUPLICATE-ACTIVATE-NODE",
+        "matilda-pause-recovery",
+        "matilda-session-selection"
+      ],
+      "counts": {
+        "total": 6,
+        "accepted": 3,
+        "varied": 3,
+        "no_action": 0,
+        "dispatched": 6,
+        "completed": 6,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798170703,
+      "source_ids": [
+        "independent-local-04"
+      ],
+      "item_ids": [
+        "COMPLETE-TRIAGE-TRANSITION",
+        "DOCS-ACTIVATION-PRECEDENCE"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798170703,
+      "source_ids": [
+        "independent-local-05"
+      ],
+      "item_ids": [
+        "COMPLETE-TRIAGE-ORIGIN"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798170703,
+      "source_ids": [
+        "independent-local-06"
+      ],
+      "item_ids": [
+        "COMPLETE-DEFINE-RESTORATION"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

@@ -67,6 +67,33 @@ async def test_one_worktree_cannot_be_registered_to_two_specs(tmp_path: Path) ->
 
 
 @pytest.mark.anyio
+async def test_reuses_worktree_for_another_change(tmp_path: Path) -> None:
+    await (anyio.Path(tmp_path) / ".specle").mkdir()
+    original = {
+        "spec": "first",
+        "branch": "feature/first",
+        "worktree": str(tmp_path / "tree"),
+        "client": "codex",
+        "state": "ready",
+    }
+    await register_session(tmp_path, original)
+    previous = (await list_sessions(tmp_path))[0]
+
+    await remove_session(tmp_path, previous["worktree"], previous["revision"])
+    await register_session(
+        tmp_path, {**original, "spec": "second", "branch": "feature/second"}
+    )
+
+    current = await list_sessions(tmp_path)
+    assert len(current) == 1
+    assert (current[0]["spec"], current[0]["branch"], current[0]["worktree"]) == (
+        "second",
+        "feature/second",
+        original["worktree"],
+    )
+
+
+@pytest.mark.anyio
 async def test_remove_session_by_worktree_and_revision(tmp_path: Path) -> None:
     await (anyio.Path(tmp_path) / ".specle").mkdir()
     association = {

@@ -353,6 +353,39 @@ async def test_change_status_validates_optional_lifecycle_timestamps() -> None:
 
 
 @pytest.mark.anyio
+async def test_change_status_retains_delivery_while_followup_is_pending() -> None:
+    instance = _change_status(created_at=1_795_252_440)
+    instance["delivery"] = {
+        "reference": "https://example.invalid/pull/1",
+        "head_branch": "feature/example",
+        "target_branch": "main",
+        "follow_up": {"state": "pending"},
+    }
+
+    assert await validate_instance(instance) == SCHEMA_IDENTIFIERS["change-status"]
+
+
+@pytest.mark.anyio
+async def test_change_status_retains_previous_delivery_with_followup() -> None:
+    instance = _change_status(created_at=1_795_252_440)
+    instance["delivery"] = {
+        "reference": "https://example.invalid/pull/2",
+        "head_branch": "feature/example-followup",
+        "target_branch": "feature/example",
+        "follow_up": {"state": "pending"},
+        "previous": [
+            {
+                "reference": "https://example.invalid/pull/1",
+                "head_branch": "feature/example",
+                "target_branch": "main",
+            }
+        ],
+    }
+
+    assert await validate_instance(instance) == SCHEMA_IDENTIFIERS["change-status"]
+
+
+@pytest.mark.anyio
 async def test_change_status_validates_completion_delivery_evidence() -> None:
     instance = _change_status(created_at=1_795_252_440)
     instance["delivery"] = {

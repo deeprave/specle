@@ -611,6 +611,47 @@ async def test_pause_marker_preserves_normal_status_and_routes_activate(
 
 
 @pytest.mark.anyio
+async def test_completed_change_can_enter_triage_followup() -> None:
+    root = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
+    skills = tuple(
+        record.metadata for record in (await scan_managed_inventory(root)).skills
+    )
+    triage = next(skill for skill in skills if skill.name == "triage")
+    assert triage.lifecycle is not None
+    followups = {
+        (edge.target.status, edge.next_skill)
+        for edge in triage.lifecycle.transitions
+        if edge.source.status == "complete"
+    }
+    assert ("triaged", "resolve") in followups
+    assert analyse_lifecycle(skills).diagnostics == ()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("selected", [None, "example"])
+async def test_pending_pr_completion_is_available_without_selection(
+    tmp_path: Path, selected: str | None
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "example", status="complete")
+    status_path = anyio.Path(target / ".specle" / "changes" / "example" / "status.json")
+    status = json.loads(await status_path.read_text())
+    status["delivery"] = {
+        "reference": "https://example.invalid/project/pull/1",
+        "head_branch": "feature/example",
+        "target_branch": "main",
+        "commit": "abc1234",
+        "event": "pull-request-created",
+    }
+    await status_path.write_text(json.dumps(status))
+    record = await resolve_change(await read_change_state(target), "example")
+
+    assert await next_lifecycle_action(record, selected) == "complete"
+    await (anyio.Path(record.directory) / ".completed.json").write_text("{}")
+    assert await next_lifecycle_action(record, selected) == "sync"
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("kind", ["feature", "docs", "release", "bugfix", "refactor"])
 @pytest.mark.parametrize("status", ["complete", "cancelled"])
 async def test_unarchived_terminal_changes_and_sidecars_route_to_sync(

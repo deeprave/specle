@@ -41,8 +41,8 @@
         },
         {
           "name": "session",
-          "description": "Start, list, and clean up independent change worktrees and sessions.",
-          "usage": "Use session new <change-name>, session list, or session clean <change-name> for independent work without displacing the current session."
+          "description": "Start, list, clean and close independent change worktrees and sessions.",
+          "usage": "Use session new <change-name>, session list, session clean <change-name>, or session close [<change-name-or-worktree>] to manage independent work and worktrees."
         },
         {
           "name": "status",
