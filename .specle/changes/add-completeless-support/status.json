@@ -1,10 +1,10 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1796993824,
   "activated_at": 1797008403,
-  "updated_at": 1798176786,
+  "updated_at": 1798176893,
   "progress": {
     "tasks_completed": 11,
     "tasks_total": 11
@@ -16,7 +16,11 @@
     "status": "resolved",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/130",
+    "head_branch": "feature/add-completeless-support",
+    "target_branch": "main"
+  },
   "relationships": [],
   "dependencies": [],
   "revision_note": "Retain sidecar identifiers until cancellation checkout succeeds.",
