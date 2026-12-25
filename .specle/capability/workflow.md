@@ -165,3 +165,9 @@ Sources: `add-decision-gated-progression`, `restructure-spec-state`, `enhance-de
 - **WHEN** `session new` reuses a prepared worktree
 - **THEN** it checks out the new change branch and registers the updated association
 - **AND** cleanup preserves a checkout and association when unrelated active work is present
+
+## Pending changes
+
+### add-completeless-support
+
+Implemented workflow guidance stages capability changes as work is implemented, refreshes them for later work, and removes pending sections for a cancelled change and the sidecars it resets. Checkout preservation includes affected capability files. Sync remains responsible for archival.

@@ -45,7 +45,7 @@ lifecycle:
 
 Use the `control-directory` workflow before accessing Specle records.
 
-Derive a change's proposed changes to current capabilities into its own `capabilities.md`. This is a planning artifact; do not modify `.specle/capability/`. Successful distillation advances `planned` work to `distilled`. Completion applies the final proposal before archiving the change.
+Derive a change's proposed changes to current capabilities into its own `capabilities.md`. This is a planning artifact; do not modify `.specle/capability/`. Successful distillation advances `planned` work to `distilled`. The `capability-merge` workflow stages implemented work and reconciles it after delivery reaches the default branch.
 
 ## Short operation locks
 
@@ -64,6 +64,6 @@ For capability mapping and proposal mutation, acquire `specle lock --capability 
 
 ## Boundaries
 
-- Do not update or delete current capability records; `complete` owns their application.
+- Do not update or delete current capability records during distillation; use the `capability-merge` workflow at its applicable implementation and delivery boundaries.
 - Do not record capability fields or extraction dates in `status.json`; `distilled` is the lifecycle status.
 - Do not use this skill for one-off archive reconstruction.

@@ -149,4 +149,4 @@ Paused spikes record their latest `paused_at` and `resumed_at` and append `spike
 
 ## Capability records
 
-Current capability documents are stored under `.specle/capability/`. Design consults them when proposing work. After design, `distil` creates a per-change `capabilities.md` proposal when capabilities are affected. Completion applies it to the roster before archival; archive reconstruction is a separate activity.
+Capability documents are stored under `.specle/capability/`. Content before a `## Pending changes` addendum is confirmed; each section in the addendum identifies a change whose implemented work has not yet reached the default branch. Documents without an addendum are entirely confirmed. `distil` creates a planning proposal; the `capability-merge` workflow stages implemented changes and reconciles them after delivery. Cancellation removes only the cancelled change’s pending sections.

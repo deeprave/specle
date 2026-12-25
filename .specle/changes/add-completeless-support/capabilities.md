@@ -1,70 +1,25 @@
-# Proposed capability changes: Add completeless delivery support
+# Proposed capability changes: stage capability changes until delivery
 
-## Added
+## Updated: capability-records
 
-None.
+Extend **Maintain current capability records** to distinguish confirmed text from per-change pending sections. Existing documents without an addendum remain confirmed. Update the **Complete a change** and **Cancel a change** scenarios to reconcile delivered sections and remove cancelled sections without disturbing other content.
 
-## Modified
+- **WHEN** implemented work affects a capability before final delivery
+- **THEN** its change-specific pending section is visible without replacing confirmed capability content.
+- **WHEN** multiple changes stage incremental or conflicting updates
+- **THEN** reconciliation compares the delivered section with confirmed and other pending content and preserves unrelated sections.
 
-### workflow
+## Updated: delivery
 
-**Requirement: Keep committed work resumable**
+Update **Apply capability changes** and **Reconcile a proposal with the current record** to use a shared capability merge workflow at the configured default-branch delivery event. Preserve the existing completion and sync archival model.
 
-A successful implementation delivery remains active at `committed`. Commit records implementation evidence but does not request auto-merge. A committed record may return through review and corrective delivery without a duplicate spec.
+- **WHEN** direct delivery succeeds or a branch reaches the default branch
+- **THEN** the delivered change's pending sections are reconciled and removed only after success.
+- **WHEN** a PR closes without merging
+- **THEN** its pending sections remain while the change is active.
 
-**Scenario: Complete work for now**
+## Updated: workflow
 
-- **WHEN** a committed selected spec is completed
-- **THEN** Specle checks its recorded request, releases that selection safely to the configured default branch, and retains the committed record unless explicit archive routing occurs
+Extend shared-procedure and cancellation scenarios to stage actual implemented capability changes, preserve affected capability files across checkout updates, refresh follow-up and remove the cancelled change's and reset sidecars' sections. Preserve existing change selection, session and archival boundaries.
 
-**Scenario: Reopen submitted work**
-
-- **WHEN** an explicitly named committed record has an open recorded request
-- **THEN** activation may safely restore its recorded branch for triage or additional work
-
-Source: Requirements 1 and 2; Design overview.
-
-### delivery
-
-**Requirement: Reconcile merge effects deliberately**
-
-After confirmed request merge, complete applies the current capability proposal and removes fulfilled dependencies. It requests permission before merging an eligible request and never requests auto-merge.
-
-**Requirement: Archive separately**
-
-Archive accepts only non-current committed records. An open request stops without mutation; a closed unmerged request uses confirmed cancellation; a merged request becomes local terminal archive history. Syncspecs remains the sole delivery workflow for inventory changes.
-
-Source: Requirements 2 and 4; Design architecture and error handling.
-
-### inventory
-
-**Requirement: Show committed actionability**
-
-Inventory retains active committed records. The selected committed record reports `complete`; a non-current committed record reports `archive` in text, JSON, CSV, and Markdown.
-
-**Scenario: List submitted work**
-
-- **WHEN** `specle specs` renders an active non-current committed record
-- **THEN** it displays status `committed` and next action `archive`
-
-Source: Requirement 5; Design report/output rendering.
-
-### sidecars
-
-**Requirement: Retain jointly delivered evidence**
-
-Jointly delivered sidecars retain matching committed delivery evidence through completion, correction, cancellation, and archive decisions. They are not archived merely because their parent is committed.
-
-Source: Requirement 1; Design architecture.
-
-### project-quality
-
-**Requirement: Track capability merge state and migration choice**
-
-Each spec records only its latest successful capability reconciliation and exposes an at-a-glance status summary showing whether the current proposal is applied. Onboarding explains committed-for-now as the breaking default and records any legacy automatic-archive opt-in.
-
-Source: Requirements 3 and 6; Design API/data.
-
-## Deleted
-
-None.
+Sources: `story.md`, `requirements.md` and `design.md` in this change.

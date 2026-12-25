@@ -1,22 +1,24 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "defined",
+  "status": "approved",
   "created_at": 1796993824,
   "activated_at": 1797008403,
-  "updated_at": 1797048996,
+  "updated_at": 1798176786,
   "progress": {
-    "tasks_completed": 0,
+    "tasks_completed": 11,
     "tasks_total": 11
   },
   "verification": {
-    "status": "not-run"
+    "status": "pass"
   },
   "review": {
-    "status": "not-run"
+    "status": "resolved",
+    "findings": 0
   },
   "delivery": null,
   "relationships": [],
   "dependencies": [],
-  "revision_note": "Accepted adversarial revisions add model-aware delivery, repository-scoped evidence stacks, safe evidence handling, resumable cancellation, and distillation digest integrity; lock coordination and capability conflict recovery remain deferred."
+  "revision_note": "Retain sidecar identifiers until cancellation checkout succeeds.",
+  "first_build_at": 1798175262
 }

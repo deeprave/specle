@@ -73,3 +73,9 @@ Sources: `add-delivery-policy`, `add-wrapup-skill`, `cleanup-complete`, `add-cha
 
 - **WHEN** a named completed change reaches final delivery
 - **THEN** completion safely synchronises the current checkout without displacing another active selection
+
+## Pending changes
+
+### add-completeless-support
+
+Implemented delivery guidance stages capability changes before final delivery and reconciles them when the relevant work reaches the configured default branch. Intermediate branch merges do not qualify. A closed unmerged PR retains its pending sections while the change remains active.
