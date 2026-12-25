@@ -4,7 +4,7 @@
   "status": "committed",
   "created_at": 1796993824,
   "activated_at": 1797008403,
-  "updated_at": 1798181270,
+  "updated_at": 1798181836,
   "progress": {
     "tasks_completed": 14,
     "tasks_total": 14
@@ -13,7 +13,7 @@
     "status": "pass"
   },
   "review": {
-    "status": "pass",
+    "status": "resolved",
     "findings": 0
   },
   "delivery": {

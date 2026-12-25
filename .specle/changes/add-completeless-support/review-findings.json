@@ -688,14 +688,28 @@
         "pending": 0,
         "failed": 0
       }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798181836,
+      "source_ids": [
+        "copilot-5052915885",
+        "copilot-5052915914"
+      ],
+      "item_ids": [
+        "PR130-DETACH",
+        "PR130-PARTIAL"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
     }
-  ],
-  "current_scope": {
-    "originating_status": "committed",
-    "decision_point": "committed-delivery",
-    "item_ids": [
-      "PR130-DETACH",
-      "PR130-PARTIAL"
-    ]
-  }
+  ]
 }
