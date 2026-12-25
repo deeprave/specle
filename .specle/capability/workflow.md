@@ -170,4 +170,4 @@ Sources: `add-decision-gated-progression`, `restructure-spec-state`, `enhance-de
 
 ### add-completeless-support
 
-Implemented workflow guidance stages capability changes as work is implemented, refreshes them for later work, and removes pending sections for a cancelled change and the sidecars it resets. Checkout preservation includes affected capability files. Sync remains responsible for archival.
+Implemented workflow guidance stages capability changes as work is implemented, refreshes them for later work, and removes pending sections for a cancelled change, the sidecars it resets, and a paused sidecar detached for a fresh restart. Checkout preservation includes affected capability files. Sync remains responsible for archival.

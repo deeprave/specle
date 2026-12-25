@@ -20,6 +20,9 @@ Update **Apply capability changes** and **Reconcile a proposal with the current 
 
 ## Updated: workflow
 
-Extend shared-procedure and cancellation scenarios to stage actual implemented capability changes, preserve affected capability files across checkout updates, refresh follow-up and remove the cancelled change's and reset sidecars' sections. Preserve existing change selection, session and archival boundaries.
+Extend shared-procedure and cancellation scenarios to stage actual implemented capability changes, preserve affected capability files across checkout updates, refresh follow-up and remove the cancelled change's, reset sidecars' and freshly detached sidecars' sections. Preserve existing change selection, session and archival boundaries.
 
 Sources: `story.md`, `requirements.md` and `design.md` in this change.
+
+- **WHEN** an earlier delivery reaches the default branch while follow-up remains active
+- **THEN** its evidenced effects can be reconciled without completing or disturbing the follow-up.

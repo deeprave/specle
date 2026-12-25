@@ -54,6 +54,40 @@
       "reviewed_at": 1798176786,
       "review_phase": "post-verification",
       "outcome": "approved"
+    },
+    {
+      "id": "copilot-5052915885",
+      "system": "copilot",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/130#discussion_r5052915885",
+      "reviewed_at": 1798178124,
+      "review_phase": "committed-delivery",
+      "implementation_revision": "f45f47b02af81879547462deb6745af3d5332212"
+    },
+    {
+      "id": "copilot-5052915914",
+      "system": "copilot",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/130#discussion_r5052915914",
+      "reviewed_at": 1798178124,
+      "review_phase": "committed-delivery",
+      "implementation_revision": "f45f47b02af81879547462deb6745af3d5332212"
+    },
+    {
+      "id": "independent-capability-review-06",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798178323,
+      "review_phase": "post-verification",
+      "outcome": "request-changes"
+    },
+    {
+      "id": "independent-capability-review-07",
+      "system": "independent-agent",
+      "kind": "corrective-review",
+      "reviewed_at": 1798178479,
+      "review_phase": "post-verification",
+      "outcome": "approved"
     }
   ],
   "items": [
@@ -460,6 +494,73 @@
         "state": "complete"
       },
       "outcome": "Implemented and verified; subsequent independent corrective review approved."
+    },
+    {
+      "id": "PR130-DETACH",
+      "source_ids": [
+        "copilot-5052915885"
+      ],
+      "severity": "P2",
+      "description": "A sidecar detached from a paused parent can retain pending capabilities describing discarded work.",
+      "analysis": "Activation restarts the detached sidecar as a fresh defined change but does not remove its old pending capability sections.",
+      "evidence": [
+        "src/specle/blueprints/skills/activate/SKILL.md:187"
+      ],
+      "recommendation": "Remove the detached sidecar\u2019s pending sections while its pause record and parent link still identify it, preserving recovery information on failure.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Clean detached sidecar pending capabilities before removing identifying recovery records.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; independent corrective review approved."
+    },
+    {
+      "id": "PR130-PARTIAL",
+      "source_ids": [
+        "copilot-5052915914"
+      ],
+      "severity": "P2",
+      "description": "Reconciling part of a change can remove its entire pending section, including effects not yet delivered.",
+      "analysis": "The current workflow removes a change\u2019s pending section after applying delivered effects. If that section also contains implemented follow-up not yet on the default branch, removing the entire section loses it.",
+      "evidence": [
+        "src/specle/blueprints/workflows/capability-merge.md:24"
+      ],
+      "recommendation": "Reconcile only effects evidenced as delivered and retain undelivered effects in the pending section.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Reconcile only delivered effects and retain remaining undelivered effects in the pending section.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; independent corrective review approved."
+    },
+    {
+      "id": "EARLIER-DELIVERY-FOLLOWUP",
+      "source_ids": [
+        "independent-capability-review-06"
+      ],
+      "severity": "P3",
+      "description": "Earlier delivered capability effects can remain pending while follow-up is active.",
+      "evidence": [
+        "src/specle/blueprints/skills/complete/SKILL.md:80",
+        "src/specle/blueprints/skills/sync/SKILL.md:45"
+      ],
+      "analysis": "Complete returns and sync skips the change while follow-up is active, so neither reconciles an earlier PR that reached the default branch until follow-up finishes.",
+      "recommendation": "Reconcile evidenced earlier deliveries while preserving active follow-up and its undelivered effects.",
+      "state": "decided",
+      "decision": "accept",
+      "route": "revise",
+      "decision_rationale": "Reconcile evidenced earlier delivery while preserving active follow-up, its pending effects and selection.",
+      "dispatch": {
+        "workflow": "revise",
+        "state": "complete"
+      },
+      "outcome": "Implemented and verified; independent corrective review approved."
     }
   ],
   "resolutions": [
@@ -567,6 +668,34 @@
         "pending": 0,
         "failed": 0
       }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798178479,
+      "source_ids": [
+        "independent-capability-review-06"
+      ],
+      "item_ids": [
+        "EARLIER-DELIVERY-FOLLOWUP"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
     }
-  ]
+  ],
+  "current_scope": {
+    "originating_status": "committed",
+    "decision_point": "committed-delivery",
+    "item_ids": [
+      "PR130-DETACH",
+      "PR130-PARTIAL"
+    ]
+  }
 }

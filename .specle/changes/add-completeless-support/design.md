@@ -37,3 +37,11 @@ Extend the existing checkout-preservation workflow to snapshot affected capabili
 Cancellation applies checkout preservation to its cleaned capability files when switching branches, retaining the removal of cancelled sections and preserving independent destination content and retry evidence.
 
 During cancellation, retain the sidecar identification records until the checkout switch and restoration succeed, then reset and unlink the affected sidecars. No separate recovery record is introduced.
+
+## Partial delivery and detached sidecars
+
+On partial delivery, reconcile only effects established as delivered and retain the remaining effects in that change’s pending section; remove the section only when nothing remains pending. Before a paused sidecar is detached and restarted fresh, remove its pending sections while its pause record and parent link still identify it; preserve recovery data if cleanup fails.
+
+## Earlier delivery during follow-up
+
+Completion and sync can reconcile capability effects from an evidenced earlier delivery when that work has reached the default branch, even while later work remains active. Inspect recorded current or previous delivery evidence and reconcile only evidenced effects. Keep the follow-up status, reservation, selection, branch, pending intent and undelivered content unchanged; do not record final completion or archive the change. Respect reservation ownership and existing sync preflight.

@@ -4,16 +4,16 @@
   "status": "committed",
   "created_at": 1796993824,
   "activated_at": 1797008403,
-  "updated_at": 1798176893,
+  "updated_at": 1798181270,
   "progress": {
-    "tasks_completed": 11,
-    "tasks_total": 11
+    "tasks_completed": 14,
+    "tasks_total": 14
   },
   "verification": {
     "status": "pass"
   },
   "review": {
-    "status": "resolved",
+    "status": "pass",
     "findings": 0
   },
   "delivery": {
@@ -23,6 +23,6 @@
   },
   "relationships": [],
   "dependencies": [],
-  "revision_note": "Retain sidecar identifiers until cancellation checkout succeeds.",
+  "revision_note": "Reconcile earlier delivered capability effects without disturbing active follow-up.",
   "first_build_at": 1798175262
 }

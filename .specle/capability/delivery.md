@@ -78,4 +78,4 @@ Sources: `add-delivery-policy`, `add-wrapup-skill`, `cleanup-complete`, `add-cha
 
 ### add-completeless-support
 
-Implemented delivery guidance stages capability changes before final delivery and reconciles them when the relevant work reaches the configured default branch. Intermediate branch merges do not qualify. A closed unmerged PR retains its pending sections while the change remains active.
+Implemented delivery guidance stages capability changes before final delivery and reconciles them when the relevant work reaches the configured default branch. Earlier evidenced deliveries can be reconciled while later follow-up remains active; undelivered effects remain pending. Intermediate branch merges do not qualify. A closed unmerged PR retains its pending sections while the change remains active.

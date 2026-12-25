@@ -11,3 +11,6 @@
 - [x] 9. Clean pending sections before removing the records that identify sidecars reset by cancellation.
 - [x] 10. Preserve cleaned capability files across cancellation branch switches without restoring removed sections.
 - [x] 11. Retain sidecar identifiers until cancellation checkout preservation succeeds.
+- [x] 12. Remove stale pending capability sections before detaching and freshly restarting a paused sidecar.
+- [x] 13. Reconcile only delivered capability effects and retain undelivered effects in the pending section.
+- [x] 14. Reconcile evidenced earlier deliveries while preserving active follow-up and undelivered capability effects.

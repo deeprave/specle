@@ -39,4 +39,4 @@ Source: `add-capabilities-record` in `.specle/archive/`.
 
 ### add-completeless-support
 
-Implemented workflow guidance stages each change’s additions, updates, removals and conflicts under a pending addendum, leaving confirmed capability text intact. Existing documents without an addendum remain confirmed. The workflow reconciles a delivered section with confirmed and other pending content and preserves unrelated sections.
+Implemented workflow guidance stages each change’s additions, updates, removals and conflicts under a pending addendum, leaving confirmed capability text intact. Existing documents without an addendum remain confirmed. The workflow reconciles delivered effects with confirmed and other pending content, retains effects not yet delivered, and preserves unrelated sections.
