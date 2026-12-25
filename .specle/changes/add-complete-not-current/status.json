@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1798003366,
   "activated_at": 1798152115,
   "progress": {
@@ -15,10 +15,14 @@
     "status": "resolved",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/128",
+    "head_branch": "feature/add-complete-not-current",
+    "target_branch": "main"
+  },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1798170703,
+  "updated_at": 1798171366,
   "first_build_at": 1798153386,
   "revision_note": "Align completed-origin restoration for separately defined work."
 }
