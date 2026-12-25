@@ -59,3 +59,8 @@ The Design workflow SHALL direct test strategies to supported observable behavio
 
 - **WHEN** a user requests independent review guidance
 - **THEN** it describes configurable reviewers, supported targets, user-owned prompts and the hand-off to triage
+
+### Scenario: Explain subject-aware independent reviews
+
+- **WHEN** independent review guidance covers subjects outside the current change
+- **THEN** it explains arbitrary scopes, other-repository comparisons, consistently located outputs and standalone triage

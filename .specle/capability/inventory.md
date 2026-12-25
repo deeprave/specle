@@ -143,3 +143,8 @@ Resolve changes, archive and capabilities through the control directory while re
 - **WHEN** a user lists or inspects work
 - **THEN** the supported interfaces use `list`, `specle change`, `.specle/changes/` and the change-relative `story.md`, while retaining each change's identity and state
 - **AND** the conversion, pause and synchronisation entry points are `convert`, `pause` and `sync`
+
+### Scenario: Finalise pending PR deliveries
+
+- **WHEN** sync finds completed changes awaiting PR finalisation
+- **THEN** it finalises eligible merged deliveries and records their archival readiness before normal inventory delivery; if no record changes remain, it skips record delivery
