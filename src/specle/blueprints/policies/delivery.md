@@ -27,7 +27,7 @@ Git has a shared upstream, but work is committed directly to the configured deli
 
 ### Shared upstream, branch and pull request
 
-Git has a shared upstream and work is delivered through a branch and reviewable pull request or equivalent change request. A successful local review makes work `approved`. The `commit` operation creates or updates the approved branch delivery and records it as `committed`. The `complete` operation finalises the record, requests auto-merge where permitted, and later synchronises the delivery branch after merge. `sync` archives the record separately; completion does not require an additional archival commit or recovery PR.
+Git has a shared upstream and work is delivered through a branch and reviewable pull request or equivalent change request. A successful local review makes work `approved`. The `commit` operation creates or updates the approved branch delivery and records it as `committed`. The first `complete` records completion, requests auto-merge where permitted and can release the matching selection while the request remains unmerged. The primary worktree returns to main; a linked worktree detaches at the current upstream main commit for reuse. Later named completion confirms the merge and synchronises the current checkout without displacing other selected work. `sync` can discover and finalise eligible merged deliveries, then archives the record separately; completion does not require an additional archival commit or recovery PR.
 
 ## Policy boundary
 
@@ -39,7 +39,7 @@ Unknown policy remains explicitly unestablished. Skills must not infer it from t
 
 - `approved` means the local Specle review passed. It is not evidence that shared delivery or peer review is finished.
 - `committed` means the implementation commit and applicable delivery evidence are recorded. It remains addressable for feedback until archival finalisation; the configured final delivery event may still be pending.
-- `complete` means the change has reached its terminal completion state. A later explicit `complete` may resume an outstanding local merge or push, or inspect the original PR and synchronise after merge. `sync` moves terminal records to the archive.
+- `complete` means completion has been recorded. A branch-and-PR delivery can still need finalisation. Until `.completed.json` exists, the change can be reactivated at `complete` and triaged regardless of the original PR state; follow-up uses a fresh delivery and separate PR. After that file exists, activation is closed and further work requires a separate change or bugfix. A later explicit `complete` may resume an outstanding local merge or push, or inspect the original PR and synchronise after merge. `sync` moves eligible terminal records to the archive.
 - `cancelled` means the record intentionally ended without asserting delivery; `sync` archives it separately. It does not undo existing commits, branches, pull requests, merges, or published work.
 
 External writes require both project policy and explicit user authorisation. A skill may provide exact instructions when either is absent.

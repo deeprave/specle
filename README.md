@@ -87,3 +87,5 @@ The `specle` CLI installs and updates managed guidance, inspects changes and wor
 ## Capability records
 
 Current capabilities and significant decisions live in `.specle/capability/`. Design consults these records; `distil` then creates a per-change `capabilities.md` proposal when capabilities are affected. Completion applies the final proposal before `sync` archives the change; cancellation leaves the current roster unchanged.
+
+For branch-and-PR delivery, `complete` can release the current selection while the PR waits to merge. Before final closure, reactivate the change for follow-up regardless of the original PR state; the follow-up uses a separate PR. Use named completion after delivery without replacing another active change. `sync` can finalise eligible merged deliveries and archive their records. `session clean` prepares a worktree for reuse; `session close` removes a safely disposable linked worktree.

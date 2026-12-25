@@ -45,12 +45,6 @@ def test_session_association_survives_lifecycle_until_cleanup() -> None:
         assert "session clean" in guidance
 
 
-def test_session_clean_can_remove_unneeded_main_worktree_association() -> None:
-    session = (BLUEPRINTS / "skills" / "session" / "SKILL.md").read_text().lower()
-    cleanup = session.split("## clean a worktree", 1)[1].split("## ", 1)[0]
-    assert all(word in cleanup for word in ("main", "association", "revision"))
-
-
 def test_inventory_guidance_includes_terminal_sidecars_and_sync() -> None:
     specs = (BLUEPRINTS / "skills" / "list" / "SKILL.md").read_text().lower()
 

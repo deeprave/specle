@@ -412,6 +412,7 @@ def analyse_lifecycle(skills: tuple[SkillMetadata, ...]) -> LifecycleAnalysis:
     created: set[str] = set()
     terminal: set[str] = set()
     edges: dict[str, set[str]] = defaultdict(set)
+    terminal_edges: dict[str, set[tuple[str, str]]] = defaultdict(set)
     next_by_edge: dict[tuple[LifecycleState, LifecycleState], set[str | None]] = (
         defaultdict(set)
     )
@@ -433,6 +434,7 @@ def analyse_lifecycle(skills: tuple[SkillMetadata, ...]) -> LifecycleAnalysis:
             target = transition.target.status
             statuses.update((source, target))
             edges[source].add(target)
+            terminal_edges[source].add((skill.name, target))
             next_by_edge[transition.source, transition.target].add(
                 transition.next_skill
             )
@@ -491,11 +493,12 @@ def analyse_lifecycle(skills: tuple[SkillMetadata, ...]) -> LifecycleAnalysis:
             )
 
     for status in sorted(terminal):
-        # Explicit cancellation may finish active work; archive immutability is
-        # enforced when selecting the actual record, not by status alone.
+        # Cancellation remains available and triage can reopen an unfinished delivery.
+        # Record selection and triage enforce archive and delivery-state guards.
         if any(
-            target != "cancelled" or target not in terminal
-            for target in edges.get(status, ())
+            not (target == "cancelled" and target in terminal)
+            and not (status == "complete" and owner == "triage" and target == "triaged")
+            for owner, target in terminal_edges.get(status, ())
         ):
             diagnostics.append(
                 LifecycleDiagnostic(
