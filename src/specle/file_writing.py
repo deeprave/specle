@@ -33,7 +33,7 @@ async def replace_text(
         for _ in range(10):
             candidate = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
             try:
-                handle = await candidate.open("x", encoding="utf-8")
+                handle = await candidate.open("x", encoding="utf-8", newline="")
             except FileExistsError:
                 continue
             temporary = candidate

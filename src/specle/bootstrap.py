@@ -171,6 +171,51 @@ async def bootstrap(target: Path, source: Path, *, claude: bool) -> None:
         )
 
 
+async def bootstrap_shared_guidance(target: Path, source: Path, managed: Path) -> None:
+    """Keep local project guidance while directing managed paths to shared guidance."""
+    await (anyio.Path(target) / ".agents").mkdir(parents=True, exist_ok=True)
+    await bootstrap(target, source, claude=await has_claude(target))
+    shared = str(managed)
+    direction = (
+        f"Use shared Specle-managed guidance from `{shared}`. In this entrypoint "
+        "and managed instructions, resolve `.agents/skills/`, `.agents/policies/`, and "
+        "`.agents/workflows/` under that shared directory. Keep `.agents/project/`, "
+        "`.agents/steering/`, and this project entrypoint local to the worktree."
+    )
+    await _ensure_directions(
+        anyio.Path(target) / ".agents" / "AGENTS.md",
+        "Shared agent workflow",
+        ((shared, direction),),
+    )
+    await ensure_shared_review_resources(target, source)
+
+
+async def ensure_shared_review_resources(target: Path, source: Path) -> None:
+    """Supply missing project-owned review resources without replacing edits."""
+    source_skill = anyio.Path(source) / "skills" / "indie-review"
+    existing_skill = anyio.Path(target) / ".agents" / "skills" / "indie-review"
+    project = anyio.Path(target) / ".agents" / "project" / "indie-review"
+    files: dict[Path, anyio.Path] = {}
+    for root in (source_skill, existing_skill):
+        config = root / "agents" / "review-agents.yaml"
+        if await config.is_file():
+            files[Path("agents/review-agents.yaml")] = config
+        resources = root / "resources"
+        if await resources.is_dir():
+            async for item in resources.glob("reviewer-*.md"):
+                if await item.is_file():
+                    files[Path("resources") / item.name] = item
+    for relative, item in files.items():
+        destination = project / relative
+        await destination.parent.mkdir(parents=True, exist_ok=True)
+        contents = await item.read_bytes()
+        try:
+            async with await destination.open("xb") as handle:
+                await handle.write(contents)
+        except FileExistsError:
+            continue
+
+
 async def link_claude_skills(target: Path, names: tuple[str, ...]) -> None:
     root = anyio.Path(target)
     if not await has_claude(target):

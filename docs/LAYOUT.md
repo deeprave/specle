@@ -23,9 +23,7 @@ Specle separates stable, human-maintained guidance from agent-managed runtime st
     <change-slug>/                   # Terminal completed or cancelled change
 ```
 
-The Specle distribution inventory lives in `src/specle/blueprints/skills/`,
-`src/specle/blueprints/policies/` and `src/specle/blueprints/workflows/`. Installation copies those inventories into the target project's
-`.agents/` directory; it does not replace `.agents/steering/` or `.agents/project/`.
+The Specle distribution inventory lives in `src/specle/blueprints/skills/`, `src/specle/blueprints/policies/` and `src/specle/blueprints/workflows/`. A local installation copies those inventories into the target project's `.agents/` directory. Shared initialisation instead maintains one copy under the shared control directory and directs project guidance to it. Neither mode replaces `.agents/steering/` or `.agents/project/`.
 
 Each skill blueprint declares a human-facing `specle_group`, concise `description`, detailed `usage`, and optional direct `requires` dependencies in its frontmatter. `specle_managed: true` identifies managed skills and policies; `specle_group` supplies the skill inventory group. Specle validates declared dependencies and manages only the distributed inventory; unrelated installed skills are left untouched. The `specle` guide uses the generated installed inventory's group, description, and usage metadata to present available skills. See [FRONTMATTER.md](FRONTMATTER.md) for the complete metadata contract.
 
@@ -43,13 +41,19 @@ Guidance in `.agents/` is Markdown and remains human-maintained. The generated `
 
 `.specle/` is the agent-managed runtime workspace. It can use a distinct commit, permission, or ignore policy from `.agents/`.
 
-Every change directory owns a versioned `status.json`. It records its `kind` separately from lifecycle status. Supported kinds are `feature`, `tooling`, `chore`, `bugfix`, `refactor`, `spike`, `docs`, and `release`; unsupported kinds are reported as invalid change state. Directory name is the stable identity; active versus archived location is the durable classification.
+Every change directory owns a versioned `status.json`. It records its `kind` separately from lifecycle status. Supported kinds are `feature`, `tooling`, `chore`, `bugfix`, `refactor`, `spike`, `docs`, and `release`; unsupported kinds are reported as invalid change state. The directory name identifies the change and can be changed with `specle rename`; active versus archived location is the durable classification.
+
+New change records include `project`, the owning repository's base name. An older record in its project's own control directory can omit it and implies that project. When moving a change to a control plane shared by projects, populate `project` first. Change names remain unique across the shared control plane.
 
 `.specle/current-change` is an ignored, one-line worktree-local selector. It is absent in a fresh clone until `activate` selects a change, release or spike. It is never committed, copied, or synchronised between worktrees. `current-sidecars` records locally active bugfixes, refactors and docs sidecars.
 
 `.specle/context.json` is an optional, ignored hand-off document in the shared control directory. It transfers current useful context between agents, sessions, subagents, and reviewers; it is not committed or merged. `.agents/policies/context.md` enables maintenance by default, while `.agents/project/context.md` may disable it or decide whether reviewing agents may update it. It has no lifecycle authority and is never required by a Specle skill.
 
 `specle paths` resolves the shared control directory and the worktree-local selectors. An optional `.specle/specle.dir` binds a worktree to a control directory. Changes, archive, capability records, sessions and context use that shared directory; selectors remain local to each worktree.
+
+During local-to-shared conversion, `.specle/.shared-migration.json` records retry evidence. Same-filesystem change directories move directly; cross-filesystem copies are verified before their local copies are removed. The binding is published after the required records are verified. No other task may use the local Specle directory until migration is complete. `.specle/.managed-skill-links.json` records ownership of optional project-local links to shared skills.
+
+The flat `sessions/<change>.json` registry records the project, worktree and branch association with a stable Specle session identity. A project-owned record may imply its project; records shared across projects identify it explicitly. Switching agent clients does not create a new Specle session.
 
 Its `context/1.0` contract recognises three optional collections: reverse-chronological additive `milestones` with a non-empty human-readable local `date_added` date-and-time string, `subject`, optional `change`, and optional any-shaped `detail`; `todos` with the same fields for informal follow-ups; and `directives` with `subject` and optional `detail` for current user defaults or denials. Prefer local ISO 8601 with an explicit numeric offset for `date_added`, but do not treat the preferred form as a validity gate. All document and item shapes accept additional JSON properties. Keep the document concise and current: prune no-longer-relevant milestones and obsolete todos, and remove or mark a todo transferred when a defined change owns it. It is a hand-off, not a diary, command or verification log, authoritative backlog, or permanent history.
 

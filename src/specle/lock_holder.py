@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import logging
+import os
 from pathlib import Path
 
 import anyio
@@ -13,6 +15,13 @@ from specle.paths import ControlDirectoryError
 
 def run() -> None:
     """Parse the internal holder arguments and retain the acquired locks."""
+    if log_file := os.environ.get("SPECLE_CHILD_TRACE_FILE"):
+        logging.addLevelName(5, "TRACE")
+        logging.basicConfig(
+            filename=log_file,
+            level=5,
+            format="%(levelname)s %(name)s %(message)s",
+        )
     parser = argparse.ArgumentParser(description="Hold Specle operation locks.")
     parser.add_argument("--skip-ignores", action="store_true")
     parser.add_argument("timeout", type=parse_duration, help="Lock timeout in seconds.")

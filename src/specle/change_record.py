@@ -383,6 +383,18 @@ class ChangeRecord:
             relative = Path(path).relative_to(repo_root).as_posix()
         except ValueError:
             return None
+        pending = marker.get("pending_renames", [])
+        if not isinstance(pending, list):
+            return None
+        for item in reversed(pending):
+            if not isinstance(item, dict):
+                return None
+            old, new = item.get("old"), item.get("new")
+            if not isinstance(old, str) or not isinstance(new, str):
+                return None
+            prefix = f".specle/changes/{new}/"
+            if relative.startswith(prefix):
+                relative = f".specle/changes/{old}/" + relative[len(prefix) :]
         trees = [head]
         if isinstance(ref, str) and ref.startswith("refs/"):
             trees = [f"{ref}^3", ref, head]

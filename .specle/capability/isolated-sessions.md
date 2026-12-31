@@ -68,3 +68,11 @@ Specle can guide creation of a separate agent session and Git worktree for a nam
 
 - **WHEN** the main-worktree change is paused
 - **THEN** session cleanup retains its association until it is no longer needed
+
+## Pending changes
+
+### examine-session-registry
+
+Session associations retain a stable Specle session identity across agent clients. Re-registering without an ID retains the current identity; an explicitly conflicting ID is rejected without changing the association. New records include the owning project; a project-owned record can imply its current project. The flat registry and shared lock remain.
+
+Shared conversion preserves local session associations, assigns their project and retains the local copy until verified connection. Active renames update identifiable session associations while retaining the stable session identity and refreshing its revision.

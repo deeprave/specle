@@ -26,6 +26,7 @@ from specle.inventory import (
     scan_managed_inventory,
 )
 from specle.paths import ArtifactName, SpeclePaths
+from specle.shared_control import managed_agents_root
 from specle.state_enums import (
     SELECTED_CHANGE_KINDS,
     SIDECAR_KINDS,
@@ -289,7 +290,7 @@ class Lifecycle:
 
 async def load_lifecycle_skills(target: Path) -> tuple[SkillMetadata, ...]:
     """Read the project's managed lifecycle declarations or packaged defaults."""
-    installed = await read_installed_lifecycle(target / ".agents")
+    installed = await read_installed_lifecycle(await managed_agents_root(target))
     with as_file(await packaged_distribution_root()) as root:
         inventory = await scan_managed_inventory(root, packaged=True)
     declarations = {skill.metadata.name: skill.metadata for skill in inventory.skills}

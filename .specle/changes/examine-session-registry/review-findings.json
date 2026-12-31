@@ -1,0 +1,330 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-session-review",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798239973,
+      "review_phase": "implementation",
+      "implementation_revision": "uncommitted worktree"
+    },
+    {
+      "id": "independent-migration-review-1798542774",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798542774,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree-sha256:7fc2e8e7aada4338649fd906d58bf6258dbc0518347ef56f547d66dc918bf435"
+    },
+    {
+      "id": "independent-permissions-review-1798546027",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798546027,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree-sha256:a61430d0f8a3d743b8f94358c2c356a75b3aa6877041ad5454aa5018f457b26d"
+    },
+    {
+      "id": "independent-final-review-1798580008",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798580008,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree-sha256:d08be262a4e722a03159b11e728662a227258c25dac7df0ebf972cd03f5da632"
+    },
+    {
+      "id": "independent-protected-review-1798714554",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798714554,
+      "review_phase": "implementation",
+      "implementation_revision": "rename.py-sha256:d58154b592b4a35725be61ed32bdc2b58574639c635fa4b496318d7bb4ed9af4"
+    },
+    {
+      "id": "independent-recovery-recheck-1798716196",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798716196,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree-sha256:593cffa9218fe355a1986267ff3afcc0d9449b161ea69fafd0909f0c497756d3",
+      "outcome": "approve"
+    }
+  ],
+  "items": [
+    {
+      "id": "001",
+      "source_ids": [
+        "independent-session-review"
+      ],
+      "severity": "P2",
+      "description": "A conflicting supplied Specle session identity is silently replaced by the existing registered identity.",
+      "evidence": [
+        "src/specle/session_registry.py:111"
+      ],
+      "analysis": "If a caller has already reserved the change using a different Specle session identity, registration succeeds but the reservation and association identify different sessions. Client conversation IDs are not Specle session IDs.",
+      "recommendation": "Retain the existing Specle session ID when none is supplied, and report a conflict when a different Specle session ID is explicitly supplied.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "An explicitly conflicting Specle session ID must not silently produce an association that disagrees with its reservation.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Conflicting supplied session identities are rejected; covered by test_existing_session_rejects_conflicting_identity."
+    },
+    {
+      "id": "002",
+      "source_ids": [
+        "independent-migration-review-1798542774"
+      ],
+      "severity": "P2",
+      "description": "An interrupted cross-filesystem copy is reported as a destination conflict instead of being resumed.",
+      "evidence": [
+        "src/specle/migration_records.py:272",
+        "src/specle/migration_records.py:674"
+      ],
+      "analysis": "A completed fallback copy can leave both source and destination present while the journal still records an in-progress move. The retry rejects that state before comparing its recorded fingerprints.",
+      "recommendation": "Compare both records with the journal and resume when they match; report actual differences.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Resume interrupted cross-filesystem copies when both records match the recorded evidence.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Interrupted verified copies resume without a false collision."
+    },
+    {
+      "id": "003",
+      "source_ids": [
+        "independent-migration-review-1798542774"
+      ],
+      "severity": "P2",
+      "description": "Duplicate reconciliation can discard local file permissions.",
+      "evidence": [
+        "src/specle/migration_records.py:674"
+      ],
+      "analysis": "The duplicate comparison checks contents but does not check the modes of already existing destination entries before the local copy is removed.",
+      "recommendation": "Preserve or explicitly reconcile relevant file modes before removing the local duplicate.",
+      "state": "triaged",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Preserve all permissions across the change where possible, not only executable permissions; reconcile or report differences safely.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Permission metadata is preserved or reported as unreconciled before local removal."
+    },
+    {
+      "id": "004",
+      "source_ids": [
+        "independent-migration-review-1798542774"
+      ],
+      "severity": "P2",
+      "description": "The reviewer reported that Windows managed junctions cannot be retired using unlink.",
+      "evidence": [
+        "src/specle/managed_links.py:249"
+      ],
+      "analysis": "A direct Windows VM test exercised creation and retirement through refresh_skill_links with mode user: the junction was removed successfully and the shared target content was preserved. This contradicts the reported platform assumption.",
+      "recommendation": "Decline this finding based on the observed Windows result; retain the review record.",
+      "state": "triaged",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The actual Windows VM test removed a managed junction and preserved its shared target; the reported failure was not reproduced."
+    },
+    {
+      "id": "005",
+      "source_ids": [
+        "independent-permissions-review-1798546027"
+      ],
+      "severity": "P2",
+      "description": "Linux default directory ACLs can be omitted when POSIXLY_CORRECT is set.",
+      "evidence": [
+        "src/specle/migration_records.py:274",
+        "https://manpages.debian.org/trixie/acl/getfacl.1.en.html"
+      ],
+      "analysis": "The inherited POSIXLY_CORRECT environment makes getfacl omit directory default ACLs unless explicitly requested. Duplicate comparisons and recovery fingerprints can therefore miss a difference and discard the local rules.",
+      "recommendation": "Inspect both access and default ACLs regardless of the caller environment, and test duplicate reconciliation and retries with POSIXLY_CORRECT set.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "All permissions include Linux default directory ACLs, regardless of POSIXLY_CORRECT.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Linux default ACL inspection is independent of POSIXLY_CORRECT."
+    },
+    {
+      "id": "006",
+      "source_ids": [
+        "independent-final-review-1798580008"
+      ],
+      "severity": "P3",
+      "description": "An active rename is refused whenever any paused change has a protected pause reference, even when that paused change appears unrelated.",
+      "evidence": [
+        "src/specle/rename.py:316",
+        "src/specle/rename.py:342"
+      ],
+      "analysis": "The rename scans all paused markers and rejects a nonempty protected reference before checking whether the marker references the renamed change. This may prevent collision resolution because of another paused change.",
+      "recommendation": "Consider limiting refusal to affected recovery state, after safely determining whether the protected saved work references the renamed change.",
+      "state": "triaged",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Shared migration preflight must detect any paused change with a stash and stop before migration begins. Rename, including outside migration, must correctly handle renaming a paused change with a stash.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Migration preflight blocks protected paused stashes and rename records safe recovery mappings."
+    },
+    {
+      "id": "007",
+      "source_ids": [
+        "independent-protected-review-1798714554"
+      ],
+      "severity": "P1",
+      "description": "Recovery can move an unrelated record that reuses a former change name.",
+      "evidence": [
+        "src/specle/rename.py:233",
+        "src/specle/rename.py:590"
+      ],
+      "analysis": "Every protected marker receives the mapping; recovery can mistake a later unrelated record that matches HEAD for content restored by its stash and move it into the renamed change.",
+      "recommendation": "Establish that a protected ref restored the old path, or guard and reconcile name reuse, before moving files; cover a real Git stash and a reused old name.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Preserve unrelated changes when a former name is reused; verify ownership before moving recovered files.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Recovery guards former paths and checks stash ownership before moving saved work."
+    },
+    {
+      "id": "008",
+      "source_ids": [
+        "independent-protected-review-1798714554"
+      ],
+      "severity": "P2",
+      "description": "Recovery can reject a tracked baseline legitimately rewritten by the rename.",
+      "evidence": [
+        "src/specle/rename.py:295"
+      ],
+      "analysis": "A tracked planning document that references the former name is updated during rename. Its restored saved edit conflicts with this transformed baseline because recovery compares the destination only to the unmodified HEAD file.",
+      "recommendation": "Recognise a safely transformed baseline while preserving checks for independently changed destinations, and test tracked references with a real stash.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Recognize rename-transformed tracked baselines while preserving independent edits.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Recovery recognises rename-transformed tracked baselines while preserving independent edits."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "completed",
+      "resolved_at": 1798716196,
+      "source_ids": [
+        "independent-migration-review-1798542774"
+      ],
+      "item_ids": [
+        "002",
+        "003",
+        "004"
+      ],
+      "counts": {
+        "total": 3,
+        "accepted": 1,
+        "varied": 1,
+        "no_action": 1,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798716196,
+      "source_ids": [
+        "independent-permissions-review-1798546027"
+      ],
+      "item_ids": [
+        "005"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 1,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798716196,
+      "source_ids": [
+        "independent-final-review-1798580008"
+      ],
+      "item_ids": [
+        "006"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 1,
+        "no_action": 0,
+        "dispatched": 1,
+        "completed": 1,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798716196,
+      "source_ids": [
+        "independent-protected-review-1798714554"
+      ],
+      "item_ids": [
+        "007",
+        "008"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

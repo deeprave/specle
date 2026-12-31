@@ -1,17 +1,33 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "defined",
+  "status": "approved",
   "created_at": 1797305229,
-  "activated_at": null,
-  "progress": {},
+  "activated_at": 1798202431,
+  "progress": {
+    "tasks_completed": 15,
+    "tasks_total": 15,
+    "build_complete": true
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass",
+    "evidence": "Final full suite: 844 passed, 19 skipped; focused real-Git recovery: 18 passed, 5 deselected. Ruff, format, ty, blueprint, installation validation, and git diff check passed. Windows preflight: 5 passed; Windows Git recovery not run because Git is unavailable."
   },
   "review": {
-    "status": "not-run"
+    "status": "resolved",
+    "findings": 0,
+    "source": "independent-recovery-recheck-1798716196"
   },
   "delivery": null,
-  "relationships": [],
-  "dependencies": []
+  "relationships": [
+    {
+      "change": "fix-unlock-timeout",
+      "type": "bugfix",
+      "delivery": "with-related-change"
+    }
+  ],
+  "dependencies": [],
+  "updated_at": 1798716196,
+  "revision_note": "Accepted findings 007 and 008: protect reused names and recognize transformed tracked baselines.",
+  "first_build_at": 1798239526
 }

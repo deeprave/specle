@@ -105,3 +105,11 @@ Sources: `add-skill-blueprints`, `specle-cli-init`, `add-specle-update`, `versio
 
 - **WHEN** Specle installs or updates the independent review skill
 - **THEN** it supplies missing reviewer configuration and prompt resources without replacing existing user-owned copies
+
+## Pending changes
+
+### examine-session-registry
+
+`init --shared` and `migrate --shared` share collision preflight, resumable local-record transfer and verified final connection. The local control directory remains authoritative until all required records and associated data are copied and verified; the binding is published only at cutover, and incomplete cleanup is reported for retry. Existing shared content and conflicting bindings are preserved.
+
+Managed skills, policies and workflows resolve to one shared installation while project guidance remains local. Optional per-skill discovery links are maintained only when recorded as managed; user-owned skill paths and shared targets are preserved, and later updates refresh links using their recorded mode. Windows supports ordinary symlinks, explicit UAC-elevated symlinks, and explicit non-elevated junctions, with a diagnostic and retry choices when ordinary symlink privileges are unavailable.

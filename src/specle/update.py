@@ -67,7 +67,7 @@ async def build_update_plan(
     skill_actions = {action.path for action in actions}
     for path in await indie_review_resources(blueprint.root):
         skill_path = Path(*path.parts[:2])
-        target = anyio.Path(target_directory) / ".agents" / path
+        target = anyio.Path(installed.root) / path
         if (
             path.parts[1] in installed_skills
             and skill_path not in skill_actions

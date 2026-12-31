@@ -1,0 +1,33 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "project": "specle",
+  "kind": "bugfix",
+  "status": "approved",
+  "created_at": 1798463364,
+  "activated_at": 1798465612,
+  "progress": {
+    "tasks_completed": 5,
+    "tasks_total": 5
+  },
+  "verification": {
+    "status": "pass",
+    "evidence": "Full macOS suite: 844 passed, 19 skipped; Windows unlock and trace: 9 passed, 14 deselected. Ruff, format, ty, project and blueprint validation, and git diff check passed."
+  },
+  "review": {
+    "status": "pass",
+    "findings": 0,
+    "source": "independent-unlock-recheck-1798721926"
+  },
+  "delivery": null,
+  "relationships": [
+    {
+      "change": "examine-session-registry",
+      "type": "origin",
+      "delivery": "with-related-change"
+    }
+  ],
+  "dependencies": [],
+  "updated_at": 1798721926,
+  "first_build_at": 1798465696,
+  "revision_note": "Clarified that PID reuse does not require separate identity machinery for this fix."
+}

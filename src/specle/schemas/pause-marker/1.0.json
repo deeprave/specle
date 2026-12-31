@@ -87,6 +87,21 @@
     "stash_ref": {
       "type": ["string", "null"],
       "minLength": 1
+    },
+    "pending_renames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["old", "new"],
+        "properties": {
+          "old": {"type": "string", "minLength": 1},
+          "new": {"type": "string", "minLength": 1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "rename_recovery": {
+      "enum": ["applying", "applied", "complete"]
     }
   },
   "allOf": [

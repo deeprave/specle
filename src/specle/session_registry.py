@@ -9,7 +9,7 @@ from filelock import AsyncFileLock
 
 from specle.change_record import is_change_name
 from specle.file_writing import replace_text
-from specle.paths import SpeclePaths, ensure_control_ignores
+from specle.paths import SpeclePaths, ensure_control_ignores, project_name
 
 
 class SessionRegistryError(ValueError):
@@ -35,7 +35,13 @@ async def _read_records(directory: anyio.Path) -> list[dict[str, str]]:
         entry = await _read_json(path)
         if not isinstance(entry, dict) or entry.get("spec") != path.stem:
             raise SessionRegistryError(f"invalid session registry entry: {path}")
-        entries.append(entry)
+        entries.append(
+            {
+                key: value
+                for key, value in entry.items()
+                if key not in {"client", "state"}
+            }
+        )
     return sorted(entries, key=lambda item: item["spec"])
 
 
@@ -64,19 +70,25 @@ async def list_sessions(workspace: Path) -> list[dict[str, str]]:
     async with AsyncFileLock(
         str(directory / ".lock"), run_in_executor=False, preserve_lock_file=True
     ):
-        return await _read_records(directory)
+        records = await _read_records(directory)
+    if any(not entry.get("project") for entry in records):
+        project = await project_name(workspace)
+        return [{"project": project, **entry} for entry in records]
+    return records
 
 
 async def register_session(workspace: Path, entry: dict[str, str]) -> None:
     """Add or refresh a session under the shared registry lock."""
     if not is_change_name(entry.get("spec", "")) or any(
-        not entry.get(key) for key in ("branch", "worktree", "client", "state")
+        not entry.get(key) for key in ("branch", "worktree")
     ):
         raise SessionRegistryError("invalid session association")
+    if "project" not in entry:
+        entry = {"project": await project_name(workspace), **entry}
+    if not isinstance(entry["project"], str) or not entry["project"].strip():
+        raise SessionRegistryError("invalid session project")
     if not Path(entry["worktree"]).is_absolute():
         raise SessionRegistryError("session worktree path must be absolute")
-    if entry["state"] not in {"pending", "ready"}:
-        raise SessionRegistryError("session state must be pending or ready")
     _, directory = await _open_registry(workspace)
     async with AsyncFileLock(
         str(directory / ".lock"), run_in_executor=False, preserve_lock_file=True
@@ -90,21 +102,23 @@ async def register_session(workspace: Path, entry: dict[str, str]) -> None:
                     "change already registered to another worktree"
                 )
             if old.get("worktree") == entry["worktree"]:
-                if any(
-                    old.get(key) != entry[key] for key in ("spec", "branch", "client")
+                if any(old.get(key) != entry[key] for key in ("spec", "branch")) or (
+                    old.get("project") and old["project"] != entry["project"]
                 ):
                     raise SessionRegistryError(
                         "worktree already registered to another session"
                     )
                 if (
                     old.get("session_id")
-                    and entry.get("session_id")
-                    and old["session_id"] != entry["session_id"]
+                    and "session_id" in entry
+                    and entry["session_id"] != old["session_id"]
                 ):
-                    raise SessionRegistryError(
-                        "worktree already registered to another session"
-                    )
+                    raise SessionRegistryError("conflicting session identity")
                 entry = {**old, **entry}
+        entry = {
+            key: value for key, value in entry.items() if key not in {"client", "state"}
+        }
+        entry.setdefault("session_id", uuid4().hex)
         entry = {**entry, "revision": uuid4().hex}
         await replace_text(
             directory / f"{entry['spec']}.json", json.dumps(entry, indent=2) + "\n"

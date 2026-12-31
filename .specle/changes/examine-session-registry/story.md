@@ -1,36 +1,30 @@
-# Examine session registry contention
+# Refine session registry and project ownership
 
 ## Problem
 
-The shared session registry stores one record per spec in `.specle/sessions/`, while registration and removal use a common `.specle/sessions/.lock`. Independent session operations therefore share a coordination point even when they concern separate resources.
+Session records include `client` and `state`, although neither is needed to associate a change with a session and worktree. Changes and session records also need to identify their project when a Specle control plane is shared across projects.
 
 ## Intended outcome
 
-Examine whether a refactor can avoid unnecessary contention between operations on separate session resources while preserving correct coordination for operations that actually share state. Consider per-resource records and appropriately scoped locks, alongside other approaches. Choose an approach based on the existing session workflows and observable concurrency needs rather than assuming the directory layout is the answer.
+Remove `client` and `state` from the session registry and its interfaces. Record project ownership consistently in session and change records, while allowing existing records in a project-owned control directory to omit the project when it is implicit.
 
 ## Scope and boundaries
 
-- Inspect session creation, registration, listing, update and cleanup, including how records are located across worktrees and what operations must remain atomic.
-- Identify independent session resources and any genuinely shared invariants; consider whether separate records and locks avoid unrelated contention without losing consistency.
-- Assess portable filesystem behavior, record identity, concurrent updates, stale associations, recovery and any changes to existing session data or user-facing commands.
-- Preserve session behavior and user work. Do not silently discard associations or worktrees.
-- `support-control-plane` moves the existing shared session registry into the Git-ignored control-directory `sessions/` directory with one `<spec>.json` record per registered spec and its worktree session. Consider the overlap without assuming either change is implemented first or establishing a dependency.
+- Keep the session registry flat and retain globally unique change names across the control plane. One change belongs to one project.
+- Always populate `project` in newly written session and change records. In a project's own control directory, records missing it remain valid and refer to the current project. In a control plane shared across projects, both record types require it.
+- Convert existing local active and archived changes into the shared control plane, assigning the correct project and removing completed local copies. Preflight reports collisions and stops before any records move; the user resolves them locally with `specle rename <old> <new>` and reruns initialisation. Active renames update applicable live references, while archive renames disregard other references.
+- Provide `specle rename <old> <new>` as a general active and archive change operation, preserving live associations and paused recovery data for active changes and historical contents for archives. Retain a clearly identified shared duplicate, fill verified missing content from its local copy, and remove the local copy only after its content is safely accounted for.
+- Resume interrupted conversions, preserve recoverable records and continue attempting independent records after errors; report incomplete items and ask the user how to resolve them. This conversion is the narrow exception allowing archived records to gain their project and, when required, a new directory name.
+- Require no selected local work and make clear that other tasks must not use the local control directory during migration. Move whole change directories on the same filesystem where possible and resume interrupted moves; use verified copies across filesystems. Connect the project and, where supported, register it only after all required migration has succeeded and been verified.
+- Treat a session ID as an opaque, stable Specle session identity, independent of client-specific conversation identifiers. Switching clients does not itself change the Specle session.
+- Retain an existing registered session ID when none is supplied; reject an explicitly different session ID without changing the association.
+- Preserve registry coordination and existing user work. The audit found no evidence that changing the shared session lock is warranted.
+- Add `specle init --shared <directory>` to create or connect a shared control plane and initialise the current project, including its binding. Share one upgradeable set of managed skills, policies and workflows through project agent guidance. Optional per-skill links support native discovery; on Windows, `--admin` requests elevated symlinks and `--user` selects non-elevated junctions.
+- Add the separate explicit command `specle migrate --shared <directory>` for conversion, using the same implementation, safeguards, recovery and applicable link options as shared initialisation.
+- Future epics may relate changes across projects; implementing epics remains outside this change.
 
-## Possible multi-project context
+- Resume an interrupted cross-filesystem copy when both copies match recorded evidence. Preserve all permissions where possible, including supported access-control metadata; do not silently discard or overwrite differing permissions on duplicate records.
 
-If Specle later supports multiple projects sharing a control directory, examine the wider consequences for registry identity, scoping, coordination and layout. The following is a possible layout for discussion, not an established requirement; `.specle/` represents the control directory, which may have another name:
+- Preserve each migrated change or archive directory’s mtime as the final write to that directory, keeping an existing shared duplicate’s original mtime. Timestamp preservation failures are informational and do not block migration. Leave `status.json` untouched when it already contains the correct project.
 
-- Cross-project specs: `.specle/specs/`; project-specific specs: `.specle/specs/{project}/`.
-- Cross-project archives: `.specle/archive/`; project-specific archives: `.specle/archive/{project}/`.
-- Project-specific capabilities: `.specle/capability/{project}/`.
-- Project-specific session registry: `.specle/sessions/{project}/`.
-
-Consider the per-spec session records established by `support-control-plane`, and assess how they interact with project scoping and independent session resources alongside other approaches. Multi-project support and these paths are not assumed to be implemented by this investigation.
-
-## Open questions
-
-Whether the per-spec session records or another representation are appropriate; how operations that span multiple sessions are coordinated; and how session records should evolve. Resolve these during activation and design, using observed needs.
-
-## Verification direction
-
-Establish existing behavior, then verify that independent session operations can proceed without unnecessary shared contention, while same-resource and multi-resource updates remain consistent and current session commands preserve their intended behavior.
+Migration preflight detects paused changes with protected stashes before moving any records. Renaming a paused change with saved work preserves its recovery and makes the new identity effective when resumed.

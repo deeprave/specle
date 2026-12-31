@@ -37,14 +37,11 @@ def test_session_registration_accepts_change_name(
             "feature/example",
             "--worktree",
             str(tmp_path),
-            "--client",
-            "agent",
-            "--state",
-            "ready",
         ],
     )
     anyio.run(main, ["session", "list"])
-    assert json.loads(capsys.readouterr().out)["sessions"][0]["spec"] == "example"
+    record = json.loads(capsys.readouterr().out)["sessions"][0]
+    assert (record["spec"], record["project"]) == ("example", tmp_path.name)
 
 
 def test_change_displays_story_and_lists_it(

@@ -10,7 +10,7 @@ Each running reviewer has an exclusive coordination directory under the shared c
 
 ## Configuration and prompts
 
-The installed skill contains `agents/review-agents.yaml` and `resources/reviewer-prompt.md`. They are user-owned: edit them for the installed clients and review expectations. `specle init` supplies the initial files, and `specle update` restores missing ones without replacing existing user edits, including during a forced update.
+The installed skill contains `agents/review-agents.yaml` and `resources/reviewer-prompt.md`. They are user-owned: edit them for the installed clients and review expectations. With shared managed guidance, these user-owned files are instead under the current project's `.agents/project/indie-review/`, while the managed review schema remains beside the shared skill. `specle init` supplies the initial files, and `specle update` restores missing ones without replacing existing user edits, including during a forced update.
 
 Each YAML client names a command and an argument list. A client can also define named instances in `agents`; each instance supplies its own arguments. Client arguments precede instance arguments. The skill passes configured values as separate arguments and does not infer model, effort or context settings from their contents.
 

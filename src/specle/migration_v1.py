@@ -36,13 +36,13 @@ _GUIDANCE = (
 
 
 async def guidance_plan(
-    source: Path, target: Path
+    source: Path, target: Path, *, managed_root: Path | None = None
 ) -> tuple[tuple[anyio.Path, str], ...]:
     """Check destinations before changing a deployment and plan missing documents."""
     documents: list[tuple[anyio.Path, str]] = []
     for relative in _GUIDANCE:
         text = await read_regular_text(anyio.Path(source / relative))
-        destination = anyio.Path(target / ".agents" / relative)
+        destination = anyio.Path((managed_root or target / ".agents") / relative)
         try:
             existing = await read_regular_text(destination)
         except FileNotFoundError:
@@ -59,9 +59,11 @@ async def guidance_plan(
     return tuple(documents)
 
 
-async def install_guidance(source: Path, target: Path) -> None:
+async def install_guidance(
+    source: Path, target: Path, *, managed_root: Path | None = None
+) -> None:
     """Install the temporary migration documents without replacing other content."""
-    documents = await guidance_plan(source, target)
+    documents = await guidance_plan(source, target, managed_root=managed_root)
     for destination, text in documents:
         await destination.parent.mkdir(parents=True, exist_ok=True)
         await replace_text(destination, text, mode=0o644)
@@ -99,11 +101,13 @@ async def install_claude_link(target: Path) -> None:
         raise
 
 
-async def guidance_to_retire(source: Path, target: Path) -> tuple[anyio.Path, ...]:
+async def guidance_to_retire(
+    source: Path, target: Path, *, managed_root: Path | None = None
+) -> tuple[anyio.Path, ...]:
     """Identify unchanged temporary documents eligible for retirement."""
     documents: list[anyio.Path] = []
     for relative in _GUIDANCE:
-        destination = anyio.Path(target / ".agents" / relative)
+        destination = anyio.Path((managed_root or target / ".agents") / relative)
         try:
             existing = await read_regular_text(destination)
         except FileNotFoundError:
@@ -113,7 +117,10 @@ async def guidance_to_retire(source: Path, target: Path) -> tuple[anyio.Path, ..
             raise ValueError(f"migration guidance was modified: {destination}")
         documents.append(destination)
     link = anyio.Path(target / ".claude/skills/migrate-from-v1")
-    marker = anyio.Path(target / ".agents/skills/migrate-from-v1/.claude-link-created")
+    marker = anyio.Path(
+        (managed_root or target / ".agents")
+        / "skills/migrate-from-v1/.claude-link-created"
+    )
     if await marker.is_file():
         if await link.is_symlink() and await link.readlink() == Path(
             "../../.agents/skills/migrate-from-v1"

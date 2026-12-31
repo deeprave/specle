@@ -13,6 +13,27 @@ class ControlDirectoryError(ValueError):
     """The shared control directory cannot be resolved from this worktree."""
 
 
+async def project_name(workspace: Path) -> str:
+    """Use the main checkout's name for all worktrees of a repository."""
+    try:
+        result = await anyio.run_process(
+            ["git", "-C", str(workspace), "worktree", "list", "--porcelain", "-z"],
+            check=False,
+        )
+    except FileNotFoundError as error:
+        git_entry = anyio.Path(workspace) / ".git"
+        if await git_entry.exists() or await git_entry.is_symlink():
+            raise ControlDirectoryError(
+                "cannot inspect Git worktree without Git"
+            ) from error
+        return workspace.name
+    if result.returncode == 0:
+        first = result.stdout.split(b"\0", 1)[0].decode()
+        if first.startswith("worktree "):
+            return Path(first.removeprefix("worktree ")).name
+    return workspace.name
+
+
 async def ensure_control_ignores(root: Path) -> None:
     """Preserve user rules while ignoring local control-plane data."""
     ignore = anyio.Path(root) / ".gitignore"
@@ -116,18 +137,26 @@ class SpeclePaths:
 
         control = await binding(local)
         if control is None:
-            result = await anyio.run_process(
-                [
-                    "git",
-                    "-C",
-                    str(workspace),
-                    "rev-parse",
-                    "--git-dir",
-                    "--git-common-dir",
-                    "--show-toplevel",
-                ],
-                check=False,
-            )
+            try:
+                result = await anyio.run_process(
+                    [
+                        "git",
+                        "-C",
+                        str(workspace),
+                        "rev-parse",
+                        "--git-dir",
+                        "--git-common-dir",
+                        "--show-toplevel",
+                    ],
+                    check=False,
+                )
+            except FileNotFoundError as error:
+                git_entry = local / ".git"
+                if await git_entry.exists() or await git_entry.is_symlink():
+                    raise ControlDirectoryError(
+                        "cannot resolve Git worktree without Git"
+                    ) from error
+                return cls(workspace, workspace / ".specle")
             if result.returncode == 0:
                 git_dir, common_dir, toplevel = result.stdout.decode().splitlines()
                 git_directory = anyio.Path(git_dir)

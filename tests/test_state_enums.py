@@ -97,6 +97,7 @@ async def test_current_schema_records_and_unsupported_status(tmp_path) -> None:
     root = anyio.Path(tmp_path) / ".specle" / "changes"
     record = {
         "$schema": "specle://schemas/change-status/1.0",
+        "project": "example-project",
         "kind": "docs",
         "status": "defined",
         "created_at": 1,
@@ -118,6 +119,9 @@ async def test_current_schema_records_and_unsupported_status(tmp_path) -> None:
     snapshot = await read_change_state(tmp_path)
     assert [r.name for r in snapshot.active] == ["valid"]
     assert ((await snapshot.active[0].status())[0] or {})["kind"] is ChangeKind.DOCS
+    assert ((await snapshot.active[0].status())[0] or {})[
+        "project"
+    ] == "example-project"
     assert ((await snapshot.active[0].status())[0] or {})[
         "status"
     ] is ChangeStatus.DEFINED

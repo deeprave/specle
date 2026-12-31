@@ -6,6 +6,7 @@ import argparse
 import csv
 import errno
 import json
+import logging
 import math
 import sys
 from collections.abc import AsyncGenerator
@@ -21,6 +22,7 @@ import anyio
 from strictyaml.ruamel import YAML
 
 from specle import __version__
+from specle.bootstrap import bootstrap_shared_guidance, ensure_shared_review_resources
 from specle.change_locks import (
     ChangeLockError,
     parse_duration,
@@ -64,6 +66,11 @@ from specle.lifecycle import (
     read_runtime_snapshot,
     validate_runtime_records,
 )
+from specle.managed_links import (
+    ManagedLinkError,
+    recorded_link_mode,
+    refresh_skill_links,
+)
 from specle.markdown import table
 from specle.migration_v1 import (
     guidance_plan,
@@ -91,6 +98,7 @@ from specle.reconcile import (
     repair_status,
     usable_status,
 )
+from specle.rename import recover_pause_renames, rename_change
 from specle.schema_registry import (
     SchemaRegistryError,
     export_schemas,
@@ -101,6 +109,16 @@ from specle.session_registry import (
     list_sessions,
     register_session,
     remove_session,
+)
+from specle.shared_control import (
+    SharedControlError,
+    cleanup_shared_control,
+    connect_shared_control,
+    has_shared_guidance,
+    managed_agents_root,
+    mark_shared_guidance,
+    preflight_shared_records,
+    prepare_shared_control,
 )
 from specle.state_enums import (
     SELECTED_CHANGE_KINDS,
@@ -124,6 +142,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version", "-v", action="version", version=f"%(prog)s {__version__}"
     )
+    parser.add_argument(
+        "--log-level",
+        type=str.lower,
+        choices=("trace", "debug", "info", "warning", "error"),
+        help="Set the logging verbosity.",
+    )
+    parser.add_argument("--log-file", help="Write normal logging output to a file.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("paths", help="Show shared and worktree-local record paths.")
     lock = commands.add_parser(
@@ -146,14 +171,27 @@ def build_parser() -> argparse.ArgumentParser:
     initialise = commands.add_parser(
         "init", help="Initialise the shared Specle distribution at a target directory."
     )
-    initialise.add_argument(
+    init_target = initialise.add_mutually_exclusive_group(required=True)
+    init_target.add_argument(
         "target_directory",
+        nargs="?",
         help="Existing directory that will contain the .agents distribution.",
+    )
+    init_target.add_argument(
+        "--shared",
+        help="Initialise the current project with a shared control directory.",
     )
     initialise.add_argument(
         "--force",
         action="store_true",
         help="Replace existing distribution-managed destinations.",
+    )
+    migrate = commands.add_parser(
+        "migrate", help="Convert the current project to a shared control directory."
+    )
+    migrate.add_argument("--shared", required=True, help="Shared control directory.")
+    migrate.add_argument(
+        "--force", action="store_true", help="Replace existing managed destinations."
     )
     update = commands.add_parser(
         "update", help="Update a Specle deployment from the packaged blueprints."
@@ -218,6 +256,36 @@ def build_parser() -> argparse.ArgumentParser:
     list_parser.add_argument(
         "--pretty", action="store_true", help="Indent JSON output with two spaces."
     )
+    rename = commands.add_parser("rename", help="Rename an active or archived change.")
+    rename.add_argument("old", help="Existing change name.")
+    rename.add_argument("new", help="Replacement change name.")
+    recovery = commands.add_parser(
+        "recover-renames", help="Finish renames after applying paused saved work."
+    )
+    recovery.add_argument(
+        "change", help="Paused change whose protected work was applied."
+    )
+    recovery_mode = recovery.add_mutually_exclusive_group(required=True)
+    recovery_mode.add_argument(
+        "--apply",
+        action="store_true",
+        help="Safely apply the protected ref and recover names.",
+    )
+    recovery_mode.add_argument(
+        "--applied", action="store_true", help="Resume after protected ref application."
+    )
+    recovery.add_argument(
+        "--confirm-path-ownership",
+        action="store_true",
+        help="Confirm saved paths and deletions belong to the destination changes.",
+    )
+    rename_location = rename.add_mutually_exclusive_group()
+    rename_location.add_argument(
+        "--active", action="store_true", help="Rename the active record."
+    )
+    rename_location.add_argument(
+        "--archive", action="store_true", help="Rename the archived record."
+    )
     reconcile = commands.add_parser(
         "reconcile", help="Analyse duplicate change identities."
     )
@@ -253,8 +321,9 @@ def build_parser() -> argparse.ArgumentParser:
         "register", help="Record a session association."
     )
     register.add_argument("--change", dest="spec", required=True)
-    for field in ("branch", "worktree", "client", "state"):
+    for field in ("branch", "worktree"):
         register.add_argument(f"--{field}", required=True)
+    register.add_argument("--project")
     register.add_argument("--session-id")
     register.add_argument("--host-id")
     remove = registry_commands.add_parser(
@@ -275,6 +344,23 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Replace all managed content, including locally modified resources.",
     )
+    for link_command in (initialise, migrate, update):
+        link_command.add_argument(
+            "--links",
+            action="store_true",
+            help="Create or refresh managed skill links.",
+        )
+        link_mode = link_command.add_mutually_exclusive_group()
+        link_mode.add_argument(
+            "--admin",
+            action="store_true",
+            help="Create Windows symlinks with UAC elevation.",
+        )
+        link_mode.add_argument(
+            "--user",
+            action="store_true",
+            help="Create Windows junctions without elevation.",
+        )
     validate = commands.add_parser(
         "validate",
         help="Validate a Specle target or packaged blueprints.",
@@ -325,6 +411,15 @@ async def main(args: list[str] | None = None) -> None:
         args = sys.argv[1:]
     parser = build_parser()
     parsed, unknown = parser.parse_known_args(args)
+    if parsed.log_level or parsed.log_file:
+        logging.addLevelName(5, "TRACE")
+        logging.basicConfig(
+            level=5
+            if parsed.log_level == "trace"
+            else (parsed.log_level or "warning").upper(),
+            format="%(levelname)s %(name)s %(message)s",
+            filename=parsed.log_file,
+        )
     sections: set[str] = set()
     if parsed.command == "status" and unknown:
         context = await read_context(Path.cwd())
@@ -335,6 +430,14 @@ async def main(args: list[str] | None = None) -> None:
             sections.add(key)
     elif unknown:
         parser.error(f"unrecognized arguments: {' '.join(unknown)}")
+
+    if parsed.command == "init" and parsed.links and not parsed.shared:
+        parser.error("init --links requires --shared")
+    if parsed.command in {"init", "migrate", "update"}:
+        if (parsed.admin or parsed.user) and not parsed.links:
+            parser.error("--admin and --user require --links")
+        if (parsed.admin or parsed.user) and sys.platform != "win32":
+            parser.error("--admin and --user are available only on Windows")
 
     if parsed.command == "paths":
         paths = await SpeclePaths.resolve(Path.cwd())
@@ -375,7 +478,7 @@ async def main(args: list[str] | None = None) -> None:
                     )
                 )
             else:
-                unlock_holder(parsed.pid)
+                await unlock_holder(parsed.pid)
         except (ChangeLockError, OSError) as error:
             raise SystemExit(str(error)) from error
         return
@@ -397,9 +500,10 @@ async def main(args: list[str] | None = None) -> None:
                 print(json.dumps({"sessions": await list_sessions(Path.cwd())}))
             elif parsed.registry_command == "register":
                 entry = {
-                    key: getattr(parsed, key)
-                    for key in ("spec", "branch", "worktree", "client", "state")
+                    key: getattr(parsed, key) for key in ("spec", "branch", "worktree")
                 }
+                if parsed.project is not None:
+                    entry["project"] = parsed.project
                 if parsed.session_id is not None:
                     entry["session_id"] = parsed.session_id
                 if parsed.host_id is not None:
@@ -415,6 +519,8 @@ async def main(args: list[str] | None = None) -> None:
         "change",
         "list",
         "reconcile",
+        "rename",
+        "migrate",
         "init",
         "update",
         "index",
@@ -425,10 +531,36 @@ async def main(args: list[str] | None = None) -> None:
     ):
         target = (
             Path.cwd()
-            if parsed.command in {"change", "list", "reconcile"}
+            if parsed.command in {"change", "list", "reconcile", "rename", "migrate"}
+            or (parsed.command == "init" and parsed.shared)
             else Path(parsed.target_directory)
         )
         await _preflight_project(target)
+
+    if parsed.command == "recover-renames":
+        try:
+            if parsed.confirm_path_ownership and not parsed.applied:
+                raise ReconcileError("--confirm-path-ownership requires --applied")
+            await recover_pause_renames(
+                Path.cwd(),
+                parsed.change,
+                apply=parsed.apply,
+                confirm_path_ownership=parsed.confirm_path_ownership,
+            )
+        except (ReconcileError, OSError, ValueError) as error:
+            raise SystemExit(str(error)) from error
+        return
+
+    if parsed.command == "rename":
+        try:
+            location = (
+                "active" if parsed.active else "archive" if parsed.archive else None
+            )
+            await rename_change(Path.cwd(), parsed.old, parsed.new, location=location)
+        except (ReconcileError, OSError, ValueError) as error:
+            raise SystemExit(str(error)) from error
+        print(f"Renamed {parsed.old} to {parsed.new}.")
+        return
 
     if parsed.command == "reconcile":
         try:
@@ -680,7 +812,12 @@ async def main(args: list[str] | None = None) -> None:
             await _regenerate_index(target, force=parsed.force)
         except (OSError, SkillMetadataError) as error:
             raise SystemExit(str(error)) from error
-        print(target / ".agents" / "skills" / ManagedSkill.SPECLE / "index.json")
+        print(
+            await managed_agents_root(target)
+            / "skills"
+            / ManagedSkill.SPECLE
+            / "index.json"
+        )
         return
 
     if parsed.command == "validate":
@@ -745,8 +882,9 @@ async def main(args: list[str] | None = None) -> None:
                     raise SkillMetadataError(blueprint.package_diagnostics[0])
                 if blueprint.lifecycle.diagnostics:
                     raise SkillMetadataError(blueprint.lifecycle.diagnostics[0].message)
+                managed_root = await managed_agents_root(target)
                 installed = await scan_managed_inventory(
-                    target / ".agents",
+                    managed_root,
                     validate_dependencies=False,
                     repair_workflows=parsed.force,
                     update_read=True,
@@ -763,7 +901,9 @@ async def main(args: list[str] | None = None) -> None:
                 if migration_pending or guidance_installed:
                     plan = _preserve_migration_guidance(plan)
                 if migration_pending:
-                    await guidance_plan(source_root / "migration", target)
+                    await guidance_plan(
+                        source_root / "migration", target, managed_root=managed_root
+                    )
                     if parsed.dry_run:
                         print("version 1 records require migration guidance")
                 _report_update_plan(plan, force=parsed.force, dry_run=parsed.dry_run)
@@ -773,8 +913,9 @@ async def main(args: list[str] | None = None) -> None:
                 async with _update_guard(target):
                     paths = await SpeclePaths.resolve(target)
                     migration_pending = bool(await pending_records(paths.root))
+                    managed_root = await managed_agents_root(target)
                     installed = await scan_managed_inventory(
-                        target / ".agents",
+                        managed_root,
                         validate_dependencies=False,
                         repair_workflows=parsed.force,
                         update_read=True,
@@ -791,7 +932,9 @@ async def main(args: list[str] | None = None) -> None:
                     if migration_pending or guidance_installed:
                         updated_plan = _preserve_migration_guidance(updated_plan)
                     if migration_pending:
-                        await guidance_plan(source_root / "migration", target)
+                        await guidance_plan(
+                            source_root / "migration", target, managed_root=managed_root
+                        )
                     if updated_plan != plan:
                         print("deployment changed; using the reread update plan")
                         _report_update_plan(updated_plan, force=parsed.force)
@@ -807,11 +950,18 @@ async def main(args: list[str] | None = None) -> None:
                         preserve_migration=migration_pending or guidance_installed,
                     )
                     if result.converged:
+                        if managed_root != target / ".agents":
+                            await ensure_shared_review_resources(target, source_root)
                         paths = await SpeclePaths.resolve(target)
                         migration_pending = bool(await pending_records(paths.root))
                         if migration_pending:
-                            await install_guidance(source_root / "migration", target)
-                            await install_claude_link(target)
+                            await install_guidance(
+                                source_root / "migration",
+                                target,
+                                managed_root=managed_root,
+                            )
+                            if managed_root == target / ".agents":
+                                await install_claude_link(target)
                             await _regenerate_index(target, force=False)
         except (SkillInstallationError, SkillMetadataError, ValueError) as error:
             raise SystemExit(str(error)) from error
@@ -828,6 +978,27 @@ async def main(args: list[str] | None = None) -> None:
         applied_actions = parsed.force or bool(result.actions)
         if applied_actions or migration_pending or guidance_installed:
             await _validate_installed_target(target, allow_pending=migration_pending)
+        try:
+            recorded_mode = await recorded_link_mode(target)
+            if parsed.links or recorded_mode is not None:
+                managed_root = await managed_agents_root(target)
+                if managed_root == target / ".agents":
+                    raise ManagedLinkError(
+                        "skill links require shared managed guidance"
+                    )
+                installed = await scan_managed_inventory(managed_root)
+                await refresh_skill_links(
+                    target,
+                    managed_root,
+                    [item.metadata.name for item in installed.skills],
+                    mode=(
+                        "admin" if parsed.admin else "user" if parsed.user else "normal"
+                    )
+                    if parsed.links
+                    else recorded_mode or "normal",
+                )
+        except (OSError, ValueError) as error:
+            raise SystemExit(str(error)) from error
         if migration_pending:
             print("version 1 records require migration; use migrate-from-v1")
         if parsed.force or any(
@@ -845,6 +1016,103 @@ async def main(args: list[str] | None = None) -> None:
         except SchemaRegistryError as error:
             raise SystemExit(str(error)) from error
         print(destination)
+        return
+
+    if parsed.command in {"init", "migrate"} and parsed.shared:
+        project = Path.cwd()
+        shared: Path | None = None
+        try:
+            print(
+                "Shared migration requires no other tasks to use the local "
+                "Specle directory until migration is complete.",
+                file=sys.stderr,
+            )
+            shared = Path(
+                await (await anyio.Path(parsed.shared).expanduser()).resolve()
+            )
+            issues = await preflight_shared_records(project, shared)
+            if issues:
+                raise SharedControlError(
+                    "shared migration preflight failed:\n" + "\n".join(issues)
+                )
+            managed = shared / ".agents"
+            with as_file(await packaged_distribution_root()) as source_root:
+                index = anyio.Path(managed / "skills/specle/index.json")
+                established = await has_shared_guidance(managed)
+                if await index.is_file():
+                    installed = await scan_managed_inventory(managed)
+                    skills = tuple(record.metadata for record in installed.skills)
+                    if not any(skill.name == ManagedSkill.SPECLE for skill in skills):
+                        raise SkillMetadataError(
+                            "shared guidance lacks a managed specle skill"
+                        )
+                    if await _read_index(Path(index)) != build_skill_index(skills):
+                        raise SkillMetadataError("invalid shared guidance skill index")
+                elif not established:
+                    await initialise_distribution(
+                        source_root,
+                        project,
+                        force=parsed.force,
+                        packaged=True,
+                        managed_agents_root=managed,
+                        preflight_only=True,
+                        protect_unmanaged=True,
+                    )
+                await prepare_shared_control(project, shared)
+                if not established and not await index.is_file():
+                    await initialise_distribution(
+                        source_root,
+                        project,
+                        force=parsed.force,
+                        packaged=True,
+                        managed_agents_root=managed,
+                        protect_unmanaged=True,
+                    )
+                await mark_shared_guidance(managed)
+                await connect_shared_control(project, shared)
+                if established and not await index.is_file():
+                    await _regenerate_index(project)
+                await bootstrap_shared_guidance(project, source_root, managed)
+                if parsed.links:
+                    installed = await scan_managed_inventory(managed)
+                    await refresh_skill_links(
+                        project,
+                        managed,
+                        [item.metadata.name for item in installed.skills],
+                        mode="admin"
+                        if parsed.admin
+                        else "user"
+                        if parsed.user
+                        else "normal",
+                        lock_local=False,
+                    )
+                await cleanup_shared_control(project, shared)
+        except (
+            SharedControlError,
+            SkillInstallationError,
+            SkillMetadataError,
+            OSError,
+            UnicodeError,
+            ValueError,
+        ) as error:
+            if shared is not None:
+                try:
+                    binding = (
+                        await (
+                            anyio.Path(project) / ".specle" / "specle.dir"
+                        ).read_text()
+                    ).strip()
+                    target = anyio.Path(binding)
+                    if not target.is_absolute():
+                        target = anyio.Path(project) / target
+                    if binding and await target.resolve() == shared:
+                        raise SystemExit(
+                            f"shared binding is established but setup or cleanup is incomplete: {error}; retry the command"
+                        ) from error
+                except (OSError, UnicodeError):
+                    pass
+            raise SystemExit(str(error)) from error
+        print(shared)
         return
 
     try:
@@ -1280,7 +1548,7 @@ async def _operation_holder(
     finally:
         active_error = sys.exc_info()[0] is not None
         try:
-            unlock_holder(pid)
+            await unlock_holder(pid, target)
         except ChangeLockError as error:
             if not active_error:
                 raise SystemExit(str(error)) from error
@@ -1415,7 +1683,8 @@ def _format_dependencies(value: object, *, empty: str) -> str:
 
 async def _regenerate_index(target: Path, *, force: bool = False) -> None:
     """Atomically replace only an existing deployment's generated skill index."""
-    inventory = await scan_managed_inventory(target / ".agents")
+    managed_root = await managed_agents_root(target)
+    inventory = await scan_managed_inventory(managed_root)
     if inventory.lifecycle.diagnostics:
         for diagnostic in inventory.lifecycle.diagnostics:
             print(diagnostic.message, file=sys.stderr)
@@ -1428,7 +1697,7 @@ async def _regenerate_index(target: Path, *, force: bool = False) -> None:
             "the installed managed skill inventory has no valid 'specle' skill"
         )
     destination = anyio.Path(
-        target / ".agents" / "skills" / ManagedSkill.SPECLE / "index.json"
+        managed_root / "skills" / ManagedSkill.SPECLE / "index.json"
     )
     if not await destination.parent.is_dir():
         raise SkillMetadataError(
@@ -1456,12 +1725,13 @@ async def _validate_installed_target(
     resolved_target = Path(await (await anyio.Path(target).expanduser()).resolve())
     diagnostics: list[LifecycleDiagnostic] = []
     paths = await SpeclePaths.resolve(resolved_target)
+    managed_root = await managed_agents_root(resolved_target)
     pending = await pending_records(paths.root)
     runtime = None
     with as_file(await packaged_distribution_root()) as source_root:
         try:
             blueprint = await scan_managed_inventory(source_root, packaged=True)
-            installed = await scan_managed_inventory(resolved_target / ".agents")
+            installed = await scan_managed_inventory(managed_root)
         except SkillMetadataError as error:
             diagnostics.append(_diagnostic(str(error)))
             skills = ()
@@ -1493,9 +1763,7 @@ async def _validate_installed_target(
                 diagnostics.extend(
                     await validate_runtime_records(resolved_target, skills, runtime)
                 )
-    index_path = (
-        resolved_target / ".agents" / "skills" / ManagedSkill.SPECLE / "index.json"
-    )
+    index_path = managed_root / "skills" / ManagedSkill.SPECLE / "index.json"
     try:
         index = await _read_index(index_path)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
@@ -1526,8 +1794,8 @@ async def _validate_installed_target(
             raise SystemExit(1)
         return
     try:
-        guide = anyio.Path(resolved_target / ".agents/skills/migrate-from-v1/SKILL.md")
-        policy = anyio.Path(resolved_target / ".agents/policies/migration-from-v1.md")
+        guide = anyio.Path(managed_root / "skills/migrate-from-v1/SKILL.md")
+        policy = anyio.Path(managed_root / "policies/migration-from-v1.md")
         marker = guide.parent / ".claude-link-created"
         if await guide.exists() or await policy.exists() or await marker.exists():
             async with _operation_holder(resolved_target, ["archive", "changes"]):
@@ -1536,9 +1804,7 @@ async def _validate_installed_target(
                     for record in remaining:
                         print(f"migration required: {record}")
                     raise SystemExit(1)
-                reread_installed = await scan_managed_inventory(
-                    resolved_target / ".agents"
-                )
+                reread_installed = await scan_managed_inventory(managed_root)
                 if reread_installed != installed:
                     raise SystemExit("guidance changed during validation; run it again")
                 runtime = await read_runtime_snapshot(resolved_target)
@@ -1551,7 +1817,9 @@ async def _validate_installed_target(
                     raise SystemExit(1)
                 with as_file(await packaged_distribution_root()) as source_root:
                     removals = await guidance_to_retire(
-                        source_root / "migration", resolved_target
+                        source_root / "migration",
+                        resolved_target,
+                        managed_root=managed_root,
                     )
                 if removals:
                     remaining_skills = tuple(
