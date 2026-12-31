@@ -677,12 +677,12 @@ async def test_copy_preserves_macos_file_flags(tmp_path: Path) -> None:
     )
     await (source / "story.md").write_text("Work")
     await anyio.run_process(["/usr/bin/chflags", "nodump", str(source / "story.md")])
-    before = (await (source / "story.md").stat()).st_flags
+    before = getattr(await (source / "story.md").stat(), "st_flags", None)
 
     await prepare_record(source, target, project="project")
 
-    assert before != 0
-    assert (await (target / "story.md").stat()).st_flags == before
+    assert before is not None and before != 0
+    assert getattr(await (target / "story.md").stat(), "st_flags", None) == before
 
 
 @pytest.mark.anyio

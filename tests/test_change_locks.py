@@ -21,7 +21,6 @@ async def test_unlock_waits_for_expiry_if_signalling_is_denied(
     await (anyio.Path(tmp_path) / ".specle" / "changes").mkdir(parents=True)
     monkeypatch.chdir(tmp_path)
     holder = await start_holder(tmp_path, ["example"], 2)
-    monkeypatch.setattr(change_locks, "_UNLOCK_GRACE_SECONDS", 0.1)
     real_kill = os.kill
 
     def deny_termination(pid: int, sig: int) -> None:
