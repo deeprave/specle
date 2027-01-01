@@ -1,5 +1,6 @@
 """Native skill discovery links preserve project-owned content."""
 
+import sys
 from pathlib import Path
 
 import anyio
@@ -72,6 +73,99 @@ async def test_refresh_preserves_project_owned_skill(tmp_path: Path) -> None:
         await refresh_skill_links(Path(project), Path(managed), ["status"])
 
     assert await owned.read_text() == "Mine\n"
+
+
+@pytest.mark.anyio
+async def test_partial_junction_refresh_records_junction_mode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import specle.managed_links as links
+
+    await require_symlink_privilege(tmp_path)
+    project = anyio.Path(tmp_path / "project")
+    managed = anyio.Path(tmp_path / "shared" / ".agents")
+    for name in ("available", "owned"):
+        await (managed / "skills" / name).mkdir(parents=True)
+    owned = project / ".agents" / "skills" / "owned" / "SKILL.md"
+    await owned.parent.mkdir(parents=True)
+    await owned.write_text("Mine\n")
+
+    async def create(link: anyio.Path, target: str, *, mode: str) -> None:
+        assert mode == "user"
+        await link.symlink_to(target, target_is_directory=True)
+
+    monkeypatch.setattr(links, "_create_link", create)
+    with pytest.raises(ManagedLinkError, match="preserved"):
+        await refresh_skill_links(
+            Path(project), Path(managed), ["available", "owned"], mode="user"
+        )
+
+    assert await recorded_link_mode(Path(project)) == "user"
+    assert await (project / ".agents" / "skills" / "available").is_symlink()
+
+
+@pytest.mark.anyio
+async def test_existing_junctions_refresh_without_conversion(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    import specle.managed_links as links
+
+    await require_symlink_privilege(tmp_path)
+    project = anyio.Path(tmp_path / "project")
+    managed = anyio.Path(tmp_path / "shared" / ".agents")
+    for name in ("existing", "new"):
+        await (managed / "skills" / name).mkdir(parents=True)
+    skills = project / ".agents" / "skills"
+    await skills.mkdir(parents=True)
+    old = skills / "existing"
+    target = str(managed / "skills" / "existing")
+    await old.symlink_to(target, target_is_directory=True)
+    manifest = project / ".specle" / ".managed-skill-links.json"
+    await manifest.parent.mkdir()
+    await manifest.write_text(
+        json.dumps({"version": 1, "mode": "user", "links": {"existing": target}})
+    )
+    actual_is_junction = anyio.Path.is_junction
+
+    async def is_junction(path: anyio.Path) -> bool:
+        return path == old or await actual_is_junction(path)
+
+    async def create(link: anyio.Path, target: str, *, mode: str) -> None:
+        assert mode == "user"
+        await link.symlink_to(target, target_is_directory=True)
+
+    monkeypatch.setattr(anyio.Path, "is_junction", is_junction)
+    monkeypatch.setattr(links, "_create_link", create)
+    await refresh_skill_links(
+        Path(project), Path(managed), ["existing", "new"], mode="admin"
+    )
+
+    assert await old.is_symlink()
+    assert await (skills / "new").is_symlink()
+    assert await recorded_link_mode(Path(project)) == "user"
+
+
+@pytest.mark.anyio
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows junction mode")
+async def test_windows_junctions_remain_junctions_after_admin_refresh(
+    tmp_path: Path,
+) -> None:
+    project = anyio.Path(tmp_path / "project")
+    managed = anyio.Path(tmp_path / "shared" / ".agents")
+    for name in ("existing", "new"):
+        await (managed / "skills" / name).mkdir(parents=True)
+    await project.mkdir()
+
+    await refresh_skill_links(Path(project), Path(managed), ["existing"], mode="user")
+    await refresh_skill_links(
+        Path(project), Path(managed), ["existing", "new"], mode="admin"
+    )
+
+    assert await (project / ".agents" / "skills" / "existing").is_junction()
+    assert await (project / ".agents" / "skills" / "new").is_junction()
+    assert await recorded_link_mode(Path(project)) == "user"
 
 
 @pytest.mark.anyio

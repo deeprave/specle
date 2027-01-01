@@ -502,6 +502,67 @@ async def _fingerprint(directory: anyio.Path) -> str:
     )
 
 
+async def preflight_source(source: anyio.Path, *, project: str) -> None:
+    """Check a local record can be inspected and has valid project ownership."""
+    if await source.is_symlink() or await source.is_junction():
+        raise MigrationRecordError(f"linked change record cannot be migrated: {source}")
+    snapshot = await _snapshot(source)
+    await _modes(source, snapshot)
+    await _permission_acls(source, snapshot)
+    entry = snapshot.get("status.json")
+    if not entry or entry[0] != "file":
+        raise MigrationRecordError(f"missing record status: {source}")
+    try:
+        status = json.loads(entry[1])
+    except (TypeError, ValueError) as error:
+        raise MigrationRecordError(f"invalid record status: {source}") from error
+    if not isinstance(status, dict):
+        raise MigrationRecordError(f"invalid record status: {source}")
+    if "project" in status and status["project"] != project:
+        raise MigrationRecordError(f"record belongs to another project: {source}")
+
+
+async def preflight_duplicate(
+    source: anyio.Path, target: anyio.Path, *, project: str
+) -> list[str]:
+    """Report existing duplicate-content and permission conflicts without writes."""
+    original = await _snapshot(source)
+    existing = await _snapshot(target)
+    modes = await _modes(source, original)
+    existing_modes = await _modes(target, existing)
+    acls = await _permission_acls(source, original)
+    existing_acls = await _permission_acls(target, existing)
+    issues = []
+    if (await source.stat()).st_mode & 0o7777 != (
+        await target.stat()
+    ).st_mode & 0o7777 or acls.get("") != existing_acls.get(""):
+        issues.append(f"destination permissions differ: {target}")
+    for name, entry in original.items():
+        if name not in existing:
+            continue
+        if modes.get(name) != existing_modes.get(name) or acls.get(
+            name
+        ) != existing_acls.get(name):
+            issues.append(f"destination permissions differ: {target / name}")
+        if name == "status.json" and entry[0] == existing[name][0] == "file":
+            try:
+                wanted = json.loads(entry[1])
+                present = json.loads(existing[name][1])
+                if not isinstance(wanted, dict) or not isinstance(present, dict):
+                    raise TypeError("status must be an object")
+                if wanted.get("project") not in (None, project):
+                    issues.append(f"record belongs to another project: {source}")
+                wanted.setdefault("project", project)
+                present.setdefault("project", project)
+                if wanted != present:
+                    issues.append(f"destination status differs: {target / name}")
+            except (ValueError, TypeError) as error:
+                issues.append(f"invalid duplicate status {target / name}: {error}")
+        elif existing[name] != entry:
+            issues.append(f"destination content differs: {target / name}")
+    return issues
+
+
 def _content_fingerprint(
     content: bytes, mode: int, acl: list[str] | None = None
 ) -> str:
@@ -521,7 +582,12 @@ async def _file_fingerprint(file: anyio.Path) -> str:
 
 
 async def _prepare_auxiliary_file(
-    source: anyio.Path, target: anyio.Path, *, project: str, session: bool
+    source: anyio.Path,
+    target: anyio.Path,
+    *,
+    project: str,
+    session: bool,
+    preflight: bool = False,
 ) -> str:
     if await source.is_symlink() or not await source.is_file():
         raise MigrationRecordError(f"not a regular file: {source}")
@@ -557,6 +623,8 @@ async def _prepare_auxiliary_file(
             await _permission_acls(target, {})
         ).get("") != acl:
             raise MigrationRecordError(f"destination permissions differ: {target}")
+        return _content_fingerprint(original, mode, acl)
+    if preflight:
         return _content_fingerprint(original, mode, acl)
     await target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.parent / f".{target.name}.migration-{uuid4().hex}"

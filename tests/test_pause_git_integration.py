@@ -19,6 +19,32 @@ async def git(root: Path, *args: str) -> str:
     return result.stdout.decode().strip()
 
 
+async def prepare_legacy_rename(root: anyio.Path, old: str, new: str) -> None:
+    """Construct recovery evidence produced before paused renames were refused."""
+    from specle.rename import _legacy_recovery_references
+
+    changes = root / ".specle" / "changes"
+    await (root / ".specle" / "archive").mkdir(parents=True, exist_ok=True)
+    await (root / ".specle" / "capability").mkdir(parents=True, exist_ok=True)
+    source = changes / old
+    async for document in source.glob("*.md"):
+        data = await document.read_bytes()
+        await document.write_bytes(
+            _legacy_recovery_references(data.decode(), old, new).encode()
+        )
+    async for directory in changes.iterdir():
+        marker = directory / ".paused.json"
+        if not await marker.is_file():
+            continue
+        value = json.loads(await marker.read_text())
+        if value.get("stash_ref"):
+            value.setdefault("pending_renames", []).append({"old": old, "new": new})
+        if value.get("spec") == old:
+            value["spec"] = new
+        await marker.write_text(json.dumps(value))
+    await source.rename(changes / new)
+
+
 @pytest.mark.anyio
 @pytest.mark.parametrize("tracked", [False, True])
 @pytest.mark.parametrize("conflict", [False, True])
@@ -98,9 +124,9 @@ async def test_rename_paused_change_preserves_protected_ref(
     )
     monkeypatch.chdir(tmp_path)
 
-    await main(["rename", "old-change", "new-change"])
+    await prepare_legacy_rename(root, "old-change", "new-change")
     if chained:
-        await main(["rename", "new-change", "final-change"])
+        await prepare_legacy_rename(root, "new-change", "final-change")
     name = "final-change" if chained else "new-change"
     new = root / ".specle" / "changes" / name
 
@@ -167,7 +193,7 @@ async def test_rename_paused_change_preserves_protected_ref(
 
 
 @pytest.mark.anyio
-async def test_rename_registers_references_in_another_protected_stash(
+async def test_rename_leaves_other_protected_stash_for_user_resolution(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = anyio.Path(tmp_path)
@@ -202,9 +228,11 @@ async def test_rename_registers_references_in_another_protected_stash(
     monkeypatch.chdir(tmp_path)
 
     await main(["rename", "old-change", "new-change"])
-    await main(["recover-renames", "--apply", "other-change"])
+    marker = json.loads(await (other / ".paused.json").read_text())
+    assert "pending_renames" not in marker
+    await git(tmp_path, "stash", "apply", "--quiet", ref)
     status = json.loads(await (other / "status.json").read_text())
-    assert status["dependencies"] == ["new-change"]
+    assert status["dependencies"] == ["old-change"]
     assert await git(tmp_path, "rev-parse", ref) == stash
 
 
@@ -234,7 +262,7 @@ async def test_rename_recovery_preserves_git_crlf_conversion(
     )
     monkeypatch.chdir(tmp_path)
 
-    await main(["rename", "old-change", "new-change"])
+    await prepare_legacy_rename(root, "old-change", "new-change")
     await main(["recover-renames", "--apply", "new-change"])
     assert (
         await (root / ".specle" / "changes" / "new-change" / "story.md").read_bytes()
@@ -276,7 +304,7 @@ async def test_recovery_does_not_move_reused_old_name(
     )
     monkeypatch.chdir(tmp_path)
 
-    await main(["rename", "old-change", "new-change"])
+    await prepare_legacy_rename(root, "old-change", "new-change")
     await old.mkdir()
     await (old / "status.json").write_text(baseline)
     with pytest.raises(SystemExit, match="old.*path|reused"):
@@ -323,7 +351,7 @@ async def test_recovery_records_failed_stash_application_without_reapplying(
         json.dumps({"spec": "old-change", "stash_ref": ref})
     )
     monkeypatch.chdir(tmp_path)
-    await main(["rename", "old-change", "new-change"])
+    await prepare_legacy_rename(root, "old-change", "new-change")
     await (root / "unrelated.txt").write_text("independent work\n")
 
     with pytest.raises(SystemExit, match="application failed"):
@@ -374,7 +402,7 @@ async def test_other_stash_cannot_merge_an_unrelated_old_record(
     )
     monkeypatch.chdir(tmp_path)
 
-    await main(["rename", "old-change", "new-change"])
+    await prepare_legacy_rename(root, "old-change", "new-change")
     with pytest.raises(SystemExit, match="ownership.*another|another.*ownership"):
         await main(["recover-renames", "--apply", "other-change"])
     assert await (old / "story.md").read_text() == "unrelated stashed change\n"
@@ -412,9 +440,9 @@ async def test_recovery_applies_saved_deletion_to_renamed_record(
     )
     monkeypatch.chdir(tmp_path)
 
-    await main(["rename", "old-change", "new-change"])
+    await prepare_legacy_rename(root, "old-change", "new-change")
     if chained:
-        await main(["rename", "new-change", "final-change"])
+        await prepare_legacy_rename(root, "new-change", "final-change")
     name = "final-change" if chained else "new-change"
     story = root / ".specle" / "changes" / name / "story.md"
     if independent:
@@ -462,7 +490,7 @@ async def test_other_stash_cannot_delete_unrelated_renamed_record(
         json.dumps({"spec": "other-change", "stash_ref": ref})
     )
     monkeypatch.chdir(tmp_path)
-    await main(["rename", "old-change", "new-change"])
+    await prepare_legacy_rename(root, "old-change", "new-change")
 
     with pytest.raises(SystemExit, match="ownership.*another"):
         await main(["recover-renames", "--apply", "other-change"])

@@ -66,6 +66,7 @@ from specle.lifecycle import (
     read_runtime_snapshot,
     validate_runtime_records,
 )
+from specle.local_guidance_migration import plan_local_guidance, retire_local_guidance
 from specle.managed_links import (
     ManagedLinkError,
     recorded_link_mode,
@@ -1058,6 +1059,24 @@ async def main(args: list[str] | None = None) -> None:
                         preflight_only=True,
                         protect_unmanaged=True,
                     )
+                else:
+                    installed = await scan_managed_inventory(managed)
+                    skills = tuple(record.metadata for record in installed.skills)
+                if not established and not await index.is_file():
+                    installed = await scan_managed_inventory(source_root, packaged=True)
+                    skills = tuple(record.metadata for record in installed.skills)
+                removals, guidance_issues = await plan_local_guidance(
+                    project,
+                    source_root,
+                    managed,
+                    [skill.name for skill in skills],
+                    links=parsed.links,
+                )
+                if guidance_issues:
+                    raise SharedControlError(
+                        "shared migration preflight failed:\n"
+                        + "\n".join(guidance_issues)
+                    )
                 await prepare_shared_control(project, shared)
                 if not established and not await index.is_file():
                     await initialise_distribution(
@@ -1069,9 +1088,7 @@ async def main(args: list[str] | None = None) -> None:
                         protect_unmanaged=True,
                     )
                 await mark_shared_guidance(managed)
-                await connect_shared_control(project, shared)
-                if established and not await index.is_file():
-                    await _regenerate_index(project)
+                await retire_local_guidance(project, source_root, managed, removals)
                 await bootstrap_shared_guidance(project, source_root, managed)
                 if parsed.links:
                     installed = await scan_managed_inventory(managed)
@@ -1086,6 +1103,9 @@ async def main(args: list[str] | None = None) -> None:
                         else "normal",
                         lock_local=False,
                     )
+                await connect_shared_control(project, shared)
+                if established and not await index.is_file():
+                    await _regenerate_index(project)
                 await cleanup_shared_control(project, shared)
         except (
             SharedControlError,

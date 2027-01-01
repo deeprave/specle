@@ -1,22 +1,22 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "committed",
+  "status": "approved",
   "created_at": 1797305229,
   "activated_at": 1798202431,
   "progress": {
-    "tasks_completed": 15,
-    "tasks_total": 15,
+    "tasks_completed": 22,
+    "tasks_total": 22,
     "build_complete": true
   },
   "verification": {
     "status": "pass",
-    "evidence": "Final full suite: 844 passed, 19 skipped; focused real-Git recovery: 18 passed, 5 deselected. Ruff, format, ty, blueprint, installation validation, and git diff check passed. Windows preflight: 5 passed; Windows Git recovery not run because Git is unavailable."
+    "evidence": "Strict full macOS suite: 879 passed, 20 skipped; Windows VM junction test: 1 passed, Windows migration preflight: 8 passed. Ruff, format, ty (macOS and Linux target), blueprint and installed validation, and diff whitespace check passed. Cross-project worktree discovery is deferred to add-multi-project-support."
   },
   "review": {
-    "status": "resolved",
+    "status": "pass",
     "findings": 0,
-    "source": "independent-recovery-recheck-1798716196"
+    "source": "independent-followup-review-1798777815"
   },
   "delivery": {
     "reference": "https://github.com/deeprave/specle/pull/132",
@@ -33,7 +33,7 @@
     }
   ],
   "dependencies": [],
-  "updated_at": 1798749614,
-  "revision_note": "Accepted findings 007 and 008: protect reused names and recognize transformed tracked baselines.",
+  "updated_at": 1798777815,
+  "revision_note": "Revised migration preflight, shared guidance, rename restrictions, junction refresh and session attribution after AGY review.",
   "first_build_at": 1798239526
 }

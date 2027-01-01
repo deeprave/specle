@@ -10,8 +10,11 @@ import anyio
 
 from specle.file_writing import replace_text
 from specle.migration_records import (
+    _prepare_auxiliary_file,
     cleanup_records,
     migration_ready,
+    preflight_duplicate,
+    preflight_source,
     prepare_records,
     verify_prepared,
 )
@@ -268,6 +271,7 @@ async def preflight_shared_records(project: Path, shared: Path) -> list[str]:
         previous = state["records"]
     sources = []
     targets = []
+    collisions = []
     for collection in ("changes", "archive"):
         for root, result in ((local, sources), (destination, targets)):
             folder = root / collection
@@ -280,13 +284,22 @@ async def preflight_shared_records(project: Path, shared: Path) -> list[str]:
             if not await folder.is_dir():
                 raise SharedControlError(f"not a record collection: {folder}")
             async for entry in folder.iterdir():
-                if not entry.name.startswith(".") and (
-                    await entry.is_dir()
-                    or (root == destination and not entry.name.endswith(".lock"))
+                if entry.name in {".lock", ".gitignore"} or entry.name.endswith(
+                    ".lock"
                 ):
+                    continue
+                if root == local and entry.name.startswith("."):
+                    collisions.append(f"unexpected local collection entry: {entry}")
+                elif root == local and not await entry.is_dir():
+                    collisions.append(f"not a change directory: {entry}")
+                elif not entry.name.startswith("."):
                     result.append((collection, entry))
-    collisions = []
+    project_key = await project_name(project)
     for collection, source in sorted(sources, key=lambda item: str(item[1])):
+        try:
+            await preflight_source(source, project=project_key)
+        except (OSError, UnicodeError, ValueError) as error:
+            collisions.append(str(error))
         if collection != "changes":
             continue
         marker = source / ".paused.json"
@@ -305,6 +318,10 @@ async def preflight_shared_records(project: Path, shared: Path) -> list[str]:
             if value["stash_ref"]:
                 collisions.append(
                     f"paused change {source.name} has a protected stash; resume it before migration"
+                )
+            else:
+                collisions.append(
+                    f"paused change {source.name} must be resumed before migration"
                 )
         except FileNotFoundError:
             continue
@@ -344,13 +361,48 @@ async def preflight_shared_records(project: Path, shared: Path) -> list[str]:
                     continue
                 try:
                     if await _duplicate_records(source, target):
+                        collisions.extend(
+                            await preflight_duplicate(
+                                source, target, project=project_key
+                            )
+                        )
                         continue
-                except SharedControlError as error:
+                except (OSError, UnicodeError, ValueError) as error:
                     collisions.append(str(error))
                     continue
             collisions.append(
                 f"{source_collection}/{source.name} conflicts with shared {target_collection}/{target.name}"
             )
+    auxiliary: list[tuple[anyio.Path, bool]] = []
+    context = local / "context.json"
+    if await context.exists() or await context.is_symlink():
+        auxiliary.append((context, False))
+    for collection in ("sessions", "capability"):
+        folder = local / collection
+        if not await folder.exists():
+            continue
+        if (
+            await folder.is_symlink()
+            or await folder.is_junction()
+            or not await folder.is_dir()
+        ):
+            collisions.append(f"invalid local collection: {folder}")
+            continue
+        async for entry in folder.iterdir():
+            if entry.name in {".lock", ".gitignore"} or entry.name.endswith(".lock"):
+                continue
+            if entry.name.startswith("."):
+                collisions.append(f"unexpected local collection entry: {entry}")
+                continue
+            auxiliary.append((entry, collection == "sessions"))
+    for source, session in auxiliary:
+        target = destination / source.relative_to(local)
+        try:
+            await _prepare_auxiliary_file(
+                source, target, project=project_key, session=session, preflight=True
+            )
+        except (OSError, UnicodeError, ValueError) as error:
+            collisions.append(f"{source.relative_to(local)}: {error}")
     return collisions
 
 

@@ -2,13 +2,13 @@
 
 ## Updated: Isolated sessions
 
-New session associations record their project and a stable Specle session identity independent of the agent client. Existing project-owned session records may imply their project; records in a control plane serving multiple projects identify it explicitly. Re-registering without an ID retains the existing identity; a conflicting supplied ID is rejected without changing the association. The flat per-change registry and shared lock remain. Conversion preserves session associations and updates identifiable live references when an incoming active change is renamed.
+New session associations record their project and a stable Specle session identity independent of the agent client. Existing project-owned session records may imply their project; records in a control plane serving multiple projects identify it explicitly and unknown shared ownership is not guessed from the caller. Supplied session and host identities must be nonempty. Re-registering without an ID retains the existing identity; a conflicting supplied ID is rejected without changing the association. The flat per-change registry and shared lock remain. Conversion preserves session associations and updates identifiable live references when an incoming active change is renamed.
 
 ## Updated: Inventory
 
 New change records identify their project. A change in its project's own control directory may imply that project when the field is missing. Shared initialisation moves local active and archived directories on the same filesystem where possible, falls back to verified copies, and populates the correct project. It requires no current change or sidecars and exclusive local use until migration completes. It reports normalised cross-collection name collisions that are not clearly established duplicates and stops before any migration or binding change. The user resolves collisions locally with `specle rename <old> <new>`, then reruns preflight. Active renames update applicable live references; archived renames disregard other references.
 
-`specle rename <old> <new>` renames an active or archived record in the resolved control directory. Active renames preserve live references, session ownership and paused recovery; archive renames preserve historical contents without rewriting other references. Ambiguous source names require explicit selection, and replacement names must not collide.
+`specle rename <old> <new>` renames an active or archived record in the resolved control directory. It rejects paused targets; other paused changes do not block rename and users resolve stale references in their saved work. In shared mode it rejects a target selected in a current-repository Git worktree or registered session worktree and does not modify paths outside shared control. Complete discovery of other participating projects is deferred to `add-multi-project-support`. It updates identifiable live references without rewriting unrelated paths. Archive renames preserve historical contents without rewriting other references. Ambiguous source names require explicit selection, and replacement names must not collide. Reconciliation rename follows applicable safeguards while retaining collision disambiguation.
 
 ### Scenario: Reconcile a duplicate during conversion
 
@@ -34,6 +34,8 @@ New change records identify their project. A change in its project's own control
 
 Shared initialisation connects a project to a single control-plane copy of managed guidance. Project-owned review configuration remains local. Optional per-skill links provide native discovery; Windows supports an explicit elevated symlink mode and a non-elevated junction mode.
 
+Conversion preflights detectable auxiliary-file and link conflicts, retires verified local managed guidance while preserving project-owned content, and defers local entrypoints and binding until final connection. Existing junctions refresh as junctions without conversion, and bootstrap remains idempotent for valid shared paths.
+
 `specle migrate --shared <directory>` explicitly converts a project through the same migration and final connection as `init --shared`, with the same preflight, recovery and applicable link options. Either command can resume a conversion started by the other.
 
 ### Scenario: Explicitly migrate to shared control
@@ -58,11 +60,10 @@ Source: `examine-session-registry/requirements.md` and `design.md`.
 - **WHEN** a directory with a default ACL is migrated or compared with a shared duplicate
 - **THEN** its default ACL is inspected regardless of `POSIXLY_CORRECT` and preserved or reported as an unreconciled difference
 
-### Scenario: Protected paused work
+### Scenario: Paused work and rename
 
-- **WHEN** shared conversion preflight finds a paused local change with a protected stash
+- **WHEN** shared conversion preflight finds any paused local change
 - **THEN** it reports the paused change and stops before migrating records or binding the project
-- **WHEN** a paused change with a protected stash is renamed
-- **THEN** its saved work remains recoverable under its new identity and unrelated protected work is preserved
-- **AND** recovery checks for reused old names before applying the ref and never moves an independently created record
-- **AND** a tracked baseline changed only by the rename is recognised without overwriting independent destination edits
+- **WHEN** a rename targets a paused change
+- **THEN** it refuses before modification; other paused changes do not block it and the user resolves stale saved-work references
+- **AND** previously recorded recovery evidence remains preserved

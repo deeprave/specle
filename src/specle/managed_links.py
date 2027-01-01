@@ -231,6 +231,12 @@ async def refresh_skill_links(
             for name, target in links.items()
         ):
             raise ManagedLinkError(f"invalid managed link manifest: {manifest}")
+        for name, previous in links.items():
+            link = skills / name
+            if await link.is_junction() and await _link_matches(link, previous):
+                mode = "user"
+                break
+        state["mode"] = mode
         wanted = set(names)
         if any(not is_change_name(name) for name in wanted):
             raise ManagedLinkError("invalid managed skill name")
@@ -303,6 +309,7 @@ async def refresh_skill_links(
                 raise ManagedLinkError(f"invalid managed link manifest: {manifest}")
             links = state["links"]
             assert isinstance(links, dict)
+            state["mode"] = mode
             for link, desired in pending_elevated:
                 if link.name in created:
                     if link.name in links and links[link.name] != desired:

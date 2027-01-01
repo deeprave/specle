@@ -1,6 +1,7 @@
 """Rename changes and preserve the appropriate live references."""
 
 import json
+import sys
 from pathlib import Path
 
 import anyio
@@ -12,6 +13,147 @@ from specle.main import main
 async def write_json(path: anyio.Path, value: object) -> None:
     await path.parent.mkdir(parents=True, exist_ok=True)
     await path.write_text(json.dumps(value, indent=2) + "\n")
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("stash_ref", [None, "refs/specle/pause/saved"])
+async def test_rename_rejects_paused_target(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stash_ref: str | None
+) -> None:
+    change = anyio.Path(tmp_path) / ".specle" / "changes" / "old"
+    await write_json(change / "status.json", {"kind": "feature", "status": "defined"})
+    await write_json(change / ".paused.json", {"spec": "old", "stash_ref": stash_ref})
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(SystemExit, match="paused"):
+        await main(["rename", "old", "new"])
+
+    assert await (change / "status.json").exists()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("selector", ["current-change", "current-sidecars"])
+async def test_shared_rename_refuses_selected_target_without_changing_selector(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, selector: str
+) -> None:
+    project = anyio.Path(tmp_path / "project")
+    local = project / ".specle"
+    shared = anyio.Path(tmp_path / "shared")
+    await write_json(
+        shared / "changes" / "old" / "status.json",
+        {"kind": "feature", "status": "defined"},
+    )
+    await local.mkdir(parents=True)
+    await (local / "specle.dir").write_text(str(shared))
+    await (local / selector).write_text("old\n")
+    monkeypatch.chdir(Path(project))
+
+    with pytest.raises(SystemExit, match="selected"):
+        await main(["rename", "old", "new"])
+
+    assert await (local / selector).read_text() == "old\n"
+    assert await (shared / "changes" / "old" / "status.json").exists()
+
+
+@pytest.mark.anyio
+async def test_rename_does_not_rewrite_unrelated_code_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = anyio.Path(tmp_path / ".specle")
+    await write_json(
+        root / "changes" / "docs" / "status.json",
+        {"kind": "feature", "status": "defined"},
+    )
+    other = root / "changes" / "other"
+    await write_json(other / "status.json", {"kind": "feature", "status": "defined"})
+    await (other / "story.md").write_text("See `docs/LAYOUT.md`.\n")
+    monkeypatch.chdir(tmp_path)
+
+    await main(["rename", "docs", "documentation"])
+
+    assert await (other / "story.md").read_text() == "See `docs/LAYOUT.md`.\n"
+
+
+@pytest.mark.anyio
+async def test_rename_does_not_block_on_unrelated_paused_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = anyio.Path(tmp_path / ".specle")
+    await write_json(
+        root / "changes" / "old" / "status.json",
+        {"kind": "feature", "status": "defined"},
+    )
+    other = root / "changes" / "paused" / ".paused.json"
+    marker = {"spec": "paused", "stash_ref": "refs/specle/pause/saved"}
+    await write_json(other, marker)
+    monkeypatch.chdir(tmp_path)
+
+    await main(["rename", "old", "new"])
+
+    assert json.loads(await other.read_text()) == marker
+    assert await (root / "changes" / "new" / "status.json").exists()
+
+
+@pytest.mark.anyio
+async def test_shared_rename_refuses_selection_in_registered_worktree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = anyio.Path(tmp_path / "project")
+    other = anyio.Path(tmp_path / "other")
+    shared = anyio.Path(tmp_path / "shared")
+    await write_json(
+        shared / "changes" / "old" / "status.json",
+        {"kind": "feature", "status": "defined"},
+    )
+    await write_json(
+        shared / "sessions" / "old.json",
+        {"spec": "old", "worktree": str(other), "branch": "main"},
+    )
+    for worktree in (project, other):
+        await (worktree / ".specle").mkdir(parents=True)
+        await (worktree / ".specle" / "specle.dir").write_text(str(shared))
+    await (other / ".specle" / "current-change").write_text("old\n")
+    monkeypatch.chdir(Path(project))
+
+    with pytest.raises(SystemExit, match="selected"):
+        await main(["rename", "old", "new"])
+
+    assert await (other / ".specle" / "current-change").read_text() == "old\n"
+    assert await (shared / "changes" / "old" / "status.json").exists()
+
+
+@pytest.mark.anyio
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="unprivileged symlink availability varies"
+)
+async def test_shared_rename_does_not_traverse_linked_change_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = anyio.Path(tmp_path / "project")
+    shared = anyio.Path(tmp_path / "shared")
+    external = anyio.Path(tmp_path / "external")
+    await write_json(
+        shared / "changes" / "old" / "status.json",
+        {"kind": "feature", "status": "defined"},
+    )
+    await external.mkdir()
+    await (external / "status.json").write_text(
+        json.dumps({"kind": "feature", "status": "defined"})
+    )
+    await (external / "story.md").write_text("See `.specle/changes/old/story.md`.\n")
+    await (shared / "changes" / "linked").symlink_to(external, target_is_directory=True)
+    await (project / ".specle").mkdir(parents=True)
+    await (project / ".specle" / "specle.dir").write_text(str(shared))
+    monkeypatch.chdir(Path(project))
+
+    with pytest.raises(SystemExit, match="linked change"):
+        await main(["rename", "old", "new"])
+
+    assert (
+        await (external / "story.md").read_text()
+        == "See `.specle/changes/old/story.md`.\n"
+    )
+    assert await (shared / "changes" / "old" / "status.json").exists()
 
 
 @pytest.mark.anyio
@@ -186,7 +328,7 @@ async def test_rename_requires_disambiguation_before_changing_either_record(
 
 
 @pytest.mark.anyio
-async def test_rename_clean_paused_change_preserves_recovery(
+async def test_rename_clean_paused_change_preserves_pause_markers(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root = anyio.Path(tmp_path / ".specle")
@@ -206,17 +348,18 @@ async def test_rename_clean_paused_change_preserves_recovery(
     )
     monkeypatch.chdir(tmp_path)
 
-    await main(["rename", "old-change", "new-change"])
+    with pytest.raises(SystemExit, match="paused"):
+        await main(["rename", "old-change", "new-change"])
 
     marker = json.loads(
-        await (root / "changes" / "new-change" / ".paused.json").read_text()
+        await (root / "changes" / "old-change" / ".paused.json").read_text()
     )
     sidecar = json.loads(
         await (root / "changes" / "sidecar" / ".paused.json").read_text()
     )
-    assert marker["spec"] == "new-change"
+    assert marker["spec"] == "old-change"
     assert marker["sidecars"] == ["sidecar"]
-    assert sidecar["change"] == "new-change"
+    assert sidecar["change"] == "old-change"
 
 
 @pytest.mark.anyio
@@ -230,7 +373,7 @@ async def test_rename_preserves_protected_pause_when_not_safely_rewritable(
     await write_json(old / ".paused.json", marker)
     monkeypatch.chdir(tmp_path)
 
-    with pytest.raises(SystemExit, match="protected"):
+    with pytest.raises(SystemExit, match="paused"):
         await main(["rename", "old-change", "new-change"])
 
     assert json.loads(await (old / ".paused.json").read_text()) == marker
@@ -372,10 +515,10 @@ async def test_rename_updates_identifiable_live_document_references(
 
     assert (
         await (root / "changes" / "renamed-work" / "capabilities.md").read_text()
-        == "Source: `renamed-work/requirements.md`.\n"
+        == "Source: `work/requirements.md`.\n"
     )
     text = await (dependent / "design.md").read_text()
-    assert "`renamed-work`" in text
+    assert "`work`" in text
     assert ".specle/changes/renamed-work/story.md" in text
     assert "../renamed-work/story.md" in text
     assert "Ordinary work and .specle/changes/work-other/story.md continue." in text

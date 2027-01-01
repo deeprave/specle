@@ -79,6 +79,28 @@ async def test_preflight_reports_paused_stashes_without_moving_records(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("command", ["init", "migrate"])
+async def test_preflight_rejects_clean_paused_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    project = anyio.Path(tmp_path / "project")
+    local = project / ".specle"
+    shared = tmp_path / "shared"
+    change = local / "changes" / "work"
+    await write_change(change, created=1, text="Work")
+    await (change / ".paused.json").write_text(
+        json.dumps({"spec": "work", "stash_ref": None})
+    )
+    monkeypatch.chdir(Path(project))
+
+    with pytest.raises(SystemExit, match="paused change work"):
+        await main([command, "--shared", str(shared)])
+
+    assert await (change / "story.md").read_text() == "Work"
+    assert not await (local / "specle.dir").exists()
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("marker", ["invalid JSON", '{"spec":"work","stash_ref":""}'])
 async def test_preflight_reports_unreadable_pause_data(
     tmp_path: Path, marker: str
@@ -96,7 +118,7 @@ async def test_preflight_reports_unreadable_pause_data(
 
 
 @pytest.mark.anyio
-async def test_preflight_allows_clean_paused_change(tmp_path: Path) -> None:
+async def test_preflight_reports_clean_paused_change(tmp_path: Path) -> None:
     from specle.shared_control import preflight_shared_records
 
     project = anyio.Path(tmp_path / "project")
@@ -106,7 +128,8 @@ async def test_preflight_allows_clean_paused_change(tmp_path: Path) -> None:
         json.dumps({"spec": "work", "stash_ref": None})
     )
 
-    assert await preflight_shared_records(Path(project), tmp_path / "shared") == []
+    issues = await preflight_shared_records(Path(project), tmp_path / "shared")
+    assert len(issues) == 1 and "paused change work" in issues[0]
 
 
 @pytest.mark.anyio
@@ -142,6 +165,86 @@ async def test_shared_preflight_reports_all_distinct_collisions_before_migration
     )
     assert not await (shared / "changes" / "free").exists()
     assert (await SpeclePaths.resolve(Path(project))).root == Path(local)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("command", ["init", "migrate"])
+async def test_preflight_reports_auxiliary_conflicts_before_moving_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    project = anyio.Path(tmp_path / "project")
+    local = project / ".specle"
+    shared = anyio.Path(tmp_path / "shared")
+    await write_change(local / "changes" / "work", created=1, text="Work")
+    for relative, local_text, shared_text in (
+        ("context.json", '{"local": true}', '{"shared": true}'),
+        ("capability/example.md", "Local capability", "Shared capability"),
+        (
+            "sessions/work.json",
+            '{"spec": "work", "branch": "local"}',
+            '{"spec": "work", "branch": "shared", "project": "project"}',
+        ),
+    ):
+        for root, content in ((local, local_text), (shared, shared_text)):
+            file = root / relative
+            await file.parent.mkdir(parents=True, exist_ok=True)
+            await file.write_text(content)
+    monkeypatch.chdir(Path(project))
+
+    with pytest.raises(SystemExit) as error:
+        await main([command, "--shared", str(shared)])
+
+    assert all(
+        name in str(error.value) for name in ("context.json", "example.md", "work.json")
+    )
+    assert await (local / "changes" / "work" / "story.md").read_text() == "Work"
+    assert not await (shared / "changes" / "work").exists()
+    assert not await (local / "specle.dir").exists()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("command", ["init", "migrate"])
+async def test_preflight_reports_duplicate_content_conflict_before_moving_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    project = anyio.Path(tmp_path / "project")
+    local = project / ".specle"
+    shared = anyio.Path(tmp_path / "shared")
+    for root in (local, shared):
+        await write_change(root / "changes" / "duplicate", created=1, text="Same story")
+    await (local / "changes" / "duplicate" / "notes.md").write_text("Local note")
+    await (shared / "changes" / "duplicate" / "notes.md").write_text("Shared note")
+    await write_change(local / "changes" / "other", created=2, text="Other work")
+    monkeypatch.chdir(Path(project))
+
+    with pytest.raises(SystemExit, match="notes.md"):
+        await main([command, "--shared", str(shared)])
+
+    assert await (local / "changes" / "other" / "story.md").read_text() == "Other work"
+    assert not await (shared / "changes" / "other").exists()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("command", ["init", "migrate"])
+async def test_preflight_reports_invalid_source_before_moving_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
+) -> None:
+    project = anyio.Path(tmp_path / "project")
+    local = project / ".specle"
+    shared = anyio.Path(tmp_path / "shared")
+    await write_change(local / "changes" / "wrong", created=1, text="Wrong project")
+    status = local / "changes" / "wrong" / "status.json"
+    value = json.loads(await status.read_text())
+    value["project"] = "some-other-project"
+    await status.write_text(json.dumps(value))
+    await write_change(local / "changes" / "other", created=2, text="Other work")
+    monkeypatch.chdir(Path(project))
+
+    with pytest.raises(SystemExit, match="belongs to another project"):
+        await main([command, "--shared", str(shared)])
+
+    assert await (local / "changes" / "other" / "story.md").read_text() == "Other work"
+    assert not await (shared / "changes" / "other").exists()
 
 
 @pytest.mark.anyio
@@ -202,7 +305,7 @@ async def test_shared_preflight_rejects_duplicate_local_identities(
 
 
 @pytest.mark.anyio
-async def test_shared_preflight_recognises_similar_same_identity_and_missing_files(
+async def test_shared_preflight_recognises_same_identity_and_missing_files(
     tmp_path: Path,
 ) -> None:
     from specle.shared_control import preflight_shared_records
@@ -215,7 +318,7 @@ async def test_shared_preflight_recognises_similar_same_identity_and_missing_fil
         local_change, created=42, text="A detailed description of this same change.\n"
     )
     await write_change(
-        shared_change, created=42, text="A detailed description of this same change!\n"
+        shared_change, created=42, text="A detailed description of this same change.\n"
     )
     await (local_change / "requirements.md").write_text(
         "Recoverable missing requirements.\n"
@@ -547,7 +650,7 @@ async def test_retry_finishes_cleanup_after_connection_error(
 
 
 @pytest.mark.anyio
-async def test_guidance_failure_after_binding_reports_state_and_can_retry(
+async def test_guidance_failure_before_binding_reports_state_and_can_retry(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import importlib
@@ -564,9 +667,10 @@ async def test_guidance_failure_after_binding_reports_state_and_can_retry(
 
     monkeypatch.setattr(main_module, "bootstrap_shared_guidance", fail_bootstrap)
     monkeypatch.chdir(Path(project))
-    with pytest.raises(SystemExit, match="binding is established.*incomplete"):
+    with pytest.raises(SystemExit, match="injected guidance failure"):
         await main(["init", "--shared", str(shared)])
 
+    assert not await (local / "specle.dir").exists()
     assert not await (local / "changes" / "work").exists()
     assert (
         await (shared / "changes" / "work" / "story.md").read_text() == "Preserved work"
@@ -576,6 +680,7 @@ async def test_guidance_failure_after_binding_reports_state_and_can_retry(
     await main(["migrate", "--shared", str(shared)])
 
     assert not await (local / "changes" / "work").exists()
+    assert (await (local / "specle.dir").read_text()).strip() == str(shared)
 
 
 @pytest.mark.anyio
@@ -722,7 +827,8 @@ async def test_unexpected_local_collection_content_is_reported_without_hiding_it
         await main(["init", "--shared", str(shared)])
 
     assert await hidden.read_text() == "Preserve this unfinished work\n"
-    assert await (shared / "changes" / "work" / "story.md").read_text() == "Valid work"
+    assert await (local / "changes" / "work" / "story.md").read_text() == "Valid work"
+    assert not await (shared / "changes" / "work").exists()
     assert (await SpeclePaths.resolve(Path(project))).root == Path(local)
 
 
@@ -797,6 +903,140 @@ async def test_shared_connection_creates_optional_skill_links(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("command", ["init", "migrate"])
+@pytest.mark.parametrize("links", [False, True])
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="unprivileged symlink availability varies"
+)
+async def test_convert_locally_installed_guidance_to_shared(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str, links: bool
+) -> None:
+    project = anyio.Path(tmp_path / "project")
+    shared = tmp_path / "shared"
+    await project.mkdir()
+    await main(["init", str(project)])
+    custom = project / ".agents" / "skills" / "custom" / "SKILL.md"
+    await custom.parent.mkdir(parents=True)
+    await custom.write_text("Project-owned skill\n")
+    reviewer = (
+        project
+        / ".agents"
+        / "skills"
+        / "indie-review"
+        / "agents"
+        / "review-agents.yaml"
+    )
+    await reviewer.write_text("project-specific reviewers\n")
+    monkeypatch.chdir(Path(project))
+
+    await main([command, "--shared", str(shared), *(["--links"] if links else [])])
+
+    local_skill = project / ".agents" / "skills" / "status"
+    assert await local_skill.is_symlink() if links else not await local_skill.exists()
+    assert await custom.read_text() == "Project-owned skill\n"
+    saved_reviewer = (
+        project
+        / ".agents"
+        / "project"
+        / "indie-review"
+        / "agents"
+        / "review-agents.yaml"
+    )
+    assert await saved_reviewer.read_text() == "project-specific reviewers\n"
+    assert await anyio.Path(
+        shared / ".agents" / "skills" / "status" / "SKILL.md"
+    ).is_file()
+
+
+@pytest.mark.anyio
+async def test_conversion_preflights_project_owned_skill_link_collision(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = anyio.Path(tmp_path / "project")
+    local = project / ".specle"
+    shared = tmp_path / "shared"
+    await write_change(local / "changes" / "work", created=1, text="Work")
+    custom = project / ".agents" / "skills" / "status" / "SKILL.md"
+    await custom.parent.mkdir(parents=True)
+    await custom.write_text("Project-owned status skill\n")
+    monkeypatch.chdir(Path(project))
+
+    with pytest.raises(SystemExit, match="preserved existing skill path"):
+        await main(["migrate", "--shared", str(shared), "--links"])
+
+    assert await (local / "changes" / "work" / "story.md").read_text() == "Work"
+    assert await custom.read_text() == "Project-owned status skill\n"
+    assert not await (local / "specle.dir").exists()
+
+
+@pytest.mark.anyio
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="unprivileged symlink availability varies"
+)
+async def test_conversion_does_not_traverse_project_owned_skill_link(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = anyio.Path(tmp_path / "project")
+    external = anyio.Path(tmp_path / "external")
+    await project.mkdir()
+    await external.mkdir()
+    await (external / "work.txt").write_text("Keep this work")
+    await main(["init", str(project)])
+    await (project / ".agents" / "skills" / "status" / "external").symlink_to(
+        external, target_is_directory=True
+    )
+    monkeypatch.chdir(Path(project))
+
+    with pytest.raises(SystemExit, match="project-owned files"):
+        await main(["migrate", "--shared", str(tmp_path / "shared"), "--links"])
+
+    assert await (external / "work.txt").read_text() == "Keep this work"
+    assert not await (project / ".specle" / "specle.dir").exists()
+
+
+@pytest.mark.anyio
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="unprivileged symlink availability varies"
+)
+@pytest.mark.parametrize("failure_point", ["managed-file", "ownership-marker"])
+async def test_guidance_retirement_interruption_can_be_retried(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure_point: str
+) -> None:
+    project = anyio.Path(tmp_path / "project")
+    shared = tmp_path / "shared"
+    await project.mkdir()
+    await main(["init", str(project)])
+    index = project / ".agents" / "skills" / "specle" / "index.json"
+    marker = project / ".agents" / "skills" / "specle" / "SKILL.md"
+    real_unlink = anyio.Path.unlink
+    failed = False
+    marker_count = 0
+
+    async def fail_once(path: anyio.Path, *, missing_ok: bool = False) -> None:
+        nonlocal failed, marker_count
+        if path.name == "SKILL.md":
+            marker_count += 1
+        if not failed and (
+            (failure_point == "managed-file" and path == index)
+            or (failure_point == "ownership-marker" and marker_count == 2)
+        ):
+            failed = True
+            raise OSError("injected retirement failure")
+        await real_unlink(path, missing_ok=missing_ok)
+
+    monkeypatch.setattr(anyio.Path, "unlink", fail_once)
+    monkeypatch.chdir(Path(project))
+    with pytest.raises(SystemExit, match="injected retirement failure"):
+        await main(["migrate", "--shared", str(shared), "--links"])
+    if failure_point == "managed-file":
+        assert await marker.is_file()
+    assert not await (project / ".specle" / "specle.dir").exists()
+
+    await main(["migrate", "--shared", str(shared), "--links"])
+    assert await (project / ".agents" / "skills" / "specle").is_symlink()
+
+
+@pytest.mark.anyio
 @pytest.mark.skipif(
     sys.platform == "win32", reason="unprivileged Windows symlink availability varies"
 )
@@ -857,7 +1097,6 @@ async def test_init_shared_preserves_existing_control_plane(
     monkeypatch.chdir(Path(project))
 
     await main(["init", "--shared", str(shared)])
-
     assert await existing.read_text() == "Existing work\n"
     assert (await SpeclePaths.resolve(Path(project))).root == Path(shared)
 
@@ -874,8 +1113,23 @@ async def test_init_shared_is_idempotent_for_the_same_project(
     await main(["init", "--shared", str(shared)])
     before = await (project / ".agents" / "AGENTS.md").read_text()
     await main(["init", "--shared", str(shared)])
-
     assert await (project / ".agents" / "AGENTS.md").read_text() == before
+
+
+@pytest.mark.anyio
+async def test_shared_guidance_is_idempotent_with_negation_in_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = anyio.Path(tmp_path / "project")
+    shared = tmp_path / "not-synced" / "shared"
+    await project.mkdir()
+    monkeypatch.chdir(Path(project))
+
+    await main(["init", "--shared", str(shared)])
+    entrypoint = project / ".agents" / "AGENTS.md"
+    before = await entrypoint.read_text()
+    await main(["init", "--shared", str(shared)])
+    assert await entrypoint.read_text() == before
 
 
 @pytest.mark.anyio
@@ -888,7 +1142,7 @@ async def test_init_shared_preserves_existing_local_records(
     await record.write_text("Local work\n")
     monkeypatch.chdir(Path(project))
 
-    with pytest.raises(SystemExit, match="local.*records"):
+    with pytest.raises(SystemExit, match="missing record status"):
         await main(["init", "--shared", str(tmp_path / "shared")])
 
     assert await record.read_text() == "Local work\n"

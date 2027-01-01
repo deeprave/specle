@@ -16,17 +16,20 @@ from specle.paths import SpeclePaths
 from specle.reconcile import ReconcileError, _matches, identity
 
 
-def _rename_document_references(text: str, old: str, new: str) -> str:
+def _rename_document_references(
+    text: str, old: str, new: str, *, legacy: bool = False
+) -> str:
     def code_span(match: re.Match[str]) -> str:
         content = match.group(1)
         if content == old or content.startswith(old + "/"):
             content = new + content[len(old) :]
         return "`" + content + "`"
 
-    text = re.sub(r"(?<!`)`([^`\n]+)`(?!`)", code_span, text)
+    if legacy:
+        text = re.sub(r"(?<!`)`([^`\n]+)`(?!`)", code_span, text)
     text = re.sub(
-        r"(?<=\.specle/changes/)" + re.escape(old) + r"(?![\w-])",
-        lambda _: new,
+        r"(\.specle/(?:changes|archive)/)" + re.escape(old) + r"(?![\w-])",
+        lambda match: match.group(1) + new,
         text,
     )
     return re.sub(
@@ -36,6 +39,87 @@ def _rename_document_references(text: str, old: str, new: str) -> str:
     )
 
 
+def _legacy_recovery_references(text: str, old: str, new: str) -> str:
+    """Preserve transformations recorded by earlier paused renames."""
+    return _rename_document_references(text, old, new, legacy=True)
+
+
+async def _extra_live_updates(
+    paths: SpeclePaths, old: str, new: str, *, exact: bool = False
+) -> dict[anyio.Path, tuple[str, str]]:
+    changes = anyio.Path(paths.changes)
+    capability = anyio.Path(paths.capability)
+    updates: dict[anyio.Path, tuple[str, str]] = {}
+    async for directory in changes.iterdir():
+        if directory.name.startswith(".") or not await directory.is_dir():
+            continue
+        if await directory.is_symlink() or await directory.is_junction():
+            raise ReconcileError(f"cannot inspect linked change directory: {directory}")
+        async for file in directory.glob("*.md"):
+            if await file.is_symlink():
+                raise ReconcileError(f"cannot inspect linked change document: {file}")
+            original = (await file.read_bytes()).decode("utf-8")
+            updated = _rename_document_references(original, old, new)
+            if updated != original:
+                updates[file] = (original, updated)
+    async for file in capability.glob("*.md"):
+        if await file.is_symlink():
+            raise ReconcileError(f"cannot inspect linked capability: {file}")
+        original = (await file.read_bytes()).decode("utf-8")
+        lines = original.splitlines(keepends=True)
+        pending = False
+        old_sections = []
+        new_sections = []
+        for index, line in enumerate(lines):
+            heading = line.rstrip("\r\n")
+            if heading.startswith("## "):
+                pending = heading == "## Pending changes"
+            elif pending and heading.startswith("### "):
+                if (
+                    heading[4:] == old
+                    if exact
+                    else identity(heading[4:]) == identity(old)
+                ):
+                    old_sections.append(index)
+                if identity(heading[4:]) == identity(new):
+                    new_sections.append(index)
+        if old_sections:
+            if len(old_sections) != 1 or (
+                new_sections and old_sections != new_sections
+            ):
+                raise ReconcileError(f"ambiguous pending capability section: {file}")
+            index = old_sections[0]
+            newline = lines[index][len(lines[index].rstrip("\r\n")) :]
+            lines[index] = f"### {new}{newline}"
+            for position in range(index + 1, len(lines)):
+                if lines[position].startswith(("## ", "### ")):
+                    break
+                lines[position] = _rename_document_references(lines[position], old, new)
+            updates[file] = (original, "".join(lines))
+    context_file = anyio.Path(paths.context)
+    if await context_file.is_symlink():
+        raise ReconcileError(f"cannot inspect linked context: {context_file}")
+    if await context_file.exists():
+        original = await context_file.read_text()
+        context = json.loads(original)
+        if not isinstance(context, dict):
+            raise ReconcileError(f"invalid context: {context_file}")
+        changed_context = False
+        for section in ("todos", "milestones"):
+            items = context.get(section, [])
+            if not isinstance(items, list):
+                raise ReconcileError(
+                    f"invalid context section {section}: {context_file}"
+                )
+            for item in items:
+                if isinstance(item, dict) and item.get("change") == old:
+                    item["change"] = new
+                    changed_context = True
+        if changed_context:
+            updates[context_file] = (original, json.dumps(context, indent=2) + "\n")
+    return updates
+
+
 async def _live_status_updates(
     changes: anyio.Path, old: str, new: str
 ) -> dict[anyio.Path, tuple[str, str]]:
@@ -43,6 +127,8 @@ async def _live_status_updates(
     async for entry in changes.iterdir():
         if entry.name.startswith(".") or not await entry.is_dir():
             continue
+        if await entry.is_symlink() or await entry.is_junction():
+            raise ReconcileError(f"cannot inspect linked change directory: {entry}")
         file = entry / "status.json"
         if await file.is_symlink():
             raise ReconcileError(f"cannot update linked status: {file}")
@@ -219,7 +305,7 @@ async def _matches_git_checkout(
         text = baseline.decode("utf-8")
         if relative.endswith(".md"):
             for item in renames:
-                text = _rename_document_references(text, item["old"], item["new"])
+                text = _legacy_recovery_references(text, item["old"], item["new"])
         elif relative.endswith("/status.json"):
             value = json.loads(text)
             if not isinstance(value, dict):
@@ -549,7 +635,7 @@ async def _recover_pause_renames_locked(
                 continue
             async for file in directory.glob("*.md"):
                 original = (await file.read_bytes()).decode("utf-8")
-                updated = _rename_document_references(original, old, new)
+                updated = _legacy_recovery_references(original, old, new)
                 if updated != original:
                     updates[file] = (original, updated)
         async for file in anyio.Path(paths.capability).glob("*.md"):
@@ -578,7 +664,7 @@ async def _recover_pause_renames_locked(
                 for position in range(index + 1, len(lines)):
                     if lines[position].startswith(("## ", "### ")):
                         break
-                    lines[position] = _rename_document_references(
+                    lines[position] = _legacy_recovery_references(
                         lines[position], old, new
                     )
                 updates[file] = (original, "".join(lines))
@@ -595,6 +681,50 @@ async def _recover_pause_renames_locked(
         value["rename_recovery"] = "complete"
         await replace_text(marker, json.dumps(value, indent=2) + "\n")
         await record_cache.invalidate(workspace, name)
+
+
+async def _preflight_rename(
+    workspace: Path,
+    paths: SpeclePaths,
+    source: anyio.Path,
+    known_worktrees: set[Path],
+    sessions: anyio.Path,
+) -> bool:
+    marker = source / ".paused.json"
+    if await marker.exists() or await marker.is_symlink():
+        raise ReconcileError(f"cannot rename paused change: {source.name}")
+    shared = (
+        await anyio.Path(paths.root).resolve()
+        != await (anyio.Path(workspace) / ".specle").resolve()
+        or await (
+            anyio.Path(paths.root) / ".agents" / ".specle-shared-guidance"
+        ).is_file()
+    )
+    if shared:
+        worktrees = set(known_worktrees)
+        if await sessions.is_dir():
+            async for file in sessions.glob("*.json"):
+                if await file.is_symlink():
+                    raise ReconcileError(f"cannot inspect linked session: {file}")
+                session = json.loads(await file.read_text())
+                if not isinstance(session, dict) or session.get("spec") != file.stem:
+                    raise ReconcileError(f"invalid session association: {file}")
+                worktree = session.get("worktree")
+                if not isinstance(worktree, str) or not Path(worktree).is_absolute():
+                    raise ReconcileError(f"invalid session worktree: {file}")
+                if not await anyio.Path(worktree).is_dir():
+                    raise ReconcileError(f"session worktree is unavailable: {worktree}")
+                worktrees.add(Path(worktree))
+        for worktree in worktrees:
+            for name in ("current-change", "current-sidecars"):
+                selector = anyio.Path(worktree) / ".specle" / name
+                try:
+                    selected = (await selector.read_text()).splitlines()
+                except FileNotFoundError:
+                    continue
+                if any(identity(value) == identity(source.name) for value in selected):
+                    raise ReconcileError(f"change is selected in worktree: {worktree}")
+    return shared
 
 
 async def rename_change(
@@ -620,6 +750,20 @@ async def rename_change(
                 f"cannot rename through a linked collection: {directory}"
             )
         await directory.mkdir(parents=True, exist_ok=True)
+    sessions = anyio.Path(paths.root) / "sessions"
+    if await sessions.is_symlink() or await sessions.is_junction():
+        raise ReconcileError(
+            f"cannot rename through a linked session directory: {sessions}"
+        )
+    for lock_file in (
+        archive / ".lock",
+        capability / ".lock",
+        changes / ".lock",
+        anyio.Path(paths.root) / "context.lock",
+        sessions / ".lock",
+    ):
+        if await lock_file.is_symlink():
+            raise ReconcileError(f"cannot use linked rename lock: {lock_file}")
     async with AsyncExitStack() as stack:
         try:
             with anyio.fail_after(30):
@@ -630,7 +774,6 @@ async def rename_change(
                 await stack.enter_async_context(
                     collection_lock(Path(paths.root / "context.lock"), exclusive=True)
                 )
-                sessions = anyio.Path(paths.root) / "sessions"
                 if await sessions.is_dir():
                     await stack.enter_async_context(
                         AsyncFileLock(
@@ -660,6 +803,9 @@ async def rename_change(
         source = candidates[0]
         if await source.is_symlink() or await source.is_junction():
             raise ReconcileError(f"cannot rename a linked change record: {source}")
+        shared = await _preflight_rename(
+            workspace, paths, source, known_worktrees, sessions
+        )
         if source.name == new:
             raise ReconcileError("new change name is unchanged")
         existing = await _matches(paths.changes, new) + await _matches(
@@ -679,67 +825,7 @@ async def rename_change(
             return
 
         updates = await _live_status_updates(changes, source.name, new)
-        async for directory in changes.iterdir():
-            if directory.name.startswith(".") or not await directory.is_dir():
-                continue
-            async for file in directory.glob("*.md"):
-                original = (await file.read_bytes()).decode("utf-8")
-                updated = _rename_document_references(original, source.name, new)
-                if updated != original:
-                    updates[file] = (original, updated)
-        async for file in capability.glob("*.md"):
-            original = (await file.read_bytes()).decode("utf-8")
-            lines = original.splitlines(keepends=True)
-            pending = False
-            old_sections = []
-            new_sections = []
-            for index, line in enumerate(lines):
-                heading = line.rstrip("\r\n")
-                if heading.startswith("## "):
-                    pending = heading == "## Pending changes"
-                elif pending and heading.startswith("### "):
-                    if identity(heading[4:]) == identity(source.name):
-                        old_sections.append(index)
-                    if identity(heading[4:]) == identity(new):
-                        new_sections.append(index)
-            if old_sections:
-                if len(old_sections) != 1 or (
-                    new_sections and old_sections != new_sections
-                ):
-                    raise ReconcileError(
-                        f"ambiguous pending capability section: {file}"
-                    )
-                index = old_sections[0]
-                newline = lines[index][len(lines[index].rstrip("\r\n")) :]
-                lines[index] = f"### {new}{newline}"
-                for position in range(index + 1, len(lines)):
-                    if lines[position].startswith(("## ", "### ")):
-                        break
-                    lines[position] = _rename_document_references(
-                        lines[position], source.name, new
-                    )
-                updates[file] = (original, "".join(lines))
-        context_file = anyio.Path(paths.context)
-        if await context_file.is_symlink() and not await context_file.exists():
-            raise ReconcileError(f"cannot inspect linked context: {context_file}")
-        if await context_file.exists():
-            original = await context_file.read_text()
-            context = json.loads(original)
-            if not isinstance(context, dict):
-                raise ReconcileError(f"invalid context: {context_file}")
-            changed_context = False
-            for section in ("todos", "milestones"):
-                items = context.get(section, [])
-                if not isinstance(items, list):
-                    raise ReconcileError(
-                        f"invalid context section {section}: {context_file}"
-                    )
-                for item in items:
-                    if isinstance(item, dict) and item.get("change") == source.name:
-                        item["change"] = new
-                        changed_context = True
-            if changed_context:
-                updates[context_file] = (original, json.dumps(context, indent=2) + "\n")
+        updates.update(await _extra_live_updates(paths, source.name, new))
         worktrees = set(known_worktrees)
         session_worktrees: set[Path] = set()
         if await sessions.is_dir():
@@ -756,7 +842,7 @@ async def rename_change(
                     raise ReconcileError(f"invalid session worktree: {file}")
                 session_worktrees.add(Path(worktree))
         worktrees.update(session_worktrees)
-        for worktree in worktrees:
+        for worktree in () if shared else worktrees:
             binding = anyio.Path(worktree) / ".specle" / "specle.dir"
             try:
                 raw_binding = (await binding.read_text()).strip()
@@ -798,109 +884,6 @@ async def rename_change(
                         contents,
                         updated + ("\n" if contents.endswith("\n") else ""),
                     )
-        # Protected refs may contain the old directory and must not be invalidated.
-        async for entry in changes.iterdir():
-            marker = entry / ".paused.json"
-            if not await marker.is_file():
-                continue
-            original = await marker.read_text()
-            value = json.loads(original)
-            if (
-                not isinstance(value, dict)
-                or value.get("spec") != entry.name
-                or "stash_ref" not in value
-                or not isinstance(value["stash_ref"], (str, type(None)))
-                or value["stash_ref"] == ""
-                or ("change" in value and not isinstance(value["change"], str))
-                or (
-                    "saved_status" in value
-                    and not isinstance(value["saved_status"], dict)
-                )
-                or any(
-                    field in value
-                    and (
-                        not isinstance(value[field], list)
-                        or not all(isinstance(item, str) for item in value[field])
-                    )
-                    for field in ("sidecars", "detached_sidecars")
-                )
-            ):
-                raise ReconcileError(f"invalid pause marker: {marker}")
-            if value.get("stash_ref"):
-                if value.get("rename_recovery") is not None:
-                    raise ReconcileError(
-                        f"finish pause recovery before rename: {marker}"
-                    )
-                ref = value["stash_ref"]
-                if not ref.startswith("refs/"):
-                    raise ReconcileError(f"invalid protected pause ref: {marker}")
-                result = await anyio.run_process(
-                    [
-                        "git",
-                        "-C",
-                        str(value.get("worktree") or workspace),
-                        "rev-parse",
-                        "--verify",
-                        "--quiet",
-                        "--end-of-options",
-                        f"{ref}^2^{{commit}}",
-                    ],
-                    check=False,
-                )
-                if result.returncode:
-                    raise ReconcileError(
-                        f"protected pause ref requires safe recovery before rename: {marker}"
-                    )
-                pending = value.get("pending_renames", [])
-                if not isinstance(pending, list) or not all(
-                    isinstance(item, dict)
-                    and set(item) == {"old", "new"}
-                    and all(
-                        isinstance(item[key], str) and is_change_name(item[key])
-                        for key in ("old", "new")
-                    )
-                    for item in pending
-                ):
-                    raise ReconcileError(f"invalid pending pause renames: {marker}")
-                if any(identity(item["old"]) == identity(new) for item in pending):
-                    raise ReconcileError(
-                        f"cannot reuse a name pending pause recovery: {new}"
-                    )
-                value["pending_renames"] = [*pending, {"old": source.name, "new": new}]
-                stash_changed = True
-            else:
-                stash_changed = False
-            changed = stash_changed
-            for field in ("spec", "change"):
-                if value.get(field) == source.name:
-                    value[field] = new
-                    changed = True
-            for field in ("sidecars", "detached_sidecars"):
-                names = value.get(field)
-                if isinstance(names, list) and source.name in names:
-                    value[field] = [
-                        new if item == source.name else item for item in names
-                    ]
-                    changed = True
-            saved = value.get("saved_status")
-            if isinstance(saved, dict):
-                deps = saved.get("dependencies")
-                if isinstance(deps, list) and source.name in deps:
-                    saved["dependencies"] = [
-                        new if item == source.name else item for item in deps
-                    ]
-                    changed = True
-                relations = saved.get("relationships")
-                if isinstance(relations, list):
-                    for relation in relations:
-                        if (
-                            isinstance(relation, dict)
-                            and relation.get("change") == source.name
-                        ):
-                            relation["change"] = new
-                            changed = True
-            if changed:
-                updates[marker] = (original, json.dumps(value, indent=2) + "\n")
         reservation = source / ".reservation.json"
         if await reservation.exists() or await reservation.is_symlink():
             original = await reservation.read_text()

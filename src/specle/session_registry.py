@@ -61,6 +61,25 @@ async def _open_registry(workspace: Path) -> tuple[anyio.Path, anyio.Path]:
     return root, directory
 
 
+async def _project_owned(workspace: Path, root: anyio.Path) -> bool:
+    if await (root / ".agents" / ".specle-shared-guidance").is_file():
+        return False
+    if await root.resolve() == await (anyio.Path(workspace) / ".specle").resolve():
+        return True
+    try:
+        result = await anyio.run_process(
+            ["git", "-C", str(workspace), "worktree", "list", "--porcelain", "-z"],
+            check=False,
+        )
+    except FileNotFoundError:
+        return False
+    first = result.stdout.split(b"\0", 1)[0]
+    if result.returncode or not first.startswith(b"worktree "):
+        return False
+    main = anyio.Path(first.removeprefix(b"worktree ").decode())
+    return await root.resolve() == await (main / ".specle").resolve()
+
+
 async def list_sessions(workspace: Path) -> list[dict[str, str]]:
     """List associations without changing the registry."""
     root = await _root(workspace, require_control=False)
@@ -71,9 +90,20 @@ async def list_sessions(workspace: Path) -> list[dict[str, str]]:
         str(directory / ".lock"), run_in_executor=False, preserve_lock_file=True
     ):
         records = await _read_records(directory)
-    if any(not entry.get("project") for entry in records):
+    projects = {
+        project
+        for entry in records
+        if isinstance((project := entry.get("project")), str) and project.strip()
+    }
+    if (
+        any(not entry.get("project") for entry in records)
+        and len(projects) <= 1
+        and await _project_owned(workspace, root)
+    ):
         project = await project_name(workspace)
-        return [{"project": project, **entry} for entry in records]
+        return [
+            {**entry, "project": entry.get("project") or project} for entry in records
+        ]
     return records
 
 
@@ -83,12 +113,22 @@ async def register_session(workspace: Path, entry: dict[str, str]) -> None:
         not entry.get(key) for key in ("branch", "worktree")
     ):
         raise SessionRegistryError("invalid session association")
-    if "project" not in entry:
-        entry = {"project": await project_name(workspace), **entry}
-    if not isinstance(entry["project"], str) or not entry["project"].strip():
-        raise SessionRegistryError("invalid session project")
     if not Path(entry["worktree"]).is_absolute():
         raise SessionRegistryError("session worktree path must be absolute")
+    for field in ("session_id", "host_id"):
+        if field in entry and (
+            not isinstance(entry[field], str) or not entry[field].strip()
+        ):
+            raise SessionRegistryError(f"invalid session identity: {field}")
+    if "project" not in entry:
+        worktree = Path(entry["worktree"])
+        if not await anyio.Path(worktree).is_dir():
+            raise SessionRegistryError(
+                "session worktree is unavailable; specify project"
+            )
+        entry = {"project": await project_name(worktree), **entry}
+    if not isinstance(entry["project"], str) or not entry["project"].strip():
+        raise SessionRegistryError("invalid session project")
     _, directory = await _open_registry(workspace)
     async with AsyncFileLock(
         str(directory / ".lock"), run_in_executor=False, preserve_lock_file=True

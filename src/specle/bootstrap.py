@@ -103,7 +103,9 @@ async def _ensure_directions(
         content = initial if initial is not None else f"# {title}\n"
     lines, unclosed = _active_markdown(content)
     missing = [
-        sentence for marker, sentence in directions if not _has_direction(lines, marker)
+        sentence
+        for marker, sentence in directions
+        if sentence not in lines and not _has_direction(lines, marker)
     ]
     if missing and unclosed:
         raise ValueError(f"unclosed Markdown fence or comment in {path}")

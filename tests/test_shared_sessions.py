@@ -75,6 +75,50 @@ async def test_existing_project_owned_session_can_imply_project(tmp_path: Path) 
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("field", ["session_id", "host_id"])
+@pytest.mark.parametrize("value", ["", "   "])
+async def test_registration_rejects_blank_explicit_identity(
+    tmp_path: Path, field: str, value: str
+) -> None:
+    await (anyio.Path(tmp_path) / ".specle").mkdir()
+    entry = {
+        "spec": "example",
+        "branch": "main",
+        "worktree": str(tmp_path),
+        field: value,
+    }
+    with pytest.raises(SessionRegistryError, match="identity"):
+        await register_session(tmp_path, entry)
+
+
+@pytest.mark.anyio
+async def test_registration_infers_project_from_registered_worktree(
+    tmp_path: Path,
+) -> None:
+    caller = anyio.Path(tmp_path / "caller")
+    worktree = anyio.Path(tmp_path / "target-project")
+    await (caller / ".specle").mkdir(parents=True)
+    await worktree.mkdir()
+    await register_session(
+        Path(caller), {"spec": "example", "branch": "main", "worktree": str(worktree)}
+    )
+    assert (await list_sessions(Path(caller)))[0]["project"] == "target-project"
+
+
+@pytest.mark.anyio
+async def test_shared_listing_does_not_guess_legacy_project(tmp_path: Path) -> None:
+    project = anyio.Path(tmp_path / "project")
+    shared = anyio.Path(tmp_path / "shared")
+    await (project / ".specle").mkdir(parents=True)
+    await (project / ".specle" / "specle.dir").write_text(str(shared))
+    await (shared / "sessions").mkdir(parents=True)
+    await (shared / "sessions" / "example.json").write_text(
+        json.dumps({"spec": "example", "branch": "main", "worktree": str(project)})
+    )
+    assert "project" not in (await list_sessions(Path(project)))[0]
+
+
+@pytest.mark.anyio
 async def test_linked_worktree_uses_repository_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

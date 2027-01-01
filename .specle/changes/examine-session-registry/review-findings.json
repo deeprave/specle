@@ -49,6 +49,22 @@
       "review_phase": "implementation",
       "implementation_revision": "working-tree-sha256:593cffa9218fe355a1986267ff3afcc0d9449b161ea69fafd0909f0c497756d3",
       "outcome": "approve"
+    },
+    {
+      "id": "agy-pr132-31e170c",
+      "system": "agy",
+      "kind": "independent-review",
+      "revision": "sha256:8ec46b5fa6d8cb80e5fb1c6c77921d818fb104442846799d6e4ed28ca7152200",
+      "implementation_revision": "31e170ccbc54957c5d0958bfa823b3df061841f4"
+    },
+    {
+      "id": "independent-followup-review-1798777815",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798777815,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree-sha256:352b41332dad0e2285c2d850dc15eb471331b4d190d4d7d21b548c27e707075e",
+      "outcome": "approve"
     }
   ],
   "items": [
@@ -240,6 +256,349 @@
         "resulting_change": "examine-session-registry"
       },
       "outcome": "Recovery recognises rename-transformed tracked baselines while preserving independent edits."
+    },
+    {
+      "id": "AGY-MIGRATE-1",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P2",
+      "description": "Converting a locally initialised project leaves local managed guidance in place; with links, setup fails after establishing the shared binding and retries fail.",
+      "evidence": [
+        "src/specle/main.py:1062",
+        "src/specle/managed_links.py:250",
+        "Reproduced local init followed by migrate --shared --links and retry in a temporary project."
+      ],
+      "analysis": "Existing local managed skills are treated as conflicts rather than converted to shared guidance; without links they can shadow shared updates.",
+      "recommendation": "Retire verified local managed guidance while preserving project-owned content; preflight link destinations before binding and test conversion with and without links.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Existing locally installed managed guidance must give way to the shared managed guidance during conversion.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Implemented and verified; independent follow-up review approved."
+    },
+    {
+      "id": "AGY-MIGRATE-2",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P2",
+      "description": "Shared migration preflight misses detectable destination conflicts in context, capability and session files, allowing records to move before a conflict is reported.",
+      "evidence": [
+        "src/specle/shared_control.py:253",
+        "src/specle/migration_records.py:808",
+        "A temporary local/shared context conflict passed preflight and was reported only after the change was moved."
+      ],
+      "analysis": "Preflight inventories change and archive identities but does not compare auxiliary files that migration later requires.",
+      "recommendation": "Preflight required migration inputs including changes, archives, context, capabilities, sessions and link destinations; report detectable conflicts and stop before migration or binding. Preserve resumable recovery for unexpected errors after preflight. Preflight must also report every paused local change and refuse migration, whether or not it has a stash.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Preflight must establish that detectable conflicts are resolved before migration begins.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Implemented and verified; independent follow-up review approved."
+    },
+    {
+      "id": "AGY-RENAME-1",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P2",
+      "description": "Recovery of a paused change renamed and committed before resumption can reject the renamed destination because the baseline check looks for the old path in current HEAD.",
+      "evidence": [
+        "src/specle/rename.py:431",
+        "src/specle/rename.py:512",
+        ".agents/skills/activate/SKILL.md:195"
+      ],
+      "analysis": "The reported case arises from support for renaming a paused target. Existing safeguards compare the old path against HEAD even after a committed rename.",
+      "recommendation": "Instead of adding committed-rename recovery, reject renaming a paused target during rename preflight. Reject migration if any local change is paused, regardless of whether it has a stash. A different paused change must not block rename; the user resolves any stale references in its saved work.",
+      "state": "triaged",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Paused targets should not be renamed and no paused changes should be migrated. Restricting unrelated renames is too strict; stale references in other stashes are left for the user to resolve.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Implemented and verified; independent follow-up review approved."
+    },
+    {
+      "id": "AGY-RENAME-2",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P2",
+      "description": "Shared rename can treat worktrees using different control directories as participants and rewrite their local selectors, or reject a worktree whose binding is inherited.",
+      "evidence": [
+        "src/specle/rename.py:743",
+        "src/specle/rename.py:773",
+        "src/specle/paths.py:134"
+      ],
+      "analysis": "Rename scans Git and registered session worktrees, assumes a Git worktree without a local binding shares its control directory, and rewrites selected names outside the shared directory.",
+      "recommendation": "Do not modify paths outside shared control. Refuse a target selected in discoverable Git worktrees of the current repository or registered session worktrees. Complete cross-project worktree discovery is deferred to add-multi-project-support.",
+      "state": "triaged",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Shared rename must not modify external paths. The user deferred the guarantee across all participating projects until project registration is implemented.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Implemented and verified; independent follow-up review approved. Cross-project worktree discovery is deferred to add-multi-project-support.",
+      "deferred_scope": {
+        "change": "add-multi-project-support",
+        "description": "Discover every registered project and its Git worktrees before shared rename, refusing selected targets and reporting unavailable participants."
+      }
+    },
+    {
+      "id": "AGY-LINKS-1",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P3",
+      "description": "Windows link refresh can remove working junctions before elevation succeeds, and partial refresh can persist the wrong link mode.",
+      "evidence": [
+        "src/specle/managed_links.py:226",
+        "src/specle/managed_links.py:271",
+        "src/specle/managed_links.py:315"
+      ],
+      "analysis": "Refresh removes existing links when the requested mode differs before elevated replacement; link mode is recorded only after conflict diagnostics.",
+      "recommendation": "If junctions are already in use, refresh as junctions and do not convert them. Persist the correct junction mode even if other paths conflict, and cover Windows refresh and partial failures.",
+      "state": "triaged",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Existing junctions must remain junctions on refresh; do not convert them to symlinks.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Implemented and verified; independent follow-up review approved."
+    },
+    {
+      "id": "AGY-RENAME-3",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P3",
+      "description": "Active rename rewrites unrelated inline code and path text matching the old change name throughout active documents and registers rename mappings in unrelated paused changes.",
+      "evidence": [
+        "src/specle/rename.py:17",
+        "src/specle/rename.py:698",
+        "src/specle/rename.py:802"
+      ],
+      "analysis": "The inline code matcher treats any old-name path prefix as a change reference, even for paths outside the change and archive directories.",
+      "recommendation": "Restrict path-reference rewrites to identifiable change and archive directory paths; preserve paths outside those directories. Apply the paused-change decision: other paused changes do not block rename and their saved-work references are resolved by the user.",
+      "state": "triaged",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Only paths referring to change or archive directories should be rewritten; unrelated directories must not be affected.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Implemented and verified; independent follow-up review approved."
+    },
+    {
+      "id": "AGY-RENAME-4",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P3",
+      "description": "A case-only repair rename with a session record reports a false session collision on case-insensitive filesystems.",
+      "evidence": [
+        "src/specle/rename.py:917",
+        "src/specle/change_record.py:56",
+        "Reproduced Work to work on macOS with a session association."
+      ],
+      "analysis": "Both session filename spellings address the same file, but valid change names must already be lowercase.",
+      "recommendation": "Support case-only repairs with platform-aware rename handling.",
+      "state": "triaged",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Change names are strictly lowercase; supporting mixed-case repairs is unnecessary."
+    },
+    {
+      "id": "AGY-RENAME-5",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P3",
+      "description": "Reconciliation active rename uses a separate implementation that can leave session associations and other live metadata referencing the old name.",
+      "evidence": [
+        "src/specle/reconcile.py:1033",
+        "src/specle/reconcile.py:1124",
+        "src/specle/rename.py:600"
+      ],
+      "analysis": "The collision-resolution path performs its own rename and limited reference updates, rather than applying the newer rename safety and metadata rules.",
+      "recommendation": "Investigate and align relevant rename preflight and shared-record updates while retaining collision disambiguation and the accepted restrictions on paused changes and worktree selectors.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Reconciliation rename must maintain necessary live metadata and follow the same applicable safety rules.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Implemented and verified; independent follow-up review approved."
+    },
+    {
+      "id": "AGY-SESSION-1",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P3",
+      "description": "Session registration permits an empty identity and project attribution can incorrectly infer ownership from the invoking worktree.",
+      "evidence": [
+        "src/specle/session_registry.py:62",
+        "src/specle/session_registry.py:78"
+      ],
+      "analysis": "Supplied session and host identifiers are not validated as nonempty; missing project is inferred from the caller both on registration and for listing legacy entries.",
+      "recommendation": "Validate supplied identifiers and review project attribution so records in shared control are not silently attributed to the wrong project; cover registration and legacy listing.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Session identities must be valid and project attribution must not incorrectly assign shared records.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Implemented and verified; independent follow-up review approved."
+    },
+    {
+      "id": "AGY-MIGRATE-3",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P4",
+      "description": "Migration can use the local spelling rather than the case-folded matching shared destination when reconciling duplicates.",
+      "evidence": [
+        "src/specle/shared_control.py:317",
+        "src/specle/migration_records.py:678"
+      ],
+      "analysis": "Valid lowercase Unicode names can share a case-folded identity while having distinct filesystem spellings.",
+      "recommendation": "Resolve verified duplicate migration to the matched existing shared directory.",
+      "state": "triaged",
+      "decision": "decline",
+      "route": null,
+      "rationale": "This is an exceptionally rare edge case and resolving it is the responsibility of the user."
+    },
+    {
+      "id": "AGY-MIGRATE-4",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P4",
+      "description": "Shared initialisation can modify local agent entrypoints before migration connection succeeds.",
+      "evidence": [
+        "src/specle/main.py:1053",
+        "src/specle/inventory.py:1329",
+        "src/specle/bootstrap.py:146"
+      ],
+      "analysis": "Distribution initialisation invokes project-local bootstrap before the final shared control connection.",
+      "recommendation": "Defer project-local guidance changes to the final connection phase and test interrupted or failed finalisation.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Project linking and related guidance changes belong at the end of successful migration.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Implemented and verified; independent follow-up review approved."
+    },
+    {
+      "id": "AGY-LOCKS-1",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P4",
+      "description": "An unreaped zombie lock holder can appear to remain alive on macOS after releasing its lock.",
+      "evidence": [
+        "src/specle/change_locks.py:35",
+        "src/specle/change_locks.py:282"
+      ],
+      "analysis": "The POSIX process-existence check does not distinguish a macOS zombie; the normal launcher starts a child-reaping thread, and this unusual situation was not reproduced.",
+      "recommendation": "Add macOS zombie process detection.",
+      "state": "triaged",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Unnecessary platform-specific complexity absent evidence of this unusual scenario in actual use."
+    },
+    {
+      "id": "AGY-BOOTSTRAP-1",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P4",
+      "description": "Shared guidance bootstrap can repeatedly append the same instruction when a shared directory path contains text interpreted as prose negation.",
+      "evidence": [
+        "src/specle/bootstrap.py:67",
+        "src/specle/bootstrap.py:174",
+        "Confirmed the detector rejects its own instruction for /srv/not-synced/shared/.agents."
+      ],
+      "analysis": "Direction detection applies its negation heuristic to the filesystem path contained in the instruction.",
+      "recommendation": "Recognise the generated instruction on retry regardless of path words or characters, with a regression test.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Shared bootstrap should remain idempotent for valid directory paths.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Implemented and verified; independent follow-up review approved."
+    },
+    {
+      "id": "AGY-DOCS-1",
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "severity": "P5",
+      "description": "The CLI documentation incorrectly states the skill index is always written to the project-local agents directory.",
+      "evidence": [
+        "SPECLE-CLI.md:107",
+        "src/specle/main.py:1686"
+      ],
+      "analysis": "Shared deployments generate the index under the shared managed agents directory.",
+      "recommendation": "Document the resolved local or shared managed index destination.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "CLI documentation should describe the actual shared and local index destinations.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "examine-session-registry"
+      },
+      "outcome": "Implemented and verified; independent follow-up review approved."
     }
   ],
   "resolutions": [
@@ -322,6 +681,39 @@
         "no_action": 0,
         "dispatched": 2,
         "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798777815,
+      "source_ids": [
+        "agy-pr132-31e170c"
+      ],
+      "item_ids": [
+        "AGY-MIGRATE-1",
+        "AGY-MIGRATE-2",
+        "AGY-RENAME-1",
+        "AGY-RENAME-2",
+        "AGY-LINKS-1",
+        "AGY-RENAME-3",
+        "AGY-RENAME-4",
+        "AGY-RENAME-5",
+        "AGY-SESSION-1",
+        "AGY-MIGRATE-3",
+        "AGY-MIGRATE-4",
+        "AGY-LOCKS-1",
+        "AGY-BOOTSTRAP-1",
+        "AGY-DOCS-1"
+      ],
+      "counts": {
+        "total": 14,
+        "accepted": 7,
+        "varied": 4,
+        "no_action": 3,
+        "dispatched": 11,
+        "completed": 11,
         "pending": 0,
         "failed": 0
       }

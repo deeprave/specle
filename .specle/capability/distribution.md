@@ -113,3 +113,9 @@ Sources: `add-skill-blueprints`, `specle-cli-init`, `add-specle-update`, `versio
 `init --shared` and `migrate --shared` share collision preflight, resumable local-record transfer and verified final connection. The local control directory remains authoritative until all required records and associated data are copied and verified; the binding is published only at cutover, and incomplete cleanup is reported for retry. Existing shared content and conflicting bindings are preserved.
 
 Managed skills, policies and workflows resolve to one shared installation while project guidance remains local. Optional per-skill discovery links are maintained only when recorded as managed; user-owned skill paths and shared targets are preserved, and later updates refresh links using their recorded mode. Windows supports ordinary symlinks, explicit UAC-elevated symlinks, and explicit non-elevated junctions, with a diagnostic and retry choices when ordinary symlink privileges are unavailable.
+
+Conversion preflights detectable conflicts in local auxiliary files and requested skill-link destinations before moving records. It retires verified locally managed guidance while preserving project-owned skills and review resources, and defers project-local bootstrap and binding until after record preparation. A failure during finalisation remains retryable.
+
+When managed Windows junctions are already in use, refresh retains junction mode without conversion; the recorded mode remains accurate when another link destination conflicts.
+
+Shared guidance bootstrap recognises its generated direction even when the shared path contains words that resemble prose negation, so repeated setup does not append duplicates.

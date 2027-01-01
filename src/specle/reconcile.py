@@ -11,6 +11,7 @@ from typing import Any
 from uuid import uuid4
 
 import anyio
+from filelock import AsyncFileLock
 
 from specle.change_record import (
     ArtifactState,
@@ -937,6 +938,10 @@ async def _reference_updates(
         async for directory in folder.iterdir():
             if directory.name.startswith(".") or not await directory.is_dir():
                 continue
+            if await directory.is_symlink() or await directory.is_junction():
+                raise ReconcileError(
+                    f"cannot inspect linked change directory: {directory}"
+                )
             file = directory / ArtifactName.STATUS
             record = await ChangeRecord.for_directory(root, Path(directory))
             artifact = await record.artifact(ArtifactName.STATUS)
@@ -1032,7 +1037,49 @@ async def _reference_updates(
 
 async def rename_active(root: Path, name: str, new_name: str) -> list[str]:
     """Rename the active record and its live catalog references."""
-    async with _selector_guard(root):
+    paths = await SpeclePaths.resolve(root)
+    sessions = anyio.Path(paths.root) / "sessions"
+    if await sessions.is_symlink() or await sessions.is_junction():
+        raise ReconcileError(
+            f"cannot rename through a linked session directory: {sessions}"
+        )
+    for lock_file in (
+        paths.archive / ".lock",
+        paths.capability / ".lock",
+        paths.changes / ".lock",
+        paths.root / "context.lock",
+        Path(sessions / ".lock"),
+    ):
+        if await anyio.Path(lock_file).is_symlink():
+            raise ReconcileError(f"cannot use linked rename lock: {lock_file}")
+    async with AsyncExitStack() as stack:
+        try:
+            with anyio.fail_after(30):
+                for directory in (paths.archive, paths.capability, paths.changes):
+                    if (
+                        await anyio.Path(directory).is_symlink()
+                        or await anyio.Path(directory).is_junction()
+                    ):
+                        raise ReconcileError(
+                            f"cannot rename through a linked collection: {directory}"
+                        )
+                    await anyio.Path(directory).mkdir(parents=True, exist_ok=True)
+                    await stack.enter_async_context(
+                        collection_lock(directory / ".lock", exclusive=True)
+                    )
+                await stack.enter_async_context(
+                    collection_lock(paths.root / "context.lock", exclusive=True)
+                )
+        except TimeoutError as error:
+            raise ReconcileError("timed out acquiring rename locks") from error
+        if await sessions.is_dir():
+            await stack.enter_async_context(
+                AsyncFileLock(
+                    str(sessions / ".lock"),
+                    run_in_executor=False,
+                    preserve_lock_file=True,
+                )
+            )
         return await _rename_active_locked(root, name, new_name)
 
 
@@ -1058,6 +1105,14 @@ async def _rename_active_locked(root: Path, name: str, new_name: str) -> list[st
         )
     else:
         source = anyio.Path(report["active"]["path"])
+    if await source.is_symlink() or await source.is_junction():
+        raise ReconcileError(f"cannot rename a linked change record: {source}")
+    from specle.rename import _extra_live_updates, _git_worktrees, _preflight_rename
+
+    sessions = anyio.Path(paths.root) / "sessions"
+    shared = await _preflight_rename(
+        root, paths, source, await _git_worktrees(root), sessions
+    )
     existing = await _matches(paths.changes, new_name) + await _matches(
         paths.archive, new_name
     )
@@ -1130,12 +1185,54 @@ async def _rename_active_locked(root: Path, name: str, new_name: str) -> list[st
         reciprocal_names=reciprocal_names,
         source_status=source_status,
     )
+    changes.update(
+        await _extra_live_updates(paths, source.name, new_name, exact=collision)
+    )
+    if shared:
+        changes.pop(anyio.Path(paths.current_change), None)
+        changes.pop(anyio.Path(paths.current_sidecars), None)
+    reservation = source / ".reservation.json"
+    if await reservation.exists() or await reservation.is_symlink():
+        if await reservation.is_symlink():
+            raise ReconcileError(f"cannot update linked reservation: {reservation}")
+        original = await reservation.read_text()
+        value = json.loads(original)
+        if not isinstance(value, dict) or value.get("spec") != source.name:
+            raise ReconcileError(f"invalid reservation: {reservation}")
+        value["spec"] = new_name
+        changes[reservation] = (original, json.dumps(value, indent=2) + "\n")
+    old_session = sessions / f"{source.name}.json"
+    new_session = sessions / f"{new_name}.json"
+    session_original = None
+    session_updated = None
+    if await old_session.exists() or await old_session.is_symlink():
+        if (
+            await old_session.is_symlink()
+            or await new_session.exists()
+            or await new_session.is_symlink()
+        ):
+            raise ReconcileError("new session association already exists or is linked")
+        session_original = await old_session.read_text()
+        session = json.loads(session_original)
+        if not isinstance(session, dict) or session.get("spec") != source.name:
+            raise ReconcileError(f"invalid session association: {old_session}")
+        session["spec"] = new_name
+        session["revision"] = uuid4().hex
+        session_updated = json.dumps(session, indent=2) + "\n"
+    for file in changes:
+        if await file.is_symlink():
+            raise ReconcileError(f"cannot update linked reference: {file}")
     applied: list[anyio.Path] = []
     moved = False
+    session_moved = False
     try:
         for file, (_, updated) in changes.items():
             await replace_text(file, updated)
             applied.append(file)
+        if session_updated is not None:
+            await replace_text(old_session, session_updated)
+            await old_session.rename(new_session)
+            session_moved = True
         if identity(source.name) == identity(new_name):
             intermediate = source.parent / f".reconcile-{uuid4().hex}"
             await source.rename(intermediate)
@@ -1151,6 +1248,10 @@ async def _rename_active_locked(root: Path, name: str, new_name: str) -> list[st
         with anyio.CancelScope(shield=True):
             if moved:
                 await target.rename(source)
+            if session_moved:
+                await new_session.rename(old_session)
+            if session_original is not None:
+                await replace_text(old_session, session_original)
             for file in reversed(applied):
                 await replace_text(file, changes[file][0])
         raise

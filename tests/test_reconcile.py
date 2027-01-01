@@ -973,6 +973,75 @@ async def test_rename_updates_live_references_and_preserves_archive(
 
 
 @pytest.mark.anyio
+async def test_reconcile_rename_updates_session_association(tmp_path: Path) -> None:
+    root = anyio.Path(tmp_path / ".specle")
+    for collection, status in (("changes", "defined"), ("archive", "complete")):
+        directory = root / collection / "example"
+        await directory.mkdir(parents=True)
+        await (directory / "status.json").write_text(
+            json.dumps({"kind": "feature", "status": status, "created_at": 1})
+        )
+    session = root / "sessions" / "example.json"
+    await session.parent.mkdir()
+    await session.write_text(
+        json.dumps(
+            {
+                "spec": "example",
+                "worktree": str(tmp_path),
+                "branch": "main",
+                "session_id": "stable",
+                "revision": "old",
+            }
+        )
+    )
+    await (root / "context.json").write_text(
+        json.dumps({"todos": [{"change": "example"}]})
+    )
+    capability = root / "capability" / "inventory.md"
+    await capability.parent.mkdir()
+    await capability.write_text(
+        "# Inventory\n\n## Pending changes\n\n### example\n\nWork\n"
+    )
+    story = root / "changes" / "example" / "story.md"
+    await story.write_text("See `.specle/changes/example/story.md`.\n")
+
+    await rename_active(tmp_path, "example", "new-example")
+
+    renamed = json.loads(await (root / "sessions" / "new-example.json").read_text())
+    assert renamed["spec"] == "new-example"
+    assert renamed["session_id"] == "stable"
+    assert renamed["revision"] != "old"
+    assert not await session.exists()
+    assert (
+        json.loads(await (root / "context.json").read_text())["todos"][0]["change"]
+        == "new-example"
+    )
+    assert "### new-example" in await capability.read_text()
+    assert (
+        ".specle/changes/new-example/story.md"
+        in await (root / "changes" / "new-example" / "story.md").read_text()
+    )
+
+
+@pytest.mark.anyio
+async def test_reconcile_rename_refuses_paused_target(tmp_path: Path) -> None:
+    root = anyio.Path(tmp_path / ".specle")
+    for collection, status in (("changes", "defined"), ("archive", "complete")):
+        directory = root / collection / "example"
+        await directory.mkdir(parents=True)
+        await (directory / "status.json").write_text(
+            json.dumps({"kind": "feature", "status": status, "created_at": 1})
+        )
+    marker = root / "changes" / "example" / ".paused.json"
+    await marker.write_text(json.dumps({"spec": "example", "stash_ref": None}))
+
+    with pytest.raises(ReconcileError, match="paused"):
+        await rename_active(tmp_path, "example", "new-example")
+
+    assert await marker.exists()
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize("invalid", ["kind", "type", "delivery", "duplicate"])
 async def test_rename_preserves_incompatible_reciprocal_links(
     tmp_path: Path, invalid: str

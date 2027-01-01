@@ -1326,12 +1326,12 @@ async def initialise_distribution(
             cleanup_directories=staging_directories,
         )
     try:
-        await _update_runtime_ignores(target)
-        await _ensure_runtime_collections(target)
-        await (target / ".agents").mkdir(parents=True, exist_ok=True)
-        claude = await has_claude(Path(target))
-        await bootstrap(Path(target), Path(source), claude=claude)
         if agents_root == target / ".agents":
+            await _update_runtime_ignores(target)
+            await _ensure_runtime_collections(target)
+            await (target / ".agents").mkdir(parents=True, exist_ok=True)
+            claude = await has_claude(Path(target))
+            await bootstrap(Path(target), Path(source), claude=claude)
             await link_claude_skills(
                 Path(target), tuple(skill.name for skill in skills)
             )
