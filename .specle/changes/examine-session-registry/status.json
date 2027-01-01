@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1797305229,
   "activated_at": 1798202431,
   "progress": {
@@ -22,7 +22,7 @@
     "reference": "https://github.com/deeprave/specle/pull/132",
     "head_branch": "feature/examine-session-registry",
     "target_branch": "main",
-    "commit": "87a30fa973cb88026f2bdd3c650fef6562ec9d48",
+    "commit": "94531337118df380cdbbb0bad33c51e1f9ad98eb",
     "event": "pull-request"
   },
   "relationships": [
@@ -33,7 +33,7 @@
     }
   ],
   "dependencies": [],
-  "updated_at": 1798777815,
+  "updated_at": 1798778285,
   "revision_note": "Revised migration preflight, shared guidance, rename restrictions, junction refresh and session attribution after AGY review.",
   "first_build_at": 1798239526
 }
