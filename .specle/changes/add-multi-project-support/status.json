@@ -2,7 +2,7 @@
   "$schema": "specle://schemas/change-status/1.0",
   "project": "specle",
   "kind": "feature",
-  "status": "approved",
+  "status": "committed",
   "created_at": 1798516403,
   "activated_at": 1798779348,
   "progress": {
@@ -14,19 +14,19 @@
     "status": "pass"
   },
   "review": {
-    "status": "pass",
+    "status": "resolved",
     "findings": 0
   },
   "delivery": {
     "reference": "https://github.com/deeprave/specle/pull/134",
     "head_branch": "feature/add-multi-project-support",
     "target_branch": "main",
-    "commit": "9cfb43095756b0e4c2061513738dffc388cc2067",
+    "commit": "8659dc5c1d50ebf54bd70fec42ae00be8dba58e9",
     "event": "pull-request"
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1798813002,
+  "updated_at": 1798843129,
   "first_build_at": 1798780123,
   "revision_note": "Address accepted PR review corrections with simple, narrowly scoped coordination."
 }

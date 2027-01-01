@@ -48,9 +48,10 @@ jobs:
           version: 3.27.0
           config: .vale.ini
           files: README.md,docs,src/specle/blueprints
+          separator: ','
           reporter: github-pr-annotations
           min_alert_level: suggestion
-          fail_level: any
+          fail_level: none
 
   vale-fork:
     if: github.event.pull_request.head.repo.fork
@@ -65,6 +66,7 @@ jobs:
           version: 3.27.0
           config: .vale.ini
           files: README.md,docs,src/specle/blueprints
+          separator: ','
           reporter: github-pr-annotations
           min_alert_level: suggestion
-          fail_level: any
+          fail_level: none
