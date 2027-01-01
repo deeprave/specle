@@ -119,3 +119,9 @@ When managed Windows junctions are already in use, refresh retains junction mode
 Shared guidance bootstrap recognises its generated direction even when the shared path contains words that resemble prose negation, so repeated setup does not append duplicates.
 
 Source: `examine-session-registry`.
+
+## Pending changes
+
+### add-multi-project-support
+
+Shared conversion checks for conflicting project registrations during preflight and registers the project only after record preparation and verification at final connection. An interrupted binding or registration is reported for retry.

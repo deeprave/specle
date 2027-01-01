@@ -174,3 +174,9 @@ Sources: `add-decision-gated-progression`, `restructure-spec-state`, `enhance-de
 - **THEN** its pending capability sections are removed while unrelated sections remain
 - **WHEN** checkout preservation handles affected work
 - **THEN** it preserves affected capability files alongside change records
+
+## Pending changes
+
+### add-multi-project-support
+
+The define guidance resolves the current or an explicitly requested registered project and uses the target project's available guidance. Cross-project definitions remain unselected and do not modify the target checkout; foreign existing definitions cannot be refined. Reservation and target guidance require ownership checks before lifecycle mutations, with shared rename safeguards implemented. Shared rename and reconciliation, rename recovery and project ownership checks refuse foreign or unresolved ownership; rename refuses to rewrite another project's live change references. Legacy local protected-ref recovery remains supported.

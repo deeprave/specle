@@ -10,6 +10,11 @@ from filelock import AsyncFileLock
 from specle.change_record import is_change_name
 from specle.file_writing import replace_text
 from specle.paths import SpeclePaths, ensure_control_ignores, project_name
+from specle.project_registry import (
+    ProjectRegistryError,
+    _saved_status,
+    lookup_project,
+)
 
 
 class SessionRegistryError(ValueError):
@@ -100,7 +105,9 @@ async def list_sessions(workspace: Path) -> list[dict[str, str]]:
         and len(projects) <= 1
         and await _project_owned(workspace, root)
     ):
-        project = await project_name(workspace)
+        project = await lookup_project(Path(root), workspace) or await project_name(
+            workspace
+        )
         return [
             {**entry, "project": entry.get("project") or project} for entry in records
         ]
@@ -126,9 +133,120 @@ async def register_session(workspace: Path, entry: dict[str, str]) -> None:
             raise SessionRegistryError(
                 "session worktree is unavailable; specify project"
             )
-        entry = {"project": await project_name(worktree), **entry}
+        try:
+            registered = await lookup_project(Path(await _root(workspace)), worktree)
+        except (ProjectRegistryError, OSError) as error:
+            raise SessionRegistryError(
+                f"cannot resolve session project: {error}"
+            ) from error
+        entry = {"project": registered or await project_name(worktree), **entry}
     if not isinstance(entry["project"], str) or not entry["project"].strip():
         raise SessionRegistryError("invalid session project")
+    control = await _root(workspace)
+    shared = not await _project_owned(workspace, control)
+    if shared:
+        await _check_session_caller(workspace, control, entry)
+        await _check_session_change_owner(workspace, control, entry)
+    await _write_session(workspace, entry)
+
+
+async def _check_session_caller(
+    workspace: Path,
+    control: anyio.Path,
+    entry: dict[str, str],
+) -> None:
+    try:
+        caller = await lookup_project(Path(control), workspace)
+        if caller is None:
+            raise SessionRegistryError(
+                "current project is not registered; use init or migrate with --shared"
+            )
+        worktree_project = await lookup_project(Path(control), Path(entry["worktree"]))
+        if worktree_project != caller:
+            raise SessionRegistryError(
+                "session worktree does not belong to the current project"
+            )
+    except (ProjectRegistryError, OSError) as error:
+        raise SessionRegistryError(
+            f"cannot resolve current project: {error}"
+        ) from error
+    if caller != entry["project"]:
+        raise SessionRegistryError(
+            f"session belongs to project {entry['project']}, not current project {caller}"
+        )
+
+
+async def _check_session_change_owner(
+    workspace: Path, control: anyio.Path, entry: dict[str, str]
+) -> None:
+    """Validate the shared change's project before registering its session."""
+    candidates = [
+        control / collection / entry["spec"] for collection in ("changes", "archive")
+    ]
+    found = [path for path in candidates if await path.is_dir()]
+    if len(found) > 1:
+        raise SessionRegistryError("change ownership is ambiguous")
+    if found:
+        try:
+            status = json.loads(await (found[0] / "status.json").read_text())
+        except FileNotFoundError:
+            try:
+                status = await _saved_status(workspace, Path(found[0]))
+            except ProjectRegistryError as error:
+                raise SessionRegistryError(
+                    "change project ownership is unresolved"
+                ) from error
+        except (OSError, UnicodeError, ValueError) as error:
+            raise SessionRegistryError(
+                "change project ownership is unresolved"
+            ) from error
+        if (
+            not isinstance(status, dict)
+            or not isinstance(status.get("project"), str)
+            or not status["project"].strip()
+        ):
+            raise SessionRegistryError("change project ownership is unresolved")
+        if status["project"] != entry["project"]:
+            raise SessionRegistryError(
+                f"change belongs to project {status['project']}, not {entry['project']}"
+            )
+        marker_file = found[0] / ".paused.json"
+        if await marker_file.exists():
+            try:
+                marker = json.loads(await marker_file.read_text())
+                if not isinstance(marker, dict):
+                    raise TypeError("invalid pause marker")
+                saved = marker.get("saved_status")
+                if not isinstance(saved, dict) and isinstance(
+                    marker.get("stash_ref"), str
+                ):
+                    saved = await _saved_status(workspace, Path(found[0]))
+                if saved is not None:
+                    if (
+                        not isinstance(saved, dict)
+                        or not isinstance(saved.get("project"), str)
+                        or not saved["project"].strip()
+                    ):
+                        raise SessionRegistryError(
+                            "saved change project ownership is unresolved"
+                        )
+                    if saved["project"] != entry["project"]:
+                        raise SessionRegistryError(
+                            f"change belongs to project {saved['project']}, not {entry['project']}"
+                        )
+            except (
+                OSError,
+                UnicodeError,
+                json.JSONDecodeError,
+                TypeError,
+                ProjectRegistryError,
+            ) as error:
+                raise SessionRegistryError(
+                    "saved change project ownership is unresolved"
+                ) from error
+
+
+async def _write_session(workspace: Path, entry: dict[str, str]) -> None:
     _, directory = await _open_registry(workspace)
     async with AsyncFileLock(
         str(directory / ".lock"), run_in_executor=False, preserve_lock_file=True
@@ -160,9 +278,52 @@ async def register_session(workspace: Path, entry: dict[str, str]) -> None:
         }
         entry.setdefault("session_id", uuid4().hex)
         entry = {**entry, "revision": uuid4().hex}
-        await replace_text(
-            directory / f"{entry['spec']}.json", json.dumps(entry, indent=2) + "\n"
+
+        try:
+            await replace_text(
+                directory / f"{entry['spec']}.json",
+                json.dumps(entry, indent=2) + "\n",
+            )
+        except (ProjectRegistryError, OSError) as error:
+            raise SessionRegistryError(
+                f"session registration incomplete; retry: {error}"
+            ) from error
+
+
+async def remove_session_checked(workspace: Path, worktree: str, revision: str) -> None:
+    """Validate a Git worktree before removing its association."""
+    if not Path(worktree).is_absolute():
+        raise SessionRegistryError("session worktree path must be absolute")
+    try:
+        result = await anyio.run_process(
+            ["git", "-C", str(workspace), "worktree", "list", "--porcelain", "-z"],
+            check=False,
         )
+        target = await anyio.Path(worktree).resolve()
+        worktrees = {
+            str(await anyio.Path(field[9:].decode()).resolve())
+            for field in result.stdout.split(b"\0")
+            if field.startswith(b"worktree ")
+        }
+    except (OSError, UnicodeError) as error:
+        raise SessionRegistryError(f"cannot inspect Git worktrees: {error}") from error
+    if result.returncode or (await target.exists() and str(target) not in worktrees):
+        raise SessionRegistryError(
+            "session worktree is not present in the current Git repository"
+        )
+    records = await list_sessions(workspace)
+    current = None
+    for item in records:
+        if await anyio.Path(item["worktree"]).resolve() == target:
+            current = item
+            break
+    if current is None:
+        raise SessionRegistryError("session association not found")
+    if not revision or current.get("revision") != revision:
+        raise SessionRegistryError(
+            "session association changed; cleanup did not remove it"
+        )
+    await remove_session(workspace, current["worktree"], revision)
 
 
 async def remove_session(workspace: Path, worktree: str, revision: str) -> None:

@@ -51,6 +51,30 @@ def test_inventory_guidance_includes_terminal_sidecars_and_sync() -> None:
     assert all(word in specs for word in ("complete", "cancelled", "sidecar", "sync"))
 
 
+def test_project_guidance_preserves_selection_and_target_policy() -> None:
+    define = (BLUEPRINTS / "skills" / "define" / "SKILL.md").read_text().lower()
+    listing = (BLUEPRINTS / "skills" / "list" / "SKILL.md").read_text().lower()
+    reservation = (BLUEPRINTS / "workflows" / "reservation.md").read_text().lower()
+    reservation_policy = (
+        (BLUEPRINTS / "policies" / "reservation.md").read_text().lower()
+    )
+    assert "current checkout" in define and "specle projects" in define
+    assert "target project's applicable guidance" in define
+    assert "do not select the definition" in define
+    assert (
+        "if the project or necessary guidance cannot be resolved unambiguously"
+        in define
+    )
+    assert "global collision checks across active and archived changes" in define
+    assert "--all" in listing and "unresolved shared ownership" in listing
+    assert "--archive" in listing and "historical" in listing
+    assert "project ownership" in reservation and "related change" in reservation
+    assert (
+        "project ownership" in reservation_policy
+        and "related existing change" in reservation_policy
+    )
+
+
 def test_sync_guidance_covers_separate_control_checkout_delivery() -> None:
     sync = (BLUEPRINTS / "skills" / "sync" / "SKILL.md").read_text().lower()
 

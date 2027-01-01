@@ -11,7 +11,7 @@ Provide durable project registration independent of session lifetime; make proje
 ## Scope and boundaries
 
 - Keep active changes and archives in flat control-directory collections. Change names remain unique across the whole control directory, including active and archived records; project names do not create separate change namespaces.
-- Register a project when it connects to the control directory, and make session registration establish or confirm its project registration. Session removal or absence does not remove a project or imply that it is not a member.
+- Register a project only when init or migrate connects it to the shared control directory. Session removal or absence does not remove a project or imply that it is not a member.
 - Support `list` for the current project, `list <project-name> [<project-name2> ...]` for named projects, and `list --all` for every project in both the CLI and list skill. Include project identity in multi-project results.
 - Restrict activation and other change-mutating lifecycle operations to the current project's changes. Explicit cross-project definition is the exception: it creates unselected work owned by the requested registered project and does not change the caller's selection.
 - Preserve current single-project behaviour and existing worktrees, selectors, sidecars, reservations, session associations and delivery evidence. Do not infer a missing shared record's project from whichever project happens to read it.

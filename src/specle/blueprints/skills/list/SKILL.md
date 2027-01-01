@@ -15,6 +15,8 @@ Use the `control-directory` workflow before accessing Specle records.
 
 Use the `change-names` workflow when locating or enumerating change records.
 
+Default to the current project's changes. Accept explicitly named registered projects or `--all` for every registered project; do not combine named projects and `--all`. Use `specle list` with the corresponding arguments for consistent filtering, archive selection and output formats. When archives are requested, list the matching archived records using `--archive`, identify them as historical and do not count them as pending work; the active-only enumeration and pending-table instructions below apply to the default active listing. Include the project for multi-project rows. Report unknown projects and unresolved shared ownership without assigning them to the caller. Preserve cross-project dependencies as relationship context without listing foreign changes as matching rows.
+
 Produce a read-only inventory of actionable changes under `.specle/changes/`. Terminal archives are historical evidence, not pending delivery. Do not change
 `.specle/current-change`, per-change `status.json` files, change files, or the working tree.
 

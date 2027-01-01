@@ -31,9 +31,13 @@ specle list
 specle list --archive --markdown
 specle list --json --pretty
 specle list --csv
+specle list project-a project-b --json
+specle list --all --markdown
 ```
 
 `--json`, `--csv` and `--markdown` select mutually exclusive output formats. `--pretty` indents JSON and requires `--json`. Without a format option the command uses its normal console presentation.
+
+Listings default to the current project. Name one or more registered projects or use `--all` to list every registered project. The latter cannot be combined with named projects. Multi-project results identify each change's owner. The same filters apply with `--archive`.
 
 ### `change`
 
@@ -135,9 +139,13 @@ specle rename --active old-name new-name
 specle rename --archive old-name new-name
 ```
 
-When the name identifies both an active and an archived record, select one with `--active` or `--archive`. Rename refuses a paused target. In shared control it also refuses a target selected as a current change or sidecar in a Git worktree of the current repository or a registered session worktree, and does not modify files outside the shared control directory. This check cannot discover unregistered repositories that also use the shared directory. Other paused changes do not block rename; resolve any stale references in their saved work when resuming them. Active renames update identifiable live references and session associations; archive renames preserve historical contents and leave other references unchanged.
+When the name identifies both an active and an archived record, select one with `--active` or `--archive`. Rename refuses a paused target. In shared control it checks the Git worktrees of registered participating projects and refuses a target selected as a current change or sidecar. If a participating project or worktree is unavailable, it reports that safety cannot be established. Rename does not modify files outside the shared control directory. Other paused changes do not block rename; resolve any stale references in their saved work when resuming them. Active renames update identifiable live references and session associations; archive renames preserve historical contents and leave other references unchanged.
 
 For existing pause records created by earlier versions with pending renames, resumption uses `specle recover-renames --apply <change-name>` to check old names and apply the protected ref under coordination. If application is interrupted or fails, inspect and resolve the worktree and any Git conflict before confirming it was applied with `specle recover-renames --applied <change-name>`. If old paths or saved deletions are ambiguous, inspect them and add `--confirm-path-ownership` only when each belongs to the same change as its rename destination, with existing paths containing solely work restored by that ref. If rename recovery reports a later conflict, resolve it and retry with `--applied`; do not apply the ref a second time.
+
+### `projects`
+
+Use `specle projects` to list registered project names and checkout locations.
 
 ### `schemas export`
 
@@ -159,7 +167,9 @@ specle session register --change my-change --branch feature/my-change --worktree
 specle session remove --worktree /path/to/worktree --revision REVISION
 ```
 
-`list` outputs recorded associations as JSON. `register` requires `--change`, `--branch` and `--worktree`; optional `--project`, `--session-id` and `--host-id` identify the project, Specle session and host. An omitted session ID preserves an existing ID, while a conflicting supplied ID is rejected. `remove` requires the worktree and its current `--revision` from the registry, preventing removal of a changed association. It removes the association, not the worktree.
+`list` outputs recorded associations as JSON. `register` requires `--change`, `--branch` and `--worktree`; optional `--project`, `--session-id` and `--host-id` identify the project, Specle session and host. An omitted session ID preserves an existing ID, while a conflicting supplied ID is rejected. `remove` requires the recorded worktree and current `--revision` from the registry, preventing removal of a changed association. An existing worktree must belong to the current Git repository. After a successful Git worktree removal, the stored path and revision identify the association.
+
+Shared session registration requires existing project membership and checks the associated change's project before writing the association. A failed registration is reported for retry.
 
 Associations are stored in ignored `sessions/<change>.json` files under the control directory. Each change and worktree can have one registered association.
 

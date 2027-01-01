@@ -2,18 +2,31 @@
   "$schema": "specle://schemas/change-status/1.0",
   "project": "specle",
   "kind": "feature",
-  "status": "defined",
+  "status": "committed",
   "created_at": 1798516403,
-  "activated_at": null,
-  "progress": {},
+  "activated_at": 1798779348,
+  "progress": {
+    "tasks_completed": 25,
+    "tasks_total": 25,
+    "build_complete": true
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass"
   },
   "review": {
-    "status": "not-run"
+    "status": "resolved",
+    "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/134",
+    "head_branch": "feature/add-multi-project-support",
+    "target_branch": "main",
+    "commit": "daacacf3e4e6e9be99f3104a810d044913d65fe6",
+    "event": "pull-request"
+  },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1798777326
+  "updated_at": 1798843705,
+  "first_build_at": 1798780123,
+  "revision_note": "Address accepted PR review corrections with simple, narrowly scoped coordination."
 }

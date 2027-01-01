@@ -44,6 +44,25 @@ def test_session_registration_accepts_change_name(
     assert (record["spec"], record["project"]) == ("example", tmp_path.name)
 
 
+def test_projects_lists_registered_projects_without_sessions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from specle.project_registry import register_project
+
+    project, shared = tmp_path / "alpha", tmp_path / "shared"
+    (project / ".specle").mkdir(parents=True)
+    (project / ".specle" / "specle.dir").write_text(str(shared))
+    shared.mkdir()
+    anyio.run(register_project, shared, "alpha", project)
+    anyio.run(register_project, shared, "beta", tmp_path / "beta")
+    monkeypatch.chdir(project)
+    anyio.run(main, ["projects"])
+    assert json.loads(capsys.readouterr().out)["projects"] == {
+        "alpha": [str(project)],
+        "beta": [str(tmp_path / "beta")],
+    }
+
+
 def test_change_displays_story_and_lists_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -71,6 +90,107 @@ def test_list_reports_changes_in_json(
     anyio.run(main, ["list", "--json"])
 
     assert json.loads(capsys.readouterr().out)["changes"] == []
+
+
+def test_shared_list_filters_named_projects(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from specle.project_registry import register_project
+
+    project, shared = tmp_path / "alpha", tmp_path / "shared"
+    (project / ".specle").mkdir(parents=True)
+    (project / ".specle" / "specle.dir").write_text(str(shared))
+    (shared / "changes" / "first").mkdir(parents=True)
+    (shared / "changes" / "second").mkdir()
+    for name, owner in (("first", "alpha"), ("second", "beta")):
+        (shared / "changes" / name / "status.json").write_text(
+            json.dumps(
+                {
+                    "$schema": "specle://schemas/change-status/1.0",
+                    "kind": "feature",
+                    "status": "defined",
+                    "project": owner,
+                    "created_at": 1,
+                    "activated_at": None,
+                    "progress": {},
+                    "verification": {"status": "not-run"},
+                    "review": {"status": "not-run"},
+                    "delivery": None,
+                    "relationships": [],
+                    "dependencies": [],
+                    "updated_at": 1,
+                }
+            )
+        )
+    anyio.run(register_project, shared, "alpha", project)
+    anyio.run(register_project, shared, "beta", tmp_path / "beta")
+    monkeypatch.chdir(project)
+    anyio.run(main, ["list", "--json"])
+    assert [r["name"] for r in json.loads(capsys.readouterr().out)["changes"]] == [
+        "first"
+    ]
+    anyio.run(main, ["list", "--all", "--json"])
+    assert {r["project"] for r in json.loads(capsys.readouterr().out)["changes"]} == {
+        "alpha",
+        "beta",
+    }
+    anyio.run(main, ["list", "alpha", "beta", "--json"])
+    assert {r["project"] for r in json.loads(capsys.readouterr().out)["changes"]} == {
+        "alpha",
+        "beta",
+    }
+    anyio.run(main, ["list", "beta", "--json"])
+    assert [r["name"] for r in json.loads(capsys.readouterr().out)["changes"]] == [
+        "second"
+    ]
+    anyio.run(main, ["list", "--all", "--csv"])
+    import csv
+    import io
+
+    rows = list(csv.DictReader(io.StringIO(capsys.readouterr().out)))
+    assert {(row["name"], row["project"]) for row in rows} == {
+        ("first", "alpha"),
+        ("second", "beta"),
+    }
+    anyio.run(main, ["list", "--all", "--markdown"])
+    assert "alpha" in capsys.readouterr().out
+    selector = project / ".specle" / "current-change"
+    selector.write_text("second\n")
+    with pytest.raises(SystemExit, match="belongs to project beta"):
+        anyio.run(main, ["status"])
+    with pytest.raises(SystemExit, match="belongs to project beta"):
+        anyio.run(main, ["list", "--all"])
+    selector.unlink()
+    status_file = shared / "changes" / "second" / "status.json"
+    status = json.loads(status_file.read_text())
+    status["kind"] = "bugfix"
+    status_file.write_text(json.dumps(status))
+    sidecars = project / ".specle" / "current-sidecars"
+    sidecars.write_text("second\n")
+    with pytest.raises(SystemExit, match="belongs to project beta"):
+        anyio.run(main, ["status"])
+    with pytest.raises(SystemExit, match="belongs to project beta"):
+        anyio.run(main, ["list", "--all"])
+    sidecars.unlink()
+    status["kind"] = "feature"
+    status_file.write_text(json.dumps(status))
+    (shared / "archive").mkdir()
+    (shared / "changes" / "second").rename(shared / "archive" / "second")
+    anyio.run(main, ["list", "--archive", "beta", "--json"])
+    assert [r["name"] for r in json.loads(capsys.readouterr().out)["changes"]] == [
+        "second"
+    ]
+    anyio.run(main, ["list", "--archive", "alpha", "--json"])
+    assert json.loads(capsys.readouterr().out)["changes"] == []
+    for output_format in (None, "--csv", "--markdown"):
+        args = ["list", "--archive", "--all"]
+        if output_format:
+            args.append(output_format)
+        anyio.run(main, args)
+        rendered = capsys.readouterr().out
+        assert "second" in rendered and "beta" in rendered
+    with pytest.raises(SystemExit, match="unknown project"):
+        anyio.run(main, ["list", "missing"])
 
 
 def test_init_installs_and_indexes_coordination_skills(tmp_path: Path) -> None:

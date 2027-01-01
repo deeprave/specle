@@ -11,6 +11,7 @@ from filelock import AsyncFileLock
 
 from specle.change_record import is_change_name, record_cache
 from specle.collection_locks import collection_lock
+from specle.file_reading import read_regular_text
 from specle.file_writing import replace_text
 from specle.paths import SpeclePaths
 from specle.reconcile import ReconcileError, _matches, identity
@@ -166,6 +167,45 @@ async def _live_status_updates(
         if changed:
             updates[file] = (original, json.dumps(status, indent=2) + "\n")
     return updates
+
+
+async def _guard_shared_reference_updates(
+    paths: SpeclePaths,
+    source: anyio.Path,
+    updates: dict[anyio.Path, tuple[str, str]],
+    *,
+    expected_owner: str | None = None,
+) -> None:
+    """Do not mutate another project's active changes as a rename side effect."""
+    try:
+        if expected_owner is None:
+            source_status = json.loads(await (source / "status.json").read_text())
+            owner = source_status["project"]
+        else:
+            owner = expected_owner
+        root = anyio.Path(paths.changes)
+        checked: set[str] = set()
+        for file in updates:
+            try:
+                relative = file.relative_to(root)
+            except ValueError:
+                continue
+            if len(relative.parts) < 2 or relative.parts[0] in checked:
+                continue
+            checked.add(relative.parts[0])
+            status = json.loads(
+                await (root / relative.parts[0] / "status.json").read_text()
+            )
+            if not isinstance(status, dict) or status.get("project") != owner:
+                raise ReconcileError(
+                    f"rename would modify another project or unresolved ownership: {relative.parts[0]}"
+                )
+    except (OSError, UnicodeError, ValueError, KeyError, TypeError) as error:
+        if isinstance(error, ReconcileError):
+            raise
+        raise ReconcileError(
+            f"cannot check ownership of rename references: {error}"
+        ) from error
 
 
 async def _git_worktrees(workspace: Path) -> set[Path]:
@@ -702,6 +742,45 @@ async def _preflight_rename(
     )
     if shared:
         worktrees = set(known_worktrees)
+        from specle.project_registry import ProjectRegistryError, _read
+
+        try:
+            projects = await _read(anyio.Path(paths.root))
+            for project, checkouts in projects.items():
+                for checkout in checkouts:
+                    directory = anyio.Path(checkout)
+                    if not await directory.is_dir():
+                        raise ReconcileError(
+                            f"registered project {project} checkout unavailable: {checkout}"
+                        )
+                    result = await anyio.run_process(
+                        [
+                            "git",
+                            "-C",
+                            checkout,
+                            "worktree",
+                            "list",
+                            "--porcelain",
+                            "-z",
+                        ],
+                        check=False,
+                    )
+                    if result.returncode:
+                        raise ReconcileError(
+                            f"cannot inspect worktrees for project {project}: {checkout}"
+                        )
+                    for field in result.stdout.split(b"\0"):
+                        if field.startswith(b"worktree "):
+                            found = Path(field[9:].decode())
+                            if not await anyio.Path(found).is_dir():
+                                raise ReconcileError(
+                                    f"project {project} worktree unavailable: {found}"
+                                )
+                            worktrees.add(found)
+        except (ProjectRegistryError, OSError, UnicodeError) as error:
+            raise ReconcileError(
+                f"cannot inspect registered projects: {error}"
+            ) from error
         if await sessions.is_dir():
             async for file in sessions.glob("*.json"):
                 if await file.is_symlink():
@@ -716,31 +795,177 @@ async def _preflight_rename(
                     raise ReconcileError(f"session worktree is unavailable: {worktree}")
                 worktrees.add(Path(worktree))
         for worktree in worktrees:
+            local = anyio.Path(worktree) / ".specle"
+            if (
+                await local.is_symlink()
+                or await local.is_junction()
+                or await local.exists()
+            ) and not await local.is_dir():
+                raise ReconcileError(f"cannot inspect selector directory: {local}")
             for name in ("current-change", "current-sidecars"):
-                selector = anyio.Path(worktree) / ".specle" / name
+                selector = local / name
                 try:
-                    selected = (await selector.read_text()).splitlines()
+                    selected = (await read_regular_text(selector)).splitlines()
                 except FileNotFoundError:
+                    if await selector.is_symlink() or await selector.is_junction():
+                        raise ReconcileError(
+                            f"cannot inspect selector: {selector}"
+                        ) from None
                     continue
+                except (OSError, UnicodeError) as error:
+                    raise ReconcileError(
+                        f"cannot inspect selector {selector}: {error}"
+                    ) from error
                 if any(identity(value) == identity(source.name) for value in selected):
                     raise ReconcileError(f"change is selected in worktree: {worktree}")
+        if not projects:
+            raise ReconcileError(
+                "cannot establish shared rename safety: no projects are registered"
+            )
+        caller_locations = {
+            str(await anyio.Path(item).resolve()) for item in known_worktrees
+        }
+        owners = [
+            name
+            for name, checkouts in projects.items()
+            if caller_locations.intersection(checkouts)
+        ]
+        if len(owners) != 1:
+            raise ReconcileError("cannot resolve the current project's registration")
+        try:
+            status = json.loads(await (source / "status.json").read_text())
+        except (OSError, UnicodeError, ValueError) as error:
+            raise ReconcileError(
+                f"cannot read change project: {source.name}"
+            ) from error
+        if not isinstance(status, dict) or status.get("project") not in projects:
+            raise ReconcileError(
+                f"change project ownership is unresolved: {source.name}"
+            )
+        if status["project"] != owners[0]:
+            raise ReconcileError(
+                f"change belongs to project {status['project']}, not {owners[0]}"
+            )
     return shared
+
+
+async def _check_rename_lock(path: Path) -> None:
+    lock = anyio.Path(path)
+    if await lock.is_symlink() or await lock.is_junction():
+        raise ReconcileError(f"cannot use linked rename lock: {path}")
+
+
+async def _finish_rename_updates(
+    workspace: Path,
+    paths: SpeclePaths,
+    source: anyio.Path,
+    target: anyio.Path,
+    updates: dict[anyio.Path, tuple[str, str]],
+    *,
+    update_session: bool,
+) -> None:
+    """Apply follow-up updates after rename, with one bounded lock at a time."""
+    groups: dict[str, list[tuple[anyio.Path, str, str]]] = {
+        "changes": [],
+        "capability": [],
+        "context": [],
+    }
+    for file, (original, updated) in updates.items():
+        try:
+            relative = file.relative_to(source)
+        except ValueError:
+            destination = file
+        else:
+            destination = target / relative
+        if file == anyio.Path(paths.context):
+            group = "context"
+        elif file.parent == anyio.Path(paths.capability):
+            group = "capability"
+        else:
+            group = "changes"
+        groups[group].append((destination, original, updated))
+    for group, files in groups.items():
+        if not files:
+            continue
+        if group == "changes":
+            for file, original, updated in files:
+                try:
+                    relative = file.relative_to(anyio.Path(paths.changes))
+                except ValueError:
+                    continue
+                name = relative.parts[0]
+                lock = Path(paths.changes / ".lock")
+                name_lock = anyio.Path(paths.changes) / f"{name}.lock"
+                await _check_rename_lock(lock)
+                await _check_rename_lock(Path(name_lock))
+                async with (
+                    collection_lock(lock, exclusive=False),
+                    AsyncFileLock(
+                        str(name_lock), run_in_executor=False, preserve_lock_file=True
+                    ),
+                ):
+                    if await file.is_symlink() or await file.is_junction():
+                        raise ReconcileError(f"cannot update linked reference: {file}")
+                    if await file.read_text() != original:
+                        raise ReconcileError(f"reference changed after rename: {file}")
+                    await replace_text(file, updated)
+                    if file.name == "status.json":
+                        await record_cache.invalidate(workspace, name)
+            files = [
+                item
+                for item in files
+                if not item[0].is_relative_to(anyio.Path(paths.changes))
+            ]
+            if not files:
+                continue
+        lock = (
+            Path(paths.root / "context.lock")
+            if group == "context"
+            else Path(getattr(paths, group) / ".lock")
+        )
+        await _check_rename_lock(lock)
+        async with collection_lock(lock, exclusive=True):
+            for file, original, updated in files:
+                if await file.is_symlink() or await file.is_junction():
+                    raise ReconcileError(f"cannot update linked reference: {file}")
+                if await file.read_text() != original:
+                    raise ReconcileError(f"reference changed after rename: {file}")
+                await replace_text(file, updated)
+                if file.name == "status.json":
+                    await record_cache.invalidate(workspace, file.parent.name)
+    sessions = anyio.Path(paths.root) / "sessions"
+    if update_session and await sessions.is_dir():
+        await _check_rename_lock(Path(sessions / ".lock"))
+        async with AsyncFileLock(
+            str(sessions / ".lock"), run_in_executor=False, preserve_lock_file=True
+        ):
+            old_session = sessions / f"{source.name}.json"
+            new_session = sessions / f"{target.name}.json"
+            if await old_session.exists() or await old_session.is_symlink():
+                if (
+                    await old_session.is_symlink()
+                    or await new_session.exists()
+                    or await new_session.is_symlink()
+                ):
+                    raise ReconcileError(
+                        "new session association already exists or is linked"
+                    )
+                value = json.loads(await old_session.read_text())
+                if not isinstance(value, dict) or value.get("spec") != source.name:
+                    raise ReconcileError(f"invalid session association: {old_session}")
+                value["spec"] = target.name
+                value["revision"] = uuid4().hex
+                await replace_text(new_session, json.dumps(value, indent=2) + "\n")
+                await old_session.unlink()
 
 
 async def rename_change(
     workspace: Path, old: str, new: str, *, location: str | None = None
 ) -> None:
-    """Rename one record, preserving references needed by live work."""
+    """Rename one record, then update its live references in separate phases."""
     if not is_change_name(new):
         raise ReconcileError("invalid new change name")
     paths = await SpeclePaths.resolve(workspace)
-    if (
-        await anyio.Path(paths.root).is_symlink()
-        or await anyio.Path(paths.root).is_junction()
-    ):
-        raise ReconcileError(
-            f"cannot rename through a linked control directory: {paths.root}"
-        )
     known_worktrees = await _git_worktrees(workspace)
     changes, archive = anyio.Path(paths.changes), anyio.Path(paths.archive)
     capability = anyio.Path(paths.capability)
@@ -755,137 +980,103 @@ async def rename_change(
         raise ReconcileError(
             f"cannot rename through a linked session directory: {sessions}"
         )
-    for lock_file in (
-        archive / ".lock",
-        capability / ".lock",
-        changes / ".lock",
-        anyio.Path(paths.root) / "context.lock",
-        sessions / ".lock",
-    ):
-        if await lock_file.is_symlink():
-            raise ReconcileError(f"cannot use linked rename lock: {lock_file}")
-    async with AsyncExitStack() as stack:
-        try:
-            with anyio.fail_after(30):
-                for directory in (archive, capability, changes):
-                    await stack.enter_async_context(
-                        collection_lock(Path(directory / ".lock"), exclusive=True)
-                    )
-                await stack.enter_async_context(
-                    collection_lock(Path(paths.root / "context.lock"), exclusive=True)
-                )
-                if await sessions.is_dir():
-                    await stack.enter_async_context(
-                        AsyncFileLock(
-                            str(sessions / ".lock"),
-                            run_in_executor=False,
-                            preserve_lock_file=True,
-                        )
-                    )
-        except TimeoutError as error:
-            raise ReconcileError("timed out acquiring rename locks") from error
-
-        active = await _matches(paths.changes, old)
-        archived = await _matches(paths.archive, old)
-        candidates = (
-            active
-            if location == "active"
-            else archived
-            if location == "archive"
-            else active + archived
-        )
-        if len(candidates) != 1:
-            if len(active) + len(archived) > 1 and location is None:
-                raise ReconcileError(
-                    "ambiguous change name; specify --active or --archive"
-                )
-            raise ReconcileError("change not found or name is ambiguous")
-        source = candidates[0]
-        if await source.is_symlink() or await source.is_junction():
-            raise ReconcileError(f"cannot rename a linked change record: {source}")
-        shared = await _preflight_rename(
-            workspace, paths, source, known_worktrees, sessions
-        )
-        if source.name == new:
-            raise ReconcileError("new change name is unchanged")
-        existing = await _matches(paths.changes, new) + await _matches(
-            paths.archive, new
-        )
-        if any(entry != source for entry in existing):
-            raise ReconcileError("new change name already exists")
-        for directory in (changes, archive):
-            async for entry in directory.iterdir():
-                if entry != source and identity(entry.name) == identity(new):
-                    raise ReconcileError("new change name already exists")
-        target = source.parent / new
-        if source.parent == archive:
-            await source.rename(target)
-            await record_cache.invalidate(workspace, source.name)
-            await record_cache.invalidate(workspace, new)
-            return
-
+    active, archived = (
+        await _matches(paths.changes, old),
+        await _matches(paths.archive, old),
+    )
+    candidates = (
+        active
+        if location == "active"
+        else archived
+        if location == "archive"
+        else active + archived
+    )
+    if len(candidates) != 1:
+        if len(active) + len(archived) > 1 and location is None:
+            raise ReconcileError("ambiguous change name; specify --active or --archive")
+        raise ReconcileError("change not found or name is ambiguous")
+    source = candidates[0]
+    if await source.is_symlink() or await source.is_junction():
+        raise ReconcileError(f"cannot rename a linked change record: {source}")
+    shared = await _preflight_rename(
+        workspace, paths, source, known_worktrees, sessions
+    )
+    if source.name == new:
+        raise ReconcileError("new change name is unchanged")
+    existing = await _matches(paths.changes, new) + await _matches(paths.archive, new)
+    if any(entry != source for entry in existing):
+        raise ReconcileError("new change name already exists")
+    target = source.parent / new
+    is_active = source.parent == changes
+    updates: dict[anyio.Path, tuple[str, str]] = {}
+    if is_active:
         updates = await _live_status_updates(changes, source.name, new)
         updates.update(await _extra_live_updates(paths, source.name, new))
-        worktrees = set(known_worktrees)
-        session_worktrees: set[Path] = set()
-        if await sessions.is_dir():
-            async for file in sessions.glob("*.json"):
-                if await file.is_symlink():
-                    raise ReconcileError(
-                        f"cannot inspect linked session association: {file}"
-                    )
-                session = json.loads(await file.read_text())
-                if not isinstance(session, dict) or session.get("spec") != file.stem:
-                    raise ReconcileError(f"invalid session association: {file}")
-                worktree = session.get("worktree")
-                if not isinstance(worktree, str) or not Path(worktree).is_absolute():
-                    raise ReconcileError(f"invalid session worktree: {file}")
-                session_worktrees.add(Path(worktree))
-        worktrees.update(session_worktrees)
-        for worktree in () if shared else worktrees:
-            binding = anyio.Path(worktree) / ".specle" / "specle.dir"
-            try:
-                raw_binding = (await binding.read_text()).strip()
-            except FileNotFoundError:
-                raw_binding = ""
-            if raw_binding:
-                control = anyio.Path(raw_binding)
-                if not control.is_absolute():
-                    control = anyio.Path(worktree) / control
-                matches_control = (
-                    await control.resolve() == await anyio.Path(paths.root).resolve()
-                )
-            else:
-                matches_control = worktree in known_worktrees
-            if not matches_control:
-                if worktree in session_worktrees:
-                    raise ReconcileError(
-                        f"session worktree uses a different control directory: {worktree}"
-                    )
-                continue
-            for selector in (
-                worktree / ".specle" / "current-change",
-                worktree / ".specle" / "current-sidecars",
-            ):
-                selector_file = anyio.Path(selector)
-                if selector_file in updates:
-                    continue
+        if shared:
+            await _guard_shared_reference_updates(paths, source, updates)
+        else:
+            worktrees = set(known_worktrees)
+            if await sessions.is_dir():
+                async for file in sessions.glob("*.json"):
+                    if await file.is_symlink():
+                        raise ReconcileError(
+                            f"cannot inspect linked session association: {file}"
+                        )
+                    session = json.loads(await file.read_text())
+                    if (
+                        not isinstance(session, dict)
+                        or session.get("spec") != file.stem
+                    ):
+                        raise ReconcileError(f"invalid session association: {file}")
+                    worktree = session.get("worktree")
+                    if (
+                        not isinstance(worktree, str)
+                        or not Path(worktree).is_absolute()
+                    ):
+                        raise ReconcileError(f"invalid session worktree: {file}")
+                    worktrees.add(Path(worktree))
+            for worktree in worktrees:
+                binding = anyio.Path(worktree) / ".specle" / "specle.dir"
                 try:
-                    contents = await selector_file.read_text()
+                    raw_binding = (await binding.read_text()).strip()
                 except FileNotFoundError:
+                    raw_binding = ""
+                if raw_binding:
+                    control = anyio.Path(raw_binding)
+                    if not control.is_absolute():
+                        control = anyio.Path(worktree) / control
+                    if (
+                        await control.resolve()
+                        != await anyio.Path(paths.root).resolve()
+                    ):
+                        raise ReconcileError(
+                            f"session worktree uses a different control directory: {worktree}"
+                        )
+                elif worktree not in known_worktrees:
                     continue
-                lines = contents.splitlines()
-                if any(identity(line) == identity(source.name) for line in lines):
-                    updated = "\n".join(
-                        new if identity(line) == identity(source.name) else line
-                        for line in lines
-                    )
-                    updates[selector_file] = (
-                        contents,
-                        updated + ("\n" if contents.endswith("\n") else ""),
-                    )
+                for selector in (
+                    worktree / ".specle" / "current-change",
+                    worktree / ".specle" / "current-sidecars",
+                ):
+                    file = anyio.Path(selector)
+                    try:
+                        original = await file.read_text()
+                    except FileNotFoundError:
+                        continue
+                    lines = original.splitlines()
+                    if any(identity(line) == identity(source.name) for line in lines):
+                        updated = "\n".join(
+                            new if identity(line) == identity(source.name) else line
+                            for line in lines
+                        )
+                        updates[file] = (
+                            original,
+                            updated + ("\n" if original.endswith("\n") else ""),
+                        )
         reservation = source / ".reservation.json"
         if await reservation.exists() or await reservation.is_symlink():
+            if await reservation.is_symlink():
+                raise ReconcileError(f"invalid reservation: {reservation}")
             original = await reservation.read_text()
             value = json.loads(original)
             if (
@@ -901,53 +1092,43 @@ async def rename_change(
                 raise ReconcileError(f"invalid reservation: {reservation}")
             value["spec"] = new
             updates[reservation] = (original, json.dumps(value, indent=2) + "\n")
-
         for file in updates:
             if await file.is_symlink():
                 raise ReconcileError(f"cannot update linked reference: {file}")
-
         old_session, new_session = (
             sessions / f"{source.name}.json",
             sessions / f"{new}.json",
         )
-        session_update = None
-        if await old_session.exists():
-            if await new_session.exists():
-                raise ReconcileError("new session association already exists")
-            original = await old_session.read_text()
-            value = json.loads(original)
-            if not isinstance(value, dict) or value.get("spec") != source.name:
-                raise ReconcileError(f"invalid session association: {old_session}")
-            value["spec"] = new
-            value["revision"] = uuid4().hex
-            session_update = (original, json.dumps(value, indent=2) + "\n")
-
-        applied: list[anyio.Path] = []
-        moved = False
-        session_moved = False
-        try:
-            for file, (_, updated) in updates.items():
-                await replace_text(file, updated)
-                applied.append(file)
-            if session_update:
-                await replace_text(old_session, session_update[1])
-                await old_session.rename(new_session)
-                session_moved = True
+        if await old_session.exists() and (
+            await new_session.exists() or await new_session.is_symlink()
+        ):
+            raise ReconcileError("new session association already exists")
+    lock = Path(source.parent / ".lock")
+    await _check_rename_lock(lock)
+    async with collection_lock(lock, exclusive=True):
+        name_lock = changes / f"{new}.lock"
+        await _check_rename_lock(Path(name_lock))
+        async with AsyncFileLock(
+            str(name_lock), run_in_executor=False, preserve_lock_file=True
+        ):
+            existing = await _matches(paths.changes, new) + await _matches(
+                paths.archive, new
+            )
+            if (
+                not await source.is_dir()
+                or await target.exists()
+                or await target.is_symlink()
+                or any(entry != source for entry in existing)
+            ):
+                raise ReconcileError("change changed or new change name already exists")
             await source.rename(target)
-            moved = True
-        except BaseException:
-            with anyio.CancelScope(shield=True):
-                if moved:
-                    await target.rename(source)
-                if session_moved:
-                    await new_session.rename(old_session)
-                if session_update:
-                    await replace_text(old_session, session_update[0])
-                for file in reversed(applied):
-                    await replace_text(file, updates[file][0])
-            raise
-        await record_cache.invalidate(workspace, source.name)
-        await record_cache.invalidate(workspace, new)
-        for file in updates:
-            if file.name == "status.json":
-                await record_cache.invalidate(workspace, file.parent.name)
+    await record_cache.invalidate(workspace, source.name)
+    await record_cache.invalidate(workspace, new)
+    try:
+        await _finish_rename_updates(
+            workspace, paths, source, target, updates, update_session=is_active
+        )
+    except (OSError, ValueError, ReconcileError) as error:
+        raise ReconcileError(
+            f"renamed {old} to {new}, but follow-up updates are incomplete: {error}"
+        ) from error

@@ -85,6 +85,15 @@ from specle.paths import (
     CollectionName,
     ControlDirectoryError,
     SpeclePaths,
+    project_name,
+)
+from specle.project_registry import (
+    ProjectRegistryError,
+    list_projects,
+    lookup_project,
+    require_change_owner,
+    resolve_owner,
+    resolve_project,
 )
 from specle.reconcile import (
     ReconcileError,
@@ -109,7 +118,7 @@ from specle.session_registry import (
     SessionRegistryError,
     list_sessions,
     register_session,
-    remove_session,
+    remove_session_checked,
 )
 from specle.shared_control import (
     SharedControlError,
@@ -152,6 +161,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--log-file", help="Write normal logging output to a file.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("paths", help="Show shared and worktree-local record paths.")
+    commands.add_parser("projects", help="List registered projects.")
     lock = commands.add_parser(
         "lock", help="Acquire short-term change operation locks."
     )
@@ -243,6 +253,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     capability.add_argument("name", nargs="?", help="Capability name to display.")
     list_parser = commands.add_parser("list", help="List active or archived changes.")
+    list_parser.add_argument(
+        "projects", nargs="*", help="Limit to registered projects."
+    )
+    list_parser.add_argument(
+        "--all", action="store_true", help="List all registered projects."
+    )
     list_parser.add_argument(
         "--archive", action="store_true", help="List archived changes instead."
     )
@@ -486,6 +502,7 @@ async def main(args: list[str] | None = None) -> None:
 
     if parsed.command == "status":
         await _preflight_project(Path.cwd())
+        await _check_selector_projects(Path.cwd())
         await report_status(
             Path.cwd(),
             markdown=parsed.markdown,
@@ -493,6 +510,14 @@ async def main(args: list[str] | None = None) -> None:
             all_sections=parsed.all,
             verbose=parsed.verbose,
         )
+        return
+
+    if parsed.command == "projects":
+        try:
+            control = (await SpeclePaths.resolve(Path.cwd())).root
+            print(json.dumps({"projects": await list_projects(control)}))
+        except (ProjectRegistryError, ControlDirectoryError, OSError) as error:
+            raise SystemExit(str(error)) from error
         return
 
     if parsed.command == "session":
@@ -511,7 +536,11 @@ async def main(args: list[str] | None = None) -> None:
                     entry["host_id"] = parsed.host_id
                 await register_session(Path.cwd(), entry)
             else:
-                await remove_session(Path.cwd(), parsed.worktree, parsed.revision)
+                await remove_session_checked(
+                    Path.cwd(),
+                    parsed.worktree,
+                    parsed.revision,
+                )
         except (SessionRegistryError, OSError) as error:
             raise SystemExit(str(error)) from error
         return
@@ -620,6 +649,14 @@ async def main(args: list[str] | None = None) -> None:
                 or parsed.rename_active
                 or parsed.repair
             ):
+                from specle.session_registry import _project_owned
+
+                paths = await SpeclePaths.resolve(Path.cwd())
+                if issue and not await _project_owned(
+                    Path.cwd(), anyio.Path(paths.root)
+                ):
+                    for copy in issue["copies"]:
+                        await require_change_owner(Path.cwd(), Path(copy["path"]))
                 if parsed.keep_archive:
                     removed = await keep_archive(Path.cwd(), parsed.name)
                     print(
@@ -795,6 +832,8 @@ async def main(args: list[str] | None = None) -> None:
     if parsed.command == "list":
         if parsed.pretty and not parsed.json:
             parser.error("list --pretty requires --json")
+        if parsed.all and parsed.projects:
+            parser.error("list --all cannot be combined with project names")
         await _report_changes(
             Path.cwd(),
             archived=parsed.archive,
@@ -802,6 +841,8 @@ async def main(args: list[str] | None = None) -> None:
             as_csv=parsed.csv,
             as_markdown=parsed.markdown,
             pretty=parsed.pretty,
+            projects=parsed.projects,
+            all_projects=parsed.all,
         )
         return
 
@@ -1292,6 +1333,26 @@ async def _show_artifact_list(target: Path, name: str | None) -> None:
         print(f"  {filename}")
 
 
+async def _check_selector_projects(workspace: Path) -> None:
+    """Report foreign or unresolved worktree selections before presenting status."""
+    paths = await SpeclePaths.resolve(workspace)
+    for selector in (paths.current_change, paths.current_sidecars):
+        try:
+            contents = await read_regular_text(anyio.Path(selector))
+        except (FileNotFoundError, OSError, UnicodeError, ValueError):
+            continue
+        for name in contents.splitlines():
+            if not is_change_name(name):
+                continue
+            directory = paths.changes / name
+            if not await anyio.Path(directory).is_dir():
+                continue
+            try:
+                await require_change_owner(workspace, directory)
+            except (ProjectRegistryError, OSError) as error:
+                raise SystemExit(str(error)) from error
+
+
 async def _report_changes(
     target: Path,
     *,
@@ -1300,6 +1361,8 @@ async def _report_changes(
     as_csv: bool,
     as_markdown: bool = False,
     pretty: bool = False,
+    projects: list[str] | None = None,
+    all_projects: bool = False,
 ) -> None:
     """Render one read-only deterministic view of durable change records."""
     runtime_diagnostics = await validate_runtime_records(
@@ -1318,8 +1381,69 @@ async def _report_changes(
             or "expected one stable change name" in diagnostic
         ):
             raise SystemExit("invalid or unreadable selector")
+    paths = await SpeclePaths.resolve(target)
+    control = paths.root
+    from specle.session_registry import _project_owned
+
+    local_owned = await _project_owned(target, anyio.Path(control))
+    try:
+        registrations = (
+            {}
+            if local_owned and not await anyio.Path(control).exists()
+            else await list_projects(control)
+        )
+        local_project = (
+            (await lookup_project(control, target) or await project_name(target))
+            if local_owned and await anyio.Path(control).is_dir()
+            else await project_name(target)
+            if local_owned
+            else None
+        )
+        current = (
+            local_project if local_owned else await resolve_project(control, target)
+        )
+        registered = set(registrations)
+        if local_project is not None:
+            registered.add(local_project)
+        requested = set(projects or [])
+        unknown = requested - registered
+        if unknown:
+            raise ProjectRegistryError("unknown project: " + ", ".join(sorted(unknown)))
+        selected_projects = registered if all_projects else requested or {current}
+        multi_project = all_projects or len(selected_projects) > 1
+    except (ProjectRegistryError, OSError) as error:
+        raise SystemExit(str(error)) from error
+    for selected_name in (
+        [snapshot.selected_name] if snapshot.selected_name else []
+    ) + list(active_sidecars):
+        selected_record = next(
+            (item for item in snapshot.active if item.name == selected_name), None
+        )
+        if selected_record is None:
+            continue
+        selected_status = (await selected_record.status())[0]
+        if selected_status is None:
+            if not local_owned:
+                raise SystemExit(
+                    f"selected change {selected_name} has unresolved project ownership"
+                )
+            continue
+        try:
+            selected_owner = await resolve_owner(
+                control, selected_status, local_project=local_project
+            )
+        except (ProjectRegistryError, OSError) as error:
+            raise SystemExit(f"{selected_name}: {error}") from error
+        if selected_owner != current:
+            raise SystemExit(
+                f"selected change {selected_name} belongs to project {selected_owner}, not {current}"
+            )
     records = snapshot.archived if archived else snapshot.active
     issues = snapshot.archived_issues if archived else snapshot.active_issues
+    if issues and not local_owned:
+        raise SystemExit(
+            "cannot resolve project ownership for unreadable change records"
+        )
     known_sidecars: dict[str, object] = {}
     sidecars_by_parent: dict[str, list[str]] = {}
     for sidecar in (*snapshot.active, *snapshot.archived):
@@ -1345,6 +1469,15 @@ async def _report_changes(
         timestamp, date, diagnostic = await _report_timestamp(record, archived=archived)
         uppercase = record.name != record.name.lower()
         status = (await record.status())[0] or {}
+        try:
+            owner = await resolve_owner(control, status, local_project=local_project)
+        except (ProjectRegistryError, OSError) as error:
+            if local_owned and not status:
+                owner = local_project
+            else:
+                raise SystemExit(f"{record.name}: {error}") from error
+        if owner not in selected_projects:
+            continue
         recorded_dependencies = status.get("dependencies", [])
         dependencies = (
             list(recorded_dependencies)
@@ -1404,6 +1537,8 @@ async def _report_changes(
                 ),
             }
         )
+        if multi_project:
+            rows[-1]["project"] = owner
     groups: dict[str, list[tuple[str, Path]]] = {}
     for item in (
         *snapshot.active,
@@ -1412,7 +1547,11 @@ async def _report_changes(
         *snapshot.archived_issues,
     ):
         groups.setdefault(item.name, []).append((item.name, item.directory))
-    rows.extend(_issue_row(issue) for issue in issues)
+    for issue in issues:
+        row = _issue_row(issue)
+        if multi_project and local_project is not None:
+            row["project"] = local_project
+        rows.append(row)
     for group in groups.values():
         if len(group) < 2 or not any(
             path.parent.name == CollectionName.CHANGES for _, path in group
@@ -1462,6 +1601,8 @@ async def _report_changes(
     if as_csv:
         writer = csv.writer(sys.stdout, lineterminator="\r\n")
         headers = ["name", "date", "kind", "status", "dependencies", "next_action"]
+        if multi_project:
+            headers.insert(0, "project")
         if has_registry:
             headers.append("local_active")
         if include_diagnostics:
@@ -1476,6 +1617,8 @@ async def _report_changes(
                 _format_dependencies(row["dependencies"], empty=""),
                 row["next_action"] or "",
             ]
+            if multi_project:
+                values.insert(0, row.get("project", ""))
             if has_registry:
                 values.append("yes" if row["name"] in active_sidecars else "")
             if include_diagnostics:
@@ -1486,6 +1629,8 @@ async def _report_changes(
         print("no archived changes" if archived else "no active changes")
         return
     headers = ["name", "date", "kind", "status", "dependencies", "next_action"]
+    if multi_project:
+        headers.insert(0, "project")
     if has_registry:
         headers.append("local_active")
     if include_diagnostics:
@@ -1502,6 +1647,8 @@ async def _report_changes(
             dependencies,
             next_action,
         ]
+        if multi_project:
+            values.insert(0, row.get("project", "—"))
         if has_registry:
             values.append("yes" if row["name"] in active_sidecars else "—")
         if include_diagnostics:

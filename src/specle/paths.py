@@ -31,6 +31,13 @@ async def project_name(workspace: Path) -> str:
         first = result.stdout.split(b"\0", 1)[0].decode()
         if first.startswith("worktree "):
             return Path(first.removeprefix("worktree ")).name
+    git_entry = anyio.Path(workspace) / ".git"
+    if await git_entry.exists() or await git_entry.is_symlink():
+        detail = (
+            result.stderr.decode(errors="replace").strip()
+            or "invalid Git worktree output"
+        )
+        raise ControlDirectoryError(f"cannot inspect Git worktree: {detail}")
     return workspace.name
 
 

@@ -2,7 +2,9 @@
 
 import json
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 import anyio
 import pytest
@@ -13,6 +15,291 @@ from specle.main import main
 async def write_json(path: anyio.Path, value: object) -> None:
     await path.parent.mkdir(parents=True, exist_ok=True)
     await path.write_text(json.dumps(value, indent=2) + "\n")
+
+
+@pytest.mark.anyio
+async def test_active_and_archive_rename_cannot_claim_same_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle import rename
+
+    root = anyio.Path(tmp_path / ".specle")
+    for collection, name in (("changes", "first"), ("archive", "second")):
+        await write_json(
+            root / collection / name / "status.json",
+            {"kind": "feature", "status": "defined"},
+        )
+    original_matches = rename._matches
+    reached = 0
+    both = anyio.Event()
+
+    async def matches(directory: Path, name: str):
+        nonlocal reached
+        result = await original_matches(directory, name)
+        if name == "new" and Path(directory).name == "archive" and reached < 2:
+            reached += 1
+            if reached == 2:
+                both.set()
+            await both.wait()
+        return result
+
+    monkeypatch.setattr(rename, "_matches", matches)
+    results = []
+
+    async def attempt(name: str, location: str) -> None:
+        try:
+            await rename.rename_change(tmp_path, name, "new", location=location)
+        except rename.ReconcileError:
+            results.append("rejected")
+        else:
+            results.append("renamed")
+
+    with anyio.fail_after(5):
+        async with anyio.create_task_group() as group:
+            group.start_soon(attempt, "first", "active")
+            group.start_soon(attempt, "second", "archive")
+    assert sorted(results) == ["rejected", "renamed"]
+    assert (
+        sum(
+            [
+                await (root / collection / "new").is_dir()
+                for collection in ("changes", "archive")
+            ]
+        )
+        == 1
+    )
+
+
+@pytest.mark.anyio
+async def test_interrupted_session_rename_leaves_readable_associations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle import rename
+    from specle.paths import SpeclePaths
+    from specle.session_registry import list_sessions
+
+    root = anyio.Path(tmp_path / ".specle")
+    await write_json(
+        root / "sessions" / "old.json", {"spec": "old", "worktree": str(tmp_path)}
+    )
+    paths = await SpeclePaths.resolve(tmp_path)
+    original = rename.replace_text
+
+    async def interrupted(path: anyio.Path, contents: str, **kwargs: Any) -> None:
+        await original(path, contents, **kwargs)
+        if path.name == "new.json":
+            raise OSError("interrupted")
+
+    monkeypatch.setattr(rename, "replace_text", interrupted)
+    with pytest.raises(OSError, match="interrupted"):
+        await rename._finish_rename_updates(
+            tmp_path,
+            paths,
+            root / "changes" / "old",
+            root / "changes" / "new",
+            {},
+            update_session=True,
+        )
+    assert {entry["spec"] for entry in await list_sessions(tmp_path)} == {"old", "new"}
+
+
+@pytest.mark.anyio
+async def test_rename_reference_update_waits_for_change_lock(tmp_path: Path) -> None:
+    from filelock import AsyncFileLock
+
+    from specle import rename
+    from specle.paths import SpeclePaths
+
+    root = anyio.Path(tmp_path / ".specle")
+    file = root / "changes" / "dependent" / "story.md"
+    await file.parent.mkdir(parents=True)
+    await file.write_text("old")
+    paths = await SpeclePaths.resolve(tmp_path)
+    started, finished = anyio.Event(), anyio.Event()
+
+    async def update() -> None:
+        started.set()
+        await rename._finish_rename_updates(
+            tmp_path,
+            paths,
+            root / "changes" / "old",
+            root / "changes" / "new",
+            {file: ("old", "new")},
+            update_session=False,
+        )
+        finished.set()
+
+    async with anyio.create_task_group() as group:
+        async with AsyncFileLock(
+            str(root / "changes" / "dependent.lock"),
+            run_in_executor=False,
+            preserve_lock_file=True,
+        ):
+            group.start_soon(update)
+            await started.wait()
+            with anyio.move_on_after(0.1):
+                await finished.wait()
+            assert not finished.is_set()
+            assert await file.read_text() == "old"
+        with anyio.fail_after(5):
+            await finished.wait()
+    assert await file.read_text() == "new"
+
+
+@pytest.mark.anyio
+async def test_rename_preflight_is_unlocked_and_updates_follow_rename(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle import rename
+
+    source = anyio.Path(tmp_path / ".specle" / "changes" / "old")
+    await write_json(source / "status.json", {"kind": "feature", "status": "defined"})
+    await (source / "story.md").write_text(".specle/changes/old\n")
+    capability = anyio.Path(tmp_path / ".specle" / "capability" / "test.md")
+    await capability.parent.mkdir(parents=True)
+    await capability.write_text("## Pending changes\n### old\n")
+    await write_json(
+        anyio.Path(tmp_path / ".specle" / "context.json"),
+        {"todos": [{"change": "old"}]},
+    )
+    session = anyio.Path(tmp_path / ".specle" / "sessions" / "old.json")
+    await write_json(session, {"spec": "old", "worktree": str(tmp_path)})
+    active = 0
+    original_lock, original_file_lock, original_preflight, original_write = (
+        rename.collection_lock,
+        rename.AsyncFileLock,
+        rename._preflight_rename,
+        rename.replace_text,
+    )
+
+    @asynccontextmanager
+    async def tracked_lock(path: Path, *, exclusive: bool):
+        nonlocal active
+        assert active == 0
+        async with original_lock(path, exclusive=exclusive):
+            active += 1
+            try:
+                yield
+            finally:
+                active -= 1
+
+    @asynccontextmanager
+    async def tracked_file_lock(*args: Any, **kwargs: Any):
+        nonlocal active
+        assert active == (1 if Path(args[0]).parent.name == "changes" else 0)
+        async with original_file_lock(*args, **kwargs):
+            active += 1
+            try:
+                yield
+            finally:
+                active -= 1
+
+    async def preflight(*args: Any, **kwargs: Any) -> bool:
+        assert active == 0
+        return await original_preflight(*args, **kwargs)
+
+    async def write(path: anyio.Path, text: str, **kwargs: Any) -> None:
+        assert await (source.parent / "new").is_dir()
+        await original_write(path, text, **kwargs)
+
+    monkeypatch.setattr(rename, "collection_lock", tracked_lock)
+    monkeypatch.setattr(rename, "AsyncFileLock", tracked_file_lock)
+    monkeypatch.setattr(rename, "_preflight_rename", preflight)
+    monkeypatch.setattr(rename, "replace_text", write)
+    await rename.rename_change(tmp_path, "old", "new")
+    assert (
+        await (source.parent / "new" / "story.md").read_text()
+        == ".specle/changes/new\n"
+    )
+    assert "### new" in await capability.read_text()
+    assert json.loads(await (session.parent / "new.json").read_text())["spec"] == "new"
+
+
+@pytest.mark.anyio
+async def test_reconciliation_rename_preflight_is_unlocked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle import reconcile, rename
+
+    source = anyio.Path(tmp_path / ".specle" / "changes" / "old")
+    archive = anyio.Path(tmp_path / ".specle" / "archive" / "old")
+    for directory in (source, archive):
+        await write_json(
+            directory / "status.json", {"kind": "feature", "status": "defined"}
+        )
+    active = 0
+    original_lock, original_preflight = (
+        reconcile.collection_lock,
+        rename._preflight_rename,
+    )
+
+    @asynccontextmanager
+    async def tracked_lock(path: Path, *, exclusive: bool):
+        nonlocal active
+        assert active == 0
+        async with original_lock(path, exclusive=exclusive):
+            active += 1
+            try:
+                yield
+            finally:
+                active -= 1
+
+    async def preflight(*args: Any, **kwargs: Any) -> bool:
+        assert active == 0
+        return await original_preflight(*args, **kwargs)
+
+    monkeypatch.setattr(reconcile, "collection_lock", tracked_lock)
+    monkeypatch.setattr(rename, "collection_lock", tracked_lock)
+    monkeypatch.setattr(rename, "_preflight_rename", preflight)
+    await reconcile.rename_active(tmp_path, "old", "new")
+    assert await (source.parent / "new" / "status.json").is_file()
+    assert await (archive / "status.json").is_file()
+
+
+@pytest.mark.anyio
+async def test_rename_reports_incomplete_followup_without_undoing_rename(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle import rename
+
+    source = anyio.Path(tmp_path / ".specle" / "changes" / "old")
+    await write_json(source / "status.json", {"kind": "feature", "status": "defined"})
+    await (source / "story.md").write_text(".specle/changes/old\n")
+
+    async def fail_write(path: anyio.Path, text: str, **kwargs: Any) -> None:
+        raise OSError("write failed")
+
+    monkeypatch.setattr(rename, "replace_text", fail_write)
+    with pytest.raises(rename.ReconcileError, match="renamed old to new.*incomplete"):
+        await rename.rename_change(tmp_path, "old", "new")
+    assert not await source.exists()
+    assert await (source.parent / "new" / "status.json").is_file()
+
+
+@pytest.mark.anyio
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="unprivileged symlink availability varies"
+)
+@pytest.mark.parametrize("reconcile", [False, True])
+async def test_rename_rejects_linked_collection_lock(
+    tmp_path: Path, reconcile: bool
+) -> None:
+    from specle import reconcile as reconcile_module
+    from specle import rename
+
+    source = anyio.Path(tmp_path / ".specle" / "changes" / "old")
+    archive = anyio.Path(tmp_path / ".specle" / "archive" / "old")
+    for directory in (source, archive) if reconcile else (source,):
+        await write_json(
+            directory / "status.json", {"kind": "feature", "status": "defined"}
+        )
+    await (source.parent / ".lock").symlink_to(tmp_path / "outside")
+    with pytest.raises(rename.ReconcileError, match="linked rename lock"):
+        if reconcile:
+            await reconcile_module.rename_active(tmp_path, "old", "new")
+        else:
+            await rename.rename_change(tmp_path, "old", "new")
+    assert await source.is_dir()
 
 
 @pytest.mark.anyio
@@ -53,6 +340,159 @@ async def test_shared_rename_refuses_selected_target_without_changing_selector(
 
     assert await (local / selector).read_text() == "old\n"
     assert await (shared / "changes" / "old" / "status.json").exists()
+
+
+@pytest.mark.anyio
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="unprivileged symlink availability varies"
+)
+@pytest.mark.parametrize("selector", ["current-change", "current-sidecars"])
+@pytest.mark.parametrize("reconcile", [False, True])
+@pytest.mark.parametrize("foreign", [False, True])
+async def test_shared_rename_refuses_dangling_selector(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    selector: str,
+    reconcile: bool,
+    foreign: bool,
+) -> None:
+    from specle.project_registry import register_project
+
+    project, shared = tmp_path / "alpha", tmp_path / "shared"
+    await anyio.run_process(["git", "init", "-q", str(project)])
+    local = anyio.Path(project / ".specle")
+    await local.mkdir()
+    await (local / "specle.dir").write_text(str(shared))
+    affected = local
+    if foreign:
+        other = tmp_path / "beta"
+        await anyio.run_process(["git", "init", "-q", str(other)])
+        affected = anyio.Path(other / ".specle")
+        await affected.mkdir()
+        await (affected / "specle.dir").write_text(str(shared))
+    broken = affected / selector
+    await broken.symlink_to(affected / "missing-selector")
+    record = {"kind": "feature", "status": "defined", "project": "alpha"}
+    await write_json(anyio.Path(shared / "changes" / "old" / "status.json"), record)
+    if reconcile:
+        await write_json(anyio.Path(shared / "archive" / "old" / "status.json"), record)
+    await register_project(shared, "alpha", project)
+    if foreign:
+        await register_project(shared, "beta", tmp_path / "beta")
+    monkeypatch.chdir(project)
+    args = (
+        ["reconcile", "diagnose", "old", "--rename-active", "new"]
+        if reconcile
+        else ["rename", "old", "new"]
+    )
+    with pytest.raises(SystemExit, match="cannot inspect.*selector"):
+        await main(args)
+    assert await broken.is_symlink()
+    assert await anyio.Path(shared / "changes" / "old").is_dir()
+
+
+@pytest.mark.anyio
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="unprivileged symlink availability varies"
+)
+async def test_shared_rename_refuses_uninspectable_selector_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle.project_registry import register_project
+
+    project, other, shared = tmp_path / "alpha", tmp_path / "beta", tmp_path / "shared"
+    for checkout in (project, other):
+        await anyio.run_process(["git", "init", "-q", str(checkout)])
+    local = anyio.Path(project / ".specle")
+    await local.mkdir()
+    await (local / "specle.dir").write_text(str(shared))
+    await anyio.Path(other / ".specle").symlink_to(
+        other / "missing", target_is_directory=True
+    )
+    await write_json(
+        anyio.Path(shared / "changes" / "old" / "status.json"),
+        {"kind": "feature", "status": "defined", "project": "alpha"},
+    )
+    await register_project(shared, "alpha", project)
+    await register_project(shared, "beta", other)
+    monkeypatch.chdir(project)
+    with pytest.raises(SystemExit, match="cannot inspect.*selector"):
+        await main(["rename", "old", "new"])
+    assert await anyio.Path(shared / "changes" / "old").is_dir()
+
+
+@pytest.mark.anyio
+async def test_shared_preflight_rejects_non_file_selector_cross_platform(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from subprocess import CompletedProcess
+
+    from specle.paths import SpeclePaths
+    from specle.project_registry import register_project
+    from specle.rename import ReconcileError, _preflight_rename
+
+    project, shared = tmp_path / "alpha", tmp_path / "shared"
+    await (anyio.Path(project) / ".specle" / "current-change").mkdir(parents=True)
+    record = anyio.Path(shared / "changes" / "old")
+    await record.mkdir(parents=True)
+    await (record / "status.json").write_text(json.dumps({"project": "alpha"}))
+    await register_project(shared, "alpha", project)
+
+    async def fake_git(*args: object, **kwargs: object) -> CompletedProcess[bytes]:
+        return CompletedProcess(
+            args=[], returncode=0, stdout=f"worktree {project}\0".encode(), stderr=b""
+        )
+
+    monkeypatch.setattr("specle.rename.anyio.run_process", fake_git)
+    with pytest.raises(ReconcileError, match="cannot inspect selector"):
+        await _preflight_rename(
+            project,
+            SpeclePaths(project, shared),
+            record,
+            {project},
+            anyio.Path(shared / "sessions"),
+        )
+
+
+@pytest.mark.anyio
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows junction behaviour")
+async def test_shared_preflight_rejects_dangling_selector_junction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from subprocess import CompletedProcess
+
+    from specle.paths import SpeclePaths
+    from specle.project_registry import register_project
+    from specle.rename import ReconcileError, _preflight_rename
+
+    project, other, shared, target = (
+        tmp_path / name for name in ("alpha", "beta", "shared", "junction-target")
+    )
+    for path in (project, other, target):
+        await anyio.Path(path).mkdir()
+    junction = other / ".specle"
+    await anyio.run_process(["cmd", "/c", "mklink", "/J", str(junction), str(target)])
+    await anyio.Path(target).rmdir()
+    record = anyio.Path(shared / "changes" / "old")
+    await record.mkdir(parents=True)
+    await (record / "status.json").write_text(json.dumps({"project": "alpha"}))
+    await register_project(shared, "alpha", project)
+    await register_project(shared, "beta", other)
+
+    async def fake_git(args: list[str], **kwargs: object) -> CompletedProcess[bytes]:
+        return CompletedProcess(
+            args=[], returncode=0, stdout=f"worktree {args[2]}\0".encode(), stderr=b""
+        )
+
+    monkeypatch.setattr("specle.rename.anyio.run_process", fake_git)
+    with pytest.raises(ReconcileError, match="cannot inspect selector directory"):
+        await _preflight_rename(
+            project,
+            SpeclePaths(project, shared),
+            record,
+            {project},
+            anyio.Path(shared / "sessions"),
+        )
 
 
 @pytest.mark.anyio
@@ -123,12 +563,179 @@ async def test_shared_rename_refuses_selection_in_registered_worktree(
 
 
 @pytest.mark.anyio
+async def test_shared_rename_checks_other_registered_project_without_session(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle.project_registry import register_project
+
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    project, other, tree, shared = (
+        tmp_path / name for name in ("alpha", "beta", "other-tree", "shared")
+    )
+    for repo in (project, other):
+        await anyio.run_process(["git", "init", "-q", str(repo)])
+        await anyio.run_process(
+            [
+                "git",
+                "-C",
+                str(repo),
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.com",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "--allow-empty",
+                "-qm",
+                "initial",
+            ]
+        )
+    await anyio.run_process(
+        ["git", "-C", str(other), "worktree", "add", "-qb", "other", str(tree)]
+    )
+    for checkout in (project, other, tree):
+        await (anyio.Path(checkout) / ".specle").mkdir()
+        await (anyio.Path(checkout) / ".specle" / "specle.dir").write_text(str(shared))
+    await write_json(
+        anyio.Path(shared / "changes" / "old" / "status.json"),
+        {"kind": "feature", "status": "defined", "project": "alpha"},
+    )
+    await register_project(shared, "alpha", project)
+    await register_project(shared, "beta", other)
+    selector = anyio.Path(tree / ".specle" / "current-sidecars")
+    await selector.write_text("old\n")
+    monkeypatch.chdir(project)
+    with pytest.raises(SystemExit, match="selected"):
+        await main(["rename", "old", "new"])
+    assert await selector.read_text() == "old\n"
+    assert await anyio.Path(shared / "changes" / "old").is_dir()
+
+
+@pytest.mark.anyio
+async def test_shared_rename_refuses_unavailable_registered_project(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle.project_registry import register_project
+
+    project, shared = tmp_path / "alpha", tmp_path / "shared"
+    await (anyio.Path(project) / ".specle").mkdir(parents=True)
+    await (anyio.Path(project) / ".specle" / "specle.dir").write_text(str(shared))
+    await anyio.run_process(["git", "init", "-q", str(project)])
+    await write_json(
+        anyio.Path(shared / "changes" / "old" / "status.json"),
+        {"kind": "feature", "status": "defined", "project": "alpha"},
+    )
+    await register_project(shared, "alpha", project)
+    await register_project(shared, "beta", tmp_path / "unavailable")
+    monkeypatch.chdir(project)
+    with pytest.raises(SystemExit, match="checkout unavailable"):
+        await main(["rename", "old", "new"])
+    assert await anyio.Path(shared / "changes" / "old").is_dir()
+
+
+@pytest.mark.anyio
+async def test_shared_rename_refuses_foreign_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle.project_registry import register_project
+
+    project, shared = tmp_path / "alpha", tmp_path / "shared"
+    await (anyio.Path(project) / ".specle").mkdir(parents=True)
+    await anyio.run_process(["git", "init", "-q", str(project)])
+    await (anyio.Path(project) / ".specle" / "specle.dir").write_text(str(shared))
+    await write_json(
+        anyio.Path(shared / "changes" / "old" / "status.json"),
+        {"kind": "feature", "status": "defined", "project": "beta"},
+    )
+    await register_project(shared, "alpha", project)
+    other = tmp_path / "beta"
+    await anyio.run_process(["git", "init", "-q", str(other)])
+    await register_project(shared, "beta", other)
+    monkeypatch.chdir(project)
+    with pytest.raises(SystemExit, match="belongs to project beta"):
+        await main(["rename", "old", "new"])
+    assert await anyio.Path(shared / "changes" / "old").is_dir()
+
+
+@pytest.mark.anyio
+async def test_shared_rename_does_not_modify_another_projects_references(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle.project_registry import register_project
+
+    project, other, shared = (tmp_path / name for name in ("alpha", "beta", "shared"))
+    for repo in (project, other):
+        await anyio.run_process(["git", "init", "-q", str(repo)])
+        await (anyio.Path(repo) / ".specle").mkdir()
+        await (anyio.Path(repo) / ".specle" / "specle.dir").write_text(str(shared))
+    await write_json(
+        anyio.Path(shared / "changes" / "old" / "status.json"),
+        {
+            "kind": "feature",
+            "status": "defined",
+            "project": "alpha",
+            "dependencies": [],
+            "relationships": [],
+        },
+    )
+    foreign = anyio.Path(shared / "changes" / "foreign" / "status.json")
+    await write_json(
+        foreign,
+        {
+            "kind": "feature",
+            "status": "defined",
+            "project": "beta",
+            "dependencies": ["old"],
+            "relationships": [],
+        },
+    )
+    before = await foreign.read_text()
+    await register_project(shared, "alpha", project)
+    await register_project(shared, "beta", other)
+    monkeypatch.chdir(project)
+    with pytest.raises(SystemExit, match="another project"):
+        await main(["rename", "old", "new"])
+    assert await foreign.read_text() == before
+    assert await anyio.Path(shared / "changes" / "old").is_dir()
+
+
+@pytest.mark.anyio
+async def test_shared_reconcile_rename_checks_registered_project_worktrees(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle.project_registry import register_project
+
+    project, other, shared = (tmp_path / name for name in ("alpha", "beta", "shared"))
+    for repo in (project, other):
+        await anyio.run_process(["git", "init", "-q", str(repo)])
+        await (anyio.Path(repo) / ".specle").mkdir()
+        await (anyio.Path(repo) / ".specle" / "specle.dir").write_text(str(shared))
+    for collection in ("changes", "archive"):
+        await write_json(
+            anyio.Path(shared / collection / "old" / "status.json"),
+            {"kind": "feature", "status": "defined", "project": "alpha"},
+        )
+    await register_project(shared, "alpha", project)
+    await register_project(shared, "beta", other)
+    selector = anyio.Path(other / ".specle" / "current-change")
+    await selector.write_text("old\n")
+    monkeypatch.chdir(project)
+    with pytest.raises(SystemExit, match="selected"):
+        await main(["reconcile", "diagnose", "old", "--rename-active", "new"])
+    assert await selector.read_text() == "old\n"
+
+
+@pytest.mark.anyio
 @pytest.mark.skipif(
     sys.platform == "win32", reason="unprivileged symlink availability varies"
 )
 async def test_shared_rename_does_not_traverse_linked_change_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from specle.project_registry import register_project
+
     project = anyio.Path(tmp_path / "project")
     shared = anyio.Path(tmp_path / "shared")
     external = anyio.Path(tmp_path / "external")
@@ -144,6 +751,12 @@ async def test_shared_rename_does_not_traverse_linked_change_directory(
     await (shared / "changes" / "linked").symlink_to(external, target_is_directory=True)
     await (project / ".specle").mkdir(parents=True)
     await (project / ".specle" / "specle.dir").write_text(str(shared))
+    await anyio.run_process(["git", "init", "-q", str(project)])
+    await register_project(Path(shared), "project", Path(project))
+    await write_json(
+        shared / "changes" / "old" / "status.json",
+        {"kind": "feature", "status": "defined", "project": "project"},
+    )
     monkeypatch.chdir(Path(project))
 
     with pytest.raises(SystemExit, match="linked change"):

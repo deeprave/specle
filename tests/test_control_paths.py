@@ -192,6 +192,8 @@ async def test_ignore_update_waits_and_preserves_locked_edit(tmp_path: Path) -> 
 
 @pytest.mark.anyio
 async def test_duplicate_diagnostic_reports_shared_locations(tmp_path: Path) -> None:
+    from specle.project_registry import register_project
+
     workspace = anyio.Path(tmp_path / "workspace")
     local = workspace / ".specle"
     control = anyio.Path(tmp_path / "shared")
@@ -204,6 +206,7 @@ async def test_duplicate_diagnostic_reports_shared_locations(tmp_path: Path) -> 
             json.dumps(
                 {
                     "$schema": "specle://schemas/change-status/1.0",
+                    "project": "workspace",
                     "kind": "feature",
                     "status": "defined",
                     "created_at": 1,
@@ -217,6 +220,7 @@ async def test_duplicate_diagnostic_reports_shared_locations(tmp_path: Path) -> 
                 }
             )
         )
+    await register_project(Path(control), "workspace", Path(workspace))
     result = await anyio.run_process(
         [sys.executable, "-m", "specle.main", "list", "--json"], cwd=workspace
     )
