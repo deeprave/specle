@@ -78,3 +78,11 @@ Explicit session and host identities must not be blank. When a registration omit
 Shared conversion preserves local session associations, assigns their project and retains the local copy until verified connection. Active renames update identifiable session associations while retaining the stable session identity and refreshing its revision.
 
 Source: `examine-session-registry`.
+
+## Pending changes
+
+### add-multi-project-support
+
+A durable project registry stores project names independently of session associations and keeps checkout locations separate. Registry updates use cross-process locking and atomic replacement, reject conflicting checkout ownership, and do not implicitly combine different checkouts under one name. Registered project lookup can resolve linked Git worktrees independently of sessions, and project CLI operations list registrations and relocate known checkout locations. Shared session registration requires existing membership and never creates it; session removal retains project registration. Shared session registration rejects a caller from another project and rechecks caller ownership under the registry lock.
+
+Shared session removal validates the worktree against the current Git repository. Closing an associated worktree removes it using Git first and removes the association only after Git succeeds.

@@ -19,10 +19,25 @@ from specle.migration_records import (
     verify_prepared,
 )
 from specle.paths import SpeclePaths, ensure_control_ignores, project_name
+from specle.project_registry import (
+    ProjectRegistryError,
+    check_project,
+    lookup_project,
+    primary_checkout,
+    register_project,
+)
 from specle.state_enums import ChangeKind, ChangeStatus
 
 _GUIDANCE_MARKER = ".specle-shared-guidance"
 _GUIDANCE_MARKER_CONTENT = "specle shared guidance v1\n"
+
+
+async def _project_key(project: Path, shared: Path) -> str:
+    if await anyio.Path(shared).is_dir():
+        registered = await lookup_project(shared, project)
+        if registered:
+            return registered
+    return await project_name(project)
 
 
 class SharedControlError(ValueError):
@@ -86,7 +101,6 @@ async def prepare_shared_control(project: Path, control: Path) -> Path:
         )
     await local.mkdir(parents=True, exist_ok=True)
     await shared.mkdir(parents=True, exist_ok=True)
-    project_key = await project_name(Path(root))
     await _prepare_collections(local, shared)
     bound = await _check_binding(root, shared)
     if bound and await migration_ready(local, shared):
@@ -105,6 +119,7 @@ async def prepare_shared_control(project: Path, control: Path) -> Path:
         raise SharedControlError(
             "shared migration preflight failed:\n" + "\n".join(issues)
         )
+    project_key = await _project_key(Path(root), Path(shared))
     await ensure_control_ignores(Path(local))
     await ensure_control_ignores(Path(shared))
     errors = await prepare_records(local, shared, project=project_key)
@@ -124,10 +139,18 @@ async def connect_shared_control(project: Path, control: Path) -> None:
     root = await anyio.Path(project).resolve()
     shared = await anyio.Path(control).resolve()
     local = root / ".specle"
-    project_key = await project_name(Path(root))
+    project_key = await _project_key(Path(root), Path(shared))
     await _prepare_collections(local, shared)
     bound = await _check_binding(root, shared)
     if bound and await migration_ready(local, shared):
+        try:
+            await register_project(
+                Path(shared), project_key, await primary_checkout(Path(root))
+            )
+        except (ProjectRegistryError, OSError) as error:
+            raise SharedControlError(
+                f"shared binding exists but project registration is incomplete: {error}"
+            ) from error
         return
     issues = await preflight_shared_records(Path(root), Path(shared))
     if issues:
@@ -148,8 +171,16 @@ async def connect_shared_control(project: Path, control: Path) -> None:
             + "\n".join(errors)
             + "\nChoose how to resolve each item, then retry."
         )
-    if not await _check_binding(root, shared):
-        await replace_text(local / "specle.dir", str(shared) + "\n")
+    try:
+        await register_project(
+            Path(shared), project_key, await primary_checkout(Path(root))
+        )
+        if not await _check_binding(root, shared):
+            await replace_text(local / "specle.dir", str(shared) + "\n")
+    except (ProjectRegistryError, OSError) as error:
+        raise SharedControlError(
+            f"shared connection incomplete; retry: {error}"
+        ) from error
 
 
 async def cleanup_shared_control(project: Path, control: Path) -> None:
@@ -230,6 +261,13 @@ async def preflight_shared_records(project: Path, shared: Path) -> list[str]:
     """Report every unverified local/shared identity collision without mutation."""
     local = anyio.Path(project) / ".specle"
     destination = anyio.Path(shared)
+    registration_issues: list[str] = []
+    try:
+        project_key = await _project_key(project, shared)
+        await check_project(shared, project_key, await primary_checkout(project))
+    except (ProjectRegistryError, OSError) as error:
+        registration_issues.append(f"project registration conflict: {error}")
+        project_key = await project_name(project)
     if await local.is_symlink() or await local.is_junction():
         raise SharedControlError(
             f"linked local control directory cannot be migrated: {local}"
@@ -247,7 +285,7 @@ async def preflight_shared_records(project: Path, shared: Path) -> list[str]:
                 f"shared migration requires no selected work: {selector}"
             )
     if await local.resolve() == await destination.resolve():
-        return []
+        return registration_issues
     previous: dict[str, object] = {}
     journal = local / ".shared-migration.json"
     try:
@@ -271,7 +309,7 @@ async def preflight_shared_records(project: Path, shared: Path) -> list[str]:
         previous = state["records"]
     sources = []
     targets = []
-    collisions = []
+    collisions = registration_issues
     for collection in ("changes", "archive"):
         for root, result in ((local, sources), (destination, targets)):
             folder = root / collection
@@ -294,7 +332,6 @@ async def preflight_shared_records(project: Path, shared: Path) -> list[str]:
                     collisions.append(f"not a change directory: {entry}")
                 elif not entry.name.startswith("."):
                     result.append((collection, entry))
-    project_key = await project_name(project)
     for collection, source in sorted(sources, key=lambda item: str(item[1])):
         try:
             await preflight_source(source, project=project_key)

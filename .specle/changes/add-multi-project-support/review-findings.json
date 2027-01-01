@@ -1,0 +1,317 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-multiproject-review-1798782422",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798782422,
+      "review_phase": "implementation",
+      "implementation_revision": "selected-files-sha256:2d53156abc4874a101d105767f2d47091060346a8aa3b6f82c20579489a0a6fe"
+    },
+    {
+      "id": "independent-multiproject-rereview-1798784603",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798784603,
+      "review_phase": "implementation",
+      "implementation_revision": "selected-files-sha256:dc5a554e0f9b3ca09c92d811d3b9a77b04d768ec75c9536779a3e4e4585faff2",
+      "outcome": "approve"
+    },
+    {
+      "id": "indie-junie-cd4e92c22b97",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798786707,
+      "review_phase": "implementation",
+      "implementation_revision": "sha256:70d89a22a2958d35edfdd83784d283144587bbf61a2cc2cd13a5697e6e0bfecd",
+      "path": "/Users/davidn/Code/specle/.specle/reviews/add-multi-project-support/junie.json"
+    },
+    {
+      "id": "indie-claude-794f0c3ce719",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798786707,
+      "review_phase": "implementation",
+      "implementation_revision": "sha256:70d89a22a2958d35edfdd83784d283144587bbf61a2cc2cd13a5697e6e0bfecd",
+      "path": "/Users/davidn/Code/specle/.specle/reviews/add-multi-project-support/claude.json"
+    },
+    {
+      "id": "indie-matilda-874e52125a31",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798786707,
+      "review_phase": "implementation",
+      "implementation_revision": "sha256:70d89a22a2958d35edfdd83784d283144587bbf61a2cc2cd13a5697e6e0bfecd",
+      "path": "/Users/davidn/Code/specle/.specle/reviews/add-multi-project-support/matilda.json"
+    },
+    {
+      "id": "independent-resolve-review-1798793561",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798793561,
+      "review_phase": "implementation",
+      "implementation_revision": "selected-files-sha256:13fb999d846526a204639208b543c334e73d262dde9a20dbad4fb32fd0f470e2",
+      "outcome": "approve",
+      "scope_note": "Read-only review of session cleanup, registry and rename/reconciliation paths; did not independently rerun tests or exhaustively inspect every changed target file."
+    },
+    {
+      "id": "independent-delivery-review-1798794100",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798794100,
+      "review_phase": "implementation",
+      "implementation_revision": "selected-files-sha256:fda7ba19a08e9aa29638df929b1b635b0bc15c1dab1840799ec2b998304db333",
+      "outcome": "approve",
+      "scope_note": "Read-only re-review following test removal; no independent test rerun."
+    },
+    {
+      "id": "independent-hook-fix-review-1798794684",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798794684,
+      "review_phase": "implementation",
+      "implementation_revision": "selected-files-sha256:6268e7464c35c48436852351aea18f8e9046ef0800bf87b31c911259e1ed5cc2",
+      "outcome": "approve",
+      "scope_note": "Read-only review of test-only Git environment isolation; full hook reruns on commit."
+    }
+  ],
+  "items": [
+    {
+      "id": "MP-001",
+      "source_ids": [
+        "independent-multiproject-review-1798782422"
+      ],
+      "severity": "P2",
+      "description": "Shared session registration can create an association for a different project than the calling workspace.",
+      "evidence": [
+        "src/specle/session_registry.py:121",
+        "Reproduced with a project alpha caller registering a beta-owned change and beta worktree in a shared control directory."
+      ],
+      "analysis": "The session project is checked against the change owner but not the calling workspace project, so an explicitly supplied or inferred foreign project can pass and mutate the shared session registry.",
+      "recommendation": "Require the current project to match the session project and the change owner before registering, with a regression test.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "The caller must not register a session for another project’s change.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "add-multi-project-support"
+      },
+      "outcome": "Caller ownership is checked before registration and revalidated under the project registry lock through the session association write."
+    },
+    {
+      "id": "MP-002",
+      "source_ids": [
+        "independent-multiproject-review-1798782422"
+      ],
+      "severity": "P2",
+      "description": "Shared rename can treat an uninspectable worktree as clear.",
+      "evidence": [
+        "src/specle/rename.py:784",
+        "Reproduced a shared rename succeeding while current-change is a dangling symlink."
+      ],
+      "analysis": "Selector reads treat FileNotFoundError as absence even for a dangling selector symlink. The reviewer also identified worktree control binding validation as a concern; its necessity must be assessed against the requirement to inspect all registered projects worktrees.",
+      "recommendation": "Fail closed for dangling or otherwise uninspectable selectors and assess worktree bindings against the required scope; cover normal and reconciliation rename.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "A selector that cannot be inspected must not be treated as empty during shared rename.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "add-multi-project-support"
+      },
+      "outcome": "Shared and reconciliation rename fail closed on uninspectable selectors while inspecting worktrees of all registered projects."
+    },
+    {
+      "id": "IR-001",
+      "source_ids": [
+        "indie-junie-cd4e92c22b97"
+      ],
+      "severity": "P2",
+      "description": "Registering linked worktrees of one Git repository under different project names can make project resolution ambiguous.",
+      "evidence": [
+        "src/specle/project_registry.py:108",
+        "src/specle/project_registry.py:131",
+        "src/specle/project_registry.py:155",
+        "src/specle/main.py:552"
+      ],
+      "analysis": "Pending triage against current code.",
+      "recommendation": "Under the registry lock, compare the requested checkout's proven Git worktree set with registered repository locations before writing, and reject any overlap owned by another project. Cover primary/linked worktree registration in both orders.",
+      "state": "triaged",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Remove the public project register command instead of adding an association guard.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "add-multi-project-support"
+      },
+      "outcome": "Removed the public project registration command and manual association option; only shared init or migrate establishes project membership, and sessions require existing shared membership."
+    },
+    {
+      "id": "IR-002",
+      "source_ids": [
+        "indie-matilda-874e52125a31"
+      ],
+      "severity": "P2",
+      "description": "Pause rename recovery may apply saved work and advance its marker before rejecting a foreign reference.",
+      "evidence": [
+        "src/specle/rename.py:523-567",
+        "src/specle/rename.py:703-705",
+        "src/specle/rename.py:767-770",
+        "tests/test_rename.py:498-564"
+      ],
+      "analysis": "Pending triage against current code.",
+      "recommendation": "Perform a complete ownership preflight for every status/reference update across all pending renames before writing recovery state, applying the protected ref, or moving records. Keep the later guard as defence in depth if useful, and extend the regression to assert that saved work, record locations, and the pause marker all remain unchanged when a foreign live reference is found.",
+      "state": "triaged",
+      "decision": "decline",
+      "route": null,
+      "rationale": "The pending-rename state was introduced and superseded during this change; no recovery for a non-existing deployed state is needed."
+    },
+    {
+      "id": "IR-003",
+      "source_ids": [
+        "indie-matilda-874e52125a31"
+      ],
+      "severity": "P2",
+      "description": "Shared session removal may delete another project’s association without a caller ownership check.",
+      "evidence": [
+        "src/specle/main.py:589-598",
+        "src/specle/session_registry.py:332-352",
+        "src/specle/session_registry.py:122-191"
+      ],
+      "analysis": "Pending triage against current code.",
+      "recommendation": "Enforce project ownership inside `remove_session` while holding the session registry lock: resolve the caller's registered project, load the associated active or archived change as applicable, and reject foreign or unresolved owners before unlinking. Preserve the membership registry and existing revision check, and add a two-project regression proving that foreign removal fails without changing either the session or project registration.",
+      "state": "triaged",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Session clean must verify that the worktree belongs to the current Git repository before removing its association. Session close retains Git worktree removal before association removal. The session remove CLI must validate the supplied worktree while accommodating the already-removed close case without weakening verification.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "add-multi-project-support"
+      },
+      "outcome": "Session cleanup validates Git worktree membership; closing verifies and removes the worktree with Git before deleting its session association."
+    },
+    {
+      "id": "IR-004",
+      "source_ids": [
+        "indie-claude-794f0c3ce719"
+      ],
+      "severity": "P3",
+      "description": "Shared rename enumerates worktrees while holding shared collection and registry locks, potentially delaying unrelated operations.",
+      "evidence": [
+        "src/specle/rename.py:785-908",
+        "src/specle/rename.py:948-996",
+        "src/specle/reconcile.py:1055-1125",
+        ".specle/changes/add-multi-project-support/design.md:17"
+      ],
+      "analysis": "Pending triage against current code.",
+      "recommendation": "Do the registry-and-worktree discovery pass (the git subprocess fan-out and worktree selector reads) before acquiring the exclusive collection/context/session/.projects locks, as already done for the equivalent 'known worktrees' discovery earlier in `rename_change` (src/specle/rename.py:925). After acquiring locks, re-read only the cheap, already-locked state (the `.projects.json` registry contents via `_read`, and the specific source/target change `status.json` files) to catch registry changes that happened between preflight and lock acquisition, rather than repeating the full git worktree enumeration and selector-file sweep while every shared collection is locked. If full revalidation under lock is considered essential for correctness, bound it with its own short timeout distinct from the lock-acquisition timeout so a slow or hung `git worktree list` for one registered project cannot indefinitely stall unrelated work in other projects sharing the control directory.",
+      "state": "triaged",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Discover registered projects and check selectors as an unlocked preflight; accept races between that preflight and rename. Lock only the affected changes or archive collection as needed for the rename. After successful rename handle capability, context and session updates separately, acquiring only each necessary lock and never holding the combined set. Apply the same approach to reconciliation rename.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "add-multi-project-support"
+      },
+      "outcome": "Shared rename discovery is unlocked; the target rename and capability, context, session and change-reference updates use separate necessary locks."
+    },
+    {
+      "id": "IR-005",
+      "source_ids": [
+        "indie-claude-794f0c3ce719"
+      ],
+      "severity": "P5",
+      "description": "Shared reconciliation silently skips archive-name repair.",
+      "evidence": [
+        "src/specle/main.py:811-813",
+        "src/specle/main.py:738-744"
+      ],
+      "analysis": "Pending triage against current code.",
+      "recommendation": "Print a one-line diagnostic (or include it in the repair command's JSON/text output) noting that archive name repair was skipped because the control directory is shared and requires manual reconciliation, mirroring the explicit message already given for the invalid-active-name case at main.py:741-744. This keeps the fail-closed behaviour but avoids a user wondering whether repair silently did nothing by mistake.",
+      "state": "triaged",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Restore the prior automatic archive-name repair after reconciliation in shared mode, without a new diagnostic.",
+      "dispatch": {
+        "state": "complete",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "add-multi-project-support"
+      },
+      "outcome": "Restored the unconditional automatic archive-name repair after reconciliation."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "completed",
+      "resolved_at": 1798784603,
+      "source_ids": [
+        "independent-multiproject-review-1798782422"
+      ],
+      "item_ids": [
+        "MP-001",
+        "MP-002"
+      ],
+      "counts": {
+        "total": 2,
+        "accepted": 2,
+        "varied": 0,
+        "no_action": 0,
+        "dispatched": 2,
+        "completed": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    {
+      "outcome": "completed",
+      "resolved_at": 1798793561,
+      "source_ids": [
+        "indie-junie-cd4e92c22b97",
+        "indie-matilda-874e52125a31",
+        "indie-claude-794f0c3ce719"
+      ],
+      "item_ids": [
+        "IR-001",
+        "IR-002",
+        "IR-003",
+        "IR-004",
+        "IR-005"
+      ],
+      "counts": {
+        "total": 5,
+        "accepted": 0,
+        "varied": 4,
+        "no_action": 1,
+        "dispatched": 4,
+        "completed": 4,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ],
+  "current_scope": {
+    "originating_status": "approved",
+    "decision_point": "implementation review",
+    "item_ids": [
+      "IR-001",
+      "IR-002",
+      "IR-003",
+      "IR-004",
+      "IR-005"
+    ],
+    "state": "resolved"
+  }
+}

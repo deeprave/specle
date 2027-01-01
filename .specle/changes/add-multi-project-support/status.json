@@ -2,18 +2,26 @@
   "$schema": "specle://schemas/change-status/1.0",
   "project": "specle",
   "kind": "feature",
-  "status": "defined",
+  "status": "approved",
   "created_at": 1798516403,
-  "activated_at": null,
-  "progress": {},
+  "activated_at": 1798779348,
+  "progress": {
+    "tasks_completed": 18,
+    "tasks_total": 18,
+    "build_complete": true
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass",
+    "evidence": "Pre-commit pytest -Walways -Werror: 937 passed, 21 skipped, 4 Git worktree tests failed due to inherited GIT_INDEX_FILE. After isolating those tests, all 4 pass with GIT_INDEX_FILE=.git/index; earlier complete pytest run passed 941 with 21 skipped. Ruff and ty pass. The complete pre-commit suite will rerun during commit."
   },
   "review": {
-    "status": "not-run"
+    "status": "pass",
+    "findings": 0
   },
   "delivery": null,
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1798777326
+  "updated_at": 1798794684,
+  "first_build_at": 1798780123,
+  "revision_note": "Isolated four Git worktree tests from the parent commit hook environment."
 }
