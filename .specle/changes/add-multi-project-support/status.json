@@ -21,12 +21,12 @@
     "reference": "https://github.com/deeprave/specle/pull/134",
     "head_branch": "feature/add-multi-project-support",
     "target_branch": "main",
-    "commit": "8659dc5c1d50ebf54bd70fec42ae00be8dba58e9",
+    "commit": "daacacf3e4e6e9be99f3104a810d044913d65fe6",
     "event": "pull-request"
   },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1798843129,
+  "updated_at": 1798843705,
   "first_build_at": 1798780123,
   "revision_note": "Address accepted PR review corrections with simple, narrowly scoped coordination."
 }
