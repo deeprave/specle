@@ -106,9 +106,7 @@ Sources: `add-skill-blueprints`, `specle-cli-init`, `add-specle-update`, `versio
 - **WHEN** Specle installs or updates the independent review skill
 - **THEN** it supplies missing reviewer configuration and prompt resources without replacing existing user-owned copies
 
-## Pending changes
-
-### examine-session-registry
+## Requirement: Shared guidance and conversion
 
 `init --shared` and `migrate --shared` share collision preflight, resumable local-record transfer and verified final connection. The local control directory remains authoritative until all required records and associated data are copied and verified; the binding is published only at cutover, and incomplete cleanup is reported for retry. Existing shared content and conflicting bindings are preserved.
 
@@ -119,3 +117,5 @@ Conversion preflights detectable conflicts in local auxiliary files and requeste
 When managed Windows junctions are already in use, refresh retains junction mode without conversion; the recorded mode remains accurate when another link destination conflicts.
 
 Shared guidance bootstrap recognises its generated direction even when the shared path contains words that resemble prose negation, so repeated setup does not append duplicates.
+
+Source: `examine-session-registry`.

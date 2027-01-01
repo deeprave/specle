@@ -2,7 +2,7 @@
   "$schema": "specle://schemas/change-status/1.0",
   "project": "specle",
   "kind": "bugfix",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1798463364,
   "activated_at": 1798465612,
   "progress": {
@@ -33,7 +33,8 @@
     }
   ],
   "dependencies": [],
-  "updated_at": 1798749614,
+  "updated_at": 1798778988,
   "first_build_at": 1798465696,
-  "revision_note": "Clarified that PID reuse does not require separate identity machinery for this fix."
+  "revision_note": "Clarified that PID reuse does not require separate identity machinery for this fix.",
+  "archived_at": 1798779160
 }

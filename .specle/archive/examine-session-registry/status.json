@@ -1,7 +1,7 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "committed",
+  "status": "complete",
   "created_at": 1797305229,
   "activated_at": 1798202431,
   "progress": {
@@ -33,7 +33,8 @@
     }
   ],
   "dependencies": [],
-  "updated_at": 1798778285,
+  "updated_at": 1798778988,
   "revision_note": "Revised migration preflight, shared guidance, rename restrictions, junction refresh and session attribution after AGY review.",
-  "first_build_at": 1798239526
+  "first_build_at": 1798239526,
+  "archived_at": 1798779160
 }
