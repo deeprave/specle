@@ -1,7 +1,6 @@
 """Shared per-change registry for independent session associations."""
 
 import json
-from contextlib import AsyncExitStack
 from pathlib import Path
 from uuid import uuid4
 
@@ -9,13 +8,10 @@ import anyio
 from filelock import AsyncFileLock
 
 from specle.change_record import is_change_name
-from specle.collection_locks import collection_lock
 from specle.file_writing import replace_text
 from specle.paths import SpeclePaths, ensure_control_ignores, project_name
 from specle.project_registry import (
     ProjectRegistryError,
-    _lookup_in_projects,
-    _read,
     _saved_status,
     lookup_project,
 )
@@ -147,57 +143,25 @@ async def register_session(workspace: Path, entry: dict[str, str]) -> None:
     if not isinstance(entry["project"], str) or not entry["project"].strip():
         raise SessionRegistryError("invalid session project")
     control = await _root(workspace)
-    async with AsyncExitStack() as stack:
-        shared = not await _project_owned(workspace, control)
-        if shared:
-            await _check_session_caller(workspace, control, entry)
-            try:
-                with anyio.fail_after(30):
-                    for collection in ("archive", "changes"):
-                        folder = control / collection
-                        await folder.mkdir(parents=True, exist_ok=True)
-                        await stack.enter_async_context(
-                            collection_lock(Path(folder / ".lock"), exclusive=False)
-                        )
-                    await stack.enter_async_context(
-                        AsyncFileLock(
-                            str(control / "changes" / f"{entry['spec']}.lock"),
-                            run_in_executor=False,
-                            preserve_lock_file=True,
-                            fallback_to_soft=False,
-                        )
-                    )
-            except TimeoutError as error:
-                raise SessionRegistryError(
-                    "timed out checking change ownership"
-                ) from error
-            await _check_session_change_owner(workspace, control, entry)
-            await _check_session_caller(workspace, control, entry)
-        await _write_session(workspace, entry, shared=shared)
+    shared = not await _project_owned(workspace, control)
+    if shared:
+        await _check_session_caller(workspace, control, entry)
+        await _check_session_change_owner(workspace, control, entry)
+    await _write_session(workspace, entry)
 
 
 async def _check_session_caller(
     workspace: Path,
     control: anyio.Path,
     entry: dict[str, str],
-    *,
-    projects: dict[str, list[str]] | None = None,
 ) -> None:
     try:
-        caller = (
-            await lookup_project(Path(control), workspace)
-            if projects is None
-            else await _lookup_in_projects(projects, workspace)
-        )
+        caller = await lookup_project(Path(control), workspace)
         if caller is None:
             raise SessionRegistryError(
                 "current project is not registered; use init or migrate with --shared"
             )
-        worktree_project = (
-            await lookup_project(Path(control), Path(entry["worktree"]))
-            if projects is None
-            else await _lookup_in_projects(projects, Path(entry["worktree"]))
-        )
+        worktree_project = await lookup_project(Path(control), Path(entry["worktree"]))
         if worktree_project != caller:
             raise SessionRegistryError(
                 "session worktree does not belong to the current project"
@@ -215,7 +179,7 @@ async def _check_session_caller(
 async def _check_session_change_owner(
     workspace: Path, control: anyio.Path, entry: dict[str, str]
 ) -> None:
-    """Validate a shared change while its collection and change locks are held."""
+    """Validate the shared change's project before registering its session."""
     candidates = [
         control / collection / entry["spec"] for collection in ("changes", "archive")
     ]
@@ -282,10 +246,8 @@ async def _check_session_change_owner(
                 ) from error
 
 
-async def _write_session(
-    workspace: Path, entry: dict[str, str], *, shared: bool
-) -> None:
-    root, directory = await _open_registry(workspace)
+async def _write_session(workspace: Path, entry: dict[str, str]) -> None:
+    _, directory = await _open_registry(workspace)
     async with AsyncFileLock(
         str(directory / ".lock"), run_in_executor=False, preserve_lock_file=True
     ):
@@ -318,34 +280,18 @@ async def _write_session(
         entry = {**entry, "revision": uuid4().hex}
 
         try:
-            if shared:
-                async with AsyncFileLock(
-                    str(root / ".projects.lock"),
-                    run_in_executor=False,
-                    preserve_lock_file=True,
-                ):
-                    await _check_session_caller(
-                        workspace, root, entry, projects=await _read(root)
-                    )
-                    await replace_text(
-                        directory / f"{entry['spec']}.json",
-                        json.dumps(entry, indent=2) + "\n",
-                    )
-            else:
-                await replace_text(
-                    directory / f"{entry['spec']}.json",
-                    json.dumps(entry, indent=2) + "\n",
-                )
+            await replace_text(
+                directory / f"{entry['spec']}.json",
+                json.dumps(entry, indent=2) + "\n",
+            )
         except (ProjectRegistryError, OSError) as error:
             raise SessionRegistryError(
                 f"session registration incomplete; retry: {error}"
             ) from error
 
 
-async def remove_session_checked(
-    workspace: Path, worktree: str, revision: str, *, close_worktree: bool = False
-) -> None:
-    """Validate a Git worktree, optionally remove it, then remove its association."""
+async def remove_session_checked(workspace: Path, worktree: str, revision: str) -> None:
+    """Validate a Git worktree before removing its association."""
     if not Path(worktree).is_absolute():
         raise SessionRegistryError("session worktree path must be absolute")
     try:
@@ -361,28 +307,23 @@ async def remove_session_checked(
         }
     except (OSError, UnicodeError) as error:
         raise SessionRegistryError(f"cannot inspect Git worktrees: {error}") from error
-    if result.returncode or str(target) not in worktrees or not await target.is_dir():
+    if result.returncode or (await target.exists() and str(target) not in worktrees):
         raise SessionRegistryError(
             "session worktree is not present in the current Git repository"
         )
     records = await list_sessions(workspace)
-    current = next((item for item in records if item.get("worktree") == worktree), None)
+    current = None
+    for item in records:
+        if await anyio.Path(item["worktree"]).resolve() == target:
+            current = item
+            break
     if current is None:
         raise SessionRegistryError("session association not found")
     if not revision or current.get("revision") != revision:
         raise SessionRegistryError(
             "session association changed; cleanup did not remove it"
         )
-    if close_worktree:
-        result = await anyio.run_process(
-            ["git", "-C", str(workspace), "worktree", "remove", worktree], check=False
-        )
-        if result.returncode:
-            raise SessionRegistryError(
-                "Git worktree removal failed: "
-                + result.stderr.decode(errors="replace").strip()
-            )
-    await remove_session(workspace, worktree, revision)
+    await remove_session(workspace, current["worktree"], revision)
 
 
 async def remove_session(workspace: Path, worktree: str, revision: str) -> None:

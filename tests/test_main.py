@@ -44,76 +44,23 @@ def test_session_registration_accepts_change_name(
     assert (record["spec"], record["project"]) == ("example", tmp_path.name)
 
 
-def test_project_registry_cli_lists_and_repairs_checkout(
+def test_projects_lists_registered_projects_without_sessions(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    from specle.project_registry import register_project
-
-    (tmp_path / ".specle").mkdir()
-    monkeypatch.chdir(tmp_path)
-    old, new = tmp_path / "old", tmp_path / "new"
-    anyio.run(register_project, tmp_path / ".specle", "alpha", old)
-    anyio.run(main, ["project", "relocate", "alpha", str(old), str(new)])
-    anyio.run(main, ["project", "list"])
-    assert json.loads(capsys.readouterr().out)["projects"] == {"alpha": [str(new)]}
-
-
-def test_project_current_uses_registered_project_name(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    from specle.project_registry import register_project
-
-    (tmp_path / ".specle").mkdir()
-    anyio.run(register_project, tmp_path / ".specle", "stable-name", tmp_path)
-    monkeypatch.chdir(tmp_path)
-    anyio.run(main, ["project", "current"])
-    assert json.loads(capsys.readouterr().out)["project"] == "stable-name"
-
-
-def test_project_discovery_supports_target_guidance_without_a_session(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    from specle.project_registry import register_project
-
-    caller, target, shared = (
-        tmp_path / name for name in ("caller", "target", "shared")
-    )
-    (caller / ".specle").mkdir(parents=True)
-    (caller / ".specle" / "specle.dir").write_text(str(shared))
-    (caller / ".specle" / "current-change").write_text("existing\n")
-    guidance = target / ".agents" / "project" / "README.md"
-    guidance.parent.mkdir(parents=True)
-    guidance.write_text("Target project conventions\n")
-    shared.mkdir()
-    anyio.run(register_project, shared, "caller", caller)
-    anyio.run(register_project, shared, "target", target)
-    monkeypatch.chdir(caller)
-    anyio.run(main, ["project", "list"])
-    projects = json.loads(capsys.readouterr().out)["projects"]
-    assert (
-        Path(projects["target"][0]) / ".agents" / "project" / "README.md"
-    ).read_text() == "Target project conventions\n"
-    assert (caller / ".specle" / "current-change").read_text() == "existing\n"
-    assert not (target / ".specle").exists()
-
-
-def test_project_check_reports_foreign_change_before_mutation(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from specle.project_registry import register_project
 
     project, shared = tmp_path / "alpha", tmp_path / "shared"
     (project / ".specle").mkdir(parents=True)
     (project / ".specle" / "specle.dir").write_text(str(shared))
-    record = shared / "changes" / "foreign"
-    record.mkdir(parents=True)
-    (record / "status.json").write_text(json.dumps({"project": "beta"}))
+    shared.mkdir()
     anyio.run(register_project, shared, "alpha", project)
     anyio.run(register_project, shared, "beta", tmp_path / "beta")
     monkeypatch.chdir(project)
-    with pytest.raises(SystemExit, match="belongs to project beta"):
-        anyio.run(main, ["project", "check", "foreign"])
-    assert (record / "status.json").exists()
+    anyio.run(main, ["projects"])
+    assert json.loads(capsys.readouterr().out)["projects"] == {
+        "alpha": [str(project)],
+        "beta": [str(tmp_path / "beta")],
+    }
 
 
 def test_change_displays_story_and_lists_it(
@@ -197,7 +144,14 @@ def test_shared_list_filters_named_projects(
         "second"
     ]
     anyio.run(main, ["list", "--all", "--csv"])
-    assert "project" in capsys.readouterr().out.splitlines()[0]
+    import csv
+    import io
+
+    rows = list(csv.DictReader(io.StringIO(capsys.readouterr().out)))
+    assert {(row["name"], row["project"]) for row in rows} == {
+        ("first", "alpha"),
+        ("second", "beta"),
+    }
     anyio.run(main, ["list", "--all", "--markdown"])
     assert "alpha" in capsys.readouterr().out
     selector = project / ".specle" / "current-change"

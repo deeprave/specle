@@ -60,4 +60,6 @@ Source: `add-multi-project-support/requirements.md`, `acceptance.md` and `design
 
 ### Accepted coordination corrections
 
-Shared rename discovers worktrees and selectors without locks, accepts preflight races, and uses only the necessary separate lock for the target rename and each subsequent update. Session cleanup validates worktrees against the current Git repository; close removes the worktree with Git before its association.
+Shared rename discovers worktrees and selectors without locks, accepts preflight races, and uses only the necessary separate lock for the target rename and each subsequent update. Session cleanup validates worktrees against the current Git repository; close removes the worktree with Git before its association. `specle projects` lists registered projects and their checkout locations. No additional project-management commands or session-close option are provided.
+
+Destination change-name claims are coordinated across active and archive operations; rename updates each affected change under its own operation lock. Git checkout discovery errors are reported rather than guessed. Session removal compares resolved worktree paths and retains revision validation. Session-association rename handles interruption simply without leaving an unreadable filename/content mismatch.

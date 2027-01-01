@@ -58,7 +58,7 @@ def test_project_guidance_preserves_selection_and_target_policy() -> None:
     reservation_policy = (
         (BLUEPRINTS / "policies" / "reservation.md").read_text().lower()
     )
-    assert "specle project current" in define and "specle project list" in define
+    assert "current checkout" in define and "specle projects" in define
     assert "target project's applicable guidance" in define
     assert "do not select the definition" in define
     assert (
@@ -68,9 +68,9 @@ def test_project_guidance_preserves_selection_and_target_policy() -> None:
     assert "global collision checks across active and archived changes" in define
     assert "--all" in listing and "unresolved shared ownership" in listing
     assert "--archive" in listing and "historical" in listing
-    assert "specle project check" in reservation and "related change" in reservation
+    assert "project ownership" in reservation and "related change" in reservation
     assert (
-        "specle project check" in reservation_policy
+        "project ownership" in reservation_policy
         and "related existing change" in reservation_policy
     )
 

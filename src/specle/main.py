@@ -91,7 +91,6 @@ from specle.project_registry import (
     ProjectRegistryError,
     list_projects,
     lookup_project,
-    relocate_checkout,
     require_change_owner,
     resolve_owner,
     resolve_project,
@@ -162,6 +161,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--log-file", help="Write normal logging output to a file.")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("paths", help="Show shared and worktree-local record paths.")
+    commands.add_parser("projects", help="List registered projects.")
     lock = commands.add_parser(
         "lock", help="Acquire short-term change operation locks."
     )
@@ -331,20 +331,6 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="Repair status or name; optionally supply a valid replacement name.",
     )
-    projects = commands.add_parser("project", help="Manage participating projects.")
-    project_commands = projects.add_subparsers(dest="project_command", required=True)
-    project_commands.add_parser("list", help="List registered projects.")
-    project_commands.add_parser("current", help="Show the current project.")
-    project_move = project_commands.add_parser(
-        "relocate", help="Update a checkout location."
-    )
-    project_move.add_argument("name")
-    project_move.add_argument("old")
-    project_move.add_argument("new")
-    project_check = project_commands.add_parser(
-        "check", help="Check a change's project ownership."
-    )
-    project_check.add_argument("change")
     registry = commands.add_parser("session", help="Manage local session associations.")
     registry_commands = registry.add_subparsers(dest="registry_command", required=True)
     registry_commands.add_parser("list", help="List recorded session associations.")
@@ -362,7 +348,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     remove.add_argument("--worktree", required=True)
     remove.add_argument("--revision", required=True)
-    remove.add_argument("--close-worktree", action="store_true")
     update.add_argument(
         "--dry-run", action="store_true", help="Report the update plan without writing."
     )
@@ -527,40 +512,10 @@ async def main(args: list[str] | None = None) -> None:
         )
         return
 
-    if parsed.command == "project":
+    if parsed.command == "projects":
         try:
             control = (await SpeclePaths.resolve(Path.cwd())).root
-            if parsed.project_command == "list":
-                print(json.dumps({"projects": await list_projects(control)}))
-            elif parsed.project_command == "current":
-                from specle.session_registry import _project_owned
-
-                project = await lookup_project(control, Path.cwd())
-                if project is None and await _project_owned(
-                    Path.cwd(), anyio.Path(control)
-                ):
-                    project = await project_name(Path.cwd())
-                if project is None:
-                    raise ProjectRegistryError("current project is not registered")
-                print(json.dumps({"project": project}))
-            elif parsed.project_command == "relocate":
-                await relocate_checkout(
-                    control,
-                    parsed.name,
-                    Path(parsed.old).absolute(),
-                    Path(parsed.new).absolute(),
-                )
-            else:
-                if not is_change_name(parsed.change):
-                    raise ProjectRegistryError("invalid change name")
-                candidates = [
-                    control / collection / parsed.change
-                    for collection in ("changes", "archive")
-                ]
-                found = [path for path in candidates if await anyio.Path(path).is_dir()]
-                if len(found) != 1:
-                    raise ProjectRegistryError("change not found or ambiguous")
-                await require_change_owner(Path.cwd(), found[0])
+            print(json.dumps({"projects": await list_projects(control)}))
         except (ProjectRegistryError, ControlDirectoryError, OSError) as error:
             raise SystemExit(str(error)) from error
         return
@@ -585,7 +540,6 @@ async def main(args: list[str] | None = None) -> None:
                     Path.cwd(),
                     parsed.worktree,
                     parsed.revision,
-                    close_worktree=parsed.close_worktree,
                 )
         except (SessionRegistryError, OSError) as error:
             raise SystemExit(str(error)) from error
@@ -617,8 +571,6 @@ async def main(args: list[str] | None = None) -> None:
         try:
             if parsed.confirm_path_ownership and not parsed.applied:
                 raise ReconcileError("--confirm-path-ownership requires --applied")
-            paths = await SpeclePaths.resolve(Path.cwd())
-            await require_change_owner(Path.cwd(), paths.changes / parsed.change)
             await recover_pause_renames(
                 Path.cwd(),
                 parsed.change,
@@ -731,10 +683,6 @@ async def main(args: list[str] | None = None) -> None:
                     if issue is None:
                         raise ReconcileError("no collision or invalid name found")
                     if len(issue["copies"]) == 1 and issue["invalid_names"]:
-                        if not await _project_owned(Path.cwd(), anyio.Path(paths.root)):
-                            raise ReconcileError(
-                                "repairing invalid names in shared control requires manual reconciliation"
-                            )
                         for message in await repair_name(
                             Path.cwd(),
                             parsed.name,

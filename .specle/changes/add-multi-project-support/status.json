@@ -6,22 +6,27 @@
   "created_at": 1798516403,
   "activated_at": 1798779348,
   "progress": {
-    "tasks_completed": 18,
-    "tasks_total": 18,
+    "tasks_completed": 25,
+    "tasks_total": 25,
     "build_complete": true
   },
   "verification": {
-    "status": "pass",
-    "evidence": "Pre-commit pytest -Walways -Werror: 937 passed, 21 skipped, 4 Git worktree tests failed due to inherited GIT_INDEX_FILE. After isolating those tests, all 4 pass with GIT_INDEX_FILE=.git/index; earlier complete pytest run passed 941 with 21 skipped. Ruff and ty pass. The complete pre-commit suite will rerun during commit."
+    "status": "pass"
   },
   "review": {
     "status": "pass",
     "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/134",
+    "head_branch": "feature/add-multi-project-support",
+    "target_branch": "main",
+    "commit": "9cfb43095756b0e4c2061513738dffc388cc2067",
+    "event": "pull-request"
+  },
   "relationships": [],
   "dependencies": [],
-  "updated_at": 1798794684,
+  "updated_at": 1798813002,
   "first_build_at": 1798780123,
-  "revision_note": "Isolated four Git worktree tests from the parent commit hook environment."
+  "revision_note": "Address accepted PR review corrections with simple, narrowly scoped coordination."
 }

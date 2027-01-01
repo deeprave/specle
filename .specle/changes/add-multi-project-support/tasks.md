@@ -5,9 +5,9 @@ Each implementation task starts with a failing behavioural test, then implements
 - [x] 1. Establish durable project registrations (`src/specle/project_registry.py`, `tests/test_project_registry.py`).
   - [x] 1.1 Test independent membership without sessions, validated names and separate checkout locations, idempotent writes, conflicts and concurrent updates.
   - [x] 1.2 Implement bounded locking, validation, atomic registry updates and safe retries; retain existing projects and avoid a second identifier.
-- [x] 2. Resolve project context and repair checkout associations (`src/specle/paths.py`, `src/specle/main.py`, project registry and tests).
-  - [x] 2.1 Test registered primary and linked worktrees, location changes, unrelated same-name repositories, ambiguity and unavailable checkouts.
-  - [x] 2.2 Implement discoverable project names, explicit safe association or location repair, and session-independent worktree resolution with actionable errors.
+- [x] 2. Resolve project context and checkout associations (`src/specle/paths.py`, `src/specle/main.py`, project registry and tests).
+  - [x] 2.1 Test registered primary and linked worktrees, unrelated same-name repositories, ambiguity and unavailable checkouts.
+  - [x] 2.2 Implement discoverable project names and session-independent worktree resolution with actionable errors.
 - [x] 3. Integrate final shared connection (`src/specle/shared_control.py`, `src/specle/main.py`, `tests/test_shared_initialisation.py`, `tests/test_migration_records.py`).
   - [x] 3.1 Test connection without sessions, name conflicts before transfer, late registration, partial connection failure and retry.
   - [x] 3.2 Implement conflict preflight and retryable final registration without publishing membership before migration succeeds.
@@ -34,7 +34,7 @@ Each implementation task starts with a failing behavioural test, then implements
   - [x] 10.2 Implement registry snapshot, complete worktree discovery and fail-closed preflight, with appropriate revalidation before rename.
 - [x] 11. Document and validate supported upgrades (`SPECLE-CLI.md`, managed guidance, migration and integration tests).
   - [x] 11.1 Test existing local and shared installations, legacy reconciliation, retry behaviour and preserved project-owned guidance.
-  - [x] 11.2 Document project discovery, registration, location repair, filtering and ownership errors; ensure managed installed guidance matches the blueprint.
+  - [x] 11.2 Document project discovery, registration, filtering and ownership errors; ensure managed installed guidance matches the blueprint.
 - [x] 12. Run integrated verification (`tests/` and project quality tooling).
   - [x] 12.1 Exercise end-to-end connection, session registration, listing, ownership, definition and rename scenarios across multiple projects.
   - [x] 12.2 Run the required pytest, Ruff check and format, ty, managed blueprint and installed guidance checks; record evidence for verification.
@@ -52,3 +52,12 @@ Each implementation task starts with a failing behavioural test, then implements
 
 - [x] 17. Validate session removal against the current Git repository and preserve Git-first close behavior, including failure paths.
 - [x] 18. Move shared rename and reconciliation discovery to unlocked preflight; perform the target rename and subsequent reference updates under separate, narrowly scoped locks.
+
+- [x] 19. Remove the unrequested project subcommands, session close flag, nested registration locks, shared-repair restriction and added pending-rename recovery handling. Retain agreed project scoping and provide `specle projects` for discovery.
+
+- [x] 20. Coordinate destination-name claims across active and archive operations; preserve separate collection locking.
+- [x] 21. Lock each affected change separately when updating rename references.
+- [x] 22. Report Git checkout discovery errors without guessing project identity.
+- [x] 23. Keep session-association rename handling simple and prevent unreadable filename/content mismatches.
+- [x] 24. Resolve session worktree paths for comparison while retaining revision validation.
+- [x] 25. Strengthen existing multi-project CSV coverage to check both rows and project values.

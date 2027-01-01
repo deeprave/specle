@@ -8,11 +8,35 @@ from specle.project_registry import (
     ProjectRegistryError,
     list_projects,
     register_project,
-    relocate_checkout,
     require_change_owner,
     resolve_owner,
     resolve_project,
 )
+
+
+@pytest.mark.anyio
+async def test_git_checkout_discovery_reports_git_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import subprocess
+
+    from specle.paths import ControlDirectoryError, project_name
+    from specle.project_registry import primary_checkout
+
+    await (anyio.Path(tmp_path) / ".git").mkdir()
+
+    async def failed_git(
+        *args: object, **kwargs: object
+    ) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.CompletedProcess(
+            [], 128, b"", b"fatal: repository unavailable"
+        )
+
+    monkeypatch.setattr(anyio, "run_process", failed_git)
+    with pytest.raises(ControlDirectoryError, match="repository unavailable"):
+        await project_name(tmp_path)
+    with pytest.raises(ProjectRegistryError, match="repository unavailable"):
+        await primary_checkout(tmp_path)
 
 
 @pytest.mark.anyio
@@ -126,16 +150,6 @@ async def test_resolution_refuses_unavailable_registered_checkout(
     await register_project(tmp_path, "alpha", missing)
     with pytest.raises(ProjectRegistryError, match="unavailable"):
         await resolve_project(tmp_path, missing)
-
-
-@pytest.mark.anyio
-async def test_explicit_checkout_relocation_preserves_project_name(
-    tmp_path: Path,
-) -> None:
-    original, moved = tmp_path / "old", tmp_path / "new"
-    await register_project(tmp_path, "alpha", original)
-    await relocate_checkout(tmp_path, "alpha", original, moved)
-    assert await list_projects(tmp_path) == {"alpha": [str(moved)]}
 
 
 @pytest.mark.anyio

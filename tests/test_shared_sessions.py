@@ -57,62 +57,21 @@ async def test_session_remove_checks_git_worktree_and_closes_before_removing(
             ["session", "remove", "--worktree", str(other), "--revision", revision]
         )
     assert len(await list_sessions(repo)) == 1
+    await anyio.run_process(
+        ["git", "-C", str(repo), "worktree", "remove", str(worktree)]
+    )
     await main(
         [
             "session",
             "remove",
             "--worktree",
-            str(worktree),
+            str(worktree / ".." / worktree.name),
             "--revision",
             revision,
-            "--close-worktree",
         ]
     )
     assert not await anyio.Path(worktree).exists()
     assert await list_sessions(repo) == []
-
-
-@pytest.mark.anyio
-async def test_session_close_preserves_association_when_git_refuses(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from specle.session_registry import remove_session_checked
-
-    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
-        monkeypatch.delenv(name, raising=False)
-    repo, worktree = tmp_path / "repo", tmp_path / "worktree"
-    await anyio.run_process(["git", "init", "-q", str(repo)])
-    await anyio.run_process(
-        [
-            "git",
-            "-C",
-            str(repo),
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=t@example.com",
-            "-c",
-            "commit.gpgsign=false",
-            "commit",
-            "--allow-empty",
-            "-qm",
-            "initial",
-        ]
-    )
-    await anyio.run_process(
-        ["git", "-C", str(repo), "worktree", "add", "-qb", "work", str(worktree)]
-    )
-    await (anyio.Path(repo) / ".specle").mkdir()
-    await register_session(
-        repo, {"spec": "example", "branch": "work", "worktree": str(worktree)}
-    )
-    revision = (await list_sessions(repo))[0]["revision"]
-    await (anyio.Path(worktree) / "unsaved.txt").write_text("keep")
-    with pytest.raises(SessionRegistryError, match="worktree removal"):
-        await remove_session_checked(repo, str(worktree), revision, close_worktree=True)
-    assert await anyio.Path(worktree).is_dir()
-    assert len(await list_sessions(repo)) == 1
 
 
 @pytest.mark.anyio
@@ -258,94 +217,6 @@ async def test_shared_session_rejects_unregistered_same_name_caller(
 
 
 @pytest.mark.anyio
-async def test_shared_session_rechecks_caller_under_project_lock(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from specle import session_registry
-    from specle.project_registry import relocate_checkout
-
-    project, shared = tmp_path / "alpha", tmp_path / "shared"
-    await (anyio.Path(project) / ".specle").mkdir(parents=True)
-    await (anyio.Path(project) / ".specle" / "specle.dir").write_text(str(shared))
-    record = anyio.Path(shared / "changes" / "work")
-    await record.mkdir(parents=True)
-    await (record / "status.json").write_text(json.dumps({"project": "alpha"}))
-    await register_project(shared, "alpha", project)
-    original = session_registry._write_session
-
-    async def relocate_before_write(
-        workspace: Path, entry: dict[str, str], *, shared: bool
-    ) -> None:
-        await relocate_checkout(
-            tmp_path / "shared", "alpha", project, tmp_path / "moved"
-        )
-        await original(workspace, entry, shared=shared)
-
-    monkeypatch.setattr(session_registry, "_write_session", relocate_before_write)
-    with pytest.raises(SessionRegistryError, match="current project"):
-        await register_session(
-            project,
-            {
-                "spec": "work",
-                "project": "alpha",
-                "branch": "main",
-                "worktree": str(project),
-            },
-        )
-    assert await list_sessions(project) == []
-
-
-@pytest.mark.anyio
-async def test_shared_session_holds_project_lock_through_association_write(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from specle import session_registry
-    from specle.project_registry import relocate_checkout
-
-    project, shared = tmp_path / "alpha", tmp_path / "shared"
-    await (anyio.Path(project) / ".specle").mkdir(parents=True)
-    await (anyio.Path(project) / ".specle" / "specle.dir").write_text(str(shared))
-    record = anyio.Path(shared / "changes" / "work")
-    await record.mkdir(parents=True)
-    await (record / "status.json").write_text(json.dumps({"project": "alpha"}))
-    await register_project(shared, "alpha", project)
-    writing, release, relocated = anyio.Event(), anyio.Event(), anyio.Event()
-    original = session_registry.replace_text
-
-    async def pause_write(
-        path: anyio.Path, contents: str, *, mode: int | None = None
-    ) -> None:
-        writing.set()
-        await release.wait()
-        await original(path, contents, mode=mode)
-
-    async def register() -> None:
-        await register_session(
-            project,
-            {
-                "spec": "work",
-                "project": "alpha",
-                "branch": "main",
-                "worktree": str(project),
-            },
-        )
-
-    async def relocate() -> None:
-        await relocate_checkout(shared, "alpha", project, tmp_path / "moved")
-        relocated.set()
-
-    monkeypatch.setattr(session_registry, "replace_text", pause_write)
-    async with anyio.create_task_group() as group:
-        group.start_soon(register)
-        await writing.wait()
-        group.start_soon(relocate)
-        await anyio.sleep(0.1)
-        assert not relocated.is_set()
-        release.set()
-    assert relocated.is_set()
-
-
-@pytest.mark.anyio
 async def test_unregistered_same_name_checkouts_are_not_assumed_to_be_one_project(
     tmp_path: Path,
 ) -> None:
@@ -373,7 +244,7 @@ async def test_unregistered_same_name_checkouts_are_not_assumed_to_be_one_projec
 
 
 @pytest.mark.anyio
-async def test_shared_session_waits_for_change_lock(tmp_path: Path) -> None:
+async def test_shared_session_does_not_take_change_lock(tmp_path: Path) -> None:
     project, shared = tmp_path / "alpha", tmp_path / "shared"
     await (anyio.Path(project) / ".specle").mkdir(parents=True)
     await (anyio.Path(project) / ".specle" / "specle.dir").write_text(str(shared))
@@ -395,17 +266,18 @@ async def test_shared_session_waits_for_change_lock(tmp_path: Path) -> None:
         )
         done.set()
 
-    async with anyio.create_task_group() as group:
-        async with AsyncFileLock(
+    async with (
+        anyio.create_task_group() as group,
+        AsyncFileLock(
             str(shared / "changes" / "example.lock"),
             run_in_executor=False,
             preserve_lock_file=True,
             fallback_to_soft=False,
-        ):
-            group.start_soon(register)
-            await anyio.sleep(0.1)
-            assert not done.is_set()
-        await done.wait()
+        ),
+    ):
+        group.start_soon(register)
+        with anyio.fail_after(5):
+            await done.wait()
     assert len(await list_sessions(project)) == 1
 
 

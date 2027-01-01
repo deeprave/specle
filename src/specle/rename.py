@@ -396,13 +396,6 @@ async def recover_pause_renames(
                     await stack.enter_async_context(
                         collection_lock(Path(directory / ".lock"), exclusive=True)
                     )
-                await stack.enter_async_context(
-                    AsyncFileLock(
-                        str(paths.root / ".projects.lock"),
-                        run_in_executor=False,
-                        preserve_lock_file=True,
-                    )
-                )
         except TimeoutError as error:
             raise ReconcileError("timed out acquiring recovery locks") from error
         await _recover_pause_renames_locked(
@@ -472,54 +465,6 @@ async def _recover_pause_renames_locked(
         return
     if not pending:
         raise ReconcileError(f"no pending pause renames: {marker}")
-    shared = (
-        await anyio.Path(paths.root).resolve()
-        != await (anyio.Path(workspace) / ".specle").resolve()
-        or await (
-            anyio.Path(paths.root) / ".agents" / ".specle-shared-guidance"
-        ).is_file()
-    )
-    if shared:
-        from specle.project_registry import ProjectRegistryError, _read
-
-        try:
-            projects = await _read(anyio.Path(paths.root))
-            worktrees = {
-                str(await anyio.Path(item).resolve())
-                for item in await _git_worktrees(workspace)
-            }
-            matches = [
-                key
-                for key, locations in projects.items()
-                if worktrees.intersection(locations)
-            ]
-            if len(matches) != 1:
-                raise ReconcileError(
-                    "cannot resolve the current project's registration"
-                )
-            current_project = matches[0]
-            for item in pending:
-                for target_name in (item["old"], item["new"]):
-                    target = changes / target_name
-                    if target_name == name or not await target.is_dir():
-                        continue
-                    status = json.loads(await (target / "status.json").read_text())
-                    if (
-                        not isinstance(status, dict)
-                        or status.get("project") != current_project
-                    ):
-                        raise ReconcileError(
-                            f"recovery would affect another project or unresolved ownership: {target_name}"
-                        )
-        except (
-            ProjectRegistryError,
-            OSError,
-            UnicodeError,
-            json.JSONDecodeError,
-        ) as error:
-            raise ReconcileError(
-                f"cannot check recovery project ownership: {error}"
-            ) from error
     if apply:
         if recovery_state is not None:
             raise ReconcileError(
@@ -763,10 +708,6 @@ async def _recover_pause_renames_locked(
                         lines[position], old, new
                     )
                 updates[file] = (original, "".join(lines))
-        if shared:
-            await _guard_shared_reference_updates(
-                paths, changes / name, updates, expected_owner=current_project
-            )
         for file, (_, updated) in updates.items():
             if await file.is_symlink():
                 raise ReconcileError(f"cannot update linked reference: {file}")
@@ -946,6 +887,37 @@ async def _finish_rename_updates(
     for group, files in groups.items():
         if not files:
             continue
+        if group == "changes":
+            for file, original, updated in files:
+                try:
+                    relative = file.relative_to(anyio.Path(paths.changes))
+                except ValueError:
+                    continue
+                name = relative.parts[0]
+                lock = Path(paths.changes / ".lock")
+                name_lock = anyio.Path(paths.changes) / f"{name}.lock"
+                await _check_rename_lock(lock)
+                await _check_rename_lock(Path(name_lock))
+                async with (
+                    collection_lock(lock, exclusive=False),
+                    AsyncFileLock(
+                        str(name_lock), run_in_executor=False, preserve_lock_file=True
+                    ),
+                ):
+                    if await file.is_symlink() or await file.is_junction():
+                        raise ReconcileError(f"cannot update linked reference: {file}")
+                    if await file.read_text() != original:
+                        raise ReconcileError(f"reference changed after rename: {file}")
+                    await replace_text(file, updated)
+                    if file.name == "status.json":
+                        await record_cache.invalidate(workspace, name)
+            files = [
+                item
+                for item in files
+                if not item[0].is_relative_to(anyio.Path(paths.changes))
+            ]
+            if not files:
+                continue
         lock = (
             Path(paths.root / "context.lock")
             if group == "context"
@@ -983,8 +955,8 @@ async def _finish_rename_updates(
                     raise ReconcileError(f"invalid session association: {old_session}")
                 value["spec"] = target.name
                 value["revision"] = uuid4().hex
-                await replace_text(old_session, json.dumps(value, indent=2) + "\n")
-                await old_session.rename(new_session)
+                await replace_text(new_session, json.dumps(value, indent=2) + "\n")
+                await old_session.unlink()
 
 
 async def rename_change(
@@ -1134,13 +1106,22 @@ async def rename_change(
     lock = Path(source.parent / ".lock")
     await _check_rename_lock(lock)
     async with collection_lock(lock, exclusive=True):
-        if (
-            not await source.is_dir()
-            or await target.exists()
-            or await target.is_symlink()
+        name_lock = changes / f"{new}.lock"
+        await _check_rename_lock(Path(name_lock))
+        async with AsyncFileLock(
+            str(name_lock), run_in_executor=False, preserve_lock_file=True
         ):
-            raise ReconcileError("change changed or new change name already exists")
-        await source.rename(target)
+            existing = await _matches(paths.changes, new) + await _matches(
+                paths.archive, new
+            )
+            if (
+                not await source.is_dir()
+                or await target.exists()
+                or await target.is_symlink()
+                or any(entry != source for entry in existing)
+            ):
+                raise ReconcileError("change changed or new change name already exists")
+            await source.rename(target)
     await record_cache.invalidate(workspace, source.name)
     await record_cache.invalidate(workspace, new)
     try:

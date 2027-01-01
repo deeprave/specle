@@ -18,6 +18,135 @@ async def write_json(path: anyio.Path, value: object) -> None:
 
 
 @pytest.mark.anyio
+async def test_active_and_archive_rename_cannot_claim_same_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle import rename
+
+    root = anyio.Path(tmp_path / ".specle")
+    for collection, name in (("changes", "first"), ("archive", "second")):
+        await write_json(
+            root / collection / name / "status.json",
+            {"kind": "feature", "status": "defined"},
+        )
+    original_matches = rename._matches
+    reached = 0
+    both = anyio.Event()
+
+    async def matches(directory: Path, name: str):
+        nonlocal reached
+        result = await original_matches(directory, name)
+        if name == "new" and Path(directory).name == "archive" and reached < 2:
+            reached += 1
+            if reached == 2:
+                both.set()
+            await both.wait()
+        return result
+
+    monkeypatch.setattr(rename, "_matches", matches)
+    results = []
+
+    async def attempt(name: str, location: str) -> None:
+        try:
+            await rename.rename_change(tmp_path, name, "new", location=location)
+        except rename.ReconcileError:
+            results.append("rejected")
+        else:
+            results.append("renamed")
+
+    with anyio.fail_after(5):
+        async with anyio.create_task_group() as group:
+            group.start_soon(attempt, "first", "active")
+            group.start_soon(attempt, "second", "archive")
+    assert sorted(results) == ["rejected", "renamed"]
+    assert (
+        sum(
+            [
+                await (root / collection / "new").is_dir()
+                for collection in ("changes", "archive")
+            ]
+        )
+        == 1
+    )
+
+
+@pytest.mark.anyio
+async def test_interrupted_session_rename_leaves_readable_associations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from specle import rename
+    from specle.paths import SpeclePaths
+    from specle.session_registry import list_sessions
+
+    root = anyio.Path(tmp_path / ".specle")
+    await write_json(
+        root / "sessions" / "old.json", {"spec": "old", "worktree": str(tmp_path)}
+    )
+    paths = await SpeclePaths.resolve(tmp_path)
+    original = rename.replace_text
+
+    async def interrupted(path: anyio.Path, contents: str, **kwargs: Any) -> None:
+        await original(path, contents, **kwargs)
+        if path.name == "new.json":
+            raise OSError("interrupted")
+
+    monkeypatch.setattr(rename, "replace_text", interrupted)
+    with pytest.raises(OSError, match="interrupted"):
+        await rename._finish_rename_updates(
+            tmp_path,
+            paths,
+            root / "changes" / "old",
+            root / "changes" / "new",
+            {},
+            update_session=True,
+        )
+    assert {entry["spec"] for entry in await list_sessions(tmp_path)} == {"old", "new"}
+
+
+@pytest.mark.anyio
+async def test_rename_reference_update_waits_for_change_lock(tmp_path: Path) -> None:
+    from filelock import AsyncFileLock
+
+    from specle import rename
+    from specle.paths import SpeclePaths
+
+    root = anyio.Path(tmp_path / ".specle")
+    file = root / "changes" / "dependent" / "story.md"
+    await file.parent.mkdir(parents=True)
+    await file.write_text("old")
+    paths = await SpeclePaths.resolve(tmp_path)
+    started, finished = anyio.Event(), anyio.Event()
+
+    async def update() -> None:
+        started.set()
+        await rename._finish_rename_updates(
+            tmp_path,
+            paths,
+            root / "changes" / "old",
+            root / "changes" / "new",
+            {file: ("old", "new")},
+            update_session=False,
+        )
+        finished.set()
+
+    async with anyio.create_task_group() as group:
+        async with AsyncFileLock(
+            str(root / "changes" / "dependent.lock"),
+            run_in_executor=False,
+            preserve_lock_file=True,
+        ):
+            group.start_soon(update)
+            await started.wait()
+            with anyio.move_on_after(0.1):
+                await finished.wait()
+            assert not finished.is_set()
+            assert await file.read_text() == "old"
+        with anyio.fail_after(5):
+            await finished.wait()
+    assert await file.read_text() == "new"
+
+
+@pytest.mark.anyio
 async def test_rename_preflight_is_unlocked_and_updates_follow_rename(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -57,7 +186,7 @@ async def test_rename_preflight_is_unlocked_and_updates_follow_rename(
     @asynccontextmanager
     async def tracked_file_lock(*args: Any, **kwargs: Any):
         nonlocal active
-        assert active == 0
+        assert active == (1 if Path(args[0]).parent.name == "changes" else 0)
         async with original_file_lock(*args, **kwargs):
             active += 1
             try:
@@ -596,134 +725,6 @@ async def test_shared_reconcile_rename_checks_registered_project_worktrees(
     with pytest.raises(SystemExit, match="selected"):
         await main(["reconcile", "diagnose", "old", "--rename-active", "new"])
     assert await selector.read_text() == "old\n"
-
-
-@pytest.mark.anyio
-async def test_shared_pause_recovery_refuses_foreign_pending_target(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from specle.project_registry import register_project
-
-    project, shared = tmp_path / "alpha", tmp_path / "shared"
-    await anyio.run_process(["git", "init", "-q", str(project)])
-    await anyio.run_process(
-        [
-            "git",
-            "-C",
-            str(project),
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=test@example.com",
-            "commit",
-            "--allow-empty",
-            "-qm",
-            "initial",
-        ]
-    )
-    await (anyio.Path(project) / "work.txt").write_text("saved work")
-    await anyio.run_process(
-        ["git", "-C", str(project), "stash", "push", "-uqm", "saved"]
-    )
-    ref = "refs/specle/pause/example"
-    await anyio.run_process(
-        ["git", "-C", str(project), "update-ref", ref, "refs/stash"]
-    )
-    local = anyio.Path(project / ".specle")
-    await local.mkdir()
-    await (local / "specle.dir").write_text(str(shared))
-    own, foreign = (
-        anyio.Path(shared / "changes" / "example"),
-        anyio.Path(shared / "changes" / "foreign"),
-    )
-    await anyio.Path(shared / "archive").mkdir(parents=True)
-    await anyio.Path(shared / "capability").mkdir()
-    await write_json(own / "status.json", {"project": "alpha"})
-    marker = {
-        "spec": "example",
-        "stash_ref": ref,
-        "worktree": str(project),
-        "pending_renames": [{"old": "old-foreign", "new": "foreign"}],
-    }
-    await write_json(own / ".paused.json", marker)
-    await write_json(foreign / "status.json", {"project": "beta"})
-    await register_project(shared, "alpha", project)
-    await register_project(shared, "beta", tmp_path / "beta")
-    monkeypatch.chdir(project)
-    with pytest.raises(SystemExit, match="another project"):
-        await main(["recover-renames", "--apply", "example"])
-    assert json.loads(await (own / ".paused.json").read_text()) == marker
-    assert not await (anyio.Path(project) / "work.txt").exists()
-
-
-@pytest.mark.anyio
-async def test_shared_pause_recovery_preserves_foreign_live_references(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from specle.project_registry import register_project
-
-    project, shared = tmp_path / "alpha", tmp_path / "shared"
-    await anyio.run_process(["git", "init", "-q", str(project)])
-    await anyio.run_process(
-        [
-            "git",
-            "-C",
-            str(project),
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=test@example.com",
-            "commit",
-            "--allow-empty",
-            "-qm",
-            "initial",
-        ]
-    )
-    await (anyio.Path(project) / "work.txt").write_text("saved work")
-    await anyio.run_process(
-        ["git", "-C", str(project), "stash", "push", "-uqm", "saved"]
-    )
-    ref = "refs/specle/pause/example"
-    await anyio.run_process(
-        ["git", "-C", str(project), "update-ref", ref, "refs/stash"]
-    )
-    local = anyio.Path(project / ".specle")
-    await local.mkdir()
-    await (local / "specle.dir").write_text(str(shared))
-    await anyio.Path(shared / "archive").mkdir(parents=True)
-    await anyio.Path(shared / "capability").mkdir()
-    own, foreign = (
-        anyio.Path(shared / "changes" / "example"),
-        anyio.Path(shared / "changes" / "foreign"),
-    )
-    await write_json(
-        own / "status.json",
-        {"project": "alpha", "dependencies": [], "relationships": []},
-    )
-    await write_json(
-        own / ".paused.json",
-        {
-            "spec": "example",
-            "stash_ref": ref,
-            "worktree": str(project),
-            "pending_renames": [{"old": "old-example", "new": "example"}],
-        },
-    )
-    await write_json(
-        foreign / "status.json",
-        {"project": "beta", "dependencies": ["old-example"], "relationships": []},
-    )
-    before = await (foreign / "status.json").read_text()
-    await register_project(shared, "alpha", project)
-    await register_project(shared, "beta", tmp_path / "beta")
-    monkeypatch.chdir(project)
-    with pytest.raises(SystemExit, match="another project"):
-        await main(["recover-renames", "--apply", "example"])
-    assert await (foreign / "status.json").read_text() == before
-    assert (
-        json.loads(await (own / ".paused.json").read_text())["rename_recovery"]
-        == "applied"
-    )
 
 
 @pytest.mark.anyio

@@ -37,5 +37,7 @@
 
 ## Session cleanup and rename coordination
 
-1. Session cleanup SHALL validate the associated worktree against the current Git repository before removing an association. Closing a worktree SHALL remove it with Git first and remove its association only after Git succeeds. The session removal CLI SHALL validate the supplied worktree.
-2. Shared rename and reconciliation rename SHALL inspect registered projects and selectors as an unlocked preflight, accepting races before rename. They SHALL lock only the relevant collection for the rename and handle capability, context and session updates separately afterward under only the locks needed for each update.
+1. Session cleanup SHALL validate the associated worktree against the current Git repository before removing an association. Closing a worktree SHALL remove it with Git first and remove its association only after Git succeeds. The session removal CLI SHALL validate existing worktrees against Git and accept the recorded path and revision after successful Git removal.
+2. Shared rename and reconciliation rename SHALL inspect registered projects and selectors as an unlocked preflight, accepting races before rename. They SHALL lock only the relevant collection for the rename; `specle rename` also locks the destination name. They SHALL handle capability, context and session updates separately afterward under only the locks needed for each update.
+
+3. `specle rename` and definition creation SHALL coordinate destination-name claims across active and archived changes. Reference updates SHALL use the affected change operation lock separately. Git checkout discovery failures SHALL be reported without guessing a project. Session removal SHALL compare resolved worktree paths and retain revision checks. Session-association rename SHALL avoid leaving an unreadable association after interruption, using a simple approach.

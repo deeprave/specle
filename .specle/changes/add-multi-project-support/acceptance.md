@@ -88,4 +88,4 @@
 - [x] **Scenario**: Rename with separate lock scopes
   - **Given**: A shared rename has participating projects and live references
   - **When**: It runs preflight, renames the target and updates references
-  - **Then**: Discovery holds no locks, the target rename uses only its needed collection lock, and later updates use only their own necessary locks separately
+  - **Then**: Discovery holds no locks, the target rename uses its needed collection lock, `specle rename` also locks the destination name, and later updates use only their own necessary locks separately

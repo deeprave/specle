@@ -179,7 +179,8 @@ async def primary_checkout(worktree: Path) -> Path:
             check=False,
         )
     except FileNotFoundError:
-        if await (anyio.Path(worktree) / ".git").exists():
+        git_entry = anyio.Path(worktree) / ".git"
+        if await git_entry.exists() or await git_entry.is_symlink():
             raise ProjectRegistryError(
                 "cannot inspect project worktrees without Git"
             ) from None
@@ -187,6 +188,13 @@ async def primary_checkout(worktree: Path) -> Path:
     first = result.stdout.split(b"\0", 1)[0]
     if result.returncode == 0 and first.startswith(b"worktree "):
         return Path(await anyio.Path(first[9:].decode()).resolve())
+    git_entry = anyio.Path(worktree) / ".git"
+    if await git_entry.exists() or await git_entry.is_symlink():
+        detail = (
+            result.stderr.decode(errors="replace").strip()
+            or "invalid Git worktree output"
+        )
+        raise ProjectRegistryError(f"cannot inspect project worktrees: {detail}")
     return Path(await anyio.Path(worktree).resolve())
 
 
@@ -293,14 +301,8 @@ async def _saved_status(workspace: Path, directory: Path) -> object:
         ref = marker.get("stash_ref")
         if not isinstance(ref, str) or not ref.startswith("refs/"):
             raise ValueError("missing protected ref")
-        name = directory.name
-        for item in reversed(marker.get("pending_renames", [])):
-            if not isinstance(item, dict):
-                raise TypeError("invalid pending rename")
-            if item.get("new") == name and isinstance(item.get("old"), str):
-                name = item["old"]
         repo = Path(str(marker.get("worktree") or workspace))
-        relative = f".specle/changes/{name}/status.json"
+        relative = f".specle/changes/{directory.name}/status.json"
         verified = await anyio.run_process(
             [
                 "git",
@@ -334,31 +336,3 @@ async def _saved_status(workspace: Path, directory: Path) -> object:
             f"cannot read change ownership: {directory}"
         ) from error
     raise _MissingSavedStatus(f"no saved status in protected ref: {directory}")
-
-
-async def relocate_checkout(control: Path, name: str, old: Path, new: Path) -> None:
-    """Replace a known location without changing its project key."""
-    if not _valid_name(name) or not old.is_absolute() or not new.is_absolute():
-        raise ProjectRegistryError("invalid project name or checkout")
-    root = anyio.Path(control)
-    old_path = str(await anyio.Path(old).resolve())
-    new_path = str(await anyio.Path(new).resolve())
-    async with AsyncFileLock(
-        str(root / ".projects.lock"), run_in_executor=False, preserve_lock_file=True
-    ):
-        projects = await _read(root)
-        if name not in projects or old_path not in projects[name]:
-            raise ProjectRegistryError(f"project checkout is not registered: {old}")
-        if old_path == new_path:
-            return
-        if any(
-            new_path in entries and key != name for key, entries in projects.items()
-        ):
-            raise ProjectRegistryError(
-                f"checkout already belongs to another project: {new}"
-            )
-        projects[name] = sorted({*projects[name], new_path} - {old_path})
-        await replace_text(
-            root / ".projects.json",
-            json.dumps({"version": 1, "projects": projects}, indent=2) + "\n",
-        )

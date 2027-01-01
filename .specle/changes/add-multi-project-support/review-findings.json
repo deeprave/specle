@@ -74,6 +74,22 @@
       "implementation_revision": "selected-files-sha256:6268e7464c35c48436852351aea18f8e9046ef0800bf87b31c911259e1ed5cc2",
       "outcome": "approve",
       "scope_note": "Read-only review of test-only Git environment isolation; full hook reruns on commit."
+    },
+    {
+      "id": "github-pr-134-sourcery-9cfb430",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/134",
+      "implementation_revision": "9cfb43095756b0e4c2061513738dffc388cc2067",
+      "review_phase": "committed-delivery",
+      "reviewed_at": 1798804843
+    },
+    {
+      "id": "independent-pr-corrections-review",
+      "system": "local",
+      "kind": "review",
+      "revision": "uncommitted",
+      "reviewed_at": 1798813002
     }
   ],
   "items": [
@@ -93,7 +109,7 @@
       "state": "triaged",
       "decision": "accept",
       "route": "revise",
-      "rationale": "The caller must not register a session for another project’s change.",
+      "rationale": "The caller must not register a session for another project\u2019s change.",
       "dispatch": {
         "state": "complete",
         "workflow": "revise",
@@ -180,7 +196,7 @@
         "indie-matilda-874e52125a31"
       ],
       "severity": "P2",
-      "description": "Shared session removal may delete another project’s association without a caller ownership check.",
+      "description": "Shared session removal may delete another project\u2019s association without a caller ownership check.",
       "evidence": [
         "src/specle/main.py:589-598",
         "src/specle/session_registry.py:332-352",
@@ -251,6 +267,252 @@
         "resulting_change": "add-multi-project-support"
       },
       "outcome": "Restored the unconditional automatic archive-name repair after reconciliation."
+    },
+    {
+      "id": "SC-001",
+      "source_ids": [
+        "github-pr-134-sourcery-9cfb430"
+      ],
+      "severity": "P2",
+      "description": "Project relocation can reassign another project checkout.",
+      "evidence": [
+        "src/specle/project_registry.py:361"
+      ],
+      "analysis": "New PR review finding; awaiting individual triage.",
+      "recommendation": "Check that the caller and new checkout are appropriate for the named project.",
+      "state": "triaged",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Remove project relocate and the other unrequested project subcommands; do not add replacement machinery without user direction.",
+      "dispatch": {
+        "state": "in-progress",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "add-multi-project-support"
+      }
+    },
+    {
+      "id": "SC-004",
+      "source_ids": [
+        "github-pr-134-sourcery-9cfb430"
+      ],
+      "severity": "P2",
+      "description": "Concurrent renames can create the same name in active and archive collections.",
+      "evidence": [
+        "src/specle/rename.py:1136"
+      ],
+      "analysis": "Active and archive renames check name availability before taking separate collection locks; simultaneous operations can claim the same name.",
+      "recommendation": "Review uniqueness coordination in light of the accepted race and locking policy.",
+      "state": "triaged",
+      "decision": "vary",
+      "route": "revise",
+      "rationale": "Coordinate destination-name claims, including operations that create a change with that name, so competing operations wait and recheck availability. Preserve the decision not to hold multiple collection locks together.",
+      "dispatch": {
+        "state": "in-progress",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "add-multi-project-support"
+      }
+    },
+    {
+      "id": "SC-006",
+      "source_ids": [
+        "github-pr-134-sourcery-9cfb430"
+      ],
+      "severity": "P2",
+      "description": "Rename may overwrite concurrent updates to a referenced change.",
+      "evidence": [
+        "src/specle/rename.py:955"
+      ],
+      "analysis": "Rename checks the file and writes it under a collection lock, but other writers use the affected change operation lock; a concurrent edit can be overwritten.",
+      "recommendation": "Use the affected change operation lock for each status update.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Lock each affected change separately when updating its files, including rechecking the file under that lock.",
+      "dispatch": {
+        "state": "in-progress",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "add-multi-project-support"
+      }
+    },
+    {
+      "id": "SC-002",
+      "source_ids": [
+        "github-pr-134-sourcery-9cfb430"
+      ],
+      "severity": "P3",
+      "description": "Automatic reconciliation may rename another project\u2019s archived records.",
+      "evidence": [
+        "src/specle/main.py:703"
+      ],
+      "analysis": "Existing automatic archive-name repair scans the shared archive without filtering by project.",
+      "recommendation": "Assess against the explicit decision to restore existing archive repair.",
+      "state": "triaged",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Preserve reconciliation behavior exactly, including automatic archive-name repair, as previously directed."
+    },
+    {
+      "id": "SC-003",
+      "source_ids": [
+        "github-pr-134-sourcery-9cfb430"
+      ],
+      "severity": "P3",
+      "description": "Concurrent migrations with matching project names can misattribute transferred records.",
+      "evidence": [
+        "src/specle/shared_control.py:267"
+      ],
+      "analysis": "Two same-named projects could both pass preflight before either registers, then transfer records under the same key.",
+      "recommendation": "Assess against the requirement that registration occurs after migration.",
+      "state": "triaged",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User considers concurrent migration of same-named projects unrealistic and declines additional coordination."
+    },
+    {
+      "id": "SC-005",
+      "source_ids": [
+        "github-pr-134-sourcery-9cfb430"
+      ],
+      "severity": "P3",
+      "description": "A failed session cleanup after Git removes a worktree can leave a stale association.",
+      "evidence": [
+        "src/specle/session_registry.py:377"
+      ],
+      "analysis": "After Git removes the worktree, session removal can fail due to an I/O error or changed association; the CLI can retry removal using the recorded path and revision.",
+      "recommendation": "Consider a recoverable cleanup that retains Git-first worktree removal.",
+      "state": "triaged",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Report the failure and retain the association; no additional recovery machinery is needed."
+    },
+    {
+      "id": "SC-007",
+      "source_ids": [
+        "github-pr-134-sourcery-9cfb430"
+      ],
+      "severity": "P3",
+      "description": "Status may show a foreign archived change as the current selection.",
+      "evidence": [
+        "src/specle/main.py:1401"
+      ],
+      "analysis": "Status could display a foreign archive record if the local current-change selector is stale and names that record; no normal workflow producing this state was established.",
+      "recommendation": "Check ownership when the selector names an archived record.",
+      "state": "triaged",
+      "decision": "decline",
+      "route": null,
+      "rationale": "User declines handling the hypothetical stale-selector scenario."
+    },
+    {
+      "id": "SC-008",
+      "source_ids": [
+        "github-pr-134-sourcery-9cfb430"
+      ],
+      "severity": "P3",
+      "description": "Failed Git inspection can derive the wrong project for a linked worktree.",
+      "evidence": [
+        "src/specle/project_registry.py:190"
+      ],
+      "analysis": "Git worktree discovery can fail and fall back to the current directory, producing the wrong project name for a linked worktree.",
+      "recommendation": "Fail shared connection if Git checkout discovery fails.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Report the Git error instead of guessing a project name when Git inspection of a checkout fails.",
+      "dispatch": {
+        "state": "in-progress",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "add-multi-project-support"
+      }
+    },
+    {
+      "id": "SC-009",
+      "source_ids": [
+        "github-pr-134-sourcery-9cfb430"
+      ],
+      "severity": "P3",
+      "description": "Interrupted session association rename can leave an unreadable record.",
+      "evidence": [
+        "src/specle/rename.py:987"
+      ],
+      "analysis": "Session association content is rewritten before its filename is changed; interruption between the operations leaves a filename and content mismatch that blocks registry reads.",
+      "recommendation": "Make the association update and file rename recoverable.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Keep the fix simple; do not introduce complex recovery machinery.",
+      "dispatch": {
+        "state": "in-progress",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "add-multi-project-support"
+      }
+    },
+    {
+      "id": "SC-010",
+      "source_ids": [
+        "github-pr-134-sourcery-9cfb430"
+      ],
+      "severity": "P3",
+      "description": "Equivalent absolute worktree path spellings may fail association lookup.",
+      "evidence": [
+        "src/specle/session_registry.py:369"
+      ],
+      "analysis": "Git validation resolves paths, but session lookup compares path strings literally, so equivalent paths fail to match.",
+      "recommendation": "Compare resolved paths while retaining revision validation.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Resolve paths before comparing them, preserving revision validation.",
+      "dispatch": {
+        "state": "in-progress",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "add-multi-project-support"
+      }
+    },
+    {
+      "id": "SC-011",
+      "source_ids": [
+        "github-pr-134-sourcery-9cfb430"
+      ],
+      "severity": "P3",
+      "description": "Cross-project guidance test may not exercise definition creation.",
+      "evidence": [
+        "tests/test_main.py:91"
+      ],
+      "analysis": "Cross-project definition is skill guidance; the guidance test does not execute an agent creating a definition.",
+      "recommendation": "Assess whether test coverage demonstrates the definition guidance contract.",
+      "state": "triaged",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Decline an additional unit test for agent-followed skill behavior."
+    },
+    {
+      "id": "SC-012",
+      "source_ids": [
+        "github-pr-134-sourcery-9cfb430"
+      ],
+      "severity": "P3",
+      "description": "CSV listing test may not check all projects\u2019 rows.",
+      "evidence": [
+        "tests/test_main.py:200"
+      ],
+      "analysis": "The active multi-project CSV assertion checks only the project column header, not each row and its owner.",
+      "recommendation": "Assess whether tests verify all projects and owners in CSV output.",
+      "state": "triaged",
+      "decision": "accept",
+      "route": "revise",
+      "rationale": "Improve the existing assertion to check both project rows and their project values.",
+      "dispatch": {
+        "state": "in-progress",
+        "workflow": "revise",
+        "execution": "revise",
+        "resulting_change": "add-multi-project-support"
+      }
     }
   ],
   "resolutions": [
@@ -303,15 +565,25 @@
     }
   ],
   "current_scope": {
-    "originating_status": "approved",
-    "decision_point": "implementation review",
-    "item_ids": [
-      "IR-001",
-      "IR-002",
-      "IR-003",
-      "IR-004",
-      "IR-005"
+    "originating_status": "committed",
+    "decision_point": "PR review before completion",
+    "source_ids": [
+      "github-pr-134-sourcery-9cfb430"
     ],
-    "state": "resolved"
+    "item_ids": [
+      "SC-001",
+      "SC-004",
+      "SC-006",
+      "SC-002",
+      "SC-003",
+      "SC-005",
+      "SC-007",
+      "SC-008",
+      "SC-009",
+      "SC-010",
+      "SC-011",
+      "SC-012"
+    ],
+    "state": "triaged"
   }
 }
