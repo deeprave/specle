@@ -1,0 +1,19 @@
+{
+  "$schema": "specle://schemas/change-status/1.0",
+  "project": "specle",
+  "kind": "tooling",
+  "status": "defined",
+  "created_at": 1798724556,
+  "updated_at": 1798724583,
+  "activated_at": null,
+  "progress": {},
+  "verification": {
+    "status": "not-run"
+  },
+  "review": {
+    "status": "not-run"
+  },
+  "delivery": null,
+  "relationships": [],
+  "dependencies": []
+}

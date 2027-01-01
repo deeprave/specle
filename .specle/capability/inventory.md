@@ -149,9 +149,7 @@ Resolve changes, archive and capabilities through the control directory while re
 - **WHEN** sync finds completed changes awaiting PR finalisation
 - **THEN** it finalises eligible merged deliveries and records their archival readiness before normal inventory delivery; if no record changes remain, it skips record delivery
 
-## Pending changes
-
-### examine-session-registry
+## Requirement: Project ownership, rename and shared conversion
 
 New change definitions include their owning project; existing records in their own project can imply it. A transfer to a control plane shared across projects must populate project ownership.
 
@@ -160,3 +158,5 @@ New change definitions include their owning project; existing records in their o
 Reconciliation rename applies the same paused-target and shared-worktree preflight and updates identifiable live references, session associations and reservation identity while retaining collision-specific disambiguation.
 
 Shared initialisation and explicit migration perform a read-only local/shared identity preflight before connection and report all discovered collisions or unreadable collision evidence. Same-name records are recognised as duplicates only when their identity and substantive evidence are sufficiently similar. Transfer requires no selected local work and assumes exclusive local use. Preflight reports any paused local change and refuses conversion, whether or not it has a stash; malformed or unreadable pause records are also reported. It moves whole records on the same filesystem where supported, falls back to verified copies, retains shared duplicates without overwriting differences, and records retry evidence for independent failures. It resumes completed interrupted copies after verifying both sides and preserves supported permissions, ownership and access-control entries; differing or unsupported permissions are reported without silently discarding recoverable data. It captures directory modification times before transfer and restores them after each directory’s final mutation, retaining existing shared times for duplicates; an already-correct status file remains unchanged. Timestamp restoration problems are logged at info level and do not block conversion. The binding remains local until verified cutover; ordinary local work must not resume during an incomplete migration.
+
+Source: `examine-session-registry`.

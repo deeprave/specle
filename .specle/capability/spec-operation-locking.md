@@ -55,13 +55,14 @@ Source: `add-spec-locking` in `.specle/archive/`.
 
 - **WHEN** update checks selectors or migration changes a record
 - **THEN** the operation acquires the applicable short locks and rereads protected state before mutation
+- **AND** one-off local-to-shared conversion assumes exclusive local use and does not lock local records or shared change collections for the transfer
 - **WHEN** sync archives a change
 - **THEN** it releases individual change locks before checking and removing the obsolete change lock under exclusive collection locks
 
-## Pending changes
-
-### fix-unlock-timeout
+## Requirement: Confirm lock-holder exit and trace timing
 
 Unlock requests holder termination and waits for process exit. If signalling fails, it waits for natural exit up to a bounded deadline based on the configured holder expiry, then reports a failure if exit cannot be confirmed.
 
 Trace-level events describe lock acquisition, timeout, release and observed expiry, with lock details, configured timeouts and measured durations. Normal CLI output remains unchanged; a standard log file can retain detached-holder expiry events.
+
+Source: `fix-unlock-timeout`.
