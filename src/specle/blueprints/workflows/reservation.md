@@ -8,6 +8,16 @@ specle_version: "1.1.0"
 
 # Reservation
 
+## Session identity
+
+A Specle session ID identifies the Specle session. It is an opaque identifier created once for that session and retained across client switches; it is independent of every client conversation, thread or host identifier. Never copy a client-provided identifier into a Specle session ID or infer that the two are equivalent.
+
+Before checking or acquiring a reservation, determine the current worktree's absolute path and run `specle session list`. If the registry contains an association for that worktree, reuse its Specle session ID for the reservation and registration. If no association exists, generate a new opaque Specle session ID and use it consistently for the reservation and registration. If the matching association has no usable Specle session ID, or more than one association matches, stop and report the inconsistency for user-directed repair.
+
+A delegated agent uses its supplied owning Specle session ID rather than creating its own. A different session must follow the reservation policy, including user-directed takeover where required. Report client conversation identifiers separately when relevant.
+
+## Reservation procedure
+
 1. Follow the reservation policy using the owning session identity, including delegated participation. Use the `operation-locks` workflow for the complete affected change set and reread each reservation before acting.
 2. Apply the calling skill's specific acquisition, retention or release boundary. When acquisition is required, create an absent reservation or retain one owned by this session; do not silently replace malformed or unreadable records.
 3. If another session owns a required reservation, release operation locks, show the owner and stop for explicit user direction. For an approved takeover, reacquire all required locks and reread; take ownership only if the record is unchanged. If it changed, obtain a fresh decision.

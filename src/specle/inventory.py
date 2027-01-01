@@ -30,7 +30,7 @@ from specle.bootstrap import (
 from specle.file_reading import read_regular_bytes, read_regular_text
 from specle.file_writing import replace_text, update_locked_text
 from specle.migration_v1 import V1_OBSOLETE_IGNORE_RULES
-from specle.paths import CollectionName
+from specle.paths import CollectionName, SpeclePaths
 from specle.schema_registry import SCHEMA_IDENTIFIERS
 from specle.state_enums import ChangeKind, ChangeStatus, ManagedSkill
 from specle.update_models import (
@@ -768,7 +768,7 @@ async def build_update_plan(
             *(Path("skills") / skill.metadata.name for skill in blueprint.skills),
             *(resource.path for resource in blueprint.resources),
         ]
-        agents_root = anyio.Path(target_directory) / ".agents"
+        agents_root = anyio.Path(installed.root)
         actions = [
             UpdateAction(
                 "replace" if await (agents_root / path).exists() else "add", path
@@ -818,6 +818,24 @@ async def update_distribution(
         raise SkillInstallationError(
             f"target directory must be an existing directory: {target}"
         )
+    if Path(installed.root) != Path(target / ".agents"):
+        expected_skills = {skill.metadata.name for skill in blueprint.skills}
+        expected_resources = {resource.path for resource in blueprint.resources}
+        conflicts = [
+            skill_file
+            for skill_file in installed.unmanaged_skill_files
+            if skill_file.parent.name in expected_skills
+        ]
+        conflicts.extend(
+            installed.root / resource
+            for resource in installed.unmanaged_resources
+            if resource in expected_resources
+        )
+        if conflicts:
+            raise SkillInstallationError(
+                "user-owned guidance conflicts with shared update: "
+                + ", ".join(str(path) for path in conflicts)
+            )
     if plan is None:
         plan = await build_update_plan(blueprint, installed, Path(target), force=force)
     _check_workflow_ownership(
@@ -833,6 +851,8 @@ async def update_distribution(
             Path(target),
             force=True,
             preserve_migration=preserve_migration,
+            managed_agents_root=installed.root,
+            protect_unmanaged=Path(installed.root) != Path(target / ".agents"),
         )
         return plan
     conflicts = tuple(
@@ -848,16 +868,17 @@ async def update_distribution(
             await _update_runtime_ignores(target)
             await _ensure_runtime_collections(target)
             await normalise_shared_onboarding_example(Path(target))
-            await link_claude_skills(
-                Path(target), _claude_skill_names(installed, preserve_migration)
-            )
+            if anyio.Path(installed.root) == target / ".agents":
+                await link_claude_skills(
+                    Path(target), _claude_skill_names(installed, preserve_migration)
+                )
         except OSError as error:
             raise SkillInstallationError(
                 "unable to create Claude skill links"
             ) from error
         return replace(plan)
     index_skills = _projected_skill_metadata(blueprint, installed, approved)
-    agents_root = target / ".agents"
+    agents_root = anyio.Path(installed.root)
     retired_names = tuple(
         action.path.parts[1]
         for action in approved
@@ -865,7 +886,11 @@ async def update_distribution(
         and len(action.path.parts) == 2
         and action.path.parts[0] == "skills"
     )
-    retired_links = await retired_claude_skill_links(Path(target), retired_names)
+    retired_links = (
+        await retired_claude_skill_links(Path(target), retired_names)
+        if agents_root == target / ".agents"
+        else ()
+    )
     staged: list[tuple[anyio.Path, anyio.Path]] = []
     temporary_paths: list[anyio.Path] = []
     removals: list[anyio.Path] = []
@@ -940,9 +965,10 @@ async def update_distribution(
         current = await scan_managed_inventory(
             Path(agents_root), validate_dependencies=False
         )
-        await link_claude_skills(
-            Path(target), _claude_skill_names(current, preserve_migration)
-        )
+        if agents_root == target / ".agents":
+            await link_claude_skills(
+                Path(target), _claude_skill_names(current, preserve_migration)
+            )
     except OSError as error:
         raise SkillInstallationError("unable to create Claude skill links") from error
     return replace(plan)
@@ -1153,6 +1179,9 @@ async def initialise_distribution(
     force: bool = False,
     packaged: bool = False,
     preserve_migration: bool = False,
+    managed_agents_root: Path | None = None,
+    preflight_only: bool = False,
+    protect_unmanaged: bool = False,
 ) -> tuple[Path, ...]:
     """Asynchronously install packaged skills and policy documents."""
     target = await anyio.Path(target_directory).expanduser()
@@ -1167,7 +1196,9 @@ async def initialise_distribution(
     if inventory.package_diagnostics:
         raise SkillMetadataError(inventory.package_diagnostics[0])
     skills = tuple(record.metadata for record in inventory.skills)
-    agents_root = target / ".agents"
+    agents_root = (
+        anyio.Path(managed_agents_root) if managed_agents_root else target / ".agents"
+    )
     skills_root = agents_root / "skills"
     policies_root = agents_root / "policies"
     skill_destinations = [
@@ -1190,6 +1221,22 @@ async def initialise_distribution(
         *(destination for _, destination in policy_destinations),
         index_destination,
     ]
+    if protect_unmanaged:
+        documents = [
+            *(skills_root / skill.name / "SKILL.md" for skill in skills),
+            *(destination for _, destination in policy_destinations),
+        ]
+        for document in documents:
+            if not await document.exists() and not await document.is_symlink():
+                continue
+            try:
+                existing = await read_regular_text(document)
+            except (OSError, UnicodeError) as error:
+                raise SkillInstallationError(
+                    f"cannot establish ownership of {document}"
+                ) from error
+            if not _has_specle_managed_text(existing):
+                raise SkillInstallationError(f"user-owned guidance exists: {document}")
     obsolete_skills = await _discover_obsolete_managed_skills(
         skills_root, {skill.name for skill in skills}
     )
@@ -1210,7 +1257,11 @@ async def initialise_distribution(
         )
     obsolete_skill_names = tuple(path.name for path in obsolete_skills)
     obsolete_skills = tuple(path / "SKILL.md" for path in obsolete_skills)
-    retired_links = await retired_claude_skill_links(Path(target), obsolete_skill_names)
+    retired_links = (
+        await retired_claude_skill_links(Path(target), obsolete_skill_names)
+        if agents_root == target / ".agents"
+        else ()
+    )
     obsolete_workflows = await _discover_obsolete_policies(
         agents_root / "workflows",
         {
@@ -1228,6 +1279,8 @@ async def initialise_distribution(
             "distribution-managed destination already exists: "
             + ", ".join(str(path) for path in collisions)
         )
+    if preflight_only:
+        return tuple(Path(path) for path in destinations)
     staged: list[tuple[anyio.Path, anyio.Path]] = []
     temporary_paths: list[anyio.Path] = []
     staging_directories: list[anyio.Path] = []
@@ -1273,11 +1326,15 @@ async def initialise_distribution(
             cleanup_directories=staging_directories,
         )
     try:
-        await _update_runtime_ignores(target)
-        await _ensure_runtime_collections(target)
-        claude = await has_claude(Path(target))
-        await bootstrap(Path(target), Path(source), claude=claude)
-        await link_claude_skills(Path(target), tuple(skill.name for skill in skills))
+        if agents_root == target / ".agents":
+            await _update_runtime_ignores(target)
+            await _ensure_runtime_collections(target)
+            await (target / ".agents").mkdir(parents=True, exist_ok=True)
+            claude = await has_claude(Path(target))
+            await bootstrap(Path(target), Path(source), claude=claude)
+            await link_claude_skills(
+                Path(target), tuple(skill.name for skill in skills)
+            )
     except (OSError, UnicodeError, ValueError) as error:
         raise SkillInstallationError(
             f"unable to establish agent guidance or Claude skill links: {error}"
@@ -1593,12 +1650,13 @@ def _local_runtime_ignore_contents(existing: str) -> str | None:
 
 
 async def _ensure_runtime_collections(target: anyio.Path) -> None:
+    root = anyio.Path((await SpeclePaths.resolve(Path(target))).root)
     for name in (
         CollectionName.CHANGES,
         CollectionName.ARCHIVE,
         CollectionName.CAPABILITY,
     ):
-        await (target / ".specle" / name).mkdir(parents=True, exist_ok=True)
+        await (root / name).mkdir(parents=True, exist_ok=True)
 
 
 async def _update_runtime_ignores(target: anyio.Path) -> None:

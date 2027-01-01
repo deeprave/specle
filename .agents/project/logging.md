@@ -1,7 +1,7 @@
 # Logging guidance
 
-Specle requires no logging framework or persistent logs.
+The management CLI produces minimal, concise console output needed to describe its operation or an actionable failure. Commands use standard output and standard error; status also supports Markdown output.
 
-The management CLI should produce only minimal, concise console output needed to describe its operation or an actionable failure. Commands use standard output and standard error; status also supports Markdown output.
+Normal logging verbosity is configured with `--log-level`; `trace` includes diagnostic lock timing and all higher logging levels. Logging goes to standard error by default. The optional global `--log-file` directs normal logging to the specified file and allows detached lock holders to record their expiry after their initiating command exits. No log file is created by default.
 
-No separate log-level, PII/redaction or retention policy is established; there are no persistent logs.
+Avoid unnecessary sensitive data in diagnostic events. No separate retention policy is established.

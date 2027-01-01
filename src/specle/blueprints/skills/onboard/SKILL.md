@@ -48,7 +48,7 @@ Create or refresh `.agents/project/`. These repository-local documents are autho
 6. Keep package-owned `.agents/policies/` generic and unmodified. `.agents/steering/` is project-owned generic guidance; move repository-specific facts to `.agents/project/` rather than duplicating them in either layer.
 7. Ensure the root `AGENTS.md` has a concise durable pointer to `.agents/AGENTS.md`; do not restate workflow or project documents in the root file.
 8. After the project overlay exists and its README maps every project document it creates, remove only the `<!-- agents-onboard:start -->` through `<!-- agents-onboard:end -->` bootstrap block from the root `AGENTS.md`. Keep the durable `.agents/AGENTS.md` pointer.
-9. Ensure the repository tracks `.agents/policies/`, `.agents/steering/`, and `.agents/project/`. Establish the repository's separate commit policy for `.specle/`. Validate that the README maps every project document it creates.
+9. Ensure the repository tracks project-owned `.agents/steering/` and `.agents/project/`. When managed policies are installed locally, track `.agents/policies/` in the repository; when they are in a shared control directory, follow the shared control directory's own delivery policy instead. Establish the repository's separate commit policy for `.specle/`. Validate that the README maps every project document it creates.
 
 ## Boundaries
 

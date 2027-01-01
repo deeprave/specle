@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import anyio
@@ -13,15 +14,189 @@ from specle.session_registry import (
 
 
 @pytest.mark.anyio
+async def test_project_is_inferred_for_project_owned_session(tmp_path: Path) -> None:
+    runtime = anyio.Path(tmp_path / ".specle")
+    await runtime.mkdir()
+    await register_session(
+        tmp_path, {"spec": "example", "branch": "main", "worktree": str(tmp_path)}
+    )
+    record = (await list_sessions(tmp_path))[0]
+    assert record["project"] == tmp_path.name
+    assert record["session_id"]
+
+
+@pytest.mark.anyio
+async def test_existing_session_remains_same_when_reopened(tmp_path: Path) -> None:
+    await (anyio.Path(tmp_path) / ".specle").mkdir()
+    entry = {
+        "spec": "example",
+        "branch": "main",
+        "worktree": str(tmp_path),
+        "session_id": "original",
+    }
+    await register_session(tmp_path, entry)
+    await register_session(
+        tmp_path, {key: value for key, value in entry.items() if key != "session_id"}
+    )
+    assert (await list_sessions(tmp_path))[0]["session_id"] == "original"
+
+
+@pytest.mark.anyio
+async def test_existing_session_rejects_conflicting_identity(tmp_path: Path) -> None:
+    await (anyio.Path(tmp_path) / ".specle").mkdir()
+    entry = {
+        "spec": "example",
+        "branch": "main",
+        "worktree": str(tmp_path),
+        "session_id": "original",
+    }
+    await register_session(tmp_path, entry)
+    before = (await list_sessions(tmp_path))[0]
+    with pytest.raises(SessionRegistryError, match="session identity"):
+        await register_session(tmp_path, {**entry, "session_id": "different"})
+    assert (await list_sessions(tmp_path))[0] == before
+
+
+@pytest.mark.anyio
+async def test_existing_project_owned_session_can_imply_project(tmp_path: Path) -> None:
+    directory = anyio.Path(tmp_path / ".specle" / "sessions")
+    await directory.mkdir(parents=True)
+    await (directory / "example.json").write_text(
+        json.dumps(
+            {
+                "spec": "example",
+                "branch": "main",
+                "worktree": str(tmp_path),
+                "revision": "1",
+            }
+        )
+    )
+    assert (await list_sessions(tmp_path))[0]["project"] == tmp_path.name
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("field", ["session_id", "host_id"])
+@pytest.mark.parametrize("value", ["", "   "])
+async def test_registration_rejects_blank_explicit_identity(
+    tmp_path: Path, field: str, value: str
+) -> None:
+    await (anyio.Path(tmp_path) / ".specle").mkdir()
+    entry = {
+        "spec": "example",
+        "branch": "main",
+        "worktree": str(tmp_path),
+        field: value,
+    }
+    with pytest.raises(SessionRegistryError, match="identity"):
+        await register_session(tmp_path, entry)
+
+
+@pytest.mark.anyio
+async def test_registration_infers_project_from_registered_worktree(
+    tmp_path: Path,
+) -> None:
+    caller = anyio.Path(tmp_path / "caller")
+    worktree = anyio.Path(tmp_path / "target-project")
+    await (caller / ".specle").mkdir(parents=True)
+    await worktree.mkdir()
+    await register_session(
+        Path(caller), {"spec": "example", "branch": "main", "worktree": str(worktree)}
+    )
+    assert (await list_sessions(Path(caller)))[0]["project"] == "target-project"
+
+
+@pytest.mark.anyio
+async def test_shared_listing_does_not_guess_legacy_project(tmp_path: Path) -> None:
+    project = anyio.Path(tmp_path / "project")
+    shared = anyio.Path(tmp_path / "shared")
+    await (project / ".specle").mkdir(parents=True)
+    await (project / ".specle" / "specle.dir").write_text(str(shared))
+    await (shared / "sessions").mkdir(parents=True)
+    await (shared / "sessions" / "example.json").write_text(
+        json.dumps({"spec": "example", "branch": "main", "worktree": str(project)})
+    )
+    assert "project" not in (await list_sessions(Path(project)))[0]
+
+
+@pytest.mark.anyio
+async def test_linked_worktree_uses_repository_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    repo = tmp_path / "project"
+    tree = tmp_path / "different-worktree-name"
+    await anyio.run_process(["git", "init", "-q", str(repo)])
+    await anyio.run_process(
+        [
+            "git",
+            "-C",
+            str(repo),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "commit",
+            "--allow-empty",
+            "-qm",
+            "initial",
+        ]
+    )
+    await anyio.run_process(
+        [
+            "git",
+            "-C",
+            str(repo),
+            "worktree",
+            "add",
+            "-q",
+            "-b",
+            "feature/test",
+            str(tree),
+        ]
+    )
+    await anyio.Path(repo / ".specle").mkdir()
+    await register_session(
+        tree, {"spec": "example", "branch": "feature/test", "worktree": str(tree)}
+    )
+    assert (await list_sessions(repo))[0]["project"] == "project"
+
+
+@pytest.mark.anyio
+async def test_sessions_keep_their_own_project_in_shared_registry(
+    tmp_path: Path,
+) -> None:
+    await (anyio.Path(tmp_path) / ".specle").mkdir()
+    for project in ("frontend", "backend"):
+        await register_session(
+            tmp_path,
+            {
+                "spec": f"{project}-work",
+                "project": project,
+                "branch": "main",
+                "worktree": str(tmp_path / project),
+            },
+        )
+    sessions = await list_sessions(tmp_path)
+    assert {entry["spec"]: entry["project"] for entry in sessions} == {
+        "frontend-work": "frontend",
+        "backend-work": "backend",
+    }
+
+
+@pytest.mark.anyio
 async def test_registers_each_spec_in_its_own_record(tmp_path: Path) -> None:
     runtime = anyio.Path(tmp_path / ".specle")
     await runtime.mkdir()
     association = {
         "spec": "example",
+        "project": "example-project",
         "branch": "feature/example",
         "worktree": str(tmp_path / "tree"),
-        "client": "codex",
-        "state": "ready",
     }
 
     await register_session(tmp_path, association)
@@ -37,10 +212,9 @@ async def test_one_spec_cannot_be_registered_to_two_worktrees(tmp_path: Path) ->
     await (anyio.Path(tmp_path) / ".specle").mkdir()
     association = {
         "spec": "example",
+        "project": "example-project",
         "branch": "feature/example",
         "worktree": str(tmp_path / "one"),
-        "client": "codex",
-        "state": "ready",
     }
     await register_session(tmp_path, association)
 
@@ -55,10 +229,9 @@ async def test_one_worktree_cannot_be_registered_to_two_specs(tmp_path: Path) ->
     await (anyio.Path(tmp_path) / ".specle").mkdir()
     association = {
         "spec": "example",
+        "project": "example-project",
         "branch": "feature/example",
         "worktree": str(tmp_path / "one"),
-        "client": "codex",
-        "state": "ready",
     }
     await register_session(tmp_path, association)
 
@@ -71,10 +244,9 @@ async def test_reuses_worktree_for_another_change(tmp_path: Path) -> None:
     await (anyio.Path(tmp_path) / ".specle").mkdir()
     original = {
         "spec": "first",
+        "project": "example-project",
         "branch": "feature/first",
         "worktree": str(tmp_path / "tree"),
-        "client": "codex",
-        "state": "ready",
     }
     await register_session(tmp_path, original)
     previous = (await list_sessions(tmp_path))[0]
@@ -98,10 +270,9 @@ async def test_remove_session_by_worktree_and_revision(tmp_path: Path) -> None:
     await (anyio.Path(tmp_path) / ".specle").mkdir()
     association = {
         "spec": "example",
+        "project": "example-project",
         "branch": "feature/example",
         "worktree": str(tmp_path / "one"),
-        "client": "codex",
-        "state": "ready",
     }
     await register_session(tmp_path, association)
     record = (await list_sessions(tmp_path))[0]
@@ -121,10 +292,9 @@ async def test_external_registry_records_are_ignored_by_git(tmp_path: Path) -> N
     await (workspace / ".specle" / "specle.dir").write_text(str(control))
     association = {
         "spec": "example",
+        "project": "example-project",
         "branch": "feature/example",
         "worktree": str(workspace),
-        "client": "codex",
-        "state": "ready",
     }
 
     await register_session(Path(workspace), association)
@@ -150,10 +320,9 @@ async def test_listing_waits_for_session_registry_lock(tmp_path: Path) -> None:
         tmp_path,
         {
             "spec": "example",
+            "project": "example-project",
             "branch": "feature/example",
             "worktree": str(tmp_path / "tree"),
-            "client": "codex",
-            "state": "ready",
         },
     )
     started = anyio.Event()

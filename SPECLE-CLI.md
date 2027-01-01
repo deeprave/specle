@@ -74,7 +74,9 @@ specle lock --context
 specle unlock 12345
 ```
 
-`lock` acquires requested collection and context locks in a fixed order, then named change locks in lexical order, and prints the holder PID after acquisition. The `--changes`, `--archive`, and `--capability` options request exclusive collection locks; individual change locks also hold the changes collection shared. `--context` locks the shared context document. The timeout bounds acquisition and, once acquired, the holder's lifetime; it defaults to 30 seconds. Choose a duration long enough for the operation and call `unlock` promptly when finished. Successful unlock means the holder was signalled; its process exit releases the locks.
+`lock` acquires requested collection and context locks in a fixed order, then named change locks in lexical order, and prints the holder PID after acquisition. The `--changes`, `--archive`, and `--capability` options request exclusive collection locks; individual change locks also hold the changes collection shared. `--context` locks the shared context document. The timeout bounds acquisition and, once acquired, the holder's lifetime; it defaults to 30 seconds. Choose a duration long enough for the operation and call `unlock` promptly when finished. Unlock waits for the holder to exit even when signalling fails, and reports an error if exit cannot be confirmed by the holder's expiry plus a 10-second grace period. If the holder record is unavailable, the wait is bounded at 40 seconds. A holder's expiry does not stop or roll back work that outlasts its lock.
+
+The global `--log-level trace` option includes lock acquisition and hold timing in normal logging output. Use `--log-file <file>` with it to keep logging output in a file; the detached holder can then record natural expiry after the command returns. These options precede the command, for example `specle --log-level trace --log-file specle.log lock my-change`. Without a log file, trace output goes to standard error, and detached-holder events are available only when a later command observes them. Normal lock output remains the holder PID on standard output.
 
 Re-read the change records after acquisition. If an operation needs an existing active change that no longer exists or has been archived, release the locks and report the changed state. To include an additional change, release all locks, acquire the expanded set, and re-read. Do not hold locks while awaiting a user decision. Locks coordinate participating operations and do not make multiple writes atomic.
 
@@ -102,7 +104,7 @@ Regenerate the installed skill index when its inventory needs refreshing. The ta
 specle index /path/to/project
 ```
 
-`--force` permits regeneration despite lifecycle diagnostics. Inspect those diagnostics before using it. The command writes the generated `skills/specle/index.json` under the target's `.agents` directory.
+`--force` permits regeneration despite lifecycle diagnostics. Inspect those diagnostics before using it. The command writes the generated `skills/specle/index.json` under the resolved managed `.agents` directory, either in the project or in its shared control directory.
 
 ### `reconcile`
 
@@ -123,6 +125,20 @@ specle reconcile diagnose my-change --rename-active new-name
 
 These actions can remove records and unique files. Review the diagnosis and preserve anything needed before selecting one.
 
+### `rename`
+
+Rename an active or archived change in the current control directory.
+
+```console
+specle rename old-name new-name
+specle rename --active old-name new-name
+specle rename --archive old-name new-name
+```
+
+When the name identifies both an active and an archived record, select one with `--active` or `--archive`. Rename refuses a paused target. In shared control it also refuses a target selected as a current change or sidecar in a Git worktree of the current repository or a registered session worktree, and does not modify files outside the shared control directory. This check cannot discover unregistered repositories that also use the shared directory. Other paused changes do not block rename; resolve any stale references in their saved work when resuming them. Active renames update identifiable live references and session associations; archive renames preserve historical contents and leave other references unchanged.
+
+For existing pause records created by earlier versions with pending renames, resumption uses `specle recover-renames --apply <change-name>` to check old names and apply the protected ref under coordination. If application is interrupted or fails, inspect and resolve the worktree and any Git conflict before confirming it was applied with `specle recover-renames --applied <change-name>`. If old paths or saved deletions are ambiguous, inspect them and add `--confirm-path-ownership` only when each belongs to the same change as its rename destination, with existing paths containing solely work restored by that ref. If rename recovery reports a later conflict, resolve it and retry with `--applied`; do not apply the ref a second time.
+
 ### `schemas export`
 
 Export versioned JSON Schema contracts and their registry for external integrations or offline validation.
@@ -139,11 +155,11 @@ Manage local session associations used by host integrations. For the higher-leve
 
 ```console
 specle session list
-specle session register --change my-change --branch feature/my-change --worktree /path/to/worktree --client codex --state ready
+specle session register --change my-change --branch feature/my-change --worktree /path/to/worktree
 specle session remove --worktree /path/to/worktree --revision REVISION
 ```
 
-`list` outputs recorded associations as JSON. `register` requires `--change`, `--branch`, `--worktree`, `--client` and `--state` (`pending` or `ready`); optional `--session-id` and `--host-id` identify the associated session and host. `remove` requires the worktree and its current `--revision` from the registry, preventing removal of a changed association. It removes the association, not the worktree.
+`list` outputs recorded associations as JSON. `register` requires `--change`, `--branch` and `--worktree`; optional `--project`, `--session-id` and `--host-id` identify the project, Specle session and host. An omitted session ID preserves an existing ID, while a conflicting supplied ID is rejected. `remove` requires the worktree and its current `--revision` from the registry, preventing removal of a changed association. It removes the association, not the worktree.
 
 Associations are stored in ignored `sessions/<change>.json` files under the control directory. Each change and worktree can have one registered association.
 
@@ -157,9 +173,28 @@ Initialise an existing target directory with managed skills and policies, a gene
 
 ```console
 specle init /path/to/project
+specle init --shared /path/to/shared-control
+specle init --shared /path/to/shared-control --links
 ```
 
 `--force` replaces distribution-managed destinations when they already exist. Without it, managed collisions stop initialization before changes are made.
+
+`--shared` connects the current project to one shared control directory and one managed guidance installation. Before migration, clear any current change and registered sidecars, and resume or otherwise resolve all paused changes. Preflight reports paused changes and detectable conflicts in records, context, capabilities, sessions and requested links before moving records. No other task may use the local Specle directory until migration is complete; Specle does not lock the local directory or lock shared change collections for the transfer. Shared records may be visible before migration finishes. Local active and archived changes move directly when the filesystem supports it; otherwise they are copied and verified. Each receives its project ownership, and interrupted moves can be resumed. Preflight reports all unresolved name collisions and stops; use `specle rename` locally and rerun the command. A clearly identified duplicate keeps the shared record, with verified missing content copied from the local record; differing content is reported for resolution. Independent records are attempted after an unexpected error, and incomplete migration must be resolved before local work resumes. Specle connects the project only after the required records are verified. A failed connection or cleanup reports its recovery state and can be retried.
+
+Migration preserves permissions and access-control entries where the operating system and destination support them. If permissions cannot be preserved or differ between duplicate records, it reports the issue and retains recoverable data. For example, copied Windows records can inherit different access rules at the destination, and macOS cannot necessarily copy access-control entries attached to a symbolic link. Minimal Linux installations may need `getfacl` to inspect access-control entries safely.
+
+After all record changes, migration restores the original directory modification times where supported. For duplicates, it retains the existing shared directory times. It leaves an already-correct `status.json` unchanged and preserves its modification time where possible. An unavailable or unrestorable modification time is logged at info level and does not prevent migration.
+
+### `migrate`
+
+Explicitly convert an existing project to shared control using the same preflight, migration and recovery as `init --shared`. Either command can resume an interrupted conversion started by the other.
+
+```console
+specle migrate --shared /path/to/shared-control
+specle migrate --shared /path/to/shared-control --links
+```
+
+With `--links`, Specle creates individual managed skill links for native discovery while preserving project-owned paths. On Windows, ordinary `--links` tries symbolic links; `--links --admin` requests UAC for symbolic links and `--links --user` creates junctions without elevation. The two Windows modes are mutually exclusive. Existing junctions remain junctions during refresh. If unprivileged symbolic links are unavailable, Specle reports both retry options and leaves shared guidance accessible.
 
 ### `update`
 
@@ -168,8 +203,11 @@ Update a deployment from the packaged blueprints. Managed documents with missing
 ```console
 specle update /path/to/project --dry-run
 specle update /path/to/project
+specle update /path/to/project --links
 ```
 
 `--dry-run` reports the plan without writing. `--yes` approves all confirmation-required actions in that plan. `--force` replaces managed content, including locally modified resources, and allows replacement of newer managed versions. Files added by a project alongside managed skill resources are preserved. Review the preview before using either option. Project-owned steering and guidance are not managed by this update.
+
+For a project connected to shared guidance, `--links` enables or explicitly refreshes that project's managed skill links without removing shared targets or replacing project-owned paths. Once links are enabled, later updates refresh them using the recorded mode. The Windows `--admin` and `--user` modes are also available with `--links`.
 
 Every update refuses to proceed while the target worktree has a selected change or registered sidecar. When version 1 change records need conversion, update installs temporary migration guidance. Run the `migrate-from-v1` skill and validate the result; successful validation retires that guidance.

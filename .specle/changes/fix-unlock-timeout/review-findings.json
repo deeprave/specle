@@ -1,0 +1,73 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-unlock-review",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798495957,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree-sha256:313d2581924dfe327012b3f4efde128877fadb07bc3cbe10de164fe5bfe4cb0d"
+    },
+    {
+      "id": "independent-unlock-review-1798542774",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798542774,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree-sha256:2e7c7255b88875595cd60820d17e6027e71c245e761d76e9827310ec6e288713"
+    },
+    {
+      "id": "independent-unlock-recheck-1798721926",
+      "system": "local",
+      "kind": "independent-review",
+      "reviewed_at": 1798721926,
+      "review_phase": "implementation",
+      "implementation_revision": "working-tree-sha256:bb503c9a929cc3ee009ef89b3e78ffaca383b1ed9d9be65df6ad650347347281",
+      "outcome": "approve"
+    }
+  ],
+  "items": [
+    {
+      "id": "001",
+      "source_ids": [
+        "independent-unlock-review-1798542774"
+      ],
+      "severity": "P4",
+      "description": "Lock acquisition request and failure traces have no correlation identity.",
+      "evidence": [
+        "src/specle/change_locks.py:196",
+        "src/specle/change_locks.py:285"
+      ],
+      "analysis": "Concurrent attempts for the same resource emit indistinguishable request and failure events; only successful acquisition reports a holder PID.",
+      "recommendation": "Assign an attempt identity before the request and include it in request, acquisition and failure events while retaining the holder PID.",
+      "state": "triaged",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Unnecessary complication; the existing timing traces are sufficient for the intended evidence.",
+      "outcome": "Declined; no attempt identifier will be added."
+    }
+  ],
+  "resolutions": [
+    {
+      "outcome": "no-action",
+      "resolved_at": 1798721477,
+      "source_ids": [
+        "independent-unlock-review-1798542774"
+      ],
+      "item_ids": [
+        "001"
+      ],
+      "counts": {
+        "total": 1,
+        "accepted": 0,
+        "varied": 0,
+        "no_action": 1,
+        "dispatched": 0,
+        "completed": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    }
+  ]
+}

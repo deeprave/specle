@@ -1,17 +1,39 @@
 {
   "$schema": "specle://schemas/change-status/1.0",
   "kind": "feature",
-  "status": "defined",
+  "status": "committed",
   "created_at": 1797305229,
-  "activated_at": null,
-  "progress": {},
+  "activated_at": 1798202431,
+  "progress": {
+    "tasks_completed": 22,
+    "tasks_total": 22,
+    "build_complete": true
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass",
+    "evidence": "Strict full macOS suite: 879 passed, 20 skipped; Windows VM junction test: 1 passed, Windows migration preflight: 8 passed. Ruff, format, ty (macOS and Linux target), blueprint and installed validation, and diff whitespace check passed. Cross-project worktree discovery is deferred to add-multi-project-support."
   },
   "review": {
-    "status": "not-run"
+    "status": "pass",
+    "findings": 0,
+    "source": "independent-followup-review-1798777815"
   },
-  "delivery": null,
-  "relationships": [],
-  "dependencies": []
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/132",
+    "head_branch": "feature/examine-session-registry",
+    "target_branch": "main",
+    "commit": "94531337118df380cdbbb0bad33c51e1f9ad98eb",
+    "event": "pull-request"
+  },
+  "relationships": [
+    {
+      "change": "fix-unlock-timeout",
+      "type": "bugfix",
+      "delivery": "with-related-change"
+    }
+  ],
+  "dependencies": [],
+  "updated_at": 1798778285,
+  "revision_note": "Revised migration preflight, shared guidance, rename restrictions, junction refresh and session attribution after AGY review.",
+  "first_build_at": 1798239526
 }

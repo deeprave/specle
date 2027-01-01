@@ -1,10 +1,228 @@
 """Cross-process tests for the public spec operation-lock interface."""
 
+import os
+import signal
 import sys
+import time
 from pathlib import Path
 
 import anyio
 import pytest
+
+from specle import change_locks
+from specle.change_locks import ChangeLockError, start_holder, unlock_holder
+from specle.paths import ControlDirectoryError
+
+
+@pytest.mark.anyio
+async def test_unlock_waits_for_expiry_if_signalling_is_denied(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await (anyio.Path(tmp_path) / ".specle" / "changes").mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)
+    holder = await start_holder(tmp_path, ["example"], 2)
+    real_kill = os.kill
+
+    def deny_termination(pid: int, sig: int) -> None:
+        if sig == signal.SIGTERM:
+            raise PermissionError("termination denied")
+        real_kill(pid, sig)
+
+    monkeypatch.setattr(os, "kill", deny_termination)
+    started = time.monotonic()
+    await unlock_holder(holder, tmp_path)
+    assert time.monotonic() - started >= 1
+
+
+@pytest.mark.anyio
+async def test_lock_does_not_report_holder_after_expiry_during_metadata_write(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await (anyio.Path(tmp_path) / ".specle" / "changes").mkdir(parents=True)
+    original = change_locks.replace_text
+
+    async def slow_write(*args, **kwargs):
+        await anyio.sleep(1.2)
+        await original(*args, **kwargs)
+
+    monkeypatch.setattr(change_locks, "replace_text", slow_write)
+    with pytest.raises(ChangeLockError, match="expired before"):
+        await start_holder(tmp_path, ["example"], 1)
+
+
+@pytest.mark.anyio
+async def test_unlock_confirms_exit_after_successful_signal(tmp_path: Path) -> None:
+    await (anyio.Path(tmp_path) / ".specle" / "changes").mkdir(parents=True)
+    holder = await start_holder(tmp_path, ["example"], 10)
+    await unlock_holder(holder, tmp_path)
+    assert not await change_locks._holder_exists(holder)
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux procfs")
+def test_exited_zombie_holder_is_not_reported_as_running() -> None:
+    pid = os.fork()
+    if pid == 0:
+        os._exit(0)
+    try:
+        deadline = time.monotonic() + 5
+        while not os.waitid(os.P_PID, pid, os.WEXITED | os.WNOHANG | os.WNOWAIT):
+            if time.monotonic() >= deadline:
+                raise AssertionError("child did not exit")
+            time.sleep(0.01)
+        assert not anyio.run(change_locks._holder_exists, pid)
+    finally:
+        os.waitpid(pid, 0)
+
+
+@pytest.mark.anyio
+async def test_unlock_reports_failure_after_deadline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = anyio.Path(tmp_path) / ".specle"
+    await root.mkdir()
+    pid = 123456
+    await (root / f".lock-holder-{pid}.json").write_text(
+        '{"pid": 123456, "expires_at": 0}'
+    )
+    monkeypatch.setattr(change_locks, "_UNLOCK_GRACE_SECONDS", 0.1)
+
+    async def holder_exists(_: int) -> bool:
+        return True
+
+    monkeypatch.setattr(change_locks, "_holder_exists", holder_exists)
+
+    def deny_termination(pid: int, sig: int) -> None:
+        raise PermissionError("termination denied")
+
+    monkeypatch.setattr(os, "kill", deny_termination)
+    started = time.monotonic()
+    with pytest.raises(ChangeLockError, match="did not exit.*signalling failed"):
+        await unlock_holder(pid, tmp_path)
+    assert time.monotonic() - started >= 0.1
+
+
+@pytest.mark.anyio
+async def test_unlock_reports_process_inspection_failure_accurately(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = anyio.Path(tmp_path) / ".specle"
+    await root.mkdir()
+    pid = 123456
+    await (root / f".lock-holder-{pid}.json").write_text(
+        '{"pid": 123456, "expires_at": 0}'
+    )
+    monkeypatch.setattr(change_locks, "_UNLOCK_GRACE_SECONDS", 0.1)
+
+    async def fail_inspection(_: int) -> bool:
+        raise OSError("inspection denied")
+
+    monkeypatch.setattr(change_locks, "_holder_exists", fail_inspection)
+    monkeypatch.setattr(os, "kill", lambda pid, sig: None)
+    with pytest.raises(
+        ChangeLockError, match="process check failed: inspection denied"
+    ):
+        await unlock_holder(pid, tmp_path)
+
+
+@pytest.mark.anyio
+async def test_unlock_uses_bounded_wait_without_timing_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await (anyio.Path(tmp_path) / ".specle").mkdir()
+    monkeypatch.setattr(change_locks, "_UNLOCK_FALLBACK_SECONDS", 0.1)
+
+    async def holder_exists(_: int) -> bool:
+        return True
+
+    def deny_termination(pid: int, sig: int) -> None:
+        raise PermissionError("termination denied")
+
+    monkeypatch.setattr(change_locks, "_holder_exists", holder_exists)
+    monkeypatch.setattr(os, "kill", deny_termination)
+    started = time.monotonic()
+    with pytest.raises(ChangeLockError, match="did not exit.*signalling failed"):
+        await unlock_holder(123456, tmp_path)
+    assert time.monotonic() - started >= 0.1
+
+
+@pytest.mark.anyio
+async def test_unlock_falls_back_if_control_directory_cannot_be_resolved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def unresolved(*args, **kwargs):
+        raise ControlDirectoryError("unavailable")
+
+    async def holder_exists(_: int) -> bool:
+        return False
+
+    sent = []
+    monkeypatch.setattr(change_locks.SpeclePaths, "resolve", unresolved)
+    monkeypatch.setattr(change_locks, "_holder_exists", holder_exists)
+    monkeypatch.setattr(os, "kill", lambda pid, sig: sent.append((pid, sig)))
+    await unlock_holder(123456, tmp_path)
+    assert sent == [(123456, signal.SIGTERM)]
+
+
+@pytest.mark.anyio
+async def test_trace_reports_acquisition_and_hold_duration(tmp_path: Path) -> None:
+    await (anyio.Path(tmp_path) / ".specle" / "changes").mkdir(parents=True)
+    command = [sys.executable, "-m", "specle.main", "--log-level", "trace"]
+    acquired = await anyio.run_process(
+        [*command, "lock", "--timeout", "5s", "example"], cwd=tmp_path
+    )
+    pid = acquired.stdout.decode().strip()
+    assert pid.isdecimal()
+    acquisition = acquired.stderr.decode()
+    assert "acquisition" in acquisition
+    assert "example" in acquisition
+    assert "elapsed" in acquisition
+    released = await anyio.run_process([*command, "unlock", pid], cwd=tmp_path)
+    assert released.stdout == b""
+    assert "hold" in released.stderr.decode()
+    assert "elapsed" in released.stderr.decode()
+
+
+@pytest.mark.anyio
+async def test_trace_reports_contended_acquisition_timeout(tmp_path: Path) -> None:
+    await (anyio.Path(tmp_path) / ".specle" / "changes").mkdir(parents=True)
+    holder = await start_holder(tmp_path, ["example"], 5)
+    command = [sys.executable, "-m", "specle.main", "--log-level", "trace"]
+    try:
+        result = await anyio.run_process(
+            [*command, "lock", "--timeout", "1s", "example"],
+            cwd=tmp_path,
+            check=False,
+        )
+        assert result.returncode != 0
+        assert "acquisition failed" in result.stderr.decode()
+        assert "elapsed" in result.stderr.decode()
+    finally:
+        await unlock_holder(holder, tmp_path)
+
+
+@pytest.mark.anyio
+async def test_trace_records_natural_expiry_after_caller_returns(
+    tmp_path: Path,
+) -> None:
+    await (anyio.Path(tmp_path) / ".specle" / "changes").mkdir(parents=True)
+    log_file = tmp_path / "trace.log"
+    command = [
+        sys.executable,
+        "-m",
+        "specle.main",
+        "--log-level",
+        "trace",
+        "--log-file",
+        str(log_file),
+    ]
+    result = await anyio.run_process(
+        [*command, "lock", "--timeout", "1s", "example"], cwd=tmp_path
+    )
+    assert result.stdout.decode().strip().isdecimal()
+    with anyio.fail_after(5):
+        while "hold expired" not in await anyio.Path(log_file).read_text():
+            await anyio.sleep(0.05)
+    assert "elapsed=" in await anyio.Path(log_file).read_text()
 
 
 @pytest.mark.anyio
@@ -200,6 +418,7 @@ async def test_lock_holds_until_unlocked_and_stable_file_remains(
     )
     pid = acquired.stdout.decode().strip()
     assert pid.isdecimal()
+    assert acquired.stderr == b""
     lock_file = root / ".specle" / "changes" / "example.lock"
     assert await lock_file.exists()
     first_released = False
