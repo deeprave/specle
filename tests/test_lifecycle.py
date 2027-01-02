@@ -1199,7 +1199,13 @@ async def test_docs_work_without_a_task_plan_remains_buildable(tmp_path: Path) -
 @pytest.mark.anyio
 @pytest.mark.parametrize(
     ("verification", "expected"),
-    [("pass", "verify"), ("fail", "build"), ("stale", "build")],
+    [
+        ("pass", "verify"),
+        ("passed", "verify"),
+        ("fail", "build"),
+        ("failed", "build"),
+        ("stale", "build"),
+    ],
 )
 async def test_docs_review_handoff_without_task_plan(
     tmp_path: Path, verification: str, expected: str
@@ -1216,6 +1222,56 @@ async def test_docs_review_handoff_without_task_plan(
         False,
     )
     assert await next_lifecycle_action(record, "example") == expected
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("verification", ["fail", "failed"])
+async def test_failed_verification_blocks_docs_handoff_even_if_build_complete(
+    tmp_path: Path, verification: str
+) -> None:
+    record = await _record(
+        "example",
+        tmp_path / "example",
+        {
+            "kind": "docs",
+            "status": "building",
+            "progress": {"build_complete": True},
+            "verification": {"status": verification},
+        },
+        False,
+    )
+    assert await next_lifecycle_action(record, "example") == "build"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("value", ["pass", "passed"])
+async def test_verified_and_approved_accept_both_success_spellings(
+    tmp_path: Path, value: str
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "verified", status="verified")
+    file = target / ".specle/changes/verified/status.json"
+    status = json.loads(file.read_text())
+    status["verification"]["status"] = value
+    file.write_text(json.dumps(status))
+    _write_status(target, "approved", status="approved", review_status=value)
+    assert await validate_runtime_records(target, _runtime_skills()) == ()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("value", ["fail", "failed"])
+async def test_failed_results_do_not_validate_as_success(
+    tmp_path: Path, value: str
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "verified", status="verified")
+    file = target / ".specle/changes/verified/status.json"
+    status = json.loads(file.read_text())
+    status["verification"]["status"] = value
+    file.write_text(json.dumps(status))
+    _write_status(target, "approved", status="approved", review_status=value)
+    diagnostics = await validate_runtime_records(target, _runtime_skills())
+    assert len([item for item in diagnostics if item.code == "missing-evidence"]) == 2
 
 
 @pytest.mark.anyio

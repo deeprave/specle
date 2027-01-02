@@ -1,6 +1,6 @@
 ---
 specle_managed: true
-specle_version: "1.1.1"
+specle_version: "1.1.2"
 name: review
 specle_group: Quality
 requires:
@@ -58,7 +58,7 @@ Apply the lifecycle policy when recording a transition.
 
 After an all-declined triage followed by verification, retain the existing decisions: do not reopen the same unchanged declined finding merely because it is rediscovered. Report materially new evidence or a distinct issue for triage. After reporting, record raw findings in the `items` array in `.specle/changes/<target>/review-findings.json`. When creating a new record, set `$schema` to `specle://schemas/review-findings/1.0`; preserve existing records and their fields without requiring migration. Add a source record for this review with a stable local identifier and revision or diff fingerprint. Each item records its source ID, severity, description, evidence, state `new`, and empty decision and route fields. Then record the review outcome and current Unix-second `updated_at` in the target `status.json` as required by `lifecycle.md`:
 
-- `APPROVE` records review `pass` and changes the selected target to `approved`. `REQUEST_CHANGES` records the finding count and changes it to `review-findings`.
+- `APPROVE` records review `passed` and changes the selected target to `approved`. Historical review `pass` remains equivalent. `REQUEST_CHANGES` records the finding count and changes it to `review-findings`.
 - For a named non-selected target, update only its matching status and never change the local selection. A re-reviewed committed target must retain its delivery reference for the later `commit` update.
 
 ## Next

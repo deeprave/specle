@@ -13,3 +13,9 @@
 
 7. The `complete` change lifecycle state, the `complete` skill or command, and pause-recovery states SHALL remain unchanged by this work. No bulk rewrite of archived or active records SHALL be required.
 8. Verification SHALL cover canonical and alias values individually and together, active and archived records, settled and unsettled findings, approved resolved-review validation, reconciliation and retry without duplicate dispatch or history, new writes, resolution counts and unsupported states. Run applicable project quality gates.
+
+## Verification and review result compatibility
+
+9. Newly recorded verification and review results SHALL use `passed` and `failed` where applicable. Historical `pass` and `fail` values SHALL remain valid aliases with identical meaning for lifecycle routing, validation and reconciliation, without rewriting historical records.
+10. A failed result, whether `fail` or `failed`, SHALL never be treated as passing or permit a verification hand-off that existing safeguards would reject. Other review and lifecycle statuses, including `review-findings` and `findings`, remain unchanged.
+11. Managed guidance and user documentation SHALL explain canonical results, legacy aliases and the fact that older installations may not understand newly written values.

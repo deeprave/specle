@@ -21,3 +21,10 @@ None.
 ## Deleted
 
 None.
+
+### Requirement: Record verification and review results
+
+New verification and review results use `passed` or `failed` as applicable; readers preserve the meanings of legacy `pass` and `fail`. Both failure spellings retain existing verification safeguards, while `review-findings` and `findings` remain unchanged. Older installations may not recognise new result values.
+
+- **WHEN** a result is recorded or read using a current or legacy spelling
+- **THEN** equivalent values have the same validation, routing and reconciliation meaning without rewriting existing records

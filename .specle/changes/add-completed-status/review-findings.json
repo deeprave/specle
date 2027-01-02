@@ -9,8 +9,55 @@
       "reviewed_at": 1798848062,
       "outcome": "approve",
       "scope_note": "No end-to-end agent-driven resolve was run."
+    },
+    {
+      "id": "github-pr-135-sourcery-b631582",
+      "system": "github",
+      "kind": "pull-request-review",
+      "url": "https://github.com/deeprave/specle/pull/135#discussion_r5119867153",
+      "implementation_revision": "b631582db7b719a980385fdb4582e61bc564e434",
+      "reviewed_at": 1798852419
+    },
+    {
+      "id": "independent-result-status-review",
+      "system": "local",
+      "kind": "independent-review",
+      "implementation_revision": "sha256:44909a5d4994e98e3045f68d9216c4e886790d79ce4242d367a7c2e587568fb3",
+      "reviewed_at": 1798853547,
+      "outcome": "approve",
+      "scope_note": "Reviewed result-status expansion; no end-to-end agent workflow was run."
     }
   ],
-  "items": [],
-  "resolutions": []
+  "items": [
+    {
+      "id": "SC-001",
+      "source_ids": [
+        "github-pr-135-sourcery-b631582"
+      ],
+      "severity": "P4",
+      "description": "The review-guidance test does not assert which dispatch spelling is canonical.",
+      "evidence": [
+        "tests/test_control_guidance.py:8",
+        "src/specle/blueprints/skills/resolve/SKILL.md:76"
+      ],
+      "analysis": "The guidance is correct, but the test checks the presence of both spellings rather than their roles. Reversed guidance could still satisfy its assertions.",
+      "recommendation": "Decline additional wording-specific assertions; the supported behavior is covered by runtime compatibility tests and the current guidance explicitly states the canonical value.",
+      "state": "triaged",
+      "decision": "decline",
+      "route": null,
+      "rationale": "Declined additional wording-specific assertions for this hypothetical guidance regression."
+    }
+  ],
+  "resolutions": [],
+  "current_scope": {
+    "originating_status": "committed",
+    "decision_point": "PR review before completion",
+    "source_ids": [
+      "github-pr-135-sourcery-b631582"
+    ],
+    "item_ids": [
+      "SC-001"
+    ],
+    "state": "triaged"
+  }
 }

@@ -7,3 +7,5 @@ Make `completed` the canonical adjective describing a finished review-dispatch s
 This change is limited to review-dispatch state. It does not rename the `complete` change lifecycle status, the `complete` skill or command, or the pause-recovery state. It does not rewrite historical records as a prerequisite. `refactor-specle-validate` concerns the structure and reach of validation; this change concerns the compatibility and meaning of one review-dispatch value and does not depend on that refactor.
 
 Verification should exercise both spellings in active and archived review records, approved resolved-review validation, follow-up reconciliation and retry, new writes and resolution counts, and rejection of unfinished or unknown dispatch states. Check mixed-version deployment implications and document any compatibility limits without claiming older installations understand a newly written value.
+
+Verification and review result values also use `passed` and `failed` for new records, with legacy `pass` and `fail` accepted as equivalent aliases. Preserve the meanings of the findings statuses and avoid rewriting existing records.

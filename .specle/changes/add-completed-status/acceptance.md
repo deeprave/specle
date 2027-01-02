@@ -29,3 +29,13 @@
   - **Given**: Existing records may be read by installations that predate `completed`
   - **When**: The new review-dispatch behavior is introduced
   - **Then**: Its backwards compatibility and any limitations of older readers are documented without a mandatory historical rewrite
+
+- [x] **Scenario**: Record verification and review results
+  - **Given**: Verification or review records a pass or failure
+  - **When**: A new result is recorded
+  - **Then**: It uses `passed` or `failed` as applicable, while old `pass` and `fail` results retain the same behavior
+
+- [x] **Scenario**: Preserve failed verification safeguards
+  - **Given**: Verification is recorded as `fail` or `failed`
+  - **When**: Lifecycle routing considers a verification hand-off
+  - **Then**: Neither spelling is treated as passed or bypasses the existing failure safeguard
