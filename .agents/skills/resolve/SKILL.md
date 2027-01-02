@@ -1,6 +1,6 @@
 ---
 specle_managed: true
-specle_version: "1.1.0"
+specle_version: "1.1.1"
 name: resolve
 specle_group: Quality
 requires:
@@ -72,6 +72,8 @@ Use the `control-directory` workflow before accessing Specle records.
 Apply the lifecycle policy when recording a transition.
 
 Dispatch recorded review decisions without revisiting the triage or silently implementing work outside the selected workflows.
+
+For a newly finished review follow-up, record `dispatch.state: "completed"`. Treat historical `dispatch.state: "complete"` as the same terminal state without rewriting it. Count either spelling once as completed, never dispatch it again, and preserve existing resolution history on retry. Pending, failed, malformed and unknown states remain unsettled. This applies only to review dispatches; it does not rename the `complete` lifecycle or recovery states. Older installations may not recognise newly written `completed` dispatches; update those installations before relying on them to read new records.
 
 ## Short operation locks
 

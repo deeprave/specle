@@ -2,18 +2,25 @@
   "$schema": "specle://schemas/change-status/1.0",
   "project": "specle",
   "kind": "tooling",
-  "status": "defined",
+  "status": "approved",
   "created_at": 1798724556,
-  "updated_at": 1798724583,
-  "activated_at": null,
-  "progress": {},
+  "updated_at": 1798848062,
+  "activated_at": 1798847249,
+  "progress": {
+    "tasks_completed": 4,
+    "tasks_total": 4,
+    "build_complete": true
+  },
   "verification": {
-    "status": "not-run"
+    "status": "pass",
+    "evidence": "957 tests passed and 21 skipped; Ruff, format, ty and managed validation passed. Dispatch write and retry behavior are specified and contract-tested as agent guidance; no end-to-end agent execution was run."
   },
   "review": {
-    "status": "not-run"
+    "status": "pass",
+    "findings": 0
   },
   "delivery": null,
   "relationships": [],
-  "dependencies": []
+  "dependencies": [],
+  "first_build_at": 1798847395
 }

@@ -1,6 +1,6 @@
 ---
 specle_managed: true
-specle_version: "1.1.0"
+specle_version: "1.1.1"
 name: review
 specle_group: Quality
 requires:
@@ -27,6 +27,8 @@ Use the `control-directory` workflow before accessing Specle records.
 
 Review a verified Specle target against the repository's standards. This is a distinct quality
 gate, not a substitute for verification or a client-specific pull-request workflow.
+
+Preserve existing review-dispatch outcomes: `completed` is the canonical finished state and `complete` is its supported historical alias.
 
 ## Short operation locks
 

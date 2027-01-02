@@ -787,7 +787,7 @@ def _is_terminal_review_item(item: object) -> bool:
     return (
         decision in {"accept", "vary"}
         and isinstance(dispatch, dict)
-        and dispatch.get("state") == "complete"
+        and dispatch.get("state") in ("complete", "completed")
     )
 
 

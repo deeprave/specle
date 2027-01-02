@@ -1,0 +1,16 @@
+{
+  "$schema": "specle://schemas/review-findings/1.0",
+  "sources": [
+    {
+      "id": "independent-completed-dispatch-review",
+      "system": "local",
+      "kind": "independent-review",
+      "implementation_revision": "sha256:982eabb8392b19d724f64c8df1e40d2d5ac7832c7ad851f98452e38bddb15343",
+      "reviewed_at": 1798848062,
+      "outcome": "approve",
+      "scope_note": "No end-to-end agent-driven resolve was run."
+    }
+  ],
+  "items": [],
+  "resolutions": []
+}

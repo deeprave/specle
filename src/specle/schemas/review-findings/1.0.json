@@ -10,7 +10,8 @@
     }}},
     "items": {"type": "array", "items": {"type": "object", "properties": {
       "id": {"type": "string"}, "category": {"type": "string"}, "missed_by": {"type": "array", "items": {"type": "string"}},
-      "cause": {"type": "string"}, "affected_areas": {"type": "array", "items": {"type": "string"}}, "outcome": {"type": "string"}
+      "cause": {"type": "string"}, "affected_areas": {"type": "array", "items": {"type": "string"}}, "outcome": {"type": "string"},
+      "dispatch": {"description": "Finished dispatches use completed; complete is a supported historical alias."}
     }}},
     "resolutions": {"type": "array", "items": {
       "type": "object", "required": ["outcome", "resolved_at", "source_ids", "item_ids", "counts"],

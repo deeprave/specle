@@ -70,6 +70,15 @@ async def test_review_findings_contract_and_export(tmp_path: Path) -> None:
         "extension": {"retained": True},
     }
     assert await validate_instance(detailed) == identifier
+    dispatches = {
+        **minimal,
+        "items": [
+            {"id": "legacy", "dispatch": {"state": "complete"}},
+            {"id": "current", "dispatch": {"state": "completed"}},
+            {"id": "unfinished", "dispatch": {"state": "pending"}},
+        ],
+    }
+    assert await validate_instance(dispatches) == identifier
     destination = tmp_path / "schemas"
     await export_schemas(destination)
     assert await (anyio.Path(destination) / "review-findings" / "1.0.json").is_file()

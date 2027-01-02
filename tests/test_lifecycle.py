@@ -17,7 +17,7 @@ from specle.inventory import (
 from specle.lifecycle import Lifecycle, validate_runtime_records
 from specle.paths import ArtifactName
 from specle.schema_registry import SCHEMA_IDENTIFIERS
-from specle.state_enums import ManagedSkill
+from specle.state_enums import ManagedSkill, ReviewReadiness
 
 
 async def next_lifecycle_action(
@@ -65,6 +65,45 @@ async def _record(
     }
     await (path / "status.json").write_text(json.dumps(contents))
     return ChangeRecord(name, directory, archived, root=directory)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("archived", [False, True])
+@pytest.mark.parametrize(
+    ("states", "expected"),
+    [
+        (["complete"], ReviewReadiness.NONE),
+        (["completed"], ReviewReadiness.NONE),
+        (["complete", "completed"], ReviewReadiness.NONE),
+        (["completed", "pending"], ReviewReadiness.BLOCKED),
+        (["failed"], ReviewReadiness.BLOCKED),
+        (["unknown"], ReviewReadiness.BLOCKED),
+        ([{"bad": "state"}], ReviewReadiness.BLOCKED),
+    ],
+)
+async def test_review_dispatch_readiness_accepts_both_completed_spellings(
+    tmp_path: Path, archived: bool, states: list[object], expected: ReviewReadiness
+) -> None:
+    record = await _record(
+        "example",
+        tmp_path / "example",
+        {"kind": "feature", "status": "approved"},
+        archived,
+    )
+    items = [
+        {
+            "decision": "accept" if i % 2 == 0 else "vary",
+            "route": "revise",
+            "dispatch": {"state": state},
+        }
+        for i, state in enumerate(states)
+    ]
+    findings = anyio.Path(record.directory) / "review-findings.json"
+    original = json.dumps({"items": items})
+    await findings.write_text(original)
+    assert await record.review_readiness() == expected
+    assert await record.review_readiness() == expected
+    assert await findings.read_text() == original
 
 
 @pytest.mark.anyio
@@ -1512,8 +1551,13 @@ async def test_accepts_active_cancelled_change(tmp_path: Path) -> None:
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(
+    "states",
+    [("complete", "complete"), ("completed", "completed"), ("complete", "completed")],
+)
 async def test_accepts_resolved_review_evidence_for_an_approved_change(
     tmp_path: Path,
+    states: tuple[str, str],
 ) -> None:
     target = tmp_path / "project"
     _write_status(target, "example", status="approved", review_status="resolved")
@@ -1524,16 +1568,32 @@ async def test_accepts_resolved_review_evidence_for_an_approved_change(
             {"decision": "decline"},
             {
                 "decision": "accept",
-                "dispatch": {"state": "complete"},
+                "dispatch": {"state": states[0]},
             },
             {
                 "decision": "vary",
-                "dispatch": {"state": "complete"},
+                "dispatch": {"state": states[1]},
             },
         ],
     )
 
     assert await validate_runtime_records(target, _runtime_skills()) == ()
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("state", ["pending", "failed", "unknown", {"bad": "state"}])
+async def test_unfinished_dispatch_does_not_validate_as_resolved(
+    tmp_path: Path, state: object
+) -> None:
+    target = tmp_path / "project"
+    _write_status(target, "example", status="approved", review_status="resolved")
+    _write_review_findings(
+        target,
+        "example",
+        [{"decision": "accept", "dispatch": {"state": state}}],
+    )
+    diagnostics = await validate_runtime_records(target, _runtime_skills())
+    assert any("invalid review" in diagnostic.message for diagnostic in diagnostics)
 
 
 @pytest.mark.anyio

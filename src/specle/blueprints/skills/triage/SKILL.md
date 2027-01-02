@@ -1,6 +1,6 @@
 ---
 specle_managed: true
-specle_version: "1.0.0"
+specle_version: "1.0.1"
 name: triage
 specle_group: Quality
 description: >-
@@ -44,6 +44,8 @@ lifecycle:
 Use the `control-directory` workflow before accessing Specle records.
 
 Consolidate review feedback for one work item, decide what should happen to each finding, and leave implementation to `resolve` or the selected downstream workflow.
+
+For existing review dispatches, preserve both the canonical `completed` state and the historical `complete` alias. Do not rewrite their spelling while recording triage decisions.
 
 ## Standalone independent reviews
 
