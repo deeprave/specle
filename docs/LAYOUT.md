@@ -151,6 +151,10 @@ Paused spikes record their latest `paused_at` and `resumed_at` and append `spike
 
 `review-findings.json` belongs to the reviewed change directory. It retains source identity and revision data so triage can avoid re-recording unchanged review items while preserving their history. It contains a `sources` array and consolidated `items`; each item carries source references, evidence, P1–P6 severity, analysis, recommendation, duplicate relationship when applicable, and the eventual decision, route, execution mode, and dispatch result.
 
+Finished review dispatches use `dispatch.state: "completed"`. The historical `complete` value remains a supported alias and does not require rewriting existing records. Older Specle installations may not recognise newly written `completed` values; update those installations before using them to read new dispatches. This does not change the `complete` change lifecycle status.
+
+New verification and review result statuses use `passed` or `failed` where applicable; historical `pass` and `fail` remain supported aliases. Older installations may not recognise newly written result values. The `review-findings` lifecycle status and `findings` review status are unchanged.
+
 ## Capability records
 
 Capability documents are stored under `.specle/capability/`. Content before a `## Pending changes` addendum is confirmed; each section in the addendum identifies a change whose implemented work has not yet reached the default branch. Documents without an addendum are entirely confirmed. `distil` creates a planning proposal; the `capability-merge` workflow stages implemented changes and reconciles them after delivery. Cancellation removes only the cancelled change’s pending sections.

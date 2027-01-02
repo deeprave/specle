@@ -181,7 +181,9 @@ async def test_status_progress_outweighs_weak_file_observations(tmp_path: Path) 
     "extra",
     [
         {"verification": {"status": "pass"}},
+        {"verification": {"status": "passed"}},
         {"review": {"status": "pass"}},
+        {"review": {"status": "passed"}},
         {"delivery": {"commit": "abc123"}},
         {
             "delivery": {

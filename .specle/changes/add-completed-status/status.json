@@ -2,18 +2,32 @@
   "$schema": "specle://schemas/change-status/1.0",
   "project": "specle",
   "kind": "tooling",
-  "status": "defined",
+  "status": "approved",
   "created_at": 1798724556,
-  "updated_at": 1798724583,
-  "activated_at": null,
-  "progress": {},
+  "updated_at": 1798853547,
+  "activated_at": 1798847249,
+  "progress": {
+    "tasks_completed": 7,
+    "tasks_total": 7,
+    "build_complete": true
+  },
   "verification": {
-    "status": "not-run"
+    "status": "passed",
+    "evidence": "966 passed and 21 skipped in the full suite; two later failure-status cases passed separately. Ruff, format, ty, blueprint and installed validation passed. Agent-driven resolve and history updates were not executed end to end."
   },
   "review": {
-    "status": "not-run"
+    "status": "passed",
+    "findings": 0
   },
-  "delivery": null,
+  "delivery": {
+    "reference": "https://github.com/deeprave/specle/pull/135",
+    "head_branch": "feature/add-completed-status",
+    "target_branch": "main",
+    "commit": "b631582db7b719a980385fdb4582e61bc564e434",
+    "event": "pull-request"
+  },
   "relationships": [],
-  "dependencies": []
+  "dependencies": [],
+  "first_build_at": 1798847395,
+  "revision_note": "Extend compatibility to passed and failed verification and review results; preserve legacy aliases."
 }

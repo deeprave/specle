@@ -252,7 +252,7 @@ class Lifecycle:
             progress = status.get("progress") if status else None
             return bool(
                 status
-                and _nested_status(status, "verification") != "fail"
+                and _nested_status(status, "verification") not in ("fail", "failed")
                 and (
                     (
                         isinstance(progress, dict)
@@ -260,7 +260,7 @@ class Lifecycle:
                     )
                     or (
                         _nested_status(status, "review") == "resolved"
-                        and _nested_status(status, "verification") == "pass"
+                        and _nested_status(status, "verification") in ("pass", "passed")
                     )
                 )
             )
@@ -727,10 +727,9 @@ async def _validate_record(
         diagnostics.append(_diagnostic(path, "invalid-kind", "kind"))
     if not isinstance(status, str) or status not in statuses:
         diagnostics.append(_diagnostic(path, "invalid-status", "status"))
-    if (
-        status == ChangeStatus.VERIFIED
-        and _nested_status(record, "verification") != "pass"
-    ):
+    if status == ChangeStatus.VERIFIED and _nested_status(
+        record, "verification"
+    ) not in ("pass", "passed"):
         diagnostics.append(_diagnostic(path, "missing-evidence", "verification"))
     review_status = _nested_status(record, "review")
     if status == ChangeStatus.APPROVED and review_status == "resolved":
@@ -740,7 +739,7 @@ async def _validate_record(
             diagnostics.append(_diagnostic(path, "missing-evidence", "review"))
     elif (
         status == ChangeStatus.APPROVED
-        and review_status != "pass"
+        and review_status not in ("pass", "passed")
         and not (kind == ChangeKind.SPIKE and review_status == "not-applicable")
     ):
         diagnostics.append(_diagnostic(path, "missing-evidence", "review"))
@@ -787,7 +786,7 @@ def _is_terminal_review_item(item: object) -> bool:
     return (
         decision in {"accept", "vary"}
         and isinstance(dispatch, dict)
-        and dispatch.get("state") == "complete"
+        and dispatch.get("state") in ("complete", "completed")
     )
 
 

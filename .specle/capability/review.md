@@ -73,3 +73,9 @@ Sources: `add-specle-validate`, `fix-approved-review-validation`, `enhance-triag
 - **WHEN** triage is invoked on an active completed branch-and-PR change without `.completed.json`
 - **THEN** follow-up may proceed on a separate delivery and PR regardless of the original PR state
 - **AND** when `.completed.json` exists, activation stops because the change is finally closed
+
+## Pending changes
+
+### add-completed-status
+
+Review readiness and resolved-review validation treat `complete` and `completed` dispatch states identically as settled; other completion states are unchanged. Resolve guidance writes new completed dispatch outcomes as `completed`, preserves historical `complete` values, counts either spelling once and does not redispatch finished work. Older installations may not recognise newly written `completed` dispatches. Verification and review result guidance writes `passed` and `failed` where applicable; lifecycle validation and reconciliation accept legacy `pass` and `fail` with the same meaning. Older installations may not recognise the new result values.

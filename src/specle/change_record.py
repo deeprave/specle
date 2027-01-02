@@ -737,9 +737,9 @@ class ChangeRecord:
                 if item.get("decision") not in ("accept", "vary"):
                     continue
                 dispatch = item.get("dispatch")
-                if (
-                    not isinstance(dispatch, dict)
-                    or dispatch.get("state") != "complete"
+                if not isinstance(dispatch, dict) or dispatch.get("state") not in (
+                    "complete",
+                    "completed",
                 ):
                     if item.get("route") == "define":
                         pass

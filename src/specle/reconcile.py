@@ -289,7 +289,11 @@ def _status_detail_score(status: dict[str, Any]) -> int:
             score += min(completed * 3, 15)
     for field in ("verification", "review"):
         value = status.get(field)
-        if isinstance(value, dict) and value.get("status") in ("pass", "resolved"):
+        if isinstance(value, dict) and value.get("status") in (
+            "pass",
+            "passed",
+            "resolved",
+        ):
             score += 10
     delivery = status.get("delivery")
     if isinstance(delivery, dict) and any(

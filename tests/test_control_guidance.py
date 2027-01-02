@@ -3,6 +3,29 @@ from pathlib import Path
 BLUEPRINTS = Path(__file__).parents[1] / "src" / "specle" / "blueprints"
 
 
+def test_review_guidance_records_and_reads_dispatch_completion() -> None:
+    resolve = (BLUEPRINTS / "skills" / "resolve" / "SKILL.md").read_text()
+    assert 'dispatch.state: "completed"' in resolve
+    assert 'dispatch.state: "complete"' in resolve
+    assert "Count either spelling once as completed" in resolve
+    assert "never dispatch it again" in resolve
+    assert "older installations" in resolve.lower()
+    for name in ("review", "triage"):
+        guidance = (BLUEPRINTS / "skills" / name / "SKILL.md").read_text()
+        assert "`completed`" in guidance and "`complete`" in guidance
+
+
+def test_verification_and_review_guidance_use_past_tense_results() -> None:
+    verify = (BLUEPRINTS / "skills" / "verify" / "SKILL.md").read_text()
+    review = (BLUEPRINTS / "skills" / "review" / "SKILL.md").read_text()
+    lifecycle = (BLUEPRINTS / "policies" / "lifecycle.md").read_text()
+    assert "verification as `passed`" in verify
+    assert "FAIL records it as `failed`" in verify
+    assert "Historical `pass` and `fail`" in verify
+    assert "records review `passed`" in review
+    assert "historical `pass` and `fail`" in lifecycle
+
+
 def test_completion_and_synchronisation_share_archive_responsibility() -> None:
     complete = (BLUEPRINTS / "skills" / "complete" / "SKILL.md").read_text()
     sync = (BLUEPRINTS / "skills" / "sync" / "SKILL.md").read_text()
